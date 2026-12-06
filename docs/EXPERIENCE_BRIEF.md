@@ -1,7 +1,7 @@
 # ConstructorBots Repository Experience Brief
 
 **Coordination state:** Candidate  
-**Experience identity:** Construction Foundry / Fabrication Yard  
+**Experience identity:** Construction Execution / Fabrication Yard  
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
@@ -12,7 +12,7 @@
 
 A visitor enters a fabrication space where a bounded specification can be followed as it becomes a structured artifact. The intended experience is about construction responsibilities and inspectable outcomes—not a generic chatbot, workflow dashboard, or dark-themed README.
 
-The Foundry identity remains provisional until the first construction vertical slice defines what is actually being built.
+The Execution identity remains provisional until the first construction vertical slice defines what is actually being built.
 
 The current [site](../site/index.html) is an orientation and discovery experience. Its construction stations are a conceptual model, not an implementation trace or live constructor simulation.
 
@@ -25,7 +25,7 @@ The visual metaphor must not be mistaken for a 3D renderer, physics simulation, 
 ## 03 — How should the visitor explore?
 
 The current page provides:
-1. A silent-first Foundry threshold with a clear repository identity.
+1. A silent-first Execution threshold with a clear repository identity.
 2. A concise distinction between composition, construction, and execution.
 3. An interactive five-station conceptual inspection model.
 4. A visible evidence/status section that separates confirmed repository facts from unimplemented domain work.
