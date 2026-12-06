@@ -79,12 +79,55 @@ buttons.forEach((button) => {
 previous.addEventListener("click", () => showStation(current - 1));
 next.addEventListener("click", () => showStation(current + 1));
 
-document.querySelector("#enter-button").addEventListener("click", () => {
-  document.querySelector("#workcells").scrollIntoView({
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+const screens = ["threshold", "orientation", "workcells", "evidence", "invitation"]
+  .map((id) => document.getElementById(id));
+const screenButtons = [...document.querySelectorAll(".screen-nav [data-screen]")];
+let activeScreen = 0;
+
+function showScreen(index) {
+  activeScreen = Math.max(0, Math.min(screens.length - 1, index));
+  screens.forEach((screen, screenIndex) => {
+    screen.hidden = screenIndex !== activeScreen;
+    screen.classList.toggle("screen-active", screenIndex === activeScreen);
   });
+  screenButtons.forEach((button, buttonIndex) => {
+    const active = buttonIndex === activeScreen;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  window.location.hash = screens[activeScreen].id;
+}
+
+screenButtons.forEach((button) => {
+  button.addEventListener("click", () => showScreen(Number(button.dataset.screen)));
+});
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const targetId = link.getAttribute("href").slice(1);
+  const index = screens.findIndex((screen) => screen.id === targetId);
+  if (index >= 0) {
+    event.preventDefault();
+    showScreen(index);
+  } else if (targetId === "main") {
+    event.preventDefault();
+    showScreen(0);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.target.closest("button, a, input, textarea, select")) return;
+  if (event.key === "ArrowRight") showScreen(activeScreen + 1);
+  if (event.key === "ArrowLeft") showScreen(activeScreen - 1);
+});
+
+document.querySelector("#enter-button").addEventListener("click", () => {
+  showScreen(2);
   showStation(0);
 });
 
 showStation(0);
+showScreen(0);
 loadBuildProvenance();
