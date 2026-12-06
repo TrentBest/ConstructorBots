@@ -1,11 +1,11 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Open investigation · Candidate  
+**Status:** Domain direction established · first playable contract in discovery  
 **Authority:** ConstructorBots owns the eventual domain contract. StoryBuilder's Execution proposal is narrative guidance, not technical specification.
 
 ## 01 — What are we trying to discover?
 
-The current question is whether ConstructorBots should model the transformation of a bounded intention or specification into an inspectable artifact through one or more specialized construction responsibilities.
+The owner has now established the broad domain direction: a real-time construction simulation in which players upgrade and modify constructor bots, assign them to jobs across a game world, equip them with specialized tooling, defend worksites, and expand toward factories and armed production while opponents pursue the same progression. The detailed rules, simulation model, and first playable slice remain to be specified and tested.
 
 The repository is intentionally greenfield. There is no legacy implementation to restore and no current source contract to preserve.
 
@@ -13,7 +13,7 @@ The repository is intentionally greenfield. There is no legacy implementation to
 
 “Constructor,” “bot,” “builder,” “agent,” “workflow,” and “executor” can describe very different systems. Choosing one prematurely risks building a generic orchestration framework, duplicating FSM_Execution, or binding the repository to an unrelated artifact domain.
 
-The first design must be grounded in the actual thing being constructed and the guarantees its consumers need.
+The first design must be grounded in the actual game-world construction loop, its authoritative state, the guarantees jobs and constructors need, and the boundary between construction, combat, and simulation hosting.
 
 ## 03 — Earlier exploratory hypothesis: Building the Builders
 
@@ -125,3 +125,80 @@ Use these labels consistently:
 - **Planned / Unverified:** intended work or a claim whose evidence has not yet been obtained.
 
 The next domain decision is to confirm or reject Experience authoring as the first construction subject, or name the actual artifact ConstructorBots should construct. Until then, ConstructorBots remains dependency-free and the Execution experience's five stations remain conceptual.
+
+
+## 08 — Owner-established domain direction: RTS construction simulation
+
+The owner has supplied the following domain direction. Treat this as accepted high-level intent; do not mistake it for an implemented game, complete ruleset, or finalized balance specification.
+
+### Core fantasy and loop
+
+Players operate and progressively modify a workforce of constructor bots. Construction jobs are distributed throughout a game world. Jobs require different tooling and capabilities; a constructor must be equipped and assigned appropriately. Worksites and mobile constructors are vulnerable to destruction, so players build defensive infrastructure to protect their investment. Opponents operate under the same broad rules and can develop their own construction and defense networks.
+
+The progression envisioned by the owner is:
+
+1. **Constructor workforce:** acquire, deploy, upgrade, and modify constructor bots.
+2. **World jobs:** discover and undertake construction jobs distributed through the environment.
+3. **Tooling specialization:** equip constructors with tools/modules required by different job classes.
+4. **Defensive construction:** use a reverse-tower-builder capability to place and construct defensive structures—initial examples include turrets and launchers—that protect constructors and worksites.
+5. **Industrial expansion:** establish factories and production infrastructure.
+6. **War production:** eventually manufacture purpose-built combat bots and expand into opposing-player conflict.
+
+“Reverse tower builder” is the owner's gameplay metaphor for constructing defensive structures in the world; its exact mechanics, placement rules, targeting model, and relationship to any tower-defense genre conventions are open design questions.
+
+### Candidate core gameplay loop
+
+`Scout → choose job → prepare/equip constructor → travel/deploy → construct → defend → collect/secure outcome → upgrade/expand`
+
+This loop is a design model to validate. Resource types, economy, job generation, construction time, damage, repair, bot loss/recovery, multiplayer model, victory conditions, and pacing are not yet specified.
+
+### Domain concepts to investigate
+
+- **Constructor bot:** persistent or match-scoped unit with a modifiable capability/tooling loadout, movement/interaction constraints, durability, and a construction responsibility.
+- **Construction job:** world opportunity with location, required capabilities/tooling, prerequisites, expected output, exposure/risk, and completion/failure conditions.
+- **Tool/module:** capability-changing equipment that makes a constructor eligible for particular job classes or changes efficiency, reach, mobility, durability, or other explicitly defined properties.
+- **Worksite:** spatially located construction activity with progress, dependencies, vulnerability, and a resulting structure or asset.
+- **Defensive structure:** constructed asset that protects a defined area, unit, route, or worksite. Turrets and launchers are owner-named examples, not yet specified unit types.
+- **Factory:** production infrastructure that converts defined inputs into bots, tools, or components under explicit throughput and dependency rules.
+- **Opponent:** another actor using the same construction/economy/defense rules, not a scripted exception.
+- **World/simulation:** authoritative model for spatial state, jobs, movement, construction progress, targeting, damage, and time. Rendering and input are projections/hosts, not the authoritative domain by default.
+
+These are candidate domain records/roles, not accepted public API names.
+
+### First playable vertical slice — recommendation
+
+Prove one complete, small contest before implementing the full progression:
+
+1. Spawn a player-controlled constructor with a clearly inspectable baseline loadout.
+2. Present a bounded world job whose tooling requirement is explicit.
+3. Allow the player to modify/equip the constructor so it becomes eligible.
+4. Assign and dispatch the constructor to the worksite.
+5. Advance construction through deterministic, inspectable progress.
+6. Introduce a hostile threat that can damage the constructor or worksite.
+7. Let the player construct one defensive structure through a second bounded construction job or mode.
+8. Resolve success, failure, damage, and recovery/retreat explicitly.
+9. Run the same rules for an opposing side in a minimal deterministic scenario.
+10. Verify the scenario with automated tests and a reproducible headless simulation.
+
+The smallest first demo may use a tiny abstract grid and deterministic turns/ticks. It should prove the construction/equipment/defense loop before any expensive 3D rendering, networking, large world, factory tree, or combat-unit roster is attempted.
+
+### Open decisions before implementation
+
+- Is the initial experience single-player versus AI, local two-sided simulation, or multiplayer? Prefer a deterministic headless two-side model for the first test unless a concrete consumer proves otherwise.
+- What is the spatial model: grid, continuous coordinates, graph, or a domain abstraction independent of rendering?
+- Which resources exist, how are they acquired, and what prevents unlimited construction?
+- Are constructor upgrades permanent, match-scoped, swappable, or constrained by chassis/slots?
+- Does a job describe a fixed blueprint, a structure class, or an arbitrary construction plan?
+- How are threats, targeting, damage, range, ammunition/energy, repairs, and loss represented?
+- Can defenses be captured, disabled, repaired, or dismantled?
+- What are the exact boundaries between unit command, construction work, autonomous behavior, and host scheduling?
+- What does the player control directly, and what decisions are delegated to a constructor?
+- What is the minimal win/loss/round-completion condition?
+
+### Architectural restraint
+
+Do not assume Unity, a particular renderer, a physics engine, FSM_API, FSM_Execution, FSM_COS, networking, or a bot-agent framework. Keep the first simulation deterministic and headless where possible. Add rendering/input/hosting integrations only after the domain loop and consumer contract exist. Construction remains distinct from the general workflow authority owned by FSM_Execution.
+
+The Experience-manifest authoring path described above is now a separate optional Workshop integration candidate, not the primary game-domain answer. It must not distract from proving the construction simulation itself.
+
+**Next domain gate:** define the smallest job, constructor loadout, defensive structure, resource rule, tick/progress model, and two-sided scenario. Implement and test that slice before expanding the tech progression.
