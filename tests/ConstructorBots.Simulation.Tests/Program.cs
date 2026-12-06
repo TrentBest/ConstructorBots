@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ConstructorBots.Simulation;
 
 static void Check(bool condition, string message)
@@ -88,3 +89,42 @@ Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenar
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
 Console.WriteLine("PASS: 18 logistics, inventory, energy, tool-eligibility, bridge, atomicity, and full-replay assertions.");
+
+if (args.Length > 0)
+{
+    if (args.Length != 2 || args[0] != "--report")
+        throw new ArgumentException("Usage: --report <output-path>");
+
+    var report = new
+    {
+        schema = "constructorbots.scenario-report.v1",
+        scenarioId = "mine-to-warehouse",
+        status = "completed",
+        sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
+        facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
+        {
+            id = item.Id,
+            kind = item.Kind.ToString(),
+            nodeId = item.NodeId,
+            inventory = item.Stock.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
+        }),
+        vehicles = simulation.Vehicles.Values.OrderBy(item => item.Id).Select(item => new
+        {
+            id = item.Id,
+            role = item.Role.ToString(),
+            tools = item.Tools.ToString(),
+            nodeId = item.NodeId,
+            energy = item.Energy,
+            batteryCapacity = item.BatteryCapacity,
+            cargoCapacity = item.CargoCapacity,
+            cargo = item.Cargo.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
+        }),
+        eventCount = simulation.Events.Count,
+        events = simulation.Events
+    };
+
+    var outputPath = Path.GetFullPath(args[1]);
+    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+    File.WriteAllText(outputPath, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+    Console.WriteLine($"SCENARIO REPORT: {outputPath}");
+}
