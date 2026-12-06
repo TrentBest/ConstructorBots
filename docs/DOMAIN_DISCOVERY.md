@@ -1,7 +1,7 @@
 # ConstructorBots Domain Discovery
 
 **Status:** Open investigation · Candidate  
-**Authority:** ConstructorBots owns the eventual domain contract. StoryBuilder's Construction Foundry proposal is narrative guidance, not technical specification.
+**Authority:** ConstructorBots owns the eventual domain contract. StoryBuilder's Construction Execution proposal is narrative guidance, not technical specification.
 
 ## 01 — What are we trying to discover?
 
@@ -57,7 +57,7 @@ This is a useful hypothesis to investigate, not an accepted user-approved contra
 
 ## 05 — First vertical slice acceptance
 
-Do not choose a language, package dependency, runtime, renderer, or agent framework merely to make the Foundry story tangible. First write a source-backed contract for one small vertical slice.
+Do not choose a language, package dependency, runtime, renderer, or agent framework merely to make the Execution story tangible. First write a source-backed contract for one small vertical slice.
 
 A first slice is acceptable when it has:
 
@@ -110,4 +110,4 @@ Use these labels consistently:
 - **Conceptual:** a proposal, diagram, scene, fixture, or visual metaphor that does not prove implementation.
 - **Planned / Unverified:** intended work or a claim whose evidence has not yet been obtained.
 
-The next domain decision is to confirm or reject Experience authoring as the first construction subject, or name the actual artifact ConstructorBots should construct. Until then, ConstructorBots remains dependency-free and the public Foundry's five stations remain conceptual.
+The next domain decision is to confirm or reject Experience authoring as the first construction subject, or name the actual artifact ConstructorBots should construct. Until then, ConstructorBots remains dependency-free and the public Execution's five stations remain conceptual.
