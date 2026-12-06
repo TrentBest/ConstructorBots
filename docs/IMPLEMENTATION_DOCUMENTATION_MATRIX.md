@@ -29,7 +29,7 @@
 
 ## Current site scope
 
-The Execution site is a public orientation and domain-discovery experience. The former Foundry label has been removed from the tracked repository guidance, site, destination declaration, and workflow copy; StoryBuilder's roster and destination register now use `Execution`. It includes:
+The Execution site is a public orientation and domain-discovery experience. All tracked public-facing identity copy now uses `Execution`; StoryBuilder's roster and destination register use the same identity. It includes:
 - a responsive, silent-first entry scene;
 - a clear conceptual distinction between composition, construction, and execution;
 - a keyboard-operable five-station conceptual inspector;
