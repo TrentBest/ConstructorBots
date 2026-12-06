@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   build:
-    name: Validate and package the Foundry experience
+    name: Validate and package the Execution experience
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -86,7 +86,7 @@ jobs:
           grep -qi 'conceptual' _site/index.html
           node --check _site/app.js
           touch _site/.nojekyll
-          echo "Foundry artifact, StoryBuilder handshake, accessibility markers, and exact provenance validated."
+          echo "Execution artifact, StoryBuilder handshake, accessibility markers, and exact provenance validated."
 
       - name: Upload the validated Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned action commit
