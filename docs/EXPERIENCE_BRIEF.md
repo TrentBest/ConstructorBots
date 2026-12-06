@@ -1,7 +1,7 @@
 # ConstructorBots Repository Experience Brief
 
 **Coordination state:** Candidate  
-**Experience identity:** Construction Execution / Fabrication Yard  
+**Experience identity:** Execution / Fabrication Yard  
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
