@@ -4,13 +4,17 @@
 **Experience identity:** Construction Foundry / Fabrication Yard  
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
-**Evidence state:** No implementation or Pages artifact inspected yet
+**Repository visibility:** Public  
+**Pages state:** Static experience source and build-only workflow committed; artifact build pending; no deployment performed  
+**Runtime state:** No constructor implementation or automated test suite verified
 
 ## 01 — What should a visitor encounter?
 
 A visitor enters a fabrication space where a bounded specification can be followed as it becomes a structured artifact. The intended experience is about construction responsibilities and inspectable outcomes—not a generic chatbot, workflow dashboard, or dark-themed README.
 
 The Foundry identity remains provisional until the first construction vertical slice defines what is actually being built.
+
+The current [site](../site/index.html) is an orientation and discovery experience. Its construction stations are a conceptual model, not an implementation trace or live constructor simulation.
 
 ## 02 — Why this visual identity?
 
@@ -20,8 +24,14 @@ The visual metaphor must not be mistaken for a 3D renderer, physics simulation, 
 
 ## 03 — How should the visitor explore?
 
-Proposed first-minute sequence:
+The current page provides:
+1. A silent-first Foundry threshold with a clear repository identity.
+2. A concise distinction between composition, construction, and execution.
+3. An interactive five-station conceptual inspection model.
+4. A visible evidence/status section that separates confirmed repository facts from unimplemented domain work.
+5. A handoff to source, discovery, and StoryBuilder coordination.
 
+The intended future visitor journey remains:
 1. Select or inspect a bounded construction request.
 2. Inspect declared inputs, constraints, and constructor responsibilities.
 3. Follow the actual construction stages.
@@ -32,24 +42,24 @@ A deterministic teaching fixture is acceptable if it is driven by real contracts
 
 ## 04 — See it in a minute: opening cinematic and interaction
 
-**Planned, not implemented.** Target a purposeful 20–45 second introduction with five beats:
+**Current:** a responsive static orientation experience with CSS fabrication-bay artwork and an interactive conceptual station explorer. No audio, no autoplay, skip-to-content, keyboard-operable controls, and reduced-motion styling are provided.
 
+**Not implemented:** a timed cinematic, live construction sequence, 3D scene, runtime-driven artifact, or constructor interaction.
+
+The next iteration should evolve from the first real vertical slice, not invent a visual sequence detached from the domain. If a cinematic is later warranted, retain a purposeful 20–45 second introduction with five beats:
 - **Threshold:** enter the fabrication yard.
 - **Reveal:** expose the request and its construction subject.
 - **Demonstration:** show one real, bounded transformation.
 - **Identity:** name ConstructorBots and state its verified responsibility.
 - **Invitation:** hand control to the visitor.
 
-The opening must support Skip and Replay, silent-first comprehension, no autoplay audio, reduced motion, keyboard and touch access, responsive layout, and a persistent route to status/evidence. The cinematic is not itself proof of the depicted capability.
-
-The initial navigation model should be a domain-specific inspection/workcell interface, not FPS or RPG controls unless a real traversable world makes those models appropriate.
+The experience must support Skip and Replay, silent-first comprehension, no autoplay audio, reduced motion, keyboard and touch access, responsive layout, and a persistent route to status/evidence. The cinematic is not itself proof of the depicted capability.
 
 ## 05 — Evidence, continuity, and next step
 
-Display source revision, build/test status, demo evidence, known limitations, and whether each scene element is live, deterministic fixture, illustrative, or planned.
+The static site source lives in `site/`. The workflow at `.github/workflows/pages-build.yml` validates required files and uploads a GitHub Pages artifact; it intentionally has no deploy job. A successful artifact build, owner authorization to deploy, and live public-route verification are separate facts.
 
 Suggested narrative handoffs (links only until technical contracts prove more):
-
 - Workshop Forge — artifact/capability vocabulary.
 - FSM_COS Assembly Hall — composition of declared capabilities.
 - FSM_Execution Operations Deck — execution authority where delegated work is involved.
@@ -58,4 +68,4 @@ Suggested narrative handoffs (links only until technical contracts prove more):
 
 StoryBuilder owns shared narrative grammar and roster coordination. ConstructorBots owns this experience's implementation, tests, Pages source/workflow, accessibility behavior, and technical claims.
 
-**Publication gate:** Pages build and artifact validation may be prepared. Deployment and public-route verification require their own evidence; deployment requires explicit owner authorization.
+**Publication gate:** build and artifact validation may be prepared and verified. Deployment and public-route verification require their own evidence; deployment remains an explicit owner-controlled action.
