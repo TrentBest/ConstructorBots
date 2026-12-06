@@ -103,12 +103,21 @@ public sealed class TrackNetwork
     }
 }
 
-public sealed record Recipe(ResourceKind Input, int InputQuantity, ResourceKind Output, int OutputQuantity)
+public sealed record Recipe
 {
-    public Recipe
+    public ResourceKind Input { get; }
+    public int InputQuantity { get; }
+    public ResourceKind Output { get; }
+    public int OutputQuantity { get; }
+
+    public Recipe(ResourceKind input, int inputQuantity, ResourceKind output, int outputQuantity)
     {
-        if (InputQuantity <= 0 || OutputQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(InputQuantity));
-        if (Input == Output) throw new ArgumentException("A recipe must transform its input resource.");
+        if (inputQuantity <= 0 || outputQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(inputQuantity));
+        if (input == output) throw new ArgumentException("A recipe must transform its input resource.");
+        Input = input;
+        InputQuantity = inputQuantity;
+        Output = output;
+        OutputQuantity = outputQuantity;
     }
 }
 
