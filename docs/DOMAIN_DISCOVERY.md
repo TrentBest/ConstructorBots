@@ -1,68 +1,98 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-simulation direction · first playable slice in design  
+**Status:** Owner-established RTS construction-and-logistics direction · first logistics slice in design  
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
 
-ConstructorBots is an RTS-style construction simulation. Players modify and equip constructor bots, assign them to jobs distributed through a world, and protect vulnerable constructors and worksites by building defensive structures. Opponents operate under the same broad construction and defense rules. The envisioned long-term progression reaches factories and production of purpose-built war bots.
+ConstructorBots is an RTS construction-and-logistics simulation built around customizable, battery-powered vehicles and player-planned constrained track networks. The player designs the material flow that makes expansion possible.
 
-This is accepted product direction. It is not a claim that the runtime, mechanics, balance, or playable game already exist.
+The owner-established logistics chain is:
+1. A mining vehicle extracts a load and follows its constrained route from the mine to a resource dump.
+2. A transfer vehicle collects cargo from the dump and carries it to a freight interchange.
+3. A freight vehicle/train carries cargo along freight tracks to a refinery.
+4. The refinery transforms raw resources into refined materials.
+5. Refined materials travel onward to a warehouse, where they become available for construction and customization.
+6. Players use delivered resources to extend tracks, construct facilities, modify vehicles, and build defensive infrastructure.
+7. Routes may cross by occupying different vertical layers. Building an elevated crossing requires a bridge and additional construction resources; the upper route must not become usable before the bridge is complete.
+
+The user's memory of a battery-powered toy moving balls between vehicles is a core design metaphor: resources should be tangible, countable, inspectable, and visibly transferred. This is a planning game about constrained routes, capacity, energy, transfer points, bottlenecks, and infrastructure investment.
+
+This direction extends—not erases—the previously established RTS construction/defense progression: customizable constructors, distributed jobs, specialized tooling, reverse-tower-builder defenses such as turrets/launchers, factories, and war-bot production. Logistics is the enabling system and the first implementation proof.
 
 ## 02 — Why this domain is distinct
 
-Construction is the strategic engine of the game: constructors convert resources, tooling, time, and exposure into durable world assets. Defense protects that investment. Industrial production expands what a side can build.
+The network is the player's industrial plan. A mine is useful only when extraction, cargo capacity, battery range, route availability, transfer capacity, processing, and storage form a working chain. Every new facility or shortcut changes the network's throughput and constraints. A bridge is not merely scenery: it is a costly construction project that changes which routes can coexist.
 
 Keep responsibilities distinct:
-- ConstructorBots owns simulation state and game rules.
+- ConstructorBots owns logistics, construction, vehicle customization, simulation state, and game rules.
 - FSM_COS owns capability composition.
-- FSM_Execution remains a general workflow execution authority where a host delegates workflow work.
+- FSM_Execution remains a general workflow execution authority; it is not the game simulation.
 - StoryBuilder owns shared narrative continuity, not game mechanics.
-- Rendering, input, audio, and networking are hosts/projections unless later contracts prove otherwise.
+- Rendering, input, audio, networking, and persistence are hosts/projections unless later contracts prove otherwise.
 
 No package or runtime dependency is accepted by analogy or branding.
 
-## 03 — Owner-established progression
+## 03 — Owner-established game systems
 
-1. **Constructor workforce:** acquire, deploy, upgrade, and modify constructor bots.
-2. **World jobs:** discover and undertake construction jobs distributed through the environment.
-3. **Tooling specialization:** equip constructors with tools/modules required by different job classes.
-4. **Defensive construction:** build defenses—owner-named examples include turrets and launchers—to protect constructors and worksites. The owner calls this a “reverse tower builder” capability; exact placement, targeting, and combat rules remain open.
-5. **Industrial expansion:** establish factories and production infrastructure.
-6. **War production:** eventually manufacture purpose-built combat bots and contest opposing sides.
+### Logistics network
+- Constrained track routes connect facilities and transfer points.
+- Vehicles follow routes rather than moving freely without infrastructure constraints.
+- Mining, local transfer, and freight transport are distinct roles in the owner's example.
+- Resource loads move between vehicles and facilities through explicit handoffs.
+- Refinery processing changes resource form; warehouse inventory makes outputs available for later construction.
 
-Candidate loop: `Scout → choose job → prepare/equip constructor → travel/deploy → construct → defend → secure outcome → upgrade/expand`.
+### Vehicle customization
+- Vehicles are battery-powered.
+- Players can customize vehicles; loadouts and modules should create meaningful trade-offs in role, tooling, cargo handling, energy, and route capability.
+- The exact chassis/module/slot model remains open.
 
-The loop is a design hypothesis to validate, not an implemented sequence.
+### Vertical infrastructure
+- Tracks can cross by using different vertical layers.
+- An elevated crossing requires a bridge.
+- Bridge construction consumes additional resources and must complete before traffic uses the upper route.
+- Exact geometry, clearance, support, and build rules remain open.
 
-## 04 — First playable vertical slice
+### Construction and strategic progression
+- Constructors build tracks, bridges, facilities, and defenses.
+- World-spread jobs and specialized tools remain part of the broader game.
+- The reverse-tower-builder idea includes constructing defenses such as turrets and launchers.
+- Later progression includes factories and production of war bots.
+- Opponents ultimately use the same simulation rules; only their orders and policies differ.
 
-Recommended proof: a deterministic, headless, tiny two-sided scenario.
+## 04 — First playable vertical slice: mine to warehouse
 
-- One constructor per side with inspectable loadouts.
-- One world job with explicit tooling/capability requirements.
-- A configurable scenario fixture defining starting resources and job/defense costs.
-- Equip/modify, assign, dispatch, and progress construction.
-- One hostile threat and one defensive structure type.
-- Explicit damage, interruption, defense, completion/failure, and terminal outcome.
-- Both sides use the same domain resolution rules.
-- Automated tests cover accepted/rejected commands, eligibility, resource boundaries, progress, damage, defense, and outcomes.
+Recommended proof: a deterministic, headless, inspectable scenario that completes one resource chain.
 
-Keep scenario-specific quantities in fixture/configuration data. Do not accidentally turn first-demo balance values into universal game laws.
+- One mine produces a fixture-defined raw resource.
+- A mining vehicle has an explicit loadout, battery, cargo capacity, and constrained route to a resource dump.
+- The dump has inspectable inventory and transfer rules.
+- A second vehicle collects cargo and follows a separate route to a freight interchange.
+- A freight vehicle/train carries cargo on freight tracks to a refinery.
+- The refinery converts a fixture-defined input into a fixture-defined refined output.
+- A final delivery route moves refined cargo to a warehouse.
+- Include at least one constrained route-planning choice and one explicit elevated crossing. The bridge consumes fixture-defined materials and remains unavailable to traffic until construction completes.
+- Expose commands, route state, vehicle energy, cargo ownership/location, transfers, processing, construction progress, and an inspectable event trace.
+- Test route validity, vehicle capability/loadout, cargo capacity, inventory accounting, handoffs, battery/energy limits, refinery conversion, bridge prerequisites/cost/completion, and deterministic replay.
+
+The first tiny fixture may focus on one player's network if a symmetric opponent would obscure the logistics proof. The domain architecture must nevertheless allow both sides to use the same state-transition rules.
+
+Keep quantities, battery capacity/consumption, vehicle speed, cargo limits, recipes, work durations, bridge costs, and track geometry in named scenario fixtures. Do not elevate demo values into universal balance constants.
 
 ## 05 — Decisions still open
 
-- Spatial model: grid, continuous coordinates, graph, or renderer-independent abstraction?
-- Time model: fixed tick, event step, or another deterministic contract? What is command ordering?
-- Resources: which initial resources, acquisition, costs, scarcity, and transfer rules?
-- Constructor model: chassis, slots, capability requirements, upgrade effects, movement, durability, and repair?
-- Job/blueprint model: prerequisites, outputs, work units, placement, interruption, resume, abandonment, capture?
-- Threat/defense: targeting, range, damage, cooldown, line of sight, and protection semantics?
-- Opponent: which decisions are strategic policy versus shared simulation rules?
-- Match outcome: what constitutes victory, defeat, stalemate, or scenario completion?
-- Player agency: which orders are direct commands and which behaviors are autonomous?
+- Track topology: graph/node/segment model, junction behavior, one-way/two-way track, and route-planning algorithm.
+- Route assignment: fixed path, route policy, timetable, or hybrid; route changes and reservations.
+- Traffic: occupancy, collision, overtaking, blocking, deadlock, priority, and recovery.
+- Energy: battery drain, charging facilities, recharge time, reserve policy, and recovery.
+- Cargo: individual resource balls, typed batches, or both; loading/unloading timing and transfer interfaces.
+- Vehicles: chassis, module slots, tool compatibility, power draw, cargo handling, speed, durability, and upgrades.
+- Facilities: extraction rate, dump capacity, freight interchange throughput, refinery recipes/byproducts, warehouse capacity.
+- Bridges: elevation/layer model, clearance, supports, crossing constraints, build prerequisites, and cost.
+- Player agency: direct orders versus autonomous route-following and logistics behavior.
+- Later systems: threats, defenses, factories, and war-bot production integration.
 
-Do not silently settle these questions through arbitrary constants in the first implementation. Record decisions with rationale and tests.
+Do not silently settle these questions with arbitrary global rules. Use the smallest explicit fixture contract, record rationale, and test every chosen behavior.
 
 ## 06 — Evidence rules
 
@@ -71,8 +101,8 @@ Do not silently settle these questions through arbitrary constants in the first 
 - **Conceptual:** proposal, diagram, visual, or fixture that does not prove implementation.
 - **Planned / Unverified:** intended work or a claim without evidence.
 
-The site’s five stations are conceptual visitor aids, not gameplay systems. No constructor API, simulation runtime, economy, playable world, 3D renderer, networking, factories, or combat roster is verified yet.
+The current site stations are conceptual visitor aids, not gameplay systems. No track-network runtime, vehicle simulation, logistics economy, refinery, bridge construction, playable world, 3D renderer, or domain test suite is verified yet.
 
 ## 07 — Next
 
-Define a minimal, explicit scenario contract; implement it headlessly; test both sides against identical rules; provide a reproducible run command; then update the experience from actual simulation state. Keep the first proof small enough that every state transition can be inspected and tested.
+Specify the smallest route/vehicle/cargo/energy/facility contract; implement the mine-to-warehouse scenario headlessly; make the bridge crossing a real construction prerequisite; test every transfer and state transition; then visualize actual scenario state on Pages. Keep the first proof small enough that every material unit and vehicle movement can be inspected.
