@@ -1,7 +1,7 @@
 # ConstructorBots Domain Discovery
 
 **Status:** Open investigation · Candidate  
-**Authority:** ConstructorBots owns the eventual domain contract. StoryBuilder's Construction Execution proposal is narrative guidance, not technical specification.
+**Authority:** ConstructorBots owns the eventual domain contract. StoryBuilder's Execution proposal is narrative guidance, not technical specification.
 
 ## 01 — What are we trying to discover?
 
@@ -110,4 +110,4 @@ Use these labels consistently:
 - **Conceptual:** a proposal, diagram, scene, fixture, or visual metaphor that does not prove implementation.
 - **Planned / Unverified:** intended work or a claim whose evidence has not yet been obtained.
 
-The next domain decision is to confirm or reject Experience authoring as the first construction subject, or name the actual artifact ConstructorBots should construct. Until then, ConstructorBots remains dependency-free and the public Execution's five stations remain conceptual.
+The next domain decision is to confirm or reject Experience authoring as the first construction subject, or name the actual artifact ConstructorBots should construct. Until then, ConstructorBots remains dependency-free and the Execution experience's five stations remain conceptual.
