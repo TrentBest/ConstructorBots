@@ -1,4 +1,4 @@
-name: Pages Build
+name: Pages Build and Manual Deployment
 
 on:
   push:
@@ -7,12 +7,18 @@ on:
       - "site/**"
       - ".github/workflows/pages-build.yml"
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Publish this verified build to GitHub Pages (requires explicit owner intent)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages-build-${{ github.ref }}
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -41,3 +47,20 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  deploy:
+    name: Publish the explicitly approved Pages build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
