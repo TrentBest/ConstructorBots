@@ -80,26 +80,28 @@ A concrete neighboring contract has now been source-checked. This is a promising
 
 - The MicroBundleRepository Core IExperienceRepository contract stores and retrieves immutable Experience bytes by a complete ExperienceArtifactAddress.
 - ExperienceArtifact recomputes SHA-256 from the supplied bytes and rejects content that does not match the declared hash.
-- IExperienceCatalog owns the mutable publication pointer separately from immutable artifact storage.
-- RestExperienceClient retrieves a publication address and immutable artifact bytes. Its own documentation explicitly says it does not parse Experience manifests, publish, unpublish, or compose MicroBundles.
-- The Local repository mode has filesystem-backed Experience artifact and catalog adapters; the repository's domain map reports host tests for local upload → publish → lookup → exact-byte retrieval → unpublish → retained bytes.
+- IExperienceCatalog manages the mutable publication pointer separately from immutable artifact storage.
+- RestExperienceClient retrieves a publication address and immutable artifact bytes. It does not parse Experience manifests, publish, unpublish, or compose MicroBundles.
+- **A typed producer now exists in MicroBundleRepository development:** RestExperiencePublisher accepts the existing ExperienceArtifact and ExperiencePublication contracts, uploads opaque bytes using the existing Workshop publisher-key header, verifies exact artifact readback, moves and verifies the publication pointer, and confirms unpublish without deleting immutable bytes. Its focused tests cover the write lifecycle and fail-closed cases. Source is present at repository head 0e3c2235f55528988776d4ec06e0419d1818a639; exact-head Build/Test, Package, and CiAi Observation were queued when inspected. This is **source-checked, not yet CI-verified**.
+- The Local repository mode has filesystem-backed Experience artifact and catalog adapters; the repository's domain map reports host tests for upload → publish → lookup → exact-byte retrieval → unpublish → retained bytes.
 - WebPage exposes an IExperience runtime contract with identity, name, version, ontology, MicroBundle IDs, capabilities, sensory systems, and processing groups. It also exposes an ExperienceManifest with Startup, Transitioning, Running, and RequiredCapabilities lists.
 
 ### What this does not establish
 
-- No portable, source-owned Experience authoring schema or serialization contract has yet been identified for ConstructorBots to target.
-- Opaque immutable byte storage is not an Experience constructor.
+- No portable, source-owned Experience authoring schema or deterministic serialization contract has yet been identified for ConstructorBots to target. The Experiences repository has been asked in [issue #55](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/55) to identify the authoritative authoring type, serialization/hash boundary, portable dependency representation, and tests.
+- Opaque immutable byte storage and a typed REST publisher are transport/delivery capabilities, not an Experience constructor.
 - IExperience and ExperienceManifest are runtime/composition-facing contracts; they do not by themselves define a portable construction request.
-- The MicroBundleRepository domain map explicitly leaves end-to-end Experience-manifest handoff, composition, and host activation open.
-- Repository artifact identity (ExperienceId, version, SHA-256) must not be conflated with MicroBundle portable identity (ontology, exact version, SHA-256) or repository-local numeric storage handles.
+- The MicroBundleRepository domain map leaves end-to-end Experience-manifest handoff, composition, and host activation open.
+- Repository artifact identity (ExperienceId, exact version, SHA-256) must not be conflated with MicroBundle portable identity (ontology, exact version, SHA-256) or repository-local numeric storage handles.
+- A repository publication pointer is not authorization to publish into the parent Workshop ecosystem. Experiences #77 owns that parent publication authority model.
 
 ### Candidate vertical slice to validate with the owner
 
-One plausible first constructor could produce a validated, versioned Experience definition or manifest from a bounded authoring specification, then hand its serialized bytes to the existing immutable artifact boundary. This would require an authoritative portable schema, deterministic serialization rules, validation semantics, MicroBundle identity/reference rules, and a consumer test before any Repository dependency is added.
+One plausible first constructor could produce a validated, versioned Experience definition or manifest from a bounded authoring specification, then hand its serialized bytes to the existing immutable artifact boundary through RestExperiencePublisher. This would require an authoritative portable schema, deterministic serialization rules, validation semantics, MicroBundle identity/reference rules, and a consumer test before any Repository dependency is added.
 
 This is a candidate to accept or reject—not a decision already made. In particular, ConstructorBots must not become another FSM_COS composition engine or take over host activation.
 
-**Evidence classification:** Source-checked contracts in neighboring repositories; no ConstructorBots implementation or end-to-end consumer proof.
+**Evidence classification:** Source-checked contracts in neighboring repositories; the typed Experience publisher source and tests exist but its exact-head CI was pending at last inspection; no ConstructorBots implementation or end-to-end consumer proof.
 
 ## 07 — Evidence and next step
 
