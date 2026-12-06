@@ -1,6 +1,6 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-and-logistics direction · first logistics slice in design  
+**Status:** Owner-established RTS construction-and-logistics direction · initial headless logistics slice implemented  
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
@@ -101,8 +101,8 @@ Do not silently settle these questions with arbitrary global rules. Use the smal
 - **Conceptual:** proposal, diagram, visual, or fixture that does not prove implementation.
 - **Planned / Unverified:** intended work or a claim without evidence.
 
-The current site stations are conceptual visitor aids, not gameplay systems. No track-network runtime, vehicle simulation, logistics economy, refinery, bridge construction, playable world, 3D renderer, or domain test suite is verified yet.
+The current site stations are conceptual visitor aids, not gameplay systems. An initial headless track-segment, vehicle energy/cargo, facility inventory, refinery recipe, bridge-work, and event-trace runtime now exists in `src/ConstructorBots.Simulation/`. Its executable scenario assertions live in `tests/ConstructorBots.Simulation.Tests/`. It is not yet a complete playable world: route finding, traffic/occupancy, charging, role-specific tool enforcement, timed production, 3D rendering, and autonomous opponents remain unimplemented.
 
 ## 07 — Next
 
-Specify the smallest route/vehicle/cargo/energy/facility contract; implement the mine-to-warehouse scenario headlessly; make the bridge crossing a real construction prerequisite; test every transfer and state transition; then visualize actual scenario state on Pages. Keep the first proof small enough that every material unit and vehicle movement can be inspected.
+Strengthen the first headless slice with role/tool eligibility, explicit vertical crossing geometry, route planning, and traffic rules; extend tests with invalid transitions and fixture variations; then visualize actual scenario state on Pages. Keep the proof small enough that every material unit and vehicle movement can be inspected.
