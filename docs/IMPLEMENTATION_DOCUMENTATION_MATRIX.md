@@ -1,19 +1,20 @@
 # Implementation / Documentation Matrix
 
-**Status:** Initial baseline · 2026-12-06  
-**Source revision:** `ef5fbec2a1f7faeb386086c38af6a2f13a2bf210` (initial development documentation baseline; later matrix updates supersede this snapshot)  
+**Status:** Public candidate baseline · 2026-12-06  
+**Source revision inspected:** `f27ae39d6ed92e2e6010eb98b50e4b8e8ea676d8`  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
 |---|---|---|---|---|
-| Construction subject | Not yet defined | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Open question |
+| Construction subject | Not yet defined | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Open owner/domain decision |
 | Request/specification contract | None | None | To be assigned after contract exists | Not implemented |
 | Constructor contract | None | None | To be assigned after contract exists | Not implemented |
-| Construction process / stages | None | None | To be assigned after contract exists | Not implemented |
+| Construction process / stages | None; five stations on the site are conceptual | No runtime tests | [Experience Brief](EXPERIENCE_BRIEF.md) | Conceptual model only |
 | Intermediate artifacts and output | None | None | To be assigned after contract exists | Not implemented |
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
-| Pages experience | None | No Pages workflow or artifact | [Experience Brief](EXPERIENCE_BRIEF.md) | Candidate / not built |
+| Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js` | Browser interaction and responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; build pending |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | GitHub Actions run not yet verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Build/package only; no deploy job |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
@@ -24,6 +25,17 @@
 - Every visual must be classified as conceptual, source-derived, or captured runtime evidence.
 - Pages artifact build, deployment authorization, and live route verification are separate evidence records.
 - Update this matrix in the same change as the implementation/documentation it describes.
+
+## Current site scope
+
+The Foundry site is a public orientation and domain-discovery experience. It includes:
+- a responsive, silent-first entry scene;
+- a clear conceptual distinction between composition, construction, and execution;
+- a keyboard-operable five-station conceptual inspector;
+- reduced-motion styling and a skip-to-content link;
+- an evidence section that states the current implementation gaps.
+
+It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, autonomous agents, or a deployment workflow. The build workflow uploads a Pages artifact but intentionally does not deploy it.
 
 ## Review checklist
 
