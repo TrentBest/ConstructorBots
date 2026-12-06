@@ -13,8 +13,8 @@
 | Construction jobs, tooling, defenses, factories, war bots | None | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Broader RTS progression; not implemented |
 | Headless logistics simulation / scenario | None | No executable scenario or domain tests | README and domain guides | First slice specified in issue #1; not implemented |
 | Experience-manifest authoring candidate | No ConstructorBots implementation; neighboring Experiences contracts are not an accepted game dependency | No ConstructorBots consumer test | [Architecture](ARCHITECTURE.md) | Not part of the first game slice |
-| Public Execution visitor experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static browser-side conceptual station explorer; not simulation evidence | [Experience Brief](EXPERIENCE_BRIEF.md) | Conceptual orientation; logistics narrative update in progress |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Historical artifact runs exist; verify exact-head run for each new site revision | [Experience Brief](EXPERIENCE_BRIEF.md) | Artifact build and deployment are separate gates |
+| Public Execution visitor experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Five conceptual mine-to-warehouse stations; exact Pages artifact run [#30](https://github.com/TrentBest/ConstructorBots/actions/runs/47703953504) passed at source `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63` | [Experience Brief](EXPERIENCE_BRIEF.md) | Conceptual orientation; not simulation evidence; deployment skipped |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Exact-head artifact run [#30](https://github.com/TrentBest/ConstructorBots/actions/runs/47703953504) passed assembly/upload at `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63` | [Experience Brief](EXPERIENCE_BRIEF.md) | Artifact build passed; deployment remains a separate owner-controlled gate |
 | Branch policy | `AGENTS.md` and workflow publication gate | Latest inventory: exactly `development` and `master` | [AGENTS.md](../AGENTS.md) | Sith branch pair satisfied at last inspection |
 | Cross-repository runtime integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
@@ -29,7 +29,7 @@
 
 ## Current site scope
 
-The Execution site is a public orientation and domain-discovery experience. It currently presents the RTS construction direction through five conceptual stations. The new product story centers on mine-to-warehouse logistics, customizable battery-powered vehicles, constrained track routes, resource transfers, refining, storage, and bridge crossings. Until site source is updated and a new exact-head artifact is built, the current deployed artifact (if any) must not be assumed to contain this narrative update.
+The Execution site is a public orientation and domain-discovery experience. It now presents the owner-established construction-and-logistics direction through five conceptual mine-to-warehouse stations: extraction, constrained routes and battery, transfer/freight, refining/storage, and bridge-enabled expansion. Exact-head Pages run #30 passed artifact assembly/upload at `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63`; deployment was skipped. The site remains conceptual and must not be mistaken for a playable simulation.
 
 The site does **not** include a playable simulation, track network, route planner, moving vehicles, battery model, cargo economy, refinery, warehouse, bridge construction, constructor runtime, automated domain tests, 3D simulation, or autonomous agents. Browser interaction, deployment, and live public-route status are not established by a source edit alone.
 
