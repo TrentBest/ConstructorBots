@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `f27ae39d6ed92e2e6010eb98b50e4b8e8ea676d8`  
+**Source revision inspected:** `66dacd853d4084f42d02d35ceae2b2b96cd41b05`  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
@@ -14,7 +14,7 @@
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
 | Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js` | Browser interaction and responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; build pending |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | GitHub Actions run not yet verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Build/package only; no deploy job |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Latest GitHub Actions run queued; result pending | [Experience Brief](EXPERIENCE_BRIEF.md) | Build/package only; no deploy job |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
