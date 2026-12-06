@@ -66,9 +66,16 @@ Throws<InvalidOperationException>(() => blocked.Move("miner-01", ["mine-dump", "
 Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 5), "cargo capacity rejects oversized loads");
 Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 1), "facility inventory rejects unavailable cargo");
 Throws<InvalidOperationException>(() => blocked.Extract("transfer-01", "mine", ResourceKind.RawOre, 1), "vehicle without a mining drill cannot extract");
-Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, -1), "negative cargo quantity is rejected");
+Throws<ArgumentOutOfRangeException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, -1), "negative cargo quantity is rejected");
+var mineStockBeforeFailedLoad = blocked.Facilities["mine"].Stock[ResourceKind.RawOre];
+var cargoBeforeFailedLoad = blocked.Vehicles["miner-01"].CargoCount;
+Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 1), "unavailable stock rejects transfer");
+Check(blocked.Facilities["mine"].Stock[ResourceKind.RawOre] == mineStockBeforeFailedLoad && blocked.Vehicles["miner-01"].CargoCount == cargoBeforeFailedLoad, "failed load leaves both inventories unchanged");
 
 blocked.Facilities["yard"].Stock.Add(ResourceKind.BridgeKit, 2);
+var bridgeStockBeforeOverflow = blocked.Facilities["yard"].Stock[ResourceKind.BridgeKit];
+Throws<OverflowException>(() => blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: int.MaxValue), "bridge progress overflow is rejected before material consumption");
+Check(blocked.Facilities["yard"].Stock[ResourceKind.BridgeKit] == bridgeStockBeforeOverflow, "failed bridge work leaves materials untouched");
 blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: 1);
 Throws<InvalidOperationException>(() => blocked.Move("delivery-01", ["upper-crossing"]), "partially built bridge remains closed");
 blocked.Facilities["yard"].Stock.Add(ResourceKind.BridgeKit, 2);
@@ -80,4 +87,4 @@ Check(blocked.Vehicles["delivery-01"].NodeId == "warehouse-upper", "vehicle can 
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 14 logistics, inventory, energy, tool-eligibility, bridge, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 18 logistics, inventory, energy, tool-eligibility, bridge, atomicity, and full-replay assertions.");
