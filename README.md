@@ -42,7 +42,7 @@ See [Domain Discovery](docs/DOMAIN_DISCOVERY.md), [Architecture](docs/ARCHITECTU
 
 **The public Execution experience is available in the [site source](site/index.html).** Its fabrication-bay artwork and five-stage inspection model are explicitly conceptual; they do not demonstrate a constructor runtime.
 
-The Pages workflow validates the static experience, checks the shared 👐 JAZZ HANDS return link to StoryBuilder, stamps exact source/run provenance, and uploads an artifact on development pushes and PRs. A separate manual job calls CiAi's pinned Pages deployer only when explicitly dispatched with `deploy: true`. Dispatch availability is not yet verified because the repository's default branch is `master` while the workflow currently exists only on `development`; no deployment has been performed. No runnable construction demo or runtime implementation is verified yet.
+The Pages workflow validates the static experience, checks the shared 👐 JAZZ HANDS return link to StoryBuilder, stamps exact source/run provenance, and uploads an artifact on development pushes and PRs. A separate manual job calls CiAi's pinned Pages deployer only when explicitly dispatched with `deploy: true` and after the Sith branch-pair publication gate passes. Dispatch availability is not yet verified because the repository's default branch is `master` while the workflow currently exists only on `development`; no deployment has been performed. No runnable construction demo or runtime implementation is verified yet.
 
 ## 05 — Choose your next step
 
