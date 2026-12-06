@@ -1,74 +1,65 @@
 # ConstructorBots Repository Experience Brief
 
 **Coordination state:** Candidate  
-**Experience identity:** Execution / Fabrication Yard — RTS Construction Simulation  
+**Experience identity:** Execution / Fabrication Yard — Construction & Logistics Simulation  
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Pages state:** Run [#26](https://github.com/TrentBest/ConstructorBots/actions/runs/47700806530) succeeded for exact source `3790b6457444f46f5ab9eb9db707374e3d97bf86`; artifact assembly and upload passed, while deploy and Sith publication-gate jobs were skipped on push. No deployment performed.  
-**Runtime state:** No constructor implementation or automated test suite verified
+**Runtime state:** No constructor/logistics implementation or automated test suite verified  
+**Pages state:** Static conceptual orientation; artifact build evidence and publication are tracked separately
 
 ## 01 — What should a visitor encounter?
 
-A visitor enters a kinetic construction yard in an RTS-style world: constructor bots are upgraded and equipped for jobs, work sites appear across the environment, and defensive structures protect the workforce while opponents expand in parallel. The central promise is an inspectable construction simulation—not a generic chatbot, workflow dashboard, or dark-themed README. Execution remains the repository identity for this construction domain, not a second general workflow executor.
+A visitor enters a living industrial network—not a generic dashboard or README. A mine feeds resource loads to a dump; transfer vehicles move cargo to freight; a train carries it to a refinery; refined materials reach a warehouse. The player designs constrained routes, customizes battery-powered vehicles, and expands the network with bridges and facilities.
 
-The high-level RTS construction-simulation direction is owner-established. The first playable vertical slice is recommended and tracked in [issue #1](https://github.com/TrentBest/ConstructorBots/issues/1); its detailed rules, implementation, and tests remain outstanding.
+The high-level construction-and-logistics simulation direction is owner-established. The first playable vertical slice is tracked in [issue #1](https://github.com/TrentBest/ConstructorBots/issues/1); its detailed rules, implementation, and tests remain outstanding.
 
-The current [site](../site/index.html) is an orientation and discovery experience. Its construction stations are a conceptual model, not an implementation trace or live constructor simulation.
+The current [site](../site/index.html) is an orientation and discovery experience. Its stations and network artwork are conceptual, not a simulation trace.
 
 ## 02 — Why this visual identity?
 
-StoryBuilder's fabrication-yard visual language should now evolve into a living strategic world: visible job sites, constructor loadouts, tooling, worksite vulnerability, turret/launcher defense, and the horizon of factories and war-bot production. Keep this distinct from the Workshop Forge and FSM_COS Assembly Hall. The full world is a future direction, not current runtime evidence.
+StoryBuilder's fabrication-yard visual language should evolve into a kinetic logistics world: glowing resource cargo, mining crawlers, transfer depots, freight interchanges, refinery stacks, warehouse inventory, constrained track routes, and elevated crossings. Routes should be visually legible as infrastructure; vertical crossings should read as costly bridges, not decorative overlapping lines.
 
-The visual metaphor must not be mistaken for a 3D renderer, physics simulation, GPU pipeline, or autonomous constructor fleet.
+The visitor should immediately understand that the strategic problem is planning the network and configuring machines to keep resources flowing. Constructor customization is central: chassis, tooling, battery/energy, cargo handling, and other modules should expose trade-offs once those contracts exist.
+
+The broader horizon includes distributed construction jobs, defensive structures, factories, and war-bot production. Those remain future progression until implemented.
 
 ## 03 — How should the visitor explore?
 
-The current page provides:
-1. A silent-first Execution threshold with a clear repository identity.
-2. A concise distinction between composition, construction, and general workflow execution.
-3. An interactive five-station conceptual campaign inspector: constructor loadout, world job, tooling/dispatch, worksite construction, and defense/expansion.
-4. A visible evidence/status section that separates confirmed repository facts from unimplemented game systems.
-5. A handoff to source, discovery, and StoryBuilder coordination, including the visible 👐 JAZZ HANDS return link. The MicroBundleRepository link is a possible future artifact handoff, not a game dependency.
+The future visitor journey should let someone:
+1. Inspect a mine and see what resource it produces.
+2. Follow a mining vehicle's constrained route to a resource dump.
+3. Inspect a vehicle loadout, battery, and cargo capacity.
+4. Watch a transfer vehicle move cargo to a freight interchange.
+5. Follow a freight train to a refinery and inspect the conversion.
+6. See refined cargo arrive in a warehouse.
+7. Plan a route crossing and understand why a bridge consumes resources before the upper route becomes usable.
+8. Inspect the evidence behind every displayed state.
 
-The intended future visitor journey becomes:
-1. Inspect a constructor bot and its current tooling/loadout.
-2. Discover a world job and its explicit capability requirements.
-3. Equip and dispatch a suitable constructor.
-4. Watch construction progress and inspect its state.
-5. Respond to threats by constructing defensive structures.
-6. See how the same rules shape an opponent's expansion.
-7. Follow the progression toward factories and specialized war bots as those systems become real.
+A deterministic teaching scenario is acceptable if it is driven by real contracts/tests and labeled accurately. It should show discrete resource units or batches moving through explicit handoffs rather than presenting decorative particles as logistics.
 
-A deterministic teaching fixture is acceptable if it is driven by real contracts and tests and is labeled accurately.
+## 04 — Current experience and future presentation
 
-## 04 — See it in a minute: opening cinematic and interaction
+**Current:** responsive static orientation experience with CSS industrial artwork and a browser-side conceptual station explorer. It is silent-first, has no autoplay audio, provides skip-to-content and replay-introduction controls, keeps station controls keyboard-operable, respects reduced motion, and displays the shared 👐 JAZZ HANDS return link to StoryBuilder. The browser reads Pages build provenance when the artifact is available.
 
-**Current:** a responsive static orientation experience with CSS fabrication-bay artwork and an interactive conceptual station explorer. It is silent-first, has no autoplay audio, provides skip-to-content and replay-introduction controls, keeps station controls keyboard-operable, respects reduced motion, and displays the shared 👐 JAZZ HANDS return link to StoryBuilder. The browser loads the Pages build record on initial page load and displays the exact source revision and workflow run when the artifact is available.
+**Not implemented:** track-network simulation, route planning, moving vehicles, battery/energy rules, cargo transfer, refinery processing, warehouse inventory, bridge construction, playable RTS, constructor customization runtime, 3D scene, or automated domain tests.
 
-**Not implemented:** a timed cinematic, playable RTS simulation, constructor customization runtime, world jobs, resource economy, defensive structures, factories, combat bots, 3D scene, or automated domain tests.
+The next implementation milestone is the deterministic headless mine-to-warehouse scenario in issue #1. Pages should evolve from conceptual artwork to a source-backed visualization of actual scenario state only after the simulation and tests exist.
 
-The next iteration should implement the first deterministic construction-and-defense vertical slice tracked in issue #1: one tooling-gated job, one constructor per side, one threat, one defensive structure, and symmetric rules. Do not depict the broader tech progression as implemented before it exists. If a cinematic is later warranted, retain a purposeful 20–45 second introduction with five beats:
-- **Threshold:** enter the fabrication yard.
-- **Reveal:** expose the request and its construction subject.
-- **Demonstration:** show one real, bounded transformation.
+Any later cinematic should have a purposeful 20–45 second introduction with five beats:
+- **Threshold:** enter the industrial network.
+- **Reveal:** expose the mine-to-warehouse logistics challenge.
+- **Demonstration:** show a real, bounded material transfer.
 - **Identity:** name ConstructorBots and state its verified responsibility.
-- **Invitation:** hand control to the visitor.
+- **Invitation:** hand route planning to the visitor.
 
-The experience must support Skip and Replay, silent-first comprehension, no autoplay audio, reduced motion, keyboard and touch access, responsive layout, and a persistent route to status/evidence. The cinematic is not itself proof of the depicted capability.
+Retain Skip and Replay, silent-first comprehension, no autoplay audio, reduced motion, keyboard/touch access, responsive layout, and a persistent route to status/evidence. A cinematic is not proof of the depicted capability.
 
 ## 05 — Evidence, continuity, and next step
 
-The static site source and machine-readable destination declaration live in `site/`. The workflow at `.github/workflows/pages-build.yml` validates the StoryBuilder handshake/accessibility markers, stamps `build.json` and `sourceRevision`, and uploads a GitHub Pages artifact. Its separate manual deployment job calls CiAi's pinned reusable deployer and runs only when an owner dispatches with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish.
+The static site source and machine-readable destination declaration live in `site/`. The workflow at `.github/workflows/pages-build.yml` validates the static experience, stamps `build.json` and `sourceRevision`, and uploads a GitHub Pages artifact. Its separate manual deployment job calls CiAi's pinned reusable deployer and runs only when an owner dispatches with `deploy: true`; ordinary pushes do not publish.
 
-The repository default branch remains `master`, while the workflow currently exists only on `development`. Manual-dispatch availability is therefore unverified. The branch inventory is exactly `development` and `master`. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts. No deployment has been performed.
-
-Suggested narrative handoffs (links only until technical contracts prove more):
-- Workshop Forge — artifact/capability vocabulary.
-- FSM_COS Assembly Hall — composition of declared capabilities.
-- FSM_Execution Operations Deck — execution authority where delegated work is involved.
-- A verified consumer / Experience — where a constructed artifact is used.
-- StoryBuilder Workshop map — return and discovery.
+A successful artifact build, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts. No deployment is authorized by this work.
 
 StoryBuilder owns shared narrative grammar and roster coordination. ConstructorBots owns this experience's implementation, tests, Pages source/workflow, accessibility behavior, and technical claims.
 
