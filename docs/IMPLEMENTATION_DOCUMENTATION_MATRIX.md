@@ -15,7 +15,7 @@
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
 | Public Execution experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static workflow checks Jazz Hands/StoryBuilder return, reduced motion, keyboard station controls, conceptual labeling, and provenance record; browser interaction/responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Execution rename committed; final artifact not yet verified |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Rename-triggered Pages run [#19](https://github.com/TrentBest/ConstructorBots/actions/runs/47694445588) was cancelled; no successful artifact build for the final Execution identity revision is verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deploy gate on development; dispatch availability unverified while master is default |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Rename-triggered Pages run [#19](https://github.com/TrentBest/ConstructorBots/actions/runs/47694445588) was cancelled; no successful artifact build for the final Execution identity revision is verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deployer + Sith pre-publication gate on development; dispatch availability unverified while master is default |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
@@ -36,7 +36,7 @@ The Execution site is a public orientation and domain-discovery experience. All 
 - reduced-motion styling, skip-to-content, replay-introduction, and the shared Jazz Hands return link to StoryBuilder;
 - an evidence section that states the current implementation gaps.
 
-It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, or autonomous agents. The workflow stamps exact source/run provenance and uploads a Pages artifact; its separate deployment job calls CiAi's pinned deployer and is gated behind manual dispatch with `deploy: true`. The workflow currently exists only on development while the repository default branch is master, so dispatch availability is not yet verified. No deployment has been performed; no default-branch or master change was made.
+It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, or autonomous agents. The workflow stamps exact source/run provenance and uploads a Pages artifact; its separate deployment job calls CiAi's pinned deployer, requires the Sith branch-pair gate, and is gated behind manual dispatch with `deploy: true`. The workflow currently exists only on development while the repository default branch is master, so dispatch availability is not yet verified. No deployment has been performed; no default-branch or master change was made.
 
 ## Review checklist
 
