@@ -42,7 +42,7 @@ See [Domain Discovery](docs/DOMAIN_DISCOVERY.md), [Architecture](docs/ARCHITECTU
 
 **The public Foundry orientation is available in the [site source](site/index.html).** Its fabrication-bay artwork and five-stage inspection model are explicitly conceptual; they do not demonstrate a constructor runtime.
 
-The Pages workflow validates and packages the static experience on development pushes. Deployment is a separate manual dispatch requiring the explicit `deploy: true` input; no deployment has been performed. No runnable construction demo or runtime implementation is verified yet.
+The Pages workflow validates and packages the static experience on development pushes. Its source includes an explicit manual deployment gate, but GitHub dispatch availability is not yet verified: the repository's default branch is `master`, while the workflow currently exists only on `development`. No deployment has been performed. No runnable construction demo or runtime implementation is verified yet.
 
 ## 05 — Choose your next step
 
