@@ -5,12 +5,12 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Pages state:** Static source includes the Jazz Hands return link, replay-introduction control, destination declaration, provenance stamping, and manual CiAi deploy gate; exact-head artifact run pending; no deployment performed  
+**Pages state:** Static source includes the Jazz Hands return link, replay-introduction control, destination declaration, provenance stamping, manual CiAi deployer, and Sith pre-publication gate; exact-head Pages run [47694549010](https://github.com/TrentBest/ConstructorBots/actions/runs/47694549010) is pending for source `939cd61c600679efeb2da44be1d154fa1d194070`; no deployment performed  
 **Runtime state:** No constructor implementation or automated test suite verified
 
 ## 01 — What should a visitor encounter?
 
-A visitor enters a fabrication space where a bounded specification can be followed as it becomes a structured artifact. The intended experience is about construction responsibilities and inspectable outcomes—not a generic chatbot, workflow dashboard, or dark-themed README.
+A visitor enters a fabrication space where a bounded specification can be followed as it becomes a structured artifact. The Execution identity refers to that bounded construction journey, not a second general workflow executor. The intended experience is about construction responsibilities and inspectable outcomes—not a generic chatbot, workflow dashboard, or dark-themed README.
 
 The Execution identity remains provisional until the first construction vertical slice defines what is actually being built.
 
