@@ -1,112 +1,74 @@
 # ConstructorBots Architecture
 
-**Status:** Provisional architecture questions · no implementation verified
+**Status:** Provisional game-domain architecture · no simulation runtime implemented  
+**Authority:** ConstructorBots owns the simulation and its domain contracts.
 
-This document records boundaries to preserve while the domain is discovered. It is not a claim that the components below already exist.
+## 01 — What
 
-## 01 — What is the proposed system boundary?
+ConstructorBots is an RTS-style construction simulation centered on customizable constructor bots, world-spread construction jobs, specialized tooling, vulnerable worksites, defensive construction, opposing sides, and eventual industrial/war-bot production.
 
-The current working model separates five concerns:
+The architecture must make world state and game rules authoritative. Rendering and input observe and command the simulation; they do not define its truth.
 
-1. **Request/specification:** expresses what should be constructed and the constraints that apply.
-2. **Constructor responsibility:** defines one bounded transformation or construction role.
-3. **Construction process:** makes the actual steps and intermediate results inspectable.
-4. **Artifact and validation:** identifies the output and the evidence supporting its validity.
-5. **Host/authority:** owns scheduling, external tools, credentials, approval, and side effects unless a tested contract assigns a narrower responsibility elsewhere.
+## 02 — Why
 
-These are conceptual responsibility areas, not accepted public types.
+The construction loop is the core strategic system. A constructor's loadout determines which jobs it can perform; jobs consume defined resources and time; worksites create assets; threats expose constructors and assets to loss; defenses protect the investment. Opponents must resolve through the same rules.
 
-## 02 — Why keep the boundaries distinct?
+The repository must not become a generic workflow engine or duplicate neighboring Workshop responsibilities.
 
-Construction is not automatically composition, execution, rendering, or autonomous decision-making.
+## 03 — Candidate domain boundaries
 
-- FSM_COS owns declared MicroBundle composition and returns a RuntimeAssembly to its host.
-- FSM_Execution owns workflow execution authority where applicable.
-- ConstructorBots must define the construction contract without duplicating those systems.
-- Renderer and Visualize may become relevant to a visitor experience, but an Execution experience does not justify runtime dependencies.
-- StoryBuilder owns narrative continuity, not ConstructorBots technical truth.
+- **World state:** spatial identities, sides, jobs, resources, constructors, worksites, structures, threats, and match status.
+- **Constructor:** identity, side, chassis/capabilities, installed tooling, orders, availability, and durability.
+- **Job/blueprint:** requirements, prerequisites, costs, expected output, placement constraints, and completion/failure semantics.
+- **Worksite:** assigned work, progress, consumed inputs, interruption state, and resulting structure.
+- **Defense:** constructed asset with explicit placement, cost, target/protection behavior, and damage rules.
+- **Opponent policy:** chooses actions; it does not receive privileged state-transition rules.
+- **Simulation step:** deterministic command ordering and state transition contract, to be specified and tested.
+- **Projections/hosts:** rendering, UI, input, audio, networking, persistence, and headless evaluation.
 
-## 03 — How will architecture be accepted?
+These are responsibilities to establish, not current public API names.
 
-A proposed component or dependency must answer:
+## 04 — First architecture slice
 
-- Which real use case requires it?
-- What exact input/output contract does it add?
-- Which repository owns that contract?
-- What source-level consumer demonstrates the relationship?
-- Which automated test fails if the relationship is broken?
-- What lifecycle, failure, and authority boundary does it introduce?
+Build a deterministic headless scenario with one constructor per side, one tooling-gated job, a small configurable resource budget, one hostile threat, and one defensive structure. Make the scenario values explicit fixture data. Test command validation, eligibility, resource constraints, construction progress, damage/interruption, defense, and terminal outcomes.
 
-No package dependency is accepted by analogy, branding, or a Pages link.
+Do not implement a full tech tree, large world, network protocol, 3D renderer, factories, or combat roster before the first loop is proven.
 
-## 04 — See the current model
+## 05 — Neighboring systems
 
-The following is a conceptual boundary sketch only:
+- **FSM_COS:** capability composition; no dependency implied.
+- **FSM_Execution:** general workflow execution authority; it is not the game simulation.
+- **MicroBundleRepository / Experiences:** potential future artifact/experience handoff only if a real game contract requires it.
+- **StoryBuilder:** shared narrative grammar and destination continuity; no runtime dependency.
 
-```text
-Request / Specification
-          |
-          v
-  Constructor responsibility
-          |
-          v
- Inspectable construction steps
-          |
-          v
- Artifact + validation evidence
-          |
-          v
- Consumer / host-owned next action
-```
+Add a dependency only when an actual source-level consumer and tests establish the contract and lifecycle.
 
-It does not assert a scheduler, autonomous fleet, 3D scene, GPU execution, or production artifact pipeline.
-
-## 05 — Next
-
-Use [Domain Discovery](DOMAIN_DISCOVERY.md) to settle the construction subject and first vertical slice. Update this architecture only when source contracts and tests establish the actual system.
-
-
-## 06 — Emerging game-domain architecture: RTS construction simulation
-
-The owner-established product direction is a real-time construction simulation. This section records the domain responsibilities to investigate; it does not claim these systems are implemented.
+## 06 — See the conceptual boundary
 
 ```text
-World / Simulation State
-  ├─ Jobs and worksite requirements
-  ├─ Resources and production
-  ├─ Constructor units
-  │    ├─ Chassis / capabilities
-  │    ├─ Tooling and upgrade loadout
-  │    ├─ Orders and work progress
-  │    └─ Durability / availability
-  ├─ Constructed structures
-  │    ├─ Worksite assets
-  │    ├─ Defensive structures
-  │    └─ Factories / production
-  ├─ Threats / opposing forces
-  └─ Rules: time, movement, construction, damage, victory
+Player / Opponent Orders
           |
           v
-Deterministic simulation step / command resolution
+  Command validation
           |
-          +--> inspectable state and event/evidence stream
+          v
+ Authoritative world state
+  ├─ constructors + loadouts
+  ├─ jobs + worksites
+  ├─ resources + structures
+  ├─ threats + defense
+  └─ match outcome
           |
-          +--> rendering, UI, input, audio, networking hosts
+          v
+ Deterministic simulation step
+          |
+          +--> inspectable state / events
+          |
+          +--> render, UI, audio, network, headless host
 ```
 
-### Responsibilities and invariants to establish
+This is a conceptual architecture sketch. No simulation implementation or public contracts are present yet.
 
-- **Constructor customization** changes an explicit capability/loadout model; it must not be an unbounded bag of flags.
-- **Job eligibility** is derived from declared requirements and the constructor's effective tooling/capabilities.
-- **Construction** has explicit prerequisites, resource costs, progress, interruption, completion, and failure semantics.
-- **Worksites** have spatial identity and vulnerability; defense is a meaningful construction job, not a decorative placement action.
-- **Opponents** use the same core simulation rules. Side-specific policy/strategy may differ, but domain resolution must not secretly favor one side.
-- **Factories** and war-bot production are later progression layers. They must emerge from tested resource/production contracts rather than being hard-coded as an arbitrary tech-tree list.
-- **Simulation authority** owns state transitions. Rendering and input observe/command the simulation; they do not become the source of truth.
-- **Determinism** is a desirable first-slice property for repeatable tests, replays, debugging, and later headless evaluation. The precise tick/command contract remains open.
+## 07 — Next
 
-### Recommended first architecture slice
-
-Implement a small, deterministic, headless scenario with two sides, one constructor per side, one tooling-gated construction job, one threat, and one defensive structure. Validate command acceptance/rejection, job eligibility, construction progress, damage/interruption, defense effect, and terminal outcome. Only then decide whether a renderer, physics engine, FSM integration, or network transport is justified.
-
-This game simulation is not FSM_Execution: the simulation's domain rules decide what units can construct and what happens in the world; FSM_Execution remains a separate general workflow authority where a host actually delegates workflow execution.
+Specify the first scenario's time/order contract, resource model, job requirements, constructor loadout, damage/defense semantics, and outcome. Keep scenario balance configurable. Implement and test the smallest complete loop before expanding the architecture.
