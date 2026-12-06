@@ -1,9 +1,29 @@
 const stations = [
-  { title: "Constructor loadout", copy: "Constructor bots are modifiable units. Their chassis, tooling, and upgrades determine which construction jobs they can undertake and what trade-offs they accept.", question: "Which capabilities and tools does this constructor bring into the field?" },
-  { title: "World job", copy: "Construction jobs are distributed through the game world. Each job should expose its location, prerequisites, tooling requirements, expected result, and risk before a player commits a constructor.", question: "What does this worksite require, and what is at stake?" },
-  { title: "Tooling & dispatch", copy: "The player equips a suitable constructor, checks eligibility, and sends it to the worksite. A clear command/result boundary must distinguish accepted orders from work that has actually begun.", question: "Is this constructor equipped and able to complete the assigned job?" },
-  { title: "Worksite construction", copy: "Construction advances through explicit, inspectable progress. Resources, interruption, damage, completion, and failure must be represented by simulation rules rather than visual effects alone.", question: "What state changes as work progresses—and what can interrupt it?" },
-  { title: "Defend & expand", copy: "A reverse-tower-builder capability lets players construct defenses such as turrets and launchers to protect constructors and worksites. Opponents develop under the same broad rules; factories and war-bot production are later progression.", question: "How does the player protect the workforce and secure the next expansion?" }
+  {
+    title: "Mine & extraction",
+    copy: "A mining vehicle extracts a fixture-defined resource load and follows a constrained track route to a resource dump. Cargo is tangible, countable inventory with an inspectable location and owner.",
+    question: "What can this vehicle extract, carry, and deliver?"
+  },
+  {
+    title: "Route & battery",
+    copy: "Vehicles follow planned routes rather than moving freely. Battery capacity and energy use constrain range; chassis, tools, cargo capacity, and modules make vehicle customization a strategic choice.",
+    question: "Can this loadout complete the route with its cargo and energy constraints?"
+  },
+  {
+    title: "Transfer & freight",
+    copy: "A transfer vehicle collects cargo at the dump and moves it to a freight interchange. A freight vehicle or train carries it onward. Each handoff changes explicit facility and vehicle inventories.",
+    question: "Where does cargo wait, transfer, and move next—and what limits throughput?"
+  },
+  {
+    title: "Refine & store",
+    copy: "The refinery transforms raw resources into refined materials using explicit recipes. A delivery route carries outputs to a warehouse, where inventory becomes available for construction and upgrades.",
+    question: "What inputs are consumed, what outputs are created, and where are they stored?"
+  },
+  {
+    title: "Bridge & expand",
+    copy: "Track routes can cross at different vertical layers. The upper route requires a bridge, additional construction resources, and completion before traffic can use it. Logistics funds the next expansion.",
+    question: "Is the crossing buildable, affordable, complete, and safe for the planned route?"
+  }
 ];
 
 const number = document.querySelector("#detail-number");
@@ -18,7 +38,7 @@ let current = 0;
 function showStation(index) {
   current = Math.max(0, Math.min(stations.length - 1, index));
   const item = stations[current];
-  number.textContent = `STATION ${String(current + 1).padStart(2, "0")} / 05`;
+  number.textContent = `STATION ${String(current + 1).padStart(2, "0")} / ${String(stations.length).padStart(2, "0")}`;
   title.textContent = item.title;
   copy.textContent = item.copy;
   question.textContent = item.question;
