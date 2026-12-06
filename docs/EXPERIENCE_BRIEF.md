@@ -14,7 +14,7 @@ A visitor enters a living industrial network—not a generic dashboard or README
 
 The high-level construction-and-logistics simulation direction is owner-established. An initial headless slice now implements named track segments, battery and cargo constraints, typed facility inventories, transfers, recipe conversion, bridge-work gating, and an event trace. Exact-head workflow run [#4](https://github.com/TrentBest/ConstructorBots/actions/runs/47704720940) built it on .NET 10 and passed 12 executable assertions at source `9c33245924f965bd3830f134898bc9890aff8861`. The broader playable world remains outstanding.
 
-The current [site](../site/index.html) is an orientation and discovery experience. Its five stations follow mine/extraction, route/battery, transfer/freight, refine/store, and bridge/expand. The stations and network artwork are conceptual, not a simulation trace. Pages artifact run [#30](https://github.com/TrentBest/ConstructorBots/actions/runs/47703953504) passed at source `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63`; deployment was skipped.
+The current [site](../site/index.html) is an orientation and discovery experience that now exposes the exact .NET 10 simulation build/test evidence. Its five stations follow mine/extraction, route/battery, transfer/freight, refine/store, and bridge/expand. The stations and network artwork are conceptual, not a simulation trace. Pages artifact run [#32](https://github.com/TrentBest/ConstructorBots/actions/runs/47704993577) passed at source `960976e5b7430e6c7c16bd8112952f3448313b7d`; deployment was skipped.
 
 ## 02 — Why this visual identity?
 
