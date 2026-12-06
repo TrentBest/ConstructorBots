@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A public orientation and domain-discovery instrument for exploring the proposed boundary between a bounded construction specification and an inspectable artifact. The construction domain and implementation remain under discovery.",
+  "purpose": "A public orientation and domain-discovery instrument for an owner-established RTS construction simulation: customizable constructor bots, world jobs, specialized tooling, defensive construction, and eventual industrial expansion. The game direction is established; its rules and runtime remain unimplemented.",
   "ownership": {
     "repository": "Construction domain discovery, eventual constructor contracts, implementation, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -17,7 +17,7 @@
       "id": "threshold",
       "title": "Enter the Execution",
       "classification": "conceptual",
-      "purpose": "Establish the Execution identity and its open domain question."
+      "purpose": "Establish the Execution identity and owner-established RTS construction-simulation direction."
     },
     {
       "id": "boundary",
@@ -29,7 +29,7 @@
       "id": "inspection",
       "title": "Inspect the proposed workcells",
       "classification": "conceptual",
-      "purpose": "Explore five proposed construction responsibilities as a model for domain discovery, not a live runtime."
+      "purpose": "Explore five conceptual campaign stages, not a live simulation."
     },
     {
       "id": "evidence",
@@ -41,7 +41,7 @@
       "id": "invitation",
       "title": "Help define the first build",
       "classification": "planned",
-      "purpose": "Invite a concrete construction subject and consumer-backed vertical slice."
+      "purpose": "Invite contributors to help implement the first deterministic construction-and-defense scenario."
     }
   ],
   "proof": [
