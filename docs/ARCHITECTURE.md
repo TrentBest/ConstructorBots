@@ -23,7 +23,7 @@ Construction is not automatically composition, execution, rendering, or autonomo
 - FSM_COS owns declared MicroBundle composition and returns a RuntimeAssembly to its host.
 - FSM_Execution owns workflow execution authority where applicable.
 - ConstructorBots must define the construction contract without duplicating those systems.
-- Renderer and Visualize may become relevant to a visitor experience, but a visual Execution does not justify runtime dependencies.
+- Renderer and Visualize may become relevant to a visitor experience, but an Execution experience does not justify runtime dependencies.
 - StoryBuilder owns narrative continuity, not ConstructorBots technical truth.
 
 ## 03 — How will architecture be accepted?
