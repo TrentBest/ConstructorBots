@@ -5,7 +5,7 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Pages state:** Static experience source and gated workflow committed; no successful artifact build verified; no deployment performed  
+**Pages state:** Static source includes the Jazz Hands return link, replay-introduction control, destination declaration, provenance stamping, and manual CiAi deploy gate; exact-head artifact run pending; no deployment performed  
 **Runtime state:** No constructor implementation or automated test suite verified
 
 ## 01 — What should a visitor encounter?
@@ -29,7 +29,7 @@ The current page provides:
 2. A concise distinction between composition, construction, and execution.
 3. An interactive five-station conceptual inspection model.
 4. A visible evidence/status section that separates confirmed repository facts from unimplemented domain work.
-5. A handoff to source, discovery, and StoryBuilder coordination.
+5. A handoff to source, discovery, and StoryBuilder coordination, including the visible 👐 JAZZ HANDS return link to the StoryBuilder Archive.
 
 The intended future visitor journey remains:
 1. Select or inspect a bounded construction request.
@@ -42,7 +42,7 @@ A deterministic teaching fixture is acceptable if it is driven by real contracts
 
 ## 04 — See it in a minute: opening cinematic and interaction
 
-**Current:** a responsive static orientation experience with CSS fabrication-bay artwork and an interactive conceptual station explorer. No audio, no autoplay, skip-to-content, keyboard-operable controls, and reduced-motion styling are provided.
+**Current:** a responsive static orientation experience with CSS fabrication-bay artwork and an interactive conceptual station explorer. It is silent-first, has no autoplay audio, provides skip-to-content and replay-introduction controls, keeps station controls keyboard-operable, respects reduced motion, and displays the shared 👐 JAZZ HANDS return link to StoryBuilder. The Pages artifact stamps exact source/run provenance into `build.json`.
 
 **Not implemented:** a timed cinematic, live construction sequence, 3D scene, runtime-driven artifact, or constructor interaction.
 
@@ -57,7 +57,7 @@ The experience must support Skip and Replay, silent-first comprehension, no auto
 
 ## 05 — Evidence, continuity, and next step
 
-The static site source lives in `site/`. The workflow at `.github/workflows/pages-build.yml` validates required files and uploads a GitHub Pages artifact on development pushes. It has a separate manual deployment job that runs only when an owner dispatches the workflow with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish.
+The static site source and machine-readable destination declaration live in `site/`. The workflow at `.github/workflows/pages-build.yml` validates the StoryBuilder handshake/accessibility markers, stamps `build.json` and `sourceRevision`, and uploads a GitHub Pages artifact. Its separate manual deployment job calls CiAi's pinned reusable deployer and runs only when an owner dispatches with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish. The workflow exists only on `development` while `master` remains the default branch, so manual-dispatch availability is not yet verified.
 
 The repository default branch is currently `master`, while the workflow exists only on `development`. Manual-dispatch availability is therefore unverified until the workflow is present on the default branch or the owner changes the default branch. I have not changed `master` or the repository default branch. The latest observed Pages run was cancelled, an earlier run remains queued, and no successful artifact build has been verified. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts.
 
