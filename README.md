@@ -1,6 +1,6 @@
 # ConstructorBots — The Construction Foundry
 
-**Status:** Candidate · private greenfield repository · domain discovery in progress
+**Status:** Public · Candidate · domain discovery in progress
 
 ConstructorBots is being explored as the Workshop's **Construction Foundry**: a domain for discovering how bounded intentions and specifications can become concrete, inspectable, validated artifacts through specialized construction responsibilities.
 
@@ -40,16 +40,17 @@ See [Domain Discovery](docs/DOMAIN_DISCOVERY.md), [Architecture](docs/ARCHITECTU
 
 ## 04 — See it in a minute
 
-**Candidate — no implementation verified.**
+**The public Foundry orientation is available in the [site source](site/index.html).** Its fabrication-bay artwork and five-stage inspection model are explicitly conceptual; they do not demonstrate a constructor runtime.
 
-There is not yet a runnable construction demo. The first exhibit will be a bounded, reproducible request whose real inputs, construction stages, intermediate artifacts, validation, and final output can be inspected. Until that exists, any Foundry scene or animated assembly is conceptual artwork—not runtime evidence.
+The Pages build workflow validates and packages the static experience. It does not deploy it. No runnable construction demo or runtime implementation is verified yet.
 
 ## 05 — Choose your next step
 
+- Enter the Foundry: [site/index.html](site/index.html).
 - Help define the domain: [Domain Discovery](docs/DOMAIN_DISCOVERY.md).
 - Understand the planned system boundaries: [Architecture](docs/ARCHITECTURE.md).
 - See what is implemented and what remains unverified: [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md).
-- Review the proposed visitor experience: [Experience Brief](docs/EXPERIENCE_BRIEF.md).
+- Review the visitor experience: [Experience Brief](docs/EXPERIENCE_BRIEF.md).
 - Explore the wider Workshop narrative: [StoryBuilder coordination](https://github.com/TrentBest/StoryBuilder/issues/30).
 
 ---
