@@ -14,7 +14,7 @@
 | Intermediate artifacts and output | None | None | To be assigned after contract exists | Not implemented |
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
-| Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static workflow checks Jazz Hands/StoryBuilder return, reduced motion, keyboard station controls, conceptual labeling, and provenance record; browser interaction/responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; exact-head artifact run pending |
+| Public Execution experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static workflow checks Jazz Hands/StoryBuilder return, reduced motion, keyboard station controls, conceptual labeling, and provenance record; browser interaction/responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; exact-head artifact run pending |
 | Pages artifact workflow | `.github/workflows/pages-build.yml` | Exact-head Pages run [47693797067](https://github.com/TrentBest/ConstructorBots/actions/runs/47693797067) pending; no successful artifact build verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deploy gate on development; dispatch availability unverified while master is default |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
@@ -29,7 +29,7 @@
 
 ## Current site scope
 
-The Foundry site is a public orientation and domain-discovery experience. It includes:
+The Execution site is a public orientation and domain-discovery experience. It includes:
 - a responsive, silent-first entry scene;
 - a clear conceptual distinction between composition, construction, and execution;
 - a keyboard-operable five-station conceptual inspector;
