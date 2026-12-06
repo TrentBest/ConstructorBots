@@ -7,7 +7,7 @@
 
 The current question is whether ConstructorBots should model the transformation of a bounded intention or specification into an inspectable artifact through one or more specialized construction responsibilities.
 
-The repository is intentionally empty. There is no legacy implementation to restore and no current source contract to preserve.
+The repository is intentionally greenfield. There is no legacy implementation to restore and no current source contract to preserve.
 
 ## 02 — Why is discovery required?
 
@@ -23,12 +23,12 @@ This is a useful hypothesis to investigate, not an accepted user-approved contra
 - “Bot” does not automatically imply unrestricted autonomy.
 - Recursive composition needs explicit termination, identity, ownership, and validation rules if the domain confirms it.
 - Collaboration and resource allocation require concrete domain semantics before they become runtime services.
-- The first vertical slice should reveal whether constructors build bots, configure entities, create environments, or operate across more than one of these levels.
+- The first vertical slice should reveal whether constructors build bots, configure entities, create environments, author Experiences, or operate across more than one of these levels.
 
 ## 04 — Discovery questions
 
 ### Construction subject
-- What kinds of things are constructed: code, MicroBundles, application structures, scenes/worlds, data artifacts, physical plans, or another domain?
+- What kinds of things are constructed: code, MicroBundles, Experience definitions/manifests, application structures, scenes/worlds, data artifacts, physical plans, or another domain?
 - What is the smallest meaningful artifact that demonstrates the domain?
 - Who requests construction, and who consumes the result?
 
@@ -72,7 +72,36 @@ A first slice is acceptable when it has:
 
 The demo may be deterministic and modest. It must be real.
 
-## 06 — Evidence and next step
+## 06 — Candidate consumer path: Experience artifacts
+
+A concrete neighboring contract has now been source-checked. This is a promising candidate to investigate, not an approved ConstructorBots domain or dependency.
+
+### What exists in the Workshop today
+
+- The MicroBundleRepository Core IExperienceRepository contract stores and retrieves immutable Experience bytes by a complete ExperienceArtifactAddress.
+- ExperienceArtifact recomputes SHA-256 from the supplied bytes and rejects content that does not match the declared hash.
+- IExperienceCatalog owns the mutable publication pointer separately from immutable artifact storage.
+- RestExperienceClient retrieves a publication address and immutable artifact bytes. Its own documentation explicitly says it does not parse Experience manifests, publish, unpublish, or compose MicroBundles.
+- The Local repository mode has filesystem-backed Experience artifact and catalog adapters; the repository's domain map reports host tests for local upload → publish → lookup → exact-byte retrieval → unpublish → retained bytes.
+- WebPage exposes an IExperience runtime contract with identity, name, version, ontology, MicroBundle IDs, capabilities, sensory systems, and processing groups. It also exposes an ExperienceManifest with Startup, Transitioning, Running, and RequiredCapabilities lists.
+
+### What this does not establish
+
+- No portable, source-owned Experience authoring schema or serialization contract has yet been identified for ConstructorBots to target.
+- Opaque immutable byte storage is not an Experience constructor.
+- IExperience and ExperienceManifest are runtime/composition-facing contracts; they do not by themselves define a portable construction request.
+- The MicroBundleRepository domain map explicitly leaves end-to-end Experience-manifest handoff, composition, and host activation open.
+- Repository artifact identity (ExperienceId, version, SHA-256) must not be conflated with MicroBundle portable identity (ontology, exact version, SHA-256) or repository-local numeric storage handles.
+
+### Candidate vertical slice to validate with the owner
+
+One plausible first constructor could produce a validated, versioned Experience definition or manifest from a bounded authoring specification, then hand its serialized bytes to the existing immutable artifact boundary. This would require an authoritative portable schema, deterministic serialization rules, validation semantics, MicroBundle identity/reference rules, and a consumer test before any Repository dependency is added.
+
+This is a candidate to accept or reject—not a decision already made. In particular, ConstructorBots must not become another FSM_COS composition engine or take over host activation.
+
+**Evidence classification:** Source-checked contracts in neighboring repositories; no ConstructorBots implementation or end-to-end consumer proof.
+
+## 07 — Evidence and next step
 
 Use these labels consistently:
 
@@ -81,4 +110,4 @@ Use these labels consistently:
 - **Conceptual:** a proposal, diagram, scene, fixture, or visual metaphor that does not prove implementation.
 - **Planned / Unverified:** intended work or a claim whose evidence has not yet been obtained.
 
-The next domain decision is to identify the actual construction subject and the first consumer-facing artifact. Until then, the system remains deliberately dependency-free.
+The next domain decision is to confirm or reject Experience authoring as the first construction subject, or name the actual artifact ConstructorBots should construct. Until then, ConstructorBots remains dependency-free and the public Foundry's five stations remain conceptual.
