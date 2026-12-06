@@ -33,8 +33,9 @@ jobs:
           grep -q 'id="main"' site/index.html
           grep -q 'prefers-reduced-motion' site/styles.css
           grep -q 'aria-pressed' site/index.html
-          grep -q 'Conceptual' site/index.html
-          echo "Foundry site structure and accessibility markers validated."
+          grep -qi 'conceptual' site/index.html
+          node --check site/app.js
+          echo "Foundry site structure, interaction script, and accessibility markers validated."
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
