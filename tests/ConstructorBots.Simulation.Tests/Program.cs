@@ -52,13 +52,14 @@ simulation.Unload("delivery-01", "warehouse", ResourceKind.RefinedAlloy, 2);
 
 Check(simulation.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "complete mine-to-warehouse chain");
 Check(simulation.Facilities["refinery"].Stock[ResourceKind.RawOre] == 0, "refinery consumes recipe input");
-Check(simulation.Vehicles["miner-01"].Energy == 10, "movement consumes fixture-defined battery energy");
+Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-defined battery energy");
 Check(simulation.Events.Count(e => e.StartsWith("cargo.", StringComparison.Ordinal)) == 8, "every handoff is recorded");
 
 var blocked = CreateScenario();
 Throws<InvalidOperationException>(() => blocked.Move("delivery-01", ["upper-crossing"]), "unbuilt elevated route is closed");
 Throws<InvalidOperationException>(() => blocked.Move("miner-01", ["mine-dump", "dump-freight", "freight-refinery", "refinery-warehouse"]), "insufficient battery blocks an overlong route");
-Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 5), "missing stock and cargo limits reject invalid loads");
+Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 5), "cargo capacity rejects oversized loads");
+Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 1), "facility inventory rejects unavailable cargo");
 
 blocked.Facilities["yard"].Stock.Add(ResourceKind.BridgeKit, 2);
 blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: 1);
