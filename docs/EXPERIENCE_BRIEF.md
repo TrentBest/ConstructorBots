@@ -29,7 +29,7 @@ The current page provides:
 2. A concise distinction between composition, construction, and execution.
 3. An interactive five-station conceptual inspection model.
 4. A visible evidence/status section that separates confirmed repository facts from unimplemented domain work.
-5. A handoff to source, discovery, and StoryBuilder coordination, including the visible 👐 JAZZ HANDS return link to the StoryBuilder Archive.
+5. A handoff to source, discovery, and StoryBuilder coordination, including the visible 👐 JAZZ HANDS return link to the StoryBuilder Archive and an explicitly non-integrated handoff to MicroBundleRepository for opaque artifact/Experience storage.
 
 The intended future visitor journey remains:
 1. Select or inspect a bounded construction request.
