@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `0e4f9584896cb3080218beab216ec7d102bcdd47`  
+**Source revision inspected:** `f25a01e587b8458248d2525a8fd56639f1bd9e2b`  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
@@ -15,7 +15,7 @@
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
 | Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js` | Browser interaction and responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; build pending |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Latest GitHub Actions run queued; result pending | [Experience Brief](EXPERIENCE_BRIEF.md) | Build/package only; no deploy job |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Latest GitHub Actions run queued; result pending | [Experience Brief](EXPERIENCE_BRIEF.md) | Push builds artifact; manual `deploy: true` gate; not deployed |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
@@ -36,7 +36,7 @@ The Foundry site is a public orientation and domain-discovery experience. It inc
 - reduced-motion styling and a skip-to-content link;
 - an evidence section that states the current implementation gaps.
 
-It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, autonomous agents, or a deployment workflow. The build workflow uploads a Pages artifact but intentionally does not deploy it.
+It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, autonomous agents, or a deployment workflow. The workflow uploads a Pages artifact on development pushes. A separate deployment job is gated behind manual workflow dispatch with `deploy: true`; no deployment has been performed.
 
 ## Review checklist
 
