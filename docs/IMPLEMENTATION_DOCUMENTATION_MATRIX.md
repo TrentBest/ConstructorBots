@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · RTS construction-simulation direction established · 2026-12-06  
-**Documentation/site metadata revision inspected:** `9d609e6a3b727efc255f04ba045db28ded1ea69b` (Pages run #26 validates the earlier site source `3790b6457444f46f5ab9eb9db707374e3d97bf86`; the destination metadata update requires a new artifact build)
+**Site/destination revision validated:** `9d609e6a3b727efc255f04ba045db28ded1ea69b` (Pages run #27; later documentation-only commits do not alter the packaged site)
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
 |---|---|---|---|---|
