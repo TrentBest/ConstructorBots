@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · RTS construction-simulation direction established · 2026-12-06  
-**Development source revision:** `3790b6457444f46f5ab9eb9db707374e3d97bf86`
+**Development source revision:** `5922602ebeb2a422fa5ad3ba4b3ad866f551a97d` (latest docs update; Pages run #26 validates the preceding site/docs source `3790b6457444f46f5ab9eb9db707374e3d97bf86`)
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@
 | Factories and combat-bot production | None | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Long-term direction only |
 | Headless simulation / scenario | None | No executable scenario or domain tests | README and domain guides | Not implemented |
 | Experience-manifest authoring candidate | No ConstructorBots implementation; neighboring Experiences contracts are not an accepted game dependency | No ConstructorBots consumer test | [Architecture](ARCHITECTURE.md) | Not part of the first game slice; revisit only if a real game use case requires it |
-| Public Execution visitor experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Pages run #26 succeeded for exact source `3790b6457444f46f5ab9eb9db707374e3d97bf86`; run #25 succeeded for `d74293463ef0ad72bf2ee90bcf447ba358fc206e` | [Experience Brief](EXPERIENCE_BRIEF.md) | Static conceptual orientation/inspector; not a playable RTS |
+| Public Execution visitor experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Pages run #26 succeeded for exact source `3790b6457444f46f5ab9eb9db707374e3d97bf86`; the subsequent README/governance/docs commits have not yet received a new Pages run | [Experience Brief](EXPERIENCE_BRIEF.md) | Static conceptual orientation/inspector; not a playable RTS |
 | Pages artifact workflow | `.github/workflows/pages-build.yml` | [Run #26](https://github.com/TrentBest/ConstructorBots/actions/runs/47700806530) validated and uploaded artifact; deploy and Sith publication-gate jobs skipped on push | [Experience Brief](EXPERIENCE_BRIEF.md) | Exact-head artifact build verified; no deployment |
 | Branch policy | `AGENTS.md` and workflow publication gate | Branch inventory at inspection: exactly `development` and `master` | [AGENTS.md](../AGENTS.md) | Sith branch pair currently satisfied |
 | Cross-repository runtime integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
