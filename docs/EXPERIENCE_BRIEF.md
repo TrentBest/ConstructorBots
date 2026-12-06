@@ -14,7 +14,7 @@ A visitor enters a living industrial network—not a generic dashboard or README
 
 The high-level construction-and-logistics simulation direction is owner-established. The first playable vertical slice is tracked in [issue #1](https://github.com/TrentBest/ConstructorBots/issues/1); its detailed rules, implementation, and tests remain outstanding.
 
-The current [site](../site/index.html) is an orientation and discovery experience. Its stations and network artwork are conceptual, not a simulation trace.
+The current [site](../site/index.html) is an orientation and discovery experience. Its five stations follow mine/extraction, route/battery, transfer/freight, refine/store, and bridge/expand. The stations and network artwork are conceptual, not a simulation trace. Pages artifact run [#30](https://github.com/TrentBest/ConstructorBots/actions/runs/47703953504) passed at source `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63`; deployment was skipped.
 
 ## 02 — Why this visual identity?
 
