@@ -1,6 +1,6 @@
 # ConstructorBots Architecture
 
-**Status:** Provisional construction-and-logistics architecture · no simulation runtime implemented  
+**Status:** First headless logistics runtime implemented · fixture and movement rules remain provisional  
 **Authority:** ConstructorBots owns the simulation and its domain contracts.
 
 ## 01 — What
@@ -28,7 +28,7 @@ This is not a free-roaming vehicle game with decorative rails, nor a generic wor
 - **Simulation step:** deterministic command ordering, movement, transfer, processing, construction, and event publication.
 - **Projections/hosts:** rendering, UI, input, audio, networking, persistence, and headless evaluation.
 
-These are responsibilities to establish, not current public API names.
+These are responsibilities represented by the initial implementation; APIs are intentionally small and provisional.
 
 ## 04 — First architecture slice
 
@@ -53,7 +53,20 @@ The first fixture may use a single player's network to prove logistics; the doma
 
 Add a dependency only when an actual source-level consumer and tests establish the contract and lifecycle.
 
-## 06 — Conceptual data flow
+## 06 — Implemented headless contract (initial slice)
+
+The first source-backed implementation lives in `src/ConstructorBots.Simulation/Simulation.cs`:
+
+- `TrackNetwork` stores named, undirected segments and resolves an ordered segment path from a vehicle's current node. A route is rejected if a segment is unknown, disconnected, or closed.
+- `TrackSegment` has fixture-defined energy cost. Elevated segments can require bridge work; they remain closed until the configured work threshold is met.
+- `Vehicle` carries a role, node, battery capacity/current energy, cargo capacity, and typed inventory. The initial implementation uses role metadata but does not yet enforce role-specific tool capabilities.
+- `Facility` owns typed inventory. Loading and unloading require co-location and preserve explicit quantities; capacity and available-stock checks fail closed.
+- `Simulation` applies extraction, movement, loading/unloading, recipe conversion, and bridge work synchronously in caller-supplied order. Each accepted transition appends a stable, human-readable event record.
+- `Recipe` and all scenario quantities are supplied by the caller. No universal balance constants are embedded in the engine.
+
+The first implementation deliberately does not claim collision/occupancy resolution, route finding, traffic scheduling, charging facilities, timed production, per-tick simulation, multiplayer, opponent policy, or renderer integration. The scenario test harness is `tests/ConstructorBots.Simulation.Tests/Program.cs` and runs without third-party test packages.
+
+## 07 — Conceptual data flow
 
 ```text
 Mine → Mining Vehicle → Resource Dump
@@ -83,7 +96,7 @@ Battery, capacity, inventory, and facility throughput constrain the flow.
 
 This is a conceptual architecture sketch. No simulation implementation or public contracts are present yet.
 
-## 07 — Rules that need explicit contracts
+## 08 — Rules that need explicit contracts
 
 - Deterministic step size and command ordering.
 - Track topology, route validity, junctions, direction, and layer.
@@ -96,6 +109,6 @@ This is a conceptual architecture sketch. No simulation implementation or public
 
 Do not hide these rules in renderer code or scenario-specific magic numbers.
 
-## 08 — Next
+## 09 — Next
 
-Specify the first fixture's track, vehicle, cargo, battery, facility, recipe, and bridge contracts. Implement and test the smallest complete logistics chain before adding combat, large worlds, networking, or 3D presentation.
+Expand the first slice with role/tool eligibility, explicit vertical layers and crossing geometry, cargo batch identity, and a proper per-step command/event model. Then add charging and traffic rules behind tests before adding combat, large worlds, networking, or 3D presentation.
