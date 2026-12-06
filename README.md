@@ -1,8 +1,8 @@
-# ConstructorBots — The Construction Foundry
+# ConstructorBots — The Construction Execution
 
 **Status:** Public · Candidate · domain discovery in progress
 
-ConstructorBots is being explored as the Workshop's **Construction Foundry**: a domain for discovering how bounded intentions and specifications can become concrete, inspectable, validated artifacts through specialized construction responsibilities.
+ConstructorBots is being explored as the Workshop's **Construction Execution**: a domain for discovering how bounded intentions and specifications can become concrete, inspectable, validated artifacts through specialized construction responsibilities.
 
 That role is provisional. The repository began empty by design; no Unity-era implementation is being reconstructed, and no historical behavior is implied.
 
@@ -12,7 +12,7 @@ The question this repository is setting out to answer is:
 
 **How should a declared intention become a constructed thing whose inputs, constraints, steps, intermediate results, and final validity can all be inspected?**
 
-The Construction Foundry is a working identity for that investigation—not yet a final product contract.
+The Construction Execution is a working identity for that investigation—not yet a final product contract.
 
 ## 02 — Why explore construction as its own domain?
 
@@ -40,13 +40,13 @@ See [Domain Discovery](docs/DOMAIN_DISCOVERY.md), [Architecture](docs/ARCHITECTU
 
 ## 04 — See it in a minute
 
-**The public Foundry orientation is available in the [site source](site/index.html).** Its fabrication-bay artwork and five-stage inspection model are explicitly conceptual; they do not demonstrate a constructor runtime.
+**The public Execution orientation is available in the [site source](site/index.html).** Its fabrication-bay artwork and five-stage inspection model are explicitly conceptual; they do not demonstrate a constructor runtime.
 
 The Pages workflow validates the static experience, checks the shared 👐 JAZZ HANDS return link to StoryBuilder, stamps exact source/run provenance, and uploads an artifact on development pushes and PRs. A separate manual job calls CiAi's pinned Pages deployer only when explicitly dispatched with `deploy: true`. Dispatch availability is not yet verified because the repository's default branch is `master` while the workflow currently exists only on `development`; no deployment has been performed. No runnable construction demo or runtime implementation is verified yet.
 
 ## 05 — Choose your next step
 
-- Enter the Foundry: [site/index.html](site/index.html).
+- Enter the Execution: [site/index.html](site/index.html).
 - Help define the domain: [Domain Discovery](docs/DOMAIN_DISCOVERY.md).
 - Understand the planned system boundaries: [Architecture](docs/ARCHITECTURE.md).
 - See what is implemented and what remains unverified: [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md).
