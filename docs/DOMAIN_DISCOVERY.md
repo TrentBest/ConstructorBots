@@ -15,7 +15,17 @@ The repository is intentionally empty. There is no legacy implementation to rest
 
 The first design must be grounded in the actual thing being constructed and the guarantees its consumers need.
 
-## 03 — Discovery questions
+## 03 — Earlier exploratory hypothesis: Building the Builders
+
+An earlier design exploration used the phrase **“Building the Builders.”** It suggested a broader system in which constructors assemble and configure entities, bots may act autonomously, environments may support collaboration and resources, and construction/composition may be recursive.
+
+This is a useful hypothesis to investigate, not an accepted user-approved contract. In particular:
+- “Bot” does not automatically imply unrestricted autonomy.
+- Recursive composition needs explicit termination, identity, ownership, and validation rules if the domain confirms it.
+- Collaboration and resource allocation require concrete domain semantics before they become runtime services.
+- The first vertical slice should reveal whether constructors build bots, configure entities, create environments, or operate across more than one of these levels.
+
+## 04 — Discovery questions
 
 ### Construction subject
 - What kinds of things are constructed: code, MicroBundles, application structures, scenes/worlds, data artifacts, physical plans, or another domain?
@@ -45,7 +55,7 @@ The first design must be grounded in the actual thing being constructed and the 
 - Which host owns scheduling, tools, credentials, external side effects, approval, and execution?
 - What is the smallest real use case that proves any proposed dependency?
 
-## 04 — First vertical slice acceptance
+## 05 — First vertical slice acceptance
 
 Do not choose a language, package dependency, runtime, renderer, or agent framework merely to make the Foundry story tangible. First write a source-backed contract for one small vertical slice.
 
@@ -62,7 +72,7 @@ A first slice is acceptable when it has:
 
 The demo may be deterministic and modest. It must be real.
 
-## 05 — Evidence and next step
+## 06 — Evidence and next step
 
 Use these labels consistently:
 
