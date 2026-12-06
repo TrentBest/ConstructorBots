@@ -42,7 +42,7 @@ Scenario quantities belong in fixture/configuration data, not universal balance 
 
 ## 04 — See it
 
-The [Execution visitor experience](site/index.html) currently introduces the game direction through conceptual stations. It is an orientation experience, **not a playable simulation**. The visitor story is being refocused around route planning, resource transfers, vehicle customization, and vertical infrastructure.
+The [Execution visitor experience](site/index.html) currently introduces the game direction through conceptual stations. It is an orientation experience, **not a playable simulation**. The visitor story now follows route planning, resource transfers, battery-powered vehicle customization, and vertical infrastructure through five conceptual stations.
 
 ## 05 — Evidence and next
 
