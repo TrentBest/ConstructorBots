@@ -2,9 +2,9 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A public orientation and domain-discovery instrument for an owner-established RTS construction simulation: customizable constructor bots, world jobs, specialized tooling, defensive construction, and eventual industrial expansion. The game direction is established; its rules and runtime remain unimplemented.",
+  "purpose": "A public orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation: customizable battery-powered vehicles, constrained track networks, tangible cargo transfers, refinery and warehouse logistics, bridge construction, and later industrial/defensive expansion. The game direction is established; its rules and runtime remain unimplemented.",
   "ownership": {
-    "repository": "Construction domain discovery, eventual constructor contracts, implementation, tests, and this repository's visitor experience.",
+    "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, implementation, tests, and this repository's visitor experience.",
     "notOwned": [
       "MicroBundle capability composition",
       "General workflow execution authority",
@@ -15,33 +15,33 @@
   "beats": [
     {
       "id": "threshold",
-      "title": "Enter the Execution",
+      "title": "Enter the industrial network",
       "classification": "conceptual",
-      "purpose": "Establish the Execution identity and owner-established RTS construction-simulation direction."
+      "purpose": "Establish the Execution identity and the owner-established construction-and-logistics simulation direction."
     },
     {
-      "id": "boundary",
-      "title": "Separate the responsibilities",
-      "classification": "source-checked",
-      "purpose": "Distinguish construction from FSM_COS composition and FSM_Execution authority without claiming technical integration."
+      "id": "network",
+      "title": "Plan the material flow",
+      "classification": "conceptual",
+      "purpose": "Introduce constrained tracks, battery-powered vehicles, transfer points, freight, refinery processing, and warehouse inventory."
     },
     {
-      "id": "inspection",
-      "title": "Inspect the proposed workcells",
+      "id": "crossing",
+      "title": "Build above the bottleneck",
       "classification": "conceptual",
-      "purpose": "Explore five conceptual campaign stages, not a live simulation."
+      "purpose": "Explain that an elevated route crossing requires a resource-consuming bridge before the upper route can be used."
     },
     {
       "id": "evidence",
       "title": "See what exists",
       "classification": "source-checked",
-      "purpose": "Expose public repository, branch, implementation, and Pages evidence boundaries."
+      "purpose": "Expose repository, branch, implementation, and Pages evidence boundaries."
     },
     {
       "id": "invitation",
-      "title": "Help define the first build",
+      "title": "Help build the first network",
       "classification": "planned",
-      "purpose": "Invite contributors to help implement the first deterministic construction-and-defense scenario."
+      "purpose": "Invite contributors to implement the deterministic mine-to-warehouse logistics scenario."
     }
   ],
   "proof": [
@@ -51,12 +51,12 @@
       "source": "README.md"
     },
     {
-      "claim": "The five-station explorer is a browser-side conceptual model.",
+      "claim": "The visitor station explorer is a browser-side conceptual model.",
       "classification": "implemented",
       "source": "site/app.js"
     },
     {
-      "claim": "No constructor runtime or automated test suite is currently claimed.",
+      "claim": "No track-network runtime or automated domain test suite is currently claimed.",
       "classification": "source-checked",
       "source": "docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md"
     },
@@ -90,7 +90,7 @@
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
-      "reason": "Potential immutable MicroBundle and Experience artifact delivery; no consumer integration is yet established."
+      "reason": "Potential immutable MicroBundle and Experience artifact delivery; no consumer integration is established."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.FSM_COS",
