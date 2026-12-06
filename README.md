@@ -46,6 +46,8 @@ The [Execution visitor experience](site/index.html) currently introduces the gam
 
 ## 05 — Evidence and next
 
+The initial .NET 10 simulation build and all 12 executable logistics assertions passed in exact-source [Actions run #4](https://github.com/TrentBest/ConstructorBots/actions/runs/47704720940) at `9c33245924f965bd3830f134898bc9890aff8861`. The browser experience remains conceptual and is not connected to the headless runtime.
+
 - Read [Domain Discovery](docs/DOMAIN_DISCOVERY.md) for owner-established direction and open rules.
 - Review [Architecture](docs/ARCHITECTURE.md) for provisional boundaries.
 - Check the [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md) for verified versus conceptual work.
