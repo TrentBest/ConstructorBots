@@ -91,7 +91,7 @@
     "reducedMotion": true,
     "captions": "All essential meaning is visible text; the experience is silent-first.",
     "sound": "No audio playback or autoplay.",
-    "keyboard": "Navigation rail, station controls, links, and contextual actions are keyboard reachable; left/right arrows switch screens when focus is not on an interactive control.",
+    "keyboard": "Navigation rail, station controls, links, and contextual actions are keyboard reachable; left/right arrows switch screens when focus is not on an interactive control, and screen changes move focus to the new screen heading.",
     "responsive": true
   },
   "handoffs": [
