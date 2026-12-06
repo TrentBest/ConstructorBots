@@ -40,7 +40,7 @@ See [Domain Discovery](docs/DOMAIN_DISCOVERY.md), [Architecture](docs/ARCHITECTU
 
 ## 04 — See it in a minute
 
-<badge>Candidate · no implementation verified</badge>
+**Candidate — no implementation verified.**
 
 There is not yet a runnable construction demo. The first exhibit will be a bounded, reproducible request whose real inputs, construction stages, intermediate artifacts, validation, and final output can be inspected. Until that exists, any Foundry scene or animated assembly is conceptual artwork—not runtime evidence.
 
@@ -49,6 +49,7 @@ There is not yet a runnable construction demo. The first exhibit will be a bound
 - Help define the domain: [Domain Discovery](docs/DOMAIN_DISCOVERY.md).
 - Understand the planned system boundaries: [Architecture](docs/ARCHITECTURE.md).
 - See what is implemented and what remains unverified: [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md).
+- Review the proposed visitor experience: [Experience Brief](docs/EXPERIENCE_BRIEF.md).
 - Explore the wider Workshop narrative: [StoryBuilder coordination](https://github.com/TrentBest/StoryBuilder/issues/30).
 
 ---
