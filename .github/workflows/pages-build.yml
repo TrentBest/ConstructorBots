@@ -40,6 +40,11 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
+      - name: Install .NET 10 for the authoritative scenario projection
+        uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+
       - name: Assemble and validate the static experience
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -78,6 +83,8 @@ jobs:
           test -s _site/index.html
           test -s _site/build.json
           test -s _site/destination.json
+          grep -q 'id="scenario-snapshot"' _site/index.html
+          grep -q 'SOURCE-DERIVED SCENARIO SNAPSHOT' _site/index.html
           grep -q 'JAZZ HANDS' _site/index.html
           grep -q 'https://trentbest.github.io/StoryBuilder/' _site/index.html
           grep -q 'https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository' _site/index.html
@@ -88,6 +95,28 @@ jobs:
           node --check _site/app.js
           touch _site/.nojekyll
           echo "Execution artifact, StoryBuilder handshake, accessibility markers, and exact provenance validated."
+
+      - name: Run the deterministic scenario and emit its source-derived projection
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          dotnet run --project tests/ConstructorBots.Simulation.Tests/ConstructorBots.Simulation.Tests.csproj --configuration Release -- --report _site/scenario.json
+          test -s _site/scenario.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("_site/scenario.json").read_text(encoding="utf-8"))
+          assert report["schema"] == "constructorbots.scenario-report.v1"
+          assert report["status"] == "completed"
+          assert report["scenarioId"] == "mine-to-warehouse"
+          assert report["sourceSha"]
+          assert report["eventCount"] == len(report["events"])
+          warehouse = next(item for item in report["facilities"] if item["id"] == "warehouse")
+          assert warehouse["inventory"]["RefinedAlloy"] == 2
+          print(f"PASS: source-derived scenario projection contains {report['eventCount']} events and 2 refined alloy at the warehouse.")
+          PY
 
       - name: Upload the validated Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned action commit
