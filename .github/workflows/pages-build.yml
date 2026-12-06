@@ -1,0 +1,42 @@
+name: Pages Build
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Validate and package the Foundry experience
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate required site files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s site/index.html
+          test -s site/styles.css
+          test -s site/app.js
+          grep -q 'id="main"' site/index.html
+          grep -q 'prefers-reduced-motion' site/styles.css
+          grep -q 'aria-pressed' site/index.html
+          grep -q 'Conceptual' site/index.html
+          echo "Foundry site structure and accessibility markers validated."
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
