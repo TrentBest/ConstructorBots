@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `24a928edb19404b249294d5298809f85c95b61c2`  
+**Source revision inspected:** `620760abf5698276eff5f9fee6715571214fbd3d` (latest Pages source/workflow candidate)  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
@@ -14,8 +14,8 @@
 | Intermediate artifacts and output | None | None | To be assigned after contract exists | Not implemented |
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
-| Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js` | Browser interaction and responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; successful artifact build not verified |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Observed Pages run #5 cancelled and run #4 queued; no successful artifact build verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push builds artifact; manual deploy gate is present on development only; dispatch availability not verified because default branch is master |
+| Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static workflow checks Jazz Hands/StoryBuilder return, reduced motion, keyboard station controls, conceptual labeling, and provenance record; browser interaction/responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; exact-head artifact run pending |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Exact-head Pages run [47693797067](https://github.com/TrentBest/ConstructorBots/actions/runs/47693797067) pending; no successful artifact build verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deploy gate on development; dispatch availability unverified while master is default |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
@@ -33,10 +33,10 @@ The Foundry site is a public orientation and domain-discovery experience. It inc
 - a responsive, silent-first entry scene;
 - a clear conceptual distinction between composition, construction, and execution;
 - a keyboard-operable five-station conceptual inspector;
-- reduced-motion styling and a skip-to-content link;
+- reduced-motion styling, skip-to-content, replay-introduction, and the shared Jazz Hands return link to StoryBuilder;
 - an evidence section that states the current implementation gaps.
 
-It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, autonomous agents, or a deployment workflow. The workflow uploads a Pages artifact on development pushes. A separate deployment job is gated behind manual workflow dispatch with `deploy: true`. The workflow currently exists only on development while the repository default branch is master, so dispatch availability is not yet verified. No deployment has been performed; no default-branch or master change was made.
+It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, or autonomous agents. The workflow stamps exact source/run provenance and uploads a Pages artifact; its separate deployment job calls CiAi's pinned deployer and is gated behind manual dispatch with `deploy: true`. The workflow currently exists only on development while the repository default branch is master, so dispatch availability is not yet verified. No deployment has been performed; no default-branch or master change was made.
 
 ## Review checklist
 
