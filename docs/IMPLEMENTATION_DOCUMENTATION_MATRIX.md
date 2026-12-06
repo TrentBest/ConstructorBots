@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `620760abf5698276eff5f9fee6715571214fbd3d` (latest Pages source/workflow candidate)  
+**Source revision inspected:** `23b00384c65a76eeb768609739e49e4bd9a34042` (Execution identity source candidate)  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
@@ -14,8 +14,8 @@
 | Intermediate artifacts and output | None | None | To be assigned after contract exists | Not implemented |
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
-| Public Execution experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static workflow checks Jazz Hands/StoryBuilder return, reduced motion, keyboard station controls, conceptual labeling, and provenance record; browser interaction/responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; exact-head artifact run pending |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Exact-head Pages run [47693797067](https://github.com/TrentBest/ConstructorBots/actions/runs/47693797067) pending; no successful artifact build verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deploy gate on development; dispatch availability unverified while master is default |
+| Public Execution experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static workflow checks Jazz Hands/StoryBuilder return, reduced motion, keyboard station controls, conceptual labeling, and provenance record; browser interaction/responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Execution rename committed; final artifact not yet verified |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Rename-triggered Pages run [#19](https://github.com/TrentBest/ConstructorBots/actions/runs/47694445588) was cancelled; no successful artifact build for the final Execution identity revision is verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deploy gate on development; dispatch availability unverified while master is default |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
@@ -29,7 +29,7 @@
 
 ## Current site scope
 
-The Execution site is a public orientation and domain-discovery experience. It includes:
+The Execution site is a public orientation and domain-discovery experience. The former Foundry label has been removed from the tracked repository guidance, site, destination declaration, and workflow copy; StoryBuilder's roster and destination register now use `Execution`. It includes:
 - a responsive, silent-first entry scene;
 - a clear conceptual distinction between composition, construction, and execution;
 - a keyboard-operable five-station conceptual inspector;
