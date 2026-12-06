@@ -25,6 +25,8 @@ Composition, execution, and construction are neighboring concerns, but they are 
 
 These are narrative and architectural distinctions to investigate. They do not establish technical dependencies.
 
+A potential artifact handoff is [MicroBundleRepository](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository), which stores opaque MicroBundle and Experience bytes and exposes a typed Experience publisher. ConstructorBots may use that boundary once its own output format is defined; no technical integration or dependency exists yet.
+
 ## 03 — How will the domain be discovered?
 
 The first implementation decision must follow source-backed domain discovery:
@@ -51,6 +53,7 @@ The Pages workflow validates the static experience, checks the shared 👐 JAZZ 
 - Understand the planned system boundaries: [Architecture](docs/ARCHITECTURE.md).
 - See what is implemented and what remains unverified: [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md).
 - Review the visitor experience: [Experience Brief](docs/EXPERIENCE_BRIEF.md).
+- Explore the potential artifact handoff: [MicroBundleRepository](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository) (not yet integrated).
 - Explore the wider Workshop narrative: [StoryBuilder coordination](https://github.com/TrentBest/StoryBuilder/issues/30).
 
 ---
