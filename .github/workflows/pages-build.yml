@@ -80,6 +80,7 @@ jobs:
           test -s _site/destination.json
           grep -q 'JAZZ HANDS' _site/index.html
           grep -q 'https://trentbest.github.io/StoryBuilder/' _site/index.html
+          grep -q 'https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository' _site/index.html
           grep -q 'id="build-provenance"' _site/index.html
           grep -q 'prefers-reduced-motion' _site/styles.css
           grep -q 'aria-pressed' _site/index.html
