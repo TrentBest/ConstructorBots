@@ -1,10 +1,10 @@
 # ConstructorBots — Execution
 
-**Status:** Public · Candidate · construction/logistics simulation implementation not yet started
+**Status:** Public · Candidate · initial headless logistics slice implemented; playable presentation not yet available
 
 ConstructorBots is the Workshop's **Execution**: an RTS construction-and-logistics simulation in which players customize battery-powered vehicles, plan constrained track networks, and move resources from mines through transfer points and freight lines to refineries and warehouses. Players build the tracks, bridges, facilities, and defenses that make industrial expansion possible.
 
-The high-level game direction is owner-established. Detailed rules and a playable implementation are not yet present. This is a greenfield repository; no Unity-era implementation is being reconstructed.
+The high-level game direction is owner-established. An initial headless simulation now implements track-segment movement, battery use, typed cargo and facility inventory, recipe conversion, bridge-work gating, and an inspectable event trace. The playable world, advanced traffic rules, and visual simulation remain future work. This is a greenfield repository; no Unity-era implementation is being reconstructed.
 
 ## 01 — The game
 
@@ -28,7 +28,7 @@ These boundaries do not establish technical dependencies.
 
 ## 03 — The first playable proof
 
-The recommended first slice is a deterministic, headless, inspectable mine-to-warehouse scenario:
+The initial headless slice and executable scenario harness are in `src/ConstructorBots.Simulation/` and `tests/ConstructorBots.Simulation.Tests/`. The fixture exercises this deterministic mine-to-warehouse chain:
 
 1. A mine produces a fixture-defined raw resource.
 2. A configured mining vehicle follows constrained tracks to a resource dump.
@@ -42,13 +42,14 @@ Scenario quantities belong in fixture/configuration data, not universal balance 
 
 ## 04 — See it
 
-The [Execution visitor experience](site/index.html) currently introduces the game direction through conceptual stations. It is an orientation experience, **not a playable simulation**. The visitor story now follows route planning, resource transfers, battery-powered vehicle customization, and vertical infrastructure through five conceptual stations.
+The [Execution visitor experience](site/index.html) currently introduces the game direction through conceptual stations. It is still an orientation experience, **not a playable simulation**. The simulation core is headless and is not yet connected to the site. The visitor story now follows route planning, resource transfers, battery-powered vehicle customization, and vertical infrastructure through five conceptual stations.
 
 ## 05 — Evidence and next
 
 - Read [Domain Discovery](docs/DOMAIN_DISCOVERY.md) for owner-established direction and open rules.
 - Review [Architecture](docs/ARCHITECTURE.md) for provisional boundaries.
 - Check the [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md) for verified versus conceptual work.
+- Run `dotnet run --project tests/ConstructorBots.Simulation.Tests/ConstructorBots.Simulation.Tests.csproj --configuration Release` to execute the dependency-free domain assertions.
 - Follow [issue #1](https://github.com/TrentBest/ConstructorBots/issues/1) for the first logistics-network vertical slice.
 - Explore the [StoryBuilder coordination thread](https://github.com/TrentBest/StoryBuilder/issues/30).
 
