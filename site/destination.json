@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A public orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation. An initial headless .NET 10 logistics core now implements constrained track-segment traversal, battery and cargo constraints, typed facility transfers, refinery recipes, bridge-work gating, and inspectable events; the browser experience remains conceptual and is not yet connected to the simulation.",
+  "purpose": "A five-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation. An initial headless .NET 10 logistics core implements constrained track-segment traversal, battery and cargo constraints, MiningDrill/CargoHandling eligibility, typed facility transfers, refinery recipes, bridge-work gating, failure-atomicity checks, and inspectable events; the browser experience remains conceptual and is not connected to simulation state.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, implementation, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -17,31 +17,31 @@
       "id": "threshold",
       "title": "Enter the industrial network",
       "classification": "conceptual",
-      "purpose": "Establish the Execution identity and the owner-established construction-and-logistics simulation direction."
+      "purpose": "Establish the Execution identity and owner-established construction-and-logistics direction."
     },
     {
-      "id": "network",
-      "title": "Plan the material flow",
+      "id": "orientation",
+      "title": "Understand the domain",
       "classification": "conceptual",
-      "purpose": "Introduce constrained tracks, battery-powered vehicles, transfer points, freight, refinery processing, and warehouse inventory."
+      "purpose": "Distinguish ConstructorBots construction/logistics simulation from neighboring Workshop capabilities and workflow authority."
     },
     {
-      "id": "crossing",
-      "title": "Build above the bottleneck",
+      "id": "workcells",
+      "title": "Inspect the material flow",
       "classification": "conceptual",
-      "purpose": "Explain that an elevated route crossing requires a resource-consuming bridge before the upper route can be used."
+      "purpose": "Explore five conceptual stages: extraction, constrained routes and battery, transfer/freight, refining/storage, and bridge-enabled expansion."
     },
     {
       "id": "evidence",
       "title": "See what exists",
       "classification": "source-checked",
-      "purpose": "Expose repository, branch, headless simulation, exact .NET 10 build/test, and Pages evidence boundaries."
+      "purpose": "Expose repository, branch, headless simulation, exact .NET 10 build/test, and Pages artifact evidence boundaries."
     },
     {
       "id": "invitation",
       "title": "Help build the first network",
       "classification": "planned",
-      "purpose": "Invite contributors to implement the deterministic mine-to-warehouse logistics scenario."
+      "purpose": "Invite contributors to the next source-backed logistics and presentation milestones."
     }
   ],
   "proof": [
@@ -51,14 +51,14 @@
       "source": "README.md"
     },
     {
-      "claim": "The headless simulation implements segment traversal, battery and cargo limits, facility transfers, recipe conversion, bridge-work gating, and event traces.",
+      "claim": "The headless simulation implements segment traversal, battery and cargo limits, MiningDrill/CargoHandling eligibility, prevalidated transfers, recipe conversion, bridge-work gating, and event traces.",
       "classification": "implemented",
       "source": "src/ConstructorBots.Simulation/Simulation.cs"
     },
     {
-      "claim": "The .NET 10 simulation build succeeds and the executable scenario harness passes 12 assertions at exact source 9c33245924f965bd3830f134898bc9890aff8861.",
+      "claim": "The .NET 10 simulation build succeeds with 0 warnings/errors and the executable harness passes 18 assertions at exact source e7622580bb3dfff97bf2ae03418deb9ba563b159.",
       "classification": "verified",
-      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47704720940"
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47719024372"
     },
     {
       "claim": "The visitor station explorer remains a browser-side conceptual model and is not connected to the simulation.",
@@ -69,14 +69,20 @@
       "claim": "The Pages artifact records exact source and workflow provenance.",
       "classification": "implemented",
       "source": ".github/workflows/pages-build.yml"
+    },
+    {
+      "claim": "The five-screen kiosk site passes static validation and Pages artifact upload at exact source 9e67bfb0fd7470a2589b7aeec4a8658867dd4288; deployment was skipped.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47719184472"
     }
   ],
   "interactionMode": "domain-specific-instrument",
   "controls": [
     "Skip to the Execution",
     "Replay introduction",
-    "Enter the Execution",
-    "Previous / Next station",
+    "Five-screen Arrival / Domain / Network / Evidence / Invitation navigation",
+    "Keyboard left/right navigation between screens",
+    "Previous / Next conceptual network station",
     "Inspect evidence and build provenance"
   ],
   "accessibility": {
@@ -85,7 +91,7 @@
     "reducedMotion": true,
     "captions": "All essential meaning is visible text; the experience is silent-first.",
     "sound": "No audio playback or autoplay.",
-    "keyboard": "Navigation links and station controls are keyboard reachable.",
+    "keyboard": "Navigation rail, station controls, links, and contextual actions are keyboard reachable; left/right arrows switch screens when focus is not on an interactive control.",
     "responsive": true
   },
   "handoffs": [
