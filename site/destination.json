@@ -1,6 +1,6 @@
 {
   "schema": "workshop.pages-destination.v1",
-  "destinationId": "constructorbots-foundry",
+  "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
   "purpose": "A public orientation and domain-discovery instrument for exploring the proposed boundary between a bounded construction specification and an inspectable artifact. The construction domain and implementation remain under discovery.",
   "ownership": {
@@ -15,9 +15,9 @@
   "beats": [
     {
       "id": "threshold",
-      "title": "Enter the Foundry",
+      "title": "Enter the Execution",
       "classification": "conceptual",
-      "purpose": "Establish the Construction Foundry identity and its open domain question."
+      "purpose": "Establish the Construction Execution identity and its open domain question."
     },
     {
       "id": "boundary",
@@ -68,9 +68,9 @@
   ],
   "interactionMode": "domain-specific-instrument",
   "controls": [
-    "Skip to the Foundry",
+    "Skip to the Execution",
     "Replay introduction",
-    "Enter the Foundry",
+    "Enter the Execution",
     "Previous / Next station",
     "Inspect evidence and build provenance"
   ],
