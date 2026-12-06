@@ -1,24 +1,24 @@
 # ConstructorBots Repository Experience Brief
 
 **Coordination state:** Candidate  
-**Experience identity:** Execution / Fabrication Yard  
+**Experience identity:** Execution / Fabrication Yard — RTS Construction Simulation  
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Pages state:** Exact-head Pages run [#21](https://github.com/TrentBest/ConstructorBots/actions/runs/47694549010) succeeded for source `939cd61c600679efeb2da44be1d154fa1d194070`; artifact assembled and uploaded. A follow-up source revision `9219b31d5d18327ee486689c0545a61c5dc70ace` is undergoing exact-head validation in [run #22](https://github.com/TrentBest/ConstructorBots/actions/runs/47695522385). The Sith gate and deploy jobs are skipped on ordinary pushes; no deployment performed.  
+**Pages state:** Build-only Pages run [#22](https://github.com/TrentBest/ConstructorBots/actions/runs/47695522385) succeeded for source `9219b31d5d18327ee486689c0545a61c5dc70ace`; newer run [#24](https://github.com/TrentBest/ConstructorBots/actions/runs/47696151426) succeeded for source `281f363572b43e6cc7e098254562e0d5b91a4f79`. Both assemble/upload static artifacts; deploy and Sith publication gates are skipped on ordinary pushes. No deployment performed.  
 **Runtime state:** No constructor implementation or automated test suite verified
 
 ## 01 — What should a visitor encounter?
 
-A visitor enters a fabrication space where a bounded specification can be followed as it becomes a structured artifact. The Execution identity refers to that bounded construction journey, not a second general workflow executor. The intended experience is about construction responsibilities and inspectable outcomes—not a generic chatbot, workflow dashboard, or dark-themed README.
+A visitor enters a kinetic construction yard in an RTS-style world: constructor bots are upgraded and equipped for jobs, work sites appear across the environment, and defensive structures protect the workforce while opponents expand in parallel. The central promise is an inspectable construction simulation—not a generic chatbot, workflow dashboard, or dark-themed README. Execution remains the repository identity for this construction domain, not a second general workflow executor.
 
-The Execution identity remains provisional until the first construction vertical slice defines what is actually being built.
+The high-level RTS construction-simulation direction is now owner-established. Detailed rules and the first playable vertical slice remain to be designed, implemented, and tested.
 
 The current [site](../site/index.html) is an orientation and discovery experience. Its construction stations are a conceptual model, not an implementation trace or live constructor simulation.
 
 ## 02 — Why this visual identity?
 
-StoryBuilder recommends a kinetic fabrication yard: gantries, modular workcells, suspended assemblies, material/part routing, and staged construction bays. This distinguishes ConstructorBots from the Workshop Forge and FSM_COS Assembly Hall.
+StoryBuilder's fabrication-yard visual language should now evolve into a living strategic world: visible job sites, constructor loadouts, tooling, worksite vulnerability, turret/launcher defense, and the horizon of factories and war-bot production. Keep this distinct from the Workshop Forge and FSM_COS Assembly Hall. The full world is a future direction, not current runtime evidence.
 
 The visual metaphor must not be mistaken for a 3D renderer, physics simulation, GPU pipeline, or autonomous constructor fleet.
 
@@ -31,12 +31,14 @@ The current page provides:
 4. A visible evidence/status section that separates confirmed repository facts from unimplemented domain work.
 5. A handoff to source, discovery, and StoryBuilder coordination, including the visible 👐 JAZZ HANDS return link to the StoryBuilder Archive and an explicitly non-integrated handoff to MicroBundleRepository for opaque artifact/Experience storage.
 
-The intended future visitor journey remains:
-1. Select or inspect a bounded construction request.
-2. Inspect declared inputs, constraints, and constructor responsibilities.
-3. Follow the actual construction stages.
-4. Inspect intermediate artifacts and validation outcomes.
-5. Understand the final artifact and what remains outside the system's guarantees.
+The intended future visitor journey becomes:
+1. Inspect a constructor bot and its current tooling/loadout.
+2. Discover a world job and its explicit capability requirements.
+3. Equip and dispatch a suitable constructor.
+4. Watch construction progress and inspect its state.
+5. Respond to threats by constructing defensive structures.
+6. See how the same rules shape an opponent's expansion.
+7. Follow the progression toward factories and specialized war bots as those systems become real.
 
 A deterministic teaching fixture is acceptable if it is driven by real contracts and tests and is labeled accurately.
 
@@ -44,9 +46,9 @@ A deterministic teaching fixture is acceptable if it is driven by real contracts
 
 **Current:** a responsive static orientation experience with CSS fabrication-bay artwork and an interactive conceptual station explorer. It is silent-first, has no autoplay audio, provides skip-to-content and replay-introduction controls, keeps station controls keyboard-operable, respects reduced motion, and displays the shared 👐 JAZZ HANDS return link to StoryBuilder. The browser loads the Pages build record on initial page load and displays the exact source revision and workflow run when the artifact is available.
 
-**Not implemented:** a timed cinematic, live construction sequence, 3D scene, runtime-driven artifact, or constructor interaction.
+**Not implemented:** a timed cinematic, playable RTS simulation, constructor customization runtime, world jobs, resource economy, defensive structures, factories, combat bots, 3D scene, or automated domain tests.
 
-The next iteration should evolve from the first real vertical slice, not invent a visual sequence detached from the domain. If a cinematic is later warranted, retain a purposeful 20–45 second introduction with five beats:
+The next iteration should evolve from the first deterministic construction-and-defense vertical slice: one tooling-gated job, one constructor, one threat, one defensive structure, and a minimal opposing side. Do not depict the broader tech progression as implemented before it exists. If a cinematic is later warranted, retain a purposeful 20–45 second introduction with five beats:
 - **Threshold:** enter the fabrication yard.
 - **Reveal:** expose the request and its construction subject.
 - **Demonstration:** show one real, bounded transformation.
