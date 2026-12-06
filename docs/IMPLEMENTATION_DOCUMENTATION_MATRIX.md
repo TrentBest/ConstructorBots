@@ -11,7 +11,7 @@
 | Refinery processing and warehouse inventory | `Recipe`, `Simulation.Refine`, `Inventory` | Scenario assertion for input consumption and refined output delivery | [Architecture](ARCHITECTURE.md) | Fixture-defined batch conversion and inventory implemented |
 | Bridges and elevated route crossings | `TrackSegment`, `Simulation.BuildBridge` | Scenario assertions for material cost, incomplete closure, completion, and activation | [Domain Discovery](DOMAIN_DISCOVERY.md) | Work-gated bridge segment implemented; spatial geometry/support rules remain open |
 | Construction jobs, tooling, defenses, factories, war bots | None | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Broader RTS progression; not implemented |
-| Headless logistics simulation / scenario | `src/ConstructorBots.Simulation/` | Dependency-free executable assertion harness in `tests/ConstructorBots.Simulation.Tests/`; CI workflow `.github/workflows/simulation.yml` | README and domain guides | Initial deterministic fixture implemented; exact-head CI result pending |
+| Headless logistics simulation / scenario | `src/ConstructorBots.Simulation/` | Dependency-free executable assertion harness in `tests/ConstructorBots.Simulation.Tests/`; exact-head .NET 10 workflow run [#4](https://github.com/TrentBest/ConstructorBots/actions/runs/47704720940) passed at `9c33245924f965bd3830f134898bc9890aff8861` (build: 0 warnings/errors; assertions: 12 passed) | README and domain guides | Initial deterministic fixture implemented; exact-head CI result pending |
 | Experience-manifest authoring candidate | No ConstructorBots implementation; neighboring Experiences contracts are not an accepted game dependency | No ConstructorBots consumer test | [Architecture](ARCHITECTURE.md) | Not part of the first game slice |
 | Public Execution visitor experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Five conceptual mine-to-warehouse stations; exact Pages artifact run [#30](https://github.com/TrentBest/ConstructorBots/actions/runs/47703953504) passed at source `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63` | [Experience Brief](EXPERIENCE_BRIEF.md) | Conceptual orientation; not simulation evidence; deployment skipped |
 | Pages artifact workflow | `.github/workflows/pages-build.yml` | Exact-head artifact run [#30](https://github.com/TrentBest/ConstructorBots/actions/runs/47703953504) passed assembly/upload at `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63` | [Experience Brief](EXPERIENCE_BRIEF.md) | Artifact build passed; deployment remains a separate owner-controlled gate |
@@ -23,6 +23,7 @@
 - Every implemented row identifies source paths and public contracts.
 - Every behavior claim links to tests or a reproducible consumer.
 - Every test claim identifies command, exact source revision, and result.
+- Simulation CI run #4 built the .NET 10 library with 0 warnings and 0 errors, then printed `PASS: 12 logistics, inventory, energy, bridge, and determinism assertions.`
 - Every visual is classified as conceptual, source-derived, or captured runtime evidence.
 - Pages artifact build, deployment authorization, and live public-route verification are separate facts.
 - Update this matrix in the same change as meaningful implementation/documentation changes.
