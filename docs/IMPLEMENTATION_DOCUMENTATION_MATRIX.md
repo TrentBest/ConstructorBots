@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Initial baseline · 2026-12-06  
-**Source revision:** initial development scaffold  
+**Source revision:** `ef5fbec2a1f7faeb386086c38af6a2f13a2bf210` (initial development documentation baseline; later matrix updates supersede this snapshot)  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
