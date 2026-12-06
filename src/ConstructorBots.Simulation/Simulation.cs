@@ -1,5 +1,8 @@
 namespace ConstructorBots.Simulation;
 
+[Flags]
+public enum VehicleTool { None = 0, MiningDrill = 1, CargoHandling = 2 }
+
 public enum FacilityKind { Mine, ResourceDump, FreightInterchange, Refinery, Warehouse }
 public enum VehicleRole { Miner, Transfer, Freight, General }
 public enum ResourceKind { RawOre, RefinedAlloy, BridgeKit }
@@ -10,10 +13,16 @@ public sealed class Inventory
     public int this[ResourceKind resource] => _items.GetValueOrDefault(resource);
     public IReadOnlyDictionary<ResourceKind, int> Items => _items;
 
-    public void Add(ResourceKind resource, int quantity)
+    internal void EnsureCanAdd(ResourceKind resource, int quantity)
     {
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
-        _items[resource] = checked(this[resource] + quantity);
+        _ = checked(this[resource] + quantity);
+    }
+
+    public void Add(ResourceKind resource, int quantity)
+    {
+        EnsureCanAdd(resource, quantity);
+        _items[resource] = this[resource] + quantity;
     }
 
     public void Remove(ResourceKind resource, int quantity)
@@ -32,18 +41,20 @@ public sealed class Vehicle
 {
     public string Id { get; }
     public VehicleRole Role { get; }
+    public VehicleTool Tools { get; }
     public string NodeId { get; internal set; }
     public int BatteryCapacity { get; }
     public int Energy { get; internal set; }
     public int CargoCapacity { get; }
     public Inventory Cargo { get; } = new();
 
-    public Vehicle(string id, VehicleRole role, string nodeId, int batteryCapacity, int cargoCapacity)
+    public Vehicle(string id, VehicleRole role, string nodeId, int batteryCapacity, int cargoCapacity, VehicleTool tools = VehicleTool.None)
     {
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(nodeId)) throw new ArgumentException("Vehicle and node IDs are required.");
         if (batteryCapacity <= 0 || cargoCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(batteryCapacity));
         Id = id;
         Role = role;
+        Tools = tools;
         NodeId = nodeId;
         BatteryCapacity = batteryCapacity;
         Energy = batteryCapacity;
@@ -140,14 +151,17 @@ public sealed class Simulation
     public void AddVehicle(Vehicle vehicle)
     {
         if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
-        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}");
+        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}");
     }
 
-    public void Extract(string mineId, ResourceKind resource, int quantity)
+    public void Extract(string vehicleId, string mineId, ResourceKind resource, int quantity)
     {
+        var vehicle = VehicleById(vehicleId);
         var mine = FacilityAt(mineId, FacilityKind.Mine);
+        RequireTool(vehicle, VehicleTool.MiningDrill);
+        RequireCoLocated(vehicle, mine);
         mine.Stock.Add(resource, quantity);
-        _events.Add($"resource.extracted:{mineId}:{resource}:{quantity}");
+        _events.Add($"resource.extracted:{vehicleId}:{mineId}:{resource}:{quantity}");
     }
 
     public void Move(string vehicleId, IReadOnlyList<string> segmentIds)
@@ -167,8 +181,11 @@ public sealed class Simulation
     {
         var vehicle = VehicleById(vehicleId);
         var facility = FacilityById(facilityId);
+        RequireTool(vehicle, VehicleTool.CargoHandling);
         RequireCoLocated(vehicle, facility);
-        if (vehicle.CargoCount + quantity > vehicle.CargoCapacity) throw new InvalidOperationException($"Vehicle {vehicleId} cargo capacity exceeded.");
+        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
+        if (checked(vehicle.CargoCount + quantity) > vehicle.CargoCapacity) throw new InvalidOperationException($"Vehicle {vehicleId} cargo capacity exceeded.");
+        vehicle.Cargo.EnsureCanAdd(resource, quantity);
         facility.Stock.Remove(resource, quantity);
         vehicle.Cargo.Add(resource, quantity);
         _events.Add($"cargo.loaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
@@ -178,7 +195,9 @@ public sealed class Simulation
     {
         var vehicle = VehicleById(vehicleId);
         var facility = FacilityById(facilityId);
+        RequireTool(vehicle, VehicleTool.CargoHandling);
         RequireCoLocated(vehicle, facility);
+        facility.Stock.EnsureCanAdd(resource, quantity);
         vehicle.Cargo.Remove(resource, quantity);
         facility.Stock.Add(resource, quantity);
         _events.Add($"cargo.unloaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
@@ -190,6 +209,7 @@ public sealed class Simulation
         var refinery = FacilityAt(refineryId, FacilityKind.Refinery);
         var input = checked(recipe.InputQuantity * batches);
         var output = checked(recipe.OutputQuantity * batches);
+        refinery.Stock.EnsureCanAdd(recipe.Output, output);
         refinery.Stock.Remove(recipe.Input, input);
         refinery.Stock.Add(recipe.Output, output);
         _events.Add($"resource.refined:{refineryId}:{recipe.Input}:{input}:{recipe.Output}:{output}");
@@ -203,8 +223,9 @@ public sealed class Simulation
         if (!segment.RequiresBridge) throw new InvalidOperationException($"Track segment {segmentId} does not require a bridge.");
         if (segment.IsOpen) throw new InvalidOperationException($"Bridge on {segmentId} is already complete.");
         var stock = FacilityById(materialFacilityId);
+        var completed = Math.Min(segment.BridgeWorkRequired, checked(segment.BridgeWorkCompleted + workUnits));
         stock.Stock.Remove(material, materialCost);
-        segment.BridgeWorkCompleted = Math.Min(segment.BridgeWorkRequired, checked(segment.BridgeWorkCompleted + workUnits));
+        segment.BridgeWorkCompleted = completed;
         _events.Add($"bridge.worked:{segmentId}:{segment.BridgeWorkCompleted}/{segment.BridgeWorkRequired}:{material}:{materialCost}");
     }
 
@@ -221,5 +242,9 @@ public sealed class Simulation
     private static void RequireCoLocated(Vehicle vehicle, Facility facility)
     {
         if (vehicle.NodeId != facility.NodeId) throw new InvalidOperationException($"Vehicle {vehicle.Id} and facility {facility.Id} are not co-located.");
+    }
+    private static void RequireTool(Vehicle vehicle, VehicleTool tool)
+    {
+        if ((vehicle.Tools & tool) != tool) throw new InvalidOperationException($"Vehicle {vehicle.Id} lacks required tool {tool}.");
     }
 }
