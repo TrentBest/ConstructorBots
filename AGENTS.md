@@ -3,7 +3,6 @@
 ## Branch policy — mandatory
 
 The permanent branch model is exactly:
-
 - `development` — active source of truth and next candidate.
 - `master` — prior released baseline; before the first release it is pre-release scaffolding and may match development.
 
@@ -11,19 +10,20 @@ Work directly on `development`. Do not create persistent feature, experiment, or
 
 ## Domain and architecture discipline
 
-- ConstructorBots is greenfield. Do not reconstruct or claim an old Unity implementation.
-- Treat “Execution” and StoryBuilder's proposed constructor-workforce model as provisional until the owning domain has a source-backed contract.
-- Do not invent product types, features, execution authority, autonomous behavior, renderer capability, or integrations to fill a narrative.
-- Keep construction distinct from composition and general-purpose execution.
+- ConstructorBots' repository identity is **Execution**; its owner-established domain is an RTS-style construction simulation.
+- The game direction is accepted, but detailed mechanics and runtime contracts must be earned through explicit design, implementation, and tests.
+- Do not reconstruct or claim an old Unity implementation.
+- Keep construction distinct from FSM_COS composition and FSM_Execution's general workflow authority.
 - Do not add FSM_API, FSM_COS, FSM_Execution, Hermit, Renderer, Visualize, or any other package until a concrete contract and tested consumer demonstrate the need.
-- Keep host policy, credentials, approval, and execution authority explicit. A constructor is not automatically an autonomous agent.
+- Opponents use the same simulation rules; do not encode side-specific exceptions in core state transitions.
+- Keep scenario-specific resource/cost/balance values in explicit fixture/configuration data until game-wide rules are established.
+- A constructor is not automatically an unrestricted autonomous agent.
 
 ## Documentation is part of the implementation
 
 Follow the current [FSM_COS Workshop Documentation Standard](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS/blob/development/DOCUMENTATION_STANDARD.md), and re-check it as it evolves.
 
 - Teach substantive guides through What / Why / How / See it / Next.
-- Build modular, domain-specific theory only where the domain warrants it.
 - Trace implementation claims to source, tests, and exact behavior.
 - Classify evidence as Verified, Source-checked, or Conceptual.
 - Distinguish implemented, partial, planned, illustrative, and unverified behavior.
@@ -34,6 +34,7 @@ Follow the current [FSM_COS Workshop Documentation Standard](https://github.com/
 
 StoryBuilder owns shared narrative grammar, coordination, and cross-site continuity. ConstructorBots owns its domain, implementation, tests, technical claims, Pages source, and Pages workflow.
 
+- Preserve the Execution identity while evolving its visual language toward a strategic construction world.
 - Follow StoryBuilder's cinematic/navigation contract: skip/replay, silent-first, no autoplay audio, reduced motion, keyboard/touch access, responsive behavior, visible status/evidence, and a route back to the Workshop.
 - A narrative link or shared visual metaphor is not technical integration.
 - Label conceptual visuals and deterministic fixtures honestly.
