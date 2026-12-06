@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `23b00384c65a76eeb768609739e49e4bd9a34042` (Execution identity source candidate)  
+**Source revision inspected:** `939cd61c600679efeb2da44be1d154fa1d194070` (latest Execution site candidate)  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
@@ -15,7 +15,7 @@
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
 | Public Execution experience | `site/index.html`, `site/styles.css`, `site/app.js`, `site/destination.json` | Static workflow checks Jazz Hands/StoryBuilder return, reduced motion, keyboard station controls, conceptual labeling, and provenance record; browser interaction/responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Execution rename committed; final artifact not yet verified |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Rename-triggered Pages run [#19](https://github.com/TrentBest/ConstructorBots/actions/runs/47694445588) was cancelled; no successful artifact build for the final Execution identity revision is verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deployer + Sith pre-publication gate on development; dispatch availability unverified while master is default |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Exact-head Pages run [#21](https://github.com/TrentBest/ConstructorBots/actions/runs/47694549010) is pending for `939cd61c600679efeb2da44be1d154fa1d194070`; no successful artifact build is yet verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push/PR build plus manual CiAi deployer + Sith pre-publication gate on development; dispatch availability unverified while master is default |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
