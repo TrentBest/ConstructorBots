@@ -84,7 +84,7 @@ const screens = ["threshold", "orientation", "workcells", "evidence", "invitatio
 const screenButtons = [...document.querySelectorAll(".screen-nav [data-screen]")];
 let activeScreen = 0;
 
-function showScreen(index) {
+function showScreen(index, moveFocus = false) {
   activeScreen = Math.max(0, Math.min(screens.length - 1, index));
   screens.forEach((screen, screenIndex) => {
     screen.hidden = screenIndex !== activeScreen;
@@ -96,10 +96,17 @@ function showScreen(index) {
     button.setAttribute("aria-pressed", String(active));
   });
   window.location.hash = screens[activeScreen].id;
+  if (moveFocus) {
+    const heading = screens[activeScreen].querySelector("h1, h2");
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+    }
+  }
 }
 
 screenButtons.forEach((button) => {
-  button.addEventListener("click", () => showScreen(Number(button.dataset.screen)));
+  button.addEventListener("click", () => showScreen(Number(button.dataset.screen), true));
 });
 
 document.addEventListener("click", (event) => {
@@ -109,22 +116,22 @@ document.addEventListener("click", (event) => {
   const index = screens.findIndex((screen) => screen.id === targetId);
   if (index >= 0) {
     event.preventDefault();
-    showScreen(index);
+    showScreen(index, true);
   } else if (targetId === "main") {
     event.preventDefault();
-    showScreen(0);
+    showScreen(0, true);
   }
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.target.closest("button, a, input, textarea, select")) return;
-  if (event.key === "ArrowRight") showScreen(activeScreen + 1);
-  if (event.key === "ArrowLeft") showScreen(activeScreen - 1);
+  if (event.key === "ArrowRight") showScreen(activeScreen + 1, true);
+  if (event.key === "ArrowLeft") showScreen(activeScreen - 1, true);
 });
 
 document.querySelector("#enter-button").addEventListener("click", () => {
-  showScreen(2);
+  showScreen(2, true);
   showStation(0);
 });
 
