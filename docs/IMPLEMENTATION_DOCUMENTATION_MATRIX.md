@@ -1,13 +1,13 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `9219b31d5d18327ee486689c0545a61c5dc70ace` (current Execution site candidate; exact-head Pages run #22 queued)  
+**Source revision inspected:** `009c5b1b4afd945184dc0b4c244b28e96bd68304` (current ConstructorBots development head; documentation-only discovery alignment)
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
 |---|---|---|---|---|
 | Construction subject | Not yet selected | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Open owner/domain decision |
-| Experience authoring candidate | Neighboring contracts only: MicroBundleRepository Experience artifact/catalog interfaces and typed RestExperiencePublisher; WebPage IExperience and ExperienceManifest remain runtime-facing | Neighboring source and publisher tests inspected; MicroBundleRepository exact-head Build/Test, Package, and CiAi Observation are queued; no ConstructorBots consumer test | [Domain Discovery](DOMAIN_DISCOVERY.md) | Candidate path only; no dependency or schema accepted |
+| Experience authoring candidate | Experiences.Contracts `ExperienceManifest` v1, `ArtifactIdentity`, `SemanticInteractionRequirement`, `ExperienceManifestResolver`; published JSON Schema/example; MicroBundleRepository `ExperienceArtifact`/`RestExperiencePublisher` transport seam | Experiences manifest/ resolver tests and MicroBundleRepository publisher tests source-checked; both exact-head workflows pending at inspection; no ConstructorBots consumer test | [Domain Discovery](DOMAIN_DISCOVERY.md) | Strong candidate source contract; still requires owner confirmation of canonical bytes/hash and ontology-reference semantics; no dependency accepted |
 | Request/specification contract | None | None | To be assigned after contract exists | Not implemented |
 | Constructor contract | None | None | To be assigned after contract exists | Not implemented |
 | Construction process / stages | None; five stations on the site are conceptual | No runtime tests | [Experience Brief](EXPERIENCE_BRIEF.md) | Conceptual model only |

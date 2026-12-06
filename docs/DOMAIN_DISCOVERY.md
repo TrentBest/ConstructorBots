@@ -88,21 +88,33 @@ A concrete neighboring contract has now been source-checked. This is a promising
 
 ### What this does not establish
 
-- No portable, source-owned Experience authoring schema or deterministic serialization contract has yet been identified for ConstructorBots to target. The Experiences repository has been asked in [issue #55](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/55) to identify the authoritative authoring type, serialization/hash boundary, portable dependency representation, and tests.
-- Opaque immutable byte storage and a typed REST publisher are transport/delivery capabilities, not an Experience constructor.
-- IExperience and ExperienceManifest are runtime/composition-facing contracts; they do not by themselves define a portable construction request.
-- The MicroBundleRepository domain map leaves end-to-end Experience-manifest handoff, composition, and host activation open.
-- Repository artifact identity (ExperienceId, exact version, SHA-256) must not be conflated with MicroBundle portable identity (ontology, exact version, SHA-256) or repository-local numeric storage handles.
+- The existence of a manifest contract does not yet establish that Experience authoring is the correct first ConstructorBots domain or that ConstructorBots should own any part of the manifest model.
+- The manifest's numeric `ExperienceId` is a stable Experience identity; it must not be confused with repository-local storage handles or platform-local FSM_COS runtime slots.
+- `ExperienceManifest.ToCanonicalJson()` produces deterministic compact JSON by sorting artifact and requirement collections, but its source documentation explicitly does **not** claim a cross-language canonical-JSON or cryptographic signing standard. The authoritative UTF-8 byte and SHA-256 boundary for a published Experience payload still needs owner confirmation.
+- The typed `RestExperiencePublisher` transports an existing `ExperienceArtifact` and `ExperiencePublication`; it does not define the manifest schema, serialization, constructor behavior, or parent-Workshop publication authority.
+- `ExperienceManifestResolver` resolves semantic providers and immutable artifact dependency closure without IO, loading executable code, or selecting a host. It is not FSM_COS runtime composition or activation.
 - A repository publication pointer is not authorization to publish into the parent Workshop ecosystem. Experiences #77 owns that parent publication authority model.
+
+### Source-checked Experience manifest contract
+
+At Experiences `development` revision `f0702a4b6e2e5bd46f80bc54cde5a7a4507ce2cf`, the following portable contract already exists:
+
+- [ExperienceManifest.cs](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/blob/f0702a4b6e2e5bd46f80bc54cde5a7a4507ce2cf/src/Contracts/ExperienceManifest.cs) defines schema version 1, stable Experience identity/key/version/title, immutable artifact roots, and semantic interaction requirements.
+- [SemanticRequirements.cs](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/blob/f0702a4b6e2e5bd46f80bc54cde5a7a4507ce2cf/src/Contracts/SemanticRequirements.cs) defines artifact identity as bundle ID + exact version + SHA-256, semantic capability requirements, version ranges, provider declarations, dependency descriptors, and deterministic provider/dependency resolution.
+- [experience-manifest.schema.json](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/blob/f0702a4b6e2e5bd46f80bc54cde5a7a4507ce2cf/docs/contracts/experience-manifest.schema.json) is the published JSON Schema; [the example](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/blob/f0702a4b6e2e5bd46f80bc54cde5a7a4507ce2cf/docs/contracts/experience-manifest.example.json) demonstrates its shape.
+- [ExperienceManifestTests.cs](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/blob/f0702a4b6e2e5bd46f80bc54cde5a7a4507ce2cf/tests/Contracts.Tests/ExperienceManifestTests.cs) covers stable canonical output across input ordering, strict parse/round-trip, unsupported schema versions, invalid hashes, duplicate identities/requirements, invalid identity fields, checked-in example parsing, and unknown-property rejection.
+- [ExperienceManifestResolverTests.cs](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/blob/f0702a4b6e2e5bd46f80bc54cde5a7a4507ce2cf/tests/Contracts.Tests/ExperienceManifestResolverTests.cs) covers dependency-first closure, missing required providers, optional requirements, missing artifacts, ambiguous providers, invalid manifests, and input-order independence.
+- The source is inspected; the exact-head Experiences Build, Sith, and Pages workflows were queued/pending when checked. These tests are source evidence, not a current CI-pass claim.
 
 ### Candidate vertical slice to validate with the owner
 
-One plausible first constructor could produce a validated, versioned Experience definition or manifest from a bounded authoring specification, then hand its serialized bytes to the existing immutable artifact boundary through RestExperiencePublisher. This would require an authoritative portable schema, deterministic serialization rules, validation semantics, MicroBundle identity/reference rules, and a consumer test before any Repository dependency is added.
+A credible first ConstructorBots slice is now narrower and more concrete: take an authoring specification, produce a validated Experiences-owned `ExperienceManifest` v1, and expose its canonical JSON as an inspectable result. A later publisher adapter could turn the owner-approved canonical bytes into the repository's immutable `ExperienceArtifact` and use `RestExperiencePublisher`.
 
-This is a candidate to accept or reject—not a decision already made. In particular, ConstructorBots must not become another FSM_COS composition engine or take over host activation.
+Before implementing that handoff, the Experiences owner must confirm the exact serialized-byte/hash contract, the mapping between authored artifact roots and canonical ontology identities, and how source-manuscript provenance is represented. Do not invent a second manifest, hash policy, or dependency-reference format in ConstructorBots. The first ConstructorBots tests should prove request validation and deterministic manifest production; repository publication remains a separate integration test after the byte contract is authoritative.
 
-**Evidence classification:** Source-checked contracts in neighboring repositories; the typed Experience publisher source and tests exist but its exact-head CI was pending at last inspection; no ConstructorBots implementation or end-to-end consumer proof.
+This is a candidate to accept or reject—not an approved dependency or product contract. ConstructorBots must not become another FSM_COS composition engine or take over host activation.
 
+**Evidence classification:** Experiences manifest source/schema/tests and MicroBundleRepository publisher source/tests are source-checked; their exact-head CI was pending at last inspection; no ConstructorBots implementation or end-to-end consumer proof.
 ## 07 — Evidence and next step
 
 Use these labels consistently:
