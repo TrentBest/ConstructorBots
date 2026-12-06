@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A public orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation: customizable battery-powered vehicles, constrained track networks, tangible cargo transfers, refinery and warehouse logistics, bridge construction, and later industrial/defensive expansion. The game direction is established; its rules and runtime remain unimplemented.",
+  "purpose": "A public orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation. An initial headless .NET 10 logistics core now implements constrained track-segment traversal, battery and cargo constraints, typed facility transfers, refinery recipes, bridge-work gating, and inspectable events; the browser experience remains conceptual and is not yet connected to the simulation.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, implementation, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -35,7 +35,7 @@
       "id": "evidence",
       "title": "See what exists",
       "classification": "source-checked",
-      "purpose": "Expose repository, branch, implementation, and Pages evidence boundaries."
+      "purpose": "Expose repository, branch, headless simulation, exact .NET 10 build/test, and Pages evidence boundaries."
     },
     {
       "id": "invitation",
@@ -51,14 +51,19 @@
       "source": "README.md"
     },
     {
-      "claim": "The visitor station explorer is a browser-side conceptual model.",
+      "claim": "The headless simulation implements segment traversal, battery and cargo limits, facility transfers, recipe conversion, bridge-work gating, and event traces.",
       "classification": "implemented",
-      "source": "site/app.js"
+      "source": "src/ConstructorBots.Simulation/Simulation.cs"
     },
     {
-      "claim": "No track-network runtime or automated domain test suite is currently claimed.",
-      "classification": "source-checked",
-      "source": "docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md"
+      "claim": "The .NET 10 simulation build succeeds and the executable scenario harness passes 12 assertions at exact source 9c33245924f965bd3830f134898bc9890aff8861.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47704720940"
+    },
+    {
+      "claim": "The visitor station explorer remains a browser-side conceptual model and is not connected to the simulation.",
+      "classification": "implemented",
+      "source": "site/app.js"
     },
     {
       "claim": "The Pages artifact records exact source and workflow provenance.",
