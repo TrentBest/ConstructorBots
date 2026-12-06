@@ -1,12 +1,13 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `66dacd853d4084f42d02d35ceae2b2b96cd41b05`  
+**Source revision inspected:** `0e4f9584896cb3080218beab216ec7d102bcdd47`  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
 |---|---|---|---|---|
-| Construction subject | Not yet defined | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Open owner/domain decision |
+| Construction subject | Not yet selected | None | [Domain Discovery](DOMAIN_DISCOVERY.md) | Open owner/domain decision |
+| Experience authoring candidate | Neighboring contracts only: MicroBundleRepository Experience artifact/catalog interfaces; WebPage IExperience and ExperienceManifest | Neighboring repository source inspected; no ConstructorBots consumer test | [Domain Discovery](DOMAIN_DISCOVERY.md) | Candidate path only; no dependency or schema accepted |
 | Request/specification contract | None | None | To be assigned after contract exists | Not implemented |
 | Constructor contract | None | None | To be assigned after contract exists | Not implemented |
 | Construction process / stages | None; five stations on the site are conceptual | No runtime tests | [Experience Brief](EXPERIENCE_BRIEF.md) | Conceptual model only |
