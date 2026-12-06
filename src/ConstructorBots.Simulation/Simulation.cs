@@ -1,0 +1,216 @@
+namespace ConstructorBots.Simulation;
+
+public enum FacilityKind { Mine, ResourceDump, FreightInterchange, Refinery, Warehouse }
+public enum VehicleRole { Miner, Transfer, Freight, General }
+public enum ResourceKind { RawOre, RefinedAlloy, BridgeKit }
+
+public sealed class Inventory
+{
+    private readonly SortedDictionary<ResourceKind, int> _items = new();
+    public int this[ResourceKind resource] => _items.GetValueOrDefault(resource);
+    public IReadOnlyDictionary<ResourceKind, int> Items => _items;
+
+    public void Add(ResourceKind resource, int quantity)
+    {
+        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
+        _items[resource] = checked(this[resource] + quantity);
+    }
+
+    public void Remove(ResourceKind resource, int quantity)
+    {
+        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
+        if (this[resource] < quantity) throw new InvalidOperationException($"Insufficient {resource}: need {quantity}, have {this[resource]}.");
+        var remaining = this[resource] - quantity;
+        if (remaining == 0) _items.Remove(resource);
+        else _items[resource] = remaining;
+    }
+}
+
+public sealed record Facility(string Id, string NodeId, FacilityKind Kind, Inventory Stock);
+
+public sealed class Vehicle
+{
+    public string Id { get; }
+    public VehicleRole Role { get; }
+    public string NodeId { get; internal set; }
+    public int BatteryCapacity { get; }
+    public int Energy { get; internal set; }
+    public int CargoCapacity { get; }
+    public Inventory Cargo { get; } = new();
+
+    public Vehicle(string id, VehicleRole role, string nodeId, int batteryCapacity, int cargoCapacity)
+    {
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(nodeId)) throw new ArgumentException("Vehicle and node IDs are required.");
+        if (batteryCapacity <= 0 || cargoCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(batteryCapacity));
+        Id = id;
+        Role = role;
+        NodeId = nodeId;
+        BatteryCapacity = batteryCapacity;
+        Energy = batteryCapacity;
+        CargoCapacity = cargoCapacity;
+    }
+
+    public int CargoCount => Cargo.Items.Values.Sum();
+    public void Recharge() => Energy = BatteryCapacity;
+}
+
+public sealed class TrackSegment
+{
+    public string Id { get; }
+    public string A { get; }
+    public string B { get; }
+    public int EnergyCost { get; }
+    public bool RequiresBridge { get; }
+    public int BridgeWorkRequired { get; }
+    public int BridgeWorkCompleted { get; internal set; }
+    public bool IsOpen => !RequiresBridge || BridgeWorkCompleted >= BridgeWorkRequired;
+
+    public TrackSegment(string id, string a, string b, int energyCost, bool requiresBridge = false, int bridgeWorkRequired = 0)
+    {
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) || a == b)
+            throw new ArgumentException("A segment needs an ID and two distinct endpoint nodes.");
+        if (energyCost <= 0) throw new ArgumentOutOfRangeException(nameof(energyCost));
+        if (requiresBridge && bridgeWorkRequired <= 0) throw new ArgumentOutOfRangeException(nameof(bridgeWorkRequired));
+        Id = id; A = a; B = b; EnergyCost = energyCost;
+        RequiresBridge = requiresBridge; BridgeWorkRequired = bridgeWorkRequired;
+    }
+
+    public string Other(string node) => node == A ? B : node == B ? A : throw new InvalidOperationException($"Node {node} is not on segment {Id}.");
+}
+
+public sealed class TrackNetwork
+{
+    private readonly Dictionary<string, TrackSegment> _segments = new(StringComparer.Ordinal);
+    public IReadOnlyCollection<TrackSegment> Segments => _segments.Values;
+
+    public void Add(TrackSegment segment)
+    {
+        if (!_segments.TryAdd(segment.Id, segment)) throw new InvalidOperationException($"Duplicate track segment {segment.Id}.");
+    }
+
+    public IReadOnlyList<TrackSegment> ResolveRoute(string startNode, IReadOnlyList<string> segmentIds)
+    {
+        var current = startNode;
+        var resolved = new List<TrackSegment>();
+        foreach (var id in segmentIds)
+        {
+            if (!_segments.TryGetValue(id, out var segment)) throw new InvalidOperationException($"Unknown track segment {id}.");
+            if (!segment.IsOpen) throw new InvalidOperationException($"Track segment {id} is closed pending bridge completion.");
+            current = segment.Other(current);
+            resolved.Add(segment);
+        }
+        return resolved;
+    }
+}
+
+public sealed record Recipe(ResourceKind Input, int InputQuantity, ResourceKind Output, int OutputQuantity)
+{
+    public Recipe
+    {
+        if (InputQuantity <= 0 || OutputQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(InputQuantity));
+        if (Input == Output) throw new ArgumentException("A recipe must transform its input resource.");
+    }
+}
+
+public sealed class Simulation
+{
+    private readonly Dictionary<string, Facility> _facilities = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
+    private readonly List<string> _events = new();
+    public TrackNetwork Tracks { get; } = new();
+    public IReadOnlyDictionary<string, Facility> Facilities => _facilities;
+    public IReadOnlyDictionary<string, Vehicle> Vehicles => _vehicles;
+    public IReadOnlyList<string> Events => _events;
+
+    public void AddFacility(Facility facility)
+    {
+        if (!_facilities.TryAdd(facility.Id, facility)) throw new InvalidOperationException($"Duplicate facility {facility.Id}.");
+        _events.Add($"facility.added:{facility.Id}:{facility.Kind}");
+    }
+
+    public void AddVehicle(Vehicle vehicle)
+    {
+        if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
+        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}");
+    }
+
+    public void Extract(string mineId, ResourceKind resource, int quantity)
+    {
+        var mine = FacilityAt(mineId, FacilityKind.Mine);
+        mine.Stock.Add(resource, quantity);
+        _events.Add($"resource.extracted:{mineId}:{resource}:{quantity}");
+    }
+
+    public void Move(string vehicleId, IReadOnlyList<string> segmentIds)
+    {
+        var vehicle = VehicleById(vehicleId);
+        var route = Tracks.ResolveRoute(vehicle.NodeId, segmentIds);
+        var cost = route.Sum(segment => segment.EnergyCost);
+        if (vehicle.Energy < cost) throw new InvalidOperationException($"Vehicle {vehicleId} needs {cost} energy but has {vehicle.Energy}.");
+        var destination = vehicle.NodeId;
+        foreach (var segment in route) destination = segment.Other(destination);
+        vehicle.Energy -= cost;
+        vehicle.NodeId = destination;
+        _events.Add($"vehicle.moved:{vehicleId}:{string.Join(",", segmentIds)}:{destination}:energy={vehicle.Energy}");
+    }
+
+    public void Load(string vehicleId, string facilityId, ResourceKind resource, int quantity)
+    {
+        var vehicle = VehicleById(vehicleId);
+        var facility = FacilityById(facilityId);
+        RequireCoLocated(vehicle, facility);
+        if (vehicle.CargoCount + quantity > vehicle.CargoCapacity) throw new InvalidOperationException($"Vehicle {vehicleId} cargo capacity exceeded.");
+        facility.Stock.Remove(resource, quantity);
+        vehicle.Cargo.Add(resource, quantity);
+        _events.Add($"cargo.loaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
+    }
+
+    public void Unload(string vehicleId, string facilityId, ResourceKind resource, int quantity)
+    {
+        var vehicle = VehicleById(vehicleId);
+        var facility = FacilityById(facilityId);
+        RequireCoLocated(vehicle, facility);
+        vehicle.Cargo.Remove(resource, quantity);
+        facility.Stock.Add(resource, quantity);
+        _events.Add($"cargo.unloaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
+    }
+
+    public void Refine(string refineryId, Recipe recipe, int batches = 1)
+    {
+        if (batches <= 0) throw new ArgumentOutOfRangeException(nameof(batches));
+        var refinery = FacilityAt(refineryId, FacilityKind.Refinery);
+        var input = checked(recipe.InputQuantity * batches);
+        var output = checked(recipe.OutputQuantity * batches);
+        refinery.Stock.Remove(recipe.Input, input);
+        refinery.Stock.Add(recipe.Output, output);
+        _events.Add($"resource.refined:{refineryId}:{recipe.Input}:{input}:{recipe.Output}:{output}");
+    }
+
+    public void BuildBridge(string segmentId, string materialFacilityId, ResourceKind material, int materialCost, int workUnits)
+    {
+        if (materialCost <= 0 || workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(materialCost));
+        var segment = Tracks.Segments.SingleOrDefault(item => item.Id == segmentId)
+            ?? throw new InvalidOperationException($"Unknown track segment {segmentId}.");
+        if (!segment.RequiresBridge) throw new InvalidOperationException($"Track segment {segmentId} does not require a bridge.");
+        if (segment.IsOpen) throw new InvalidOperationException($"Bridge on {segmentId} is already complete.");
+        var stock = FacilityById(materialFacilityId);
+        stock.Stock.Remove(material, materialCost);
+        segment.BridgeWorkCompleted = Math.Min(segment.BridgeWorkRequired, checked(segment.BridgeWorkCompleted + workUnits));
+        _events.Add($"bridge.worked:{segmentId}:{segment.BridgeWorkCompleted}/{segment.BridgeWorkRequired}:{material}:{materialCost}");
+    }
+
+    private Facility FacilityById(string id) => _facilities.TryGetValue(id, out var facility)
+        ? facility : throw new InvalidOperationException($"Unknown facility {id}.");
+    private Vehicle VehicleById(string id) => _vehicles.TryGetValue(id, out var vehicle)
+        ? vehicle : throw new InvalidOperationException($"Unknown vehicle {id}.");
+    private Facility FacilityAt(string id, FacilityKind kind)
+    {
+        var facility = FacilityById(id);
+        if (facility.Kind != kind) throw new InvalidOperationException($"Facility {id} is {facility.Kind}, expected {kind}.");
+        return facility;
+    }
+    private static void RequireCoLocated(Vehicle vehicle, Facility facility)
+    {
+        if (vehicle.NodeId != facility.NodeId) throw new InvalidOperationException($"Vehicle {vehicle.Id} and facility {facility.Id} are not co-located.");
+    }
+}
