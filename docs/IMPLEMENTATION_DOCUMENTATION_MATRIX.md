@@ -30,7 +30,7 @@
 
 ## Current site scope
 
-The Execution site is a public orientation and domain-discovery experience. It now presents the owner-established construction-and-logistics direction through five conceptual mine-to-warehouse stations: extraction, constrained routes and battery, transfer/freight, refining/storage, and bridge-enabled expansion. Exact-head Pages run #30 passed artifact assembly/upload at `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63`; deployment was skipped. The site remains conceptual and must not be mistaken for a playable simulation.
+The Execution site is a public orientation and domain-discovery experience. It now presents the owner-established construction-and-logistics direction through five conceptual mine-to-warehouse stations: extraction, constrained routes and battery, transfer/freight, refining/storage, and bridge-enabled expansion. The evidence cards now disclose the verified headless simulation and exact .NET 10 test run. Exact-head Pages run [#32](https://github.com/TrentBest/ConstructorBots/actions/runs/47704993577) passed artifact assembly/upload at `960976e5b7430e6c7c16bd8112952f3448313b7d`; deployment was skipped. The site remains conceptual and must not be mistaken for a playable simulation.
 
 The site does **not** include a playable simulation or source-backed live visualization. The repository now has a headless track-segment, battery/cargo, facility-transfer, refinery-recipe, and bridge-work runtime plus executable assertions; these are not yet connected to the browser. Route finding, traffic, constructor runtime, 3D simulation, and autonomous agents remain unimplemented. Browser interaction, deployment, and live public-route status are not established by a source edit alone.
 
