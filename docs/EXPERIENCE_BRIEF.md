@@ -57,7 +57,7 @@ The experience must support Skip and Replay, silent-first comprehension, no auto
 
 ## 05 — Evidence, continuity, and next step
 
-The static site source lives in `site/`. The workflow at `.github/workflows/pages-build.yml` validates required files and uploads a GitHub Pages artifact; it intentionally has no deploy job. A successful artifact build, owner authorization to deploy, and live public-route verification are separate facts.
+The static site source lives in `site/`. The workflow at `.github/workflows/pages-build.yml` validates required files and uploads a GitHub Pages artifact on development pushes. It has a separate manual deployment job that runs only when an owner dispatches the workflow with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish. A successful artifact build, explicit dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts. No deployment has been performed.
 
 Suggested narrative handoffs (links only until technical contracts prove more):
 - Workshop Forge — artifact/capability vocabulary.
