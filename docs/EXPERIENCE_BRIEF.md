@@ -5,14 +5,14 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Runtime state:** No constructor/logistics implementation or automated test suite verified  
+**Runtime state:** Initial headless logistics runtime implemented; exact-head .NET 10 build and 12 scenario assertions passed  
 **Pages state:** Static conceptual orientation; artifact build evidence and publication are tracked separately
 
 ## 01 — What should a visitor encounter?
 
 A visitor enters a living industrial network—not a generic dashboard or README. A mine feeds resource loads to a dump; transfer vehicles move cargo to freight; a train carries it to a refinery; refined materials reach a warehouse. The player designs constrained routes, customizes battery-powered vehicles, and expands the network with bridges and facilities.
 
-The high-level construction-and-logistics simulation direction is owner-established. The first playable vertical slice is tracked in [issue #1](https://github.com/TrentBest/ConstructorBots/issues/1); its detailed rules, implementation, and tests remain outstanding.
+The high-level construction-and-logistics simulation direction is owner-established. An initial headless slice now implements named track segments, battery and cargo constraints, typed facility inventories, transfers, recipe conversion, bridge-work gating, and an event trace. Exact-head workflow run [#4](https://github.com/TrentBest/ConstructorBots/actions/runs/47704720940) built it on .NET 10 and passed 12 executable assertions at source `9c33245924f965bd3830f134898bc9890aff8861`. The broader playable world remains outstanding.
 
 The current [site](../site/index.html) is an orientation and discovery experience. Its five stations follow mine/extraction, route/battery, transfer/freight, refine/store, and bridge/expand. The stations and network artwork are conceptual, not a simulation trace. Pages artifact run [#30](https://github.com/TrentBest/ConstructorBots/actions/runs/47703953504) passed at source `a7f6f3a0ed59afecb3a7e9b3d818ea5360945b63`; deployment was skipped.
 
@@ -42,9 +42,11 @@ A deterministic teaching scenario is acceptable if it is driven by real contract
 
 **Current:** responsive static orientation experience with CSS industrial artwork and a browser-side conceptual station explorer. It is silent-first, has no autoplay audio, provides skip-to-content and replay-introduction controls, keeps station controls keyboard-operable, respects reduced motion, and displays the shared 👐 JAZZ HANDS return link to StoryBuilder. The browser reads Pages build provenance when the artifact is available.
 
-**Not implemented:** track-network simulation, route planning, moving vehicles, battery/energy rules, cargo transfer, refinery processing, warehouse inventory, bridge construction, playable RTS, constructor customization runtime, 3D scene, or automated domain tests.
+**Implemented headlessly:** constrained segment traversal, movement energy, typed cargo/inventory, co-located loading/unloading, recipe conversion, bridge material/work gating, and deterministic event ordering.
 
-The next implementation milestone is the deterministic headless mine-to-warehouse scenario in issue #1. Pages should evolve from conceptual artwork to a source-backed visualization of actual scenario state only after the simulation and tests exist.
+**Not yet implemented:** route-finding, traffic/occupancy, charging, role-specific tooling enforcement, timed production, full constructor customization, playable RTS presentation, or 3D scene. The browser site remains conceptual and is not connected to the simulation.
+
+The next implementation milestone is to deepen the simulation contract (route finding, explicit vertical geometry, role/tool eligibility, and traffic rules) and then expose a source-backed scenario projection to Pages. Pages should evolve from conceptual artwork to a source-backed visualization of actual scenario state only after the simulation and tests exist.
 
 Any later cinematic should have a purposeful 20–45 second introduction with five beats:
 - **Threshold:** enter the industrial network.
