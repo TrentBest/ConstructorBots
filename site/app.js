@@ -35,6 +35,17 @@ previous.addEventListener("click", () => showStation(current - 1));
 next.addEventListener("click", () => showStation(current + 1));
 document.querySelector("#enter-button").addEventListener("click", () => {
   document.querySelector("#workcells").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
-  showStation(0);
+  const provenance = document.querySelector("#build-provenance");
+if (provenance) {
+  fetch("./build.json")
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error("Build record unavailable")))
+    .then((build) => {
+      provenance.textContent = `Source ${build.sourceSha} · ${build.sourceRef} · run ${build.runId} / attempt ${build.runAttempt}`;
+    })
+    .catch(() => {
+      provenance.textContent = "Build provenance is unavailable in this source preview; the Pages artifact stamps the exact source and workflow run.";
+    });
+}
+showStation(0);
 });
 showStation(0);
