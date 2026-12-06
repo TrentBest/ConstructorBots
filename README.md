@@ -42,11 +42,11 @@ The current core is synchronous and command-oriented. It does not yet implement 
 
 ## 04 — See it
 
-The [Execution visitor experience](site/index.html) introduces the game direction through conceptual stations. It is an orientation experience, **not a playable simulation**. The headless core is not yet connected to the site. The desired immersive, full-screen visitor experience remains future work.
+The [Execution visitor experience](site/index.html) introduces the game direction through conceptual stations. It is an orientation experience, **not a playable simulation**. The headless core is not yet connected to the site. The visitor experience now uses five responsive, full-viewport screens with direct navigation, reduced-motion transitions, keyboard navigation, and no page-level scrolling. It remains a conceptual orientation, not a playable simulation.
 
 ## 05 — Evidence and next
 
-The original .NET 10 simulation build and 12 assertions passed in exact-source [Actions run #4](https://github.com/TrentBest/ConstructorBots/actions/runs/47704720940) at `9c33245924f965bd3830f134898bc9890aff8861`. That result predates the current vehicle-tool, failure-atomicity, and full-replay test expansion; the extended exact-head CI result is pending.
+The extended .NET 10 build and all 18 executable assertions passed in exact-source [Actions run #8](https://github.com/TrentBest/ConstructorBots/actions/runs/47719024372) at `e7622580bb3dfff97bf2ae03418deb9ba563b159`. The build completed with 0 warnings and 0 errors. The harness covers the complete mine-to-warehouse chain, tool eligibility, capacity/inventory/energy failures, bridge gating, failure atomicity, and full-scenario replay.
 
 - [Issue #1 — First logistics-network vertical slice](https://github.com/TrentBest/ConstructorBots/issues/1)
 - [Issue #2 — Planetary economy and symmetric engagements](https://github.com/TrentBest/ConstructorBots/issues/2)
