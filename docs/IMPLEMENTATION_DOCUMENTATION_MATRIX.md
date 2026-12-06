@@ -1,7 +1,7 @@
 # Implementation / Documentation Matrix
 
 **Status:** Public candidate baseline · 2026-12-06  
-**Source revision inspected:** `f25a01e587b8458248d2525a8fd56639f1bd9e2b`  
+**Source revision inspected:** `24a928edb19404b249294d5298809f85c95b61c2`  
 **Purpose:** Prevent documentation from getting ahead of implementation or implementation from becoming invisible in the docs.
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
@@ -14,8 +14,8 @@
 | Intermediate artifacts and output | None | None | To be assigned after contract exists | Not implemented |
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
-| Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js` | Browser interaction and responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; build pending |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Latest GitHub Actions run queued; result pending | [Experience Brief](EXPERIENCE_BRIEF.md) | Push builds artifact; manual deploy gate is present on development only; dispatch availability not verified because default branch is master |
+| Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js` | Browser interaction and responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; successful artifact build not verified |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Observed Pages run #5 cancelled and run #4 queued; no successful artifact build verified | [Experience Brief](EXPERIENCE_BRIEF.md) | Push builds artifact; manual deploy gate is present on development only; dispatch availability not verified because default branch is master |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
