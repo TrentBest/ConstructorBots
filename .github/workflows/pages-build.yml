@@ -1,4 +1,4 @@
-name: Pages Build and Manual Deployment
+name: ConstructorBots Pages
 
 on:
   push:
@@ -6,61 +6,97 @@ on:
     paths:
       - "site/**"
       - ".github/workflows/pages-build.yml"
+  pull_request:
+    branches: [development]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages-build.yml"
   workflow_dispatch:
     inputs:
       deploy:
-        description: "Publish this verified build to GitHub Pages (requires explicit owner intent)"
+        description: 'Authorize publication of the validated Pages artifact'
         required: true
-        type: boolean
         default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: constructorbots-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Validate and package the Foundry experience
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Check out the exact candidate revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
-      - name: Validate required site files
-        shell: bash
+      - name: Assemble and validate the static experience
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
         run: |
           set -euo pipefail
-          test -s site/index.html
-          test -s site/styles.css
-          test -s site/app.js
-          grep -q 'id="main"' site/index.html
-          grep -q 'prefers-reduced-motion' site/styles.css
-          grep -q 'aria-pressed' site/index.html
-          grep -qi 'conceptual' site/index.html
-          node --check site/app.js
-          echo "Foundry site structure, interaction script, and accessibility markers validated."
+          rm -rf _site
+          mkdir -p _site
+          cp -R site/. _site/
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
 
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          record = {
+              "schema": "constructorbots.pages-build.v1",
+              "repository": os.environ["REPOSITORY"],
+              "sourceRef": os.environ["SOURCE_REF"],
+              "sourceSha": os.environ["SOURCE_SHA"],
+              "workflow": os.environ["WORKFLOW"],
+              "runId": os.environ["RUN_ID"],
+              "runAttempt": int(os.environ["RUN_ATTEMPT"]),
+              "runUrl": f'{os.environ["SERVER_URL"]}/{os.environ["REPOSITORY"]}/actions/runs/{os.environ["RUN_ID"]}',
+          }
+          Path("_site/build.json").write_text(json.dumps(record, indent=2) + "\\n", encoding="utf-8")
+
+          destination = json.loads(Path("_site/destination.json").read_text(encoding="utf-8"))
+          destination["sourceRevision"] = record["sourceSha"]
+          Path("_site/destination.json").write_text(json.dumps(destination, indent=2) + "\\n", encoding="utf-8")
+          PY
+          test -s _site/index.html
+          test -s _site/build.json
+          test -s _site/destination.json
+          grep -q 'JAZZ HANDS' _site/index.html
+          grep -q 'https://trentbest.github.io/StoryBuilder/' _site/index.html
+          grep -q 'id="build-provenance"' _site/index.html
+          grep -q 'prefers-reduced-motion' _site/styles.css
+          grep -q 'aria-pressed' _site/index.html
+          grep -qi 'conceptual' _site/index.html
+          node --check _site/app.js
+          touch _site/.nojekyll
+          echo "Foundry artifact, StoryBuilder handshake, accessibility markers, and exact provenance validated."
+
+      - name: Upload the validated Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned action commit
         with:
-          path: site
+          path: _site
 
   deploy:
-    name: Publish the explicitly approved Pages build
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
-    needs: build
-    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
+    needs: [build]
     permissions:
       pages: write
       id-token: write
-      contents: read
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/deploy-pages.yml@1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf
