@@ -5,7 +5,7 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Pages state:** Exact-head Pages run [47694549010](https://github.com/TrentBest/ConstructorBots/actions/runs/47694549010) succeeded for source `939cd61c600679efeb2da44be1d154fa1d194070`; static artifact uploaded with Jazz Hands return link, replay-introduction control, destination declaration, and exact provenance. Sith gate and deploy jobs were skipped on the ordinary push; no deployment performed  
+**Pages state:** Exact-head Pages run [#21](https://github.com/TrentBest/ConstructorBots/actions/runs/47694549010) succeeded for source `939cd61c600679efeb2da44be1d154fa1d194070`; artifact assembled and uploaded. A follow-up source revision `9219b31d5d18327ee486689c0545a61c5dc70ace` is undergoing exact-head validation in [run #22](https://github.com/TrentBest/ConstructorBots/actions/runs/47695522385). The Sith gate and deploy jobs are skipped on ordinary pushes; no deployment performed.  
 **Runtime state:** No constructor implementation or automated test suite verified
 
 ## 01 — What should a visitor encounter?
@@ -42,7 +42,7 @@ A deterministic teaching fixture is acceptable if it is driven by real contracts
 
 ## 04 — See it in a minute: opening cinematic and interaction
 
-**Current:** a responsive static orientation experience with CSS fabrication-bay artwork and an interactive conceptual station explorer. It is silent-first, has no autoplay audio, provides skip-to-content and replay-introduction controls, keeps station controls keyboard-operable, respects reduced motion, and displays the shared 👐 JAZZ HANDS return link to StoryBuilder. The Pages artifact stamps exact source/run provenance into `build.json`.
+**Current:** a responsive static orientation experience with CSS fabrication-bay artwork and an interactive conceptual station explorer. It is silent-first, has no autoplay audio, provides skip-to-content and replay-introduction controls, keeps station controls keyboard-operable, respects reduced motion, and displays the shared 👐 JAZZ HANDS return link to StoryBuilder. The browser loads the Pages build record on initial page load and displays the exact source revision and workflow run when the artifact is available.
 
 **Not implemented:** a timed cinematic, live construction sequence, 3D scene, runtime-driven artifact, or constructor interaction.
 
@@ -57,9 +57,9 @@ The experience must support Skip and Replay, silent-first comprehension, no auto
 
 ## 05 — Evidence, continuity, and next step
 
-The static site source and machine-readable destination declaration live in `site/`. The workflow at `.github/workflows/pages-build.yml` validates the StoryBuilder handshake/accessibility markers, stamps `build.json` and `sourceRevision`, and uploads a GitHub Pages artifact. Its separate manual deployment job calls CiAi's pinned reusable deployer and runs only when an owner dispatches with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish. The workflow exists only on `development` while `master` remains the default branch, so manual-dispatch availability is not yet verified.
+The static site source and machine-readable destination declaration live in `site/`. The workflow at `.github/workflows/pages-build.yml` validates the StoryBuilder handshake/accessibility markers, stamps `build.json` and `sourceRevision`, and uploads a GitHub Pages artifact. Its separate manual deployment job calls CiAi's pinned reusable deployer and runs only when an owner dispatches with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish.
 
-The repository default branch is currently `master`, while the workflow exists only on `development`. Manual-dispatch availability is therefore unverified until the workflow is present on the default branch or the owner changes the default branch. I have not changed `master` or the repository default branch. The latest observed Pages run was cancelled, an earlier run remains queued, and no successful artifact build has been verified. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts.
+The repository default branch remains `master`, while the workflow currently exists only on `development`. Manual-dispatch availability is therefore unverified until the workflow is available from the default branch or the default branch is changed. The branch inventory is exactly `development` and `master`. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts. No deployment has been performed.
 
 Suggested narrative handoffs (links only until technical contracts prove more):
 - Workshop Forge — artifact/capability vocabulary.
