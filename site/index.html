@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090f18">
+  <meta name="description" content="ConstructorBots — the Construction Foundry. Explore the emerging domain of bounded, inspectable construction.">
+  <title>ConstructorBots | Construction Foundry</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the Foundry</a>
+  <header class="topbar">
+    <a class="wordmark" href="#threshold" aria-label="ConstructorBots home"><span class="mark">CB</span><span>CONSTRUCTOR<span class="muted">BOTS</span></span></a>
+    <div class="top-meta"><span class="live-dot"></span> PUBLIC REPOSITORY <span class="divider">/</span> CANDIDATE DOMAIN</div>
+    <a class="top-link" href="https://github.com/TrentBest/ConstructorBots">SOURCE REPOSITORY ↗</a>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="threshold" aria-labelledby="hero-title">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span>THE SINGULARITY WORKSHOP</span><i></i><span>GIVE CAPABILITY FORM</span></p>
+        <h1 id="hero-title">Ideas enter.<br><em>Structures emerge.</em></h1>
+        <p class="hero-lede">A new kind of workshop is taking shape: a place to investigate how bounded intentions become constructed, inspectable things.</p>
+        <div class="hero-actions">
+          <button class="primary-button" id="enter-button" type="button">ENTER THE FOUNDRY <span>↘</span></button>
+          <a class="text-link" href="#evidence">INSPECT CURRENT EVIDENCE</a>
+        </div>
+      </div>
+      <div class="foundry-art" role="img" aria-label="Conceptual fabrication bay illustration with gantries, a suspended geometric assembly, and staged workcells. This artwork does not represent a running simulation.">
+        <div class="art-halo"></div>
+        <div class="gantry gantry-a"></div><div class="gantry gantry-b"></div>
+        <div class="rail"></div><div class="cable"></div>
+        <div class="core"><span></span><b></b><i></i></div>
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="platform platform-a"></div><div class="platform platform-b"></div>
+        <div class="beam beam-a"></div><div class="beam beam-b"></div>
+        <div class="art-label label-a">WORKCELL / 01</div><div class="art-label label-b">ASSEMBLY ZONE</div>
+        <div class="art-coordinates">47° 36' N<br>FOUNDRY GRID / CANDIDATE</div>
+        <div class="art-caption">CONCEPTUAL VISUAL — NOT A RUNTIME CAPTURE</div>
+      </div>
+      <div class="hero-foot"><span>01 / THRESHOLD</span><span>SCROLL OR ENTER TO EXPLORE</span><span>NO AUTOPLAY AUDIO</span></div>
+    </section>
+
+    <section class="orientation" id="main" aria-labelledby="orientation-title">
+      <div class="section-index">02 <span>THE QUESTION</span></div>
+      <div class="orientation-content">
+        <p class="eyebrow">CONSTRUCTION AS A DISTINCT RESPONSIBILITY</p>
+        <h2 id="orientation-title">Not composition.<br>Not execution.<br><em>Construction.</em></h2>
+        <p class="body-copy">A capability can be composed. A workflow can be executed. But how does a declared intention become a concrete artifact—with its constraints, steps, intermediate results, and validity open to inspection?</p>
+        <div class="boundary-strip">
+          <div><span class="boundary-number">A</span><strong>COMPOSE</strong><small>FSM_COS · declared capabilities</small></div>
+          <div class="boundary-arrow">→</div>
+          <div class="boundary-current"><span class="boundary-number">B</span><strong>CONSTRUCT</strong><small>ConstructorBots · domain being discovered</small></div>
+          <div class="boundary-arrow">→</div>
+          <div><span class="boundary-number">C</span><strong>EXECUTE</strong><small>FSM_Execution · execution authority</small></div>
+        </div>
+        <p class="fine-print">A narrative distinction, not a dependency graph. No technical integration is implied.</p>
+      </div>
+    </section>
+
+    <section class="workcells" id="workcells" aria-labelledby="workcells-title">
+      <div class="section-index">03 <span>INSPECTION DECK</span></div>
+      <div class="workcells-heading">
+        <div><p class="eyebrow">A MODEL TO THINK WITH</p><h2 id="workcells-title">The construction sequence</h2></div>
+        <p class="fine-print">Select a station to inspect the proposed responsibility. This is a conceptual model; no constructor runtime exists yet.</p>
+      </div>
+      <div class="sequence-layout">
+        <nav class="station-list" aria-label="Conceptual construction stations">
+          <button class="station active" data-stage="0" aria-pressed="true"><span>01</span><b>Request intake</b><i>↗</i></button>
+          <button class="station" data-stage="1" aria-pressed="false"><span>02</span><b>Constraint review</b><i>↗</i></button>
+          <button class="station" data-stage="2" aria-pressed="false"><span>03</span><b>Constructor assignment</b><i>↗</i></button>
+          <button class="station" data-stage="3" aria-pressed="false"><span>04</span><b>Artifact formation</b><i>↗</i></button>
+          <button class="station" data-stage="4" aria-pressed="false"><span>05</span><b>Validation & handoff</b><i>↗</i></button>
+        </nav>
+        <article class="station-detail" aria-live="polite">
+          <div class="detail-top"><span id="detail-number">STATION 01 / 05</span><span class="concept-tag">CONCEPTUAL</span></div>
+          <h3 id="detail-title">Request intake</h3>
+          <p id="detail-copy">A construction request needs a clear subject, an intended outcome, and enough information to determine whether the request is well-formed.</p>
+          <div class="detail-rule"><span>DESIGN QUESTION</span><p id="detail-question">What is being asked to exist when construction is complete?</p></div>
+          <div class="detail-footer"><button id="previous-stage" class="step-button" type="button" disabled>← PREVIOUS</button><button id="next-stage" class="step-button" type="button">NEXT STATION →</button></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="status-section" id="evidence" aria-labelledby="evidence-title">
+      <div class="section-index">04 <span>TRUTH IN THE OPEN</span></div>
+      <div class="status-heading"><div><p class="eyebrow">NO THEATER WITHOUT RECEIPTS</p><h2 id="evidence-title">What exists.<br><em>What doesn't.</em></h2></div><p class="body-copy">The Foundry is public. The implementation is still being discovered. This page makes that distinction visible instead of filling the gap with invented capabilities.</p></div>
+      <div class="evidence-grid">
+        <div class="evidence-card"><span class="evidence-state state-ready">CONFIRMED</span><strong>Public repository</strong><p>ConstructorBots is public on GitHub.</p><a href="https://github.com/TrentBest/ConstructorBots">Inspect source ↗</a></div>
+        <div class="evidence-card"><span class="evidence-state state-ready">CONFIRMED</span><strong>Branch discipline</strong><p>Exactly development and master are present.</p><a href="https://github.com/TrentBest/ConstructorBots/branches">Inspect branches ↗</a></div>
+        <div class="evidence-card"><span class="evidence-state state-pending">IN DISCOVERY</span><strong>Construction contract</strong><p>The first construction subject and consumer are not yet defined.</p><a href="https://github.com/TrentBest/ConstructorBots/blob/development/docs/DOMAIN_DISCOVERY.md">Read discovery brief ↗</a></div>
+        <div class="evidence-card"><span class="evidence-state state-pending">NOT VERIFIED</span><strong>Runtime & tests</strong><p>No constructor implementation or automated test suite is claimed.</p><span class="evidence-muted">Evidence will appear here when it exists.</span></div>
+        <div class="evidence-card"><span class="evidence-state state-pending">PREPARED, NOT PUBLISHED</span><strong>Pages delivery</strong><p>A build artifact can be prepared; deployment and live-route verification are separate gates.</p><a href="https://github.com/TrentBest/ConstructorBots/actions">Inspect Actions ↗</a></div>
+      </div>
+    </section>
+
+    <section class="finale" id="invitation">
+      <div class="finale-mark">CB<span> / 001</span></div>
+      <p class="eyebrow">THE FOUNDRY IS OPEN FOR DISCOVERY</p>
+      <h2>The first build<br>will define the <em>machine.</em></h2>
+      <p>We are not choosing a constructor because the name sounds compelling. We are choosing it because a real construction problem deserves a precise, testable answer.</p>
+      <div class="finale-actions"><a class="primary-button link-button" href="https://github.com/TrentBest/ConstructorBots/issues">FOLLOW THE WORK <span>↗</span></a><a class="text-link" href="https://github.com/TrentBest/StoryBuilder/issues/30">STORYBUILDER COORDINATION ↗</a></div>
+      <div class="finale-foot"><span>CONSTRUCTORBOTS / THE SINGULARITY WORKSHOP</span><span>PUBLIC CANDIDATE EXPERIENCE · NOT A RELEASE CLAIM</span></div>
+    </section>
+  </main>
+</body>
+</html>
