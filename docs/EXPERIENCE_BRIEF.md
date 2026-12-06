@@ -5,7 +5,7 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Pages state:** Static experience source and build-only workflow committed; artifact build pending; no deployment performed  
+**Pages state:** Static experience source and gated workflow committed; no successful artifact build verified; no deployment performed  
 **Runtime state:** No constructor implementation or automated test suite verified
 
 ## 01 — What should a visitor encounter?
@@ -57,7 +57,9 @@ The experience must support Skip and Replay, silent-first comprehension, no auto
 
 ## 05 — Evidence, continuity, and next step
 
-The static site source lives in `site/`. The workflow at `.github/workflows/pages-build.yml` validates required files and uploads a GitHub Pages artifact on development pushes. It has a separate manual deployment job that runs only when an owner dispatches the workflow with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish. However, the repository default branch is currently `master`, and this workflow exists only on `development`; GitHub's manual-dispatch availability therefore remains unverified until the workflow is present on the default branch or the owner changes the default branch. I have not changed `master` or the repository default branch. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts. No deployment has been performed.
+The static site source lives in `site/`. The workflow at `.github/workflows/pages-build.yml` validates required files and uploads a GitHub Pages artifact on development pushes. It has a separate manual deployment job that runs only when an owner dispatches the workflow with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish.
+
+The repository default branch is currently `master`, while the workflow exists only on `development`. Manual-dispatch availability is therefore unverified until the workflow is present on the default branch or the owner changes the default branch. I have not changed `master` or the repository default branch. The latest observed Pages run was cancelled, an earlier run remains queued, and no successful artifact build has been verified. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts.
 
 Suggested narrative handoffs (links only until technical contracts prove more):
 - Workshop Forge — artifact/capability vocabulary.
