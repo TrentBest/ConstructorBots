@@ -27,7 +27,7 @@ static Simulation CreateScenario()
     game.AddFacility(new Facility("refinery", "refinery", FacilityKind.Refinery, new Inventory()));
     game.AddFacility(new Facility("warehouse", "warehouse", FacilityKind.Warehouse, new Inventory()));
     game.AddFacility(new Facility("yard", "yard", FacilityKind.Warehouse, new Inventory()));
-    game.AddVehicle(new Vehicle("miner-01", VehicleRole.Miner, "mine", 12, 4));
+    game.AddVehicle(new Vehicle("miner-01", VehicleRole.Miner, "mine", 8, 4));
     game.AddVehicle(new Vehicle("transfer-01", VehicleRole.Transfer, "dump", 12, 4));
     game.AddVehicle(new Vehicle("freight-01", VehicleRole.Freight, "freight", 12, 8));
     game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "refinery", 12, 8));
