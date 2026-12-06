@@ -15,7 +15,7 @@
 | Validation and failure semantics | None | None | To be assigned after contract exists | Not implemented |
 | Consumer / minimal vertical slice | None | None | README and runnable recipe to be authored after implementation | Not implemented |
 | Public Foundry experience | `site/index.html`, `site/styles.css`, `site/app.js` | Browser interaction and responsive behavior not yet browser-tested | [Experience Brief](EXPERIENCE_BRIEF.md) | Source committed; build pending |
-| Pages artifact workflow | `.github/workflows/pages-build.yml` | Latest GitHub Actions run queued; result pending | [Experience Brief](EXPERIENCE_BRIEF.md) | Push builds artifact; manual `deploy: true` gate; not deployed |
+| Pages artifact workflow | `.github/workflows/pages-build.yml` | Latest GitHub Actions run queued; result pending | [Experience Brief](EXPERIENCE_BRIEF.md) | Push builds artifact; manual deploy gate is present on development only; dispatch availability not verified because default branch is master |
 | Cross-repository integration | None | No consumer-backed contract | [Architecture](ARCHITECTURE.md) | No dependencies accepted |
 
 ## Evidence rules
@@ -36,7 +36,7 @@ The Foundry site is a public orientation and domain-discovery experience. It inc
 - reduced-motion styling and a skip-to-content link;
 - an evidence section that states the current implementation gaps.
 
-It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, autonomous agents, or a deployment workflow. The workflow uploads a Pages artifact on development pushes. A separate deployment job is gated behind manual workflow dispatch with `deploy: true`; no deployment has been performed.
+It does **not** include a constructor runtime, real construction request, real artifact, automated runtime tests, 3D simulation, autonomous agents, or a deployment workflow. The workflow uploads a Pages artifact on development pushes. A separate deployment job is gated behind manual workflow dispatch with `deploy: true`. The workflow currently exists only on development while the repository default branch is master, so dispatch availability is not yet verified. No deployment has been performed; no default-branch or master change was made.
 
 ## Review checklist
 
