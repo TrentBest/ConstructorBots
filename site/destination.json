@@ -1,0 +1,104 @@
+{
+  "schema": "workshop.pages-destination.v1",
+  "destinationId": "constructorbots-foundry",
+  "repository": "TrentBest/ConstructorBots",
+  "purpose": "A public orientation and domain-discovery instrument for exploring the proposed boundary between a bounded construction specification and an inspectable artifact. The construction domain and implementation remain under discovery.",
+  "ownership": {
+    "repository": "Construction domain discovery, eventual constructor contracts, implementation, tests, and this repository's visitor experience.",
+    "notOwned": [
+      "MicroBundle capability composition",
+      "General workflow execution authority",
+      "Narrative continuity and cross-repository destination governance",
+      "Rendering or simulation backends"
+    ]
+  },
+  "beats": [
+    {
+      "id": "threshold",
+      "title": "Enter the Foundry",
+      "classification": "conceptual",
+      "purpose": "Establish the Construction Foundry identity and its open domain question."
+    },
+    {
+      "id": "boundary",
+      "title": "Separate the responsibilities",
+      "classification": "source-checked",
+      "purpose": "Distinguish construction from FSM_COS composition and FSM_Execution authority without claiming technical integration."
+    },
+    {
+      "id": "inspection",
+      "title": "Inspect the proposed workcells",
+      "classification": "conceptual",
+      "purpose": "Explore five proposed construction responsibilities as a model for domain discovery, not a live runtime."
+    },
+    {
+      "id": "evidence",
+      "title": "See what exists",
+      "classification": "source-checked",
+      "purpose": "Expose public repository, branch, implementation, and Pages evidence boundaries."
+    },
+    {
+      "id": "invitation",
+      "title": "Help define the first build",
+      "classification": "planned",
+      "purpose": "Invite a concrete construction subject and consumer-backed vertical slice."
+    }
+  ],
+  "proof": [
+    {
+      "claim": "ConstructorBots is a public repository with development and master branches.",
+      "classification": "source-checked",
+      "source": "README.md"
+    },
+    {
+      "claim": "The five-station explorer is a browser-side conceptual model.",
+      "classification": "implemented",
+      "source": "site/app.js"
+    },
+    {
+      "claim": "No constructor runtime or automated test suite is currently claimed.",
+      "classification": "source-checked",
+      "source": "docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md"
+    },
+    {
+      "claim": "The Pages artifact records exact source and workflow provenance.",
+      "classification": "implemented",
+      "source": ".github/workflows/pages-build.yml"
+    }
+  ],
+  "interactionMode": "domain-specific-instrument",
+  "controls": [
+    "Skip to the Foundry",
+    "Replay introduction",
+    "Enter the Foundry",
+    "Previous / Next station",
+    "Inspect evidence and build provenance"
+  ],
+  "accessibility": {
+    "skip": true,
+    "replay": true,
+    "reducedMotion": true,
+    "captions": "All essential meaning is visible text; the experience is silent-first.",
+    "sound": "No audio playback or autoplay.",
+    "keyboard": "Navigation links and station controls are keyboard reachable.",
+    "responsive": true
+  },
+  "handoffs": [
+    {
+      "repository": "TrentBest/StoryBuilder",
+      "reason": "Shared narrative grammar, destination continuity, and Workshop return path."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
+      "reason": "Potential immutable MicroBundle and Experience artifact delivery; no consumer integration is yet established."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.FSM_COS",
+      "reason": "Composition of declared MicroBundle capabilities remains a separate responsibility."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.FSM_Execution",
+      "reason": "General workflow execution authority remains a separate responsibility where delegated execution is required."
+    }
+  ]
+}
