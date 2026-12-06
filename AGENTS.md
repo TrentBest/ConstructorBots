@@ -12,7 +12,7 @@ Work directly on `development`. Do not create persistent feature, experiment, or
 ## Domain and architecture discipline
 
 - ConstructorBots is greenfield. Do not reconstruct or claim an old Unity implementation.
-- Treat “Construction Execution” and StoryBuilder's proposed constructor-workforce model as provisional until the owning domain has a source-backed contract.
+- Treat “Execution” and StoryBuilder's proposed constructor-workforce model as provisional until the owning domain has a source-backed contract.
 - Do not invent product types, features, execution authority, autonomous behavior, renderer capability, or integrations to fill a narrative.
 - Keep construction distinct from composition and general-purpose execution.
 - Do not add FSM_API, FSM_COS, FSM_Execution, Hermit, Renderer, Visualize, or any other package until a concrete contract and tested consumer demonstrate the need.
