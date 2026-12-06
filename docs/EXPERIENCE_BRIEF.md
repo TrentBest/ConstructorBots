@@ -5,14 +5,14 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Pages state:** Build-only Pages run [#22](https://github.com/TrentBest/ConstructorBots/actions/runs/47695522385) succeeded for source `9219b31d5d18327ee486689c0545a61c5dc70ace`; newer run [#24](https://github.com/TrentBest/ConstructorBots/actions/runs/47696151426) succeeded for source `281f363572b43e6cc7e098254562e0d5b91a4f79`. Both assemble/upload static artifacts; deploy and Sith publication gates are skipped on ordinary pushes. No deployment performed.  
+**Pages state:** Run [#26](https://github.com/TrentBest/ConstructorBots/actions/runs/47700806530) succeeded for exact source `3790b6457444f46f5ab9eb9db707374e3d97bf86`; artifact assembly and upload passed, while deploy and Sith publication-gate jobs were skipped on push. No deployment performed.  
 **Runtime state:** No constructor implementation or automated test suite verified
 
 ## 01 — What should a visitor encounter?
 
 A visitor enters a kinetic construction yard in an RTS-style world: constructor bots are upgraded and equipped for jobs, work sites appear across the environment, and defensive structures protect the workforce while opponents expand in parallel. The central promise is an inspectable construction simulation—not a generic chatbot, workflow dashboard, or dark-themed README. Execution remains the repository identity for this construction domain, not a second general workflow executor.
 
-The high-level RTS construction-simulation direction is now owner-established. Detailed rules and the first playable vertical slice remain to be designed, implemented, and tested.
+The high-level RTS construction-simulation direction is owner-established. The first playable vertical slice is recommended and tracked in [issue #1](https://github.com/TrentBest/ConstructorBots/issues/1); its detailed rules, implementation, and tests remain outstanding.
 
 The current [site](../site/index.html) is an orientation and discovery experience. Its construction stations are a conceptual model, not an implementation trace or live constructor simulation.
 
@@ -26,10 +26,10 @@ The visual metaphor must not be mistaken for a 3D renderer, physics simulation, 
 
 The current page provides:
 1. A silent-first Execution threshold with a clear repository identity.
-2. A concise distinction between composition, construction, and execution.
-3. An interactive five-station conceptual inspection model.
-4. A visible evidence/status section that separates confirmed repository facts from unimplemented domain work.
-5. A handoff to source, discovery, and StoryBuilder coordination, including the visible 👐 JAZZ HANDS return link to the StoryBuilder Archive and an explicitly non-integrated handoff to MicroBundleRepository for opaque artifact/Experience storage.
+2. A concise distinction between composition, construction, and general workflow execution.
+3. An interactive five-station conceptual campaign inspector: constructor loadout, world job, tooling/dispatch, worksite construction, and defense/expansion.
+4. A visible evidence/status section that separates confirmed repository facts from unimplemented game systems.
+5. A handoff to source, discovery, and StoryBuilder coordination, including the visible 👐 JAZZ HANDS return link. The MicroBundleRepository link is a possible future artifact handoff, not a game dependency.
 
 The intended future visitor journey becomes:
 1. Inspect a constructor bot and its current tooling/loadout.
@@ -48,7 +48,7 @@ A deterministic teaching fixture is acceptable if it is driven by real contracts
 
 **Not implemented:** a timed cinematic, playable RTS simulation, constructor customization runtime, world jobs, resource economy, defensive structures, factories, combat bots, 3D scene, or automated domain tests.
 
-The next iteration should evolve from the first deterministic construction-and-defense vertical slice: one tooling-gated job, one constructor, one threat, one defensive structure, and a minimal opposing side. Do not depict the broader tech progression as implemented before it exists. If a cinematic is later warranted, retain a purposeful 20–45 second introduction with five beats:
+The next iteration should implement the first deterministic construction-and-defense vertical slice tracked in issue #1: one tooling-gated job, one constructor per side, one threat, one defensive structure, and symmetric rules. Do not depict the broader tech progression as implemented before it exists. If a cinematic is later warranted, retain a purposeful 20–45 second introduction with five beats:
 - **Threshold:** enter the fabrication yard.
 - **Reveal:** expose the request and its construction subject.
 - **Demonstration:** show one real, bounded transformation.
@@ -61,7 +61,7 @@ The experience must support Skip and Replay, silent-first comprehension, no auto
 
 The static site source and machine-readable destination declaration live in `site/`. The workflow at `.github/workflows/pages-build.yml` validates the StoryBuilder handshake/accessibility markers, stamps `build.json` and `sourceRevision`, and uploads a GitHub Pages artifact. Its separate manual deployment job calls CiAi's pinned reusable deployer and runs only when an owner dispatches with `deploy: true`; ordinary pushes and manual runs with the default `false` value do not publish.
 
-The repository default branch remains `master`, while the workflow currently exists only on `development`. Manual-dispatch availability is therefore unverified until the workflow is available from the default branch or the default branch is changed. The branch inventory is exactly `development` and `master`. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts. No deployment has been performed.
+The repository default branch remains `master`, while the workflow currently exists only on `development`. Manual-dispatch availability is therefore unverified. The branch inventory is exactly `development` and `master`. A successful artifact build, dispatch availability, explicit deployment dispatch, any configured GitHub Pages environment approval, and live public-route verification are separate facts. No deployment has been performed.
 
 Suggested narrative handoffs (links only until technical contracts prove more):
 - Workshop Forge — artifact/capability vocabulary.
