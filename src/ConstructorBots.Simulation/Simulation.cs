@@ -333,7 +333,7 @@ public sealed class DesignPlan
             throw new ArgumentException("Design port IDs must be non-empty and unique.");
         _ = checked(element.X + element.Width);
         _ = checked(element.Y + element.Height);
-        return element with { Ports = ports };
+        return element with { Ports = Array.AsReadOnly(ports) };
     }
 
     public void Connect(DesignConnection connection)
