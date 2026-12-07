@@ -12,10 +12,13 @@ public sealed class ConstructionProject
 {
     internal ConstructionProject(string id, string designElementId, string siteFacilityId,
         IReadOnlyDictionary<ConstructionUnitKind, int> requiredUnits,
-        IReadOnlyDictionary<ResourceKind, int> requiredMaterials, int workRequired)
+        IReadOnlyDictionary<ResourceKind, int> requiredMaterials, int workRequired,
+        DesignElement designSnapshot, long designPlanRevision)
     {
         Id = id;
         DesignElementId = designElementId;
+        DesignSnapshot = designSnapshot with { Ports = Array.AsReadOnly(designSnapshot.Ports.ToArray()) };
+        DesignPlanRevision = designPlanRevision;
         SiteFacilityId = siteFacilityId;
         RequiredUnits = new ReadOnlyDictionary<ConstructionUnitKind, int>(new SortedDictionary<ConstructionUnitKind, int>(requiredUnits.ToDictionary(item => item.Key, item => item.Value)));
         RequiredMaterials = new ReadOnlyDictionary<ResourceKind, int>(new SortedDictionary<ResourceKind, int>(requiredMaterials.ToDictionary(item => item.Key, item => item.Value)));
@@ -24,6 +27,10 @@ public sealed class ConstructionProject
 
     public string Id { get; }
     public string DesignElementId { get; }
+    /// <summary>The immutable design element captured when this project was created.</summary>
+    public DesignElement DesignSnapshot { get; }
+    /// <summary>The plan-wide edit revision observed at project creation; informational, not a per-element version.</summary>
+    public long DesignPlanRevision { get; }
     public string SiteFacilityId { get; }
     public IReadOnlyDictionary<ConstructionUnitKind, int> RequiredUnits { get; }
     public IReadOnlyDictionary<ResourceKind, int> RequiredMaterials { get; }
@@ -95,14 +102,18 @@ public sealed class ConstructionSystem
     {
         if (string.IsNullOrWhiteSpace(id) || _projects.ContainsKey(id))
             throw new InvalidOperationException($"Construction project ID {id} is unavailable.");
-        if (!_simulation.Design.Elements.Any(item => item.Id == designElementId))
-            throw new InvalidOperationException($"Unknown design element {designElementId}.");
+        var designSnapshot = _simulation.Design.Elements.FirstOrDefault(item => item.Id == designElementId)
+            ?? throw new InvalidOperationException($"Unknown design element {designElementId}.");
+        // Capture a defensive immutable value. Later plan edits must never silently
+        // change the design this project was created to construct.
+        designSnapshot = designSnapshot with { Ports = Array.AsReadOnly(designSnapshot.Ports.ToArray()) };
         _ = _simulation.Facilities.TryGetValue(siteFacilityId, out var site)
             ? site : throw new InvalidOperationException($"Unknown construction site facility {siteFacilityId}.");
         if (workRequired <= 0 || requiredUnits.Count == 0 || requiredUnits.Any(item => item.Value <= 0)
             || requiredMaterials.Any(item => item.Value <= 0))
             throw new ArgumentOutOfRangeException(nameof(workRequired), "Project work and all manifest quantities must be positive.");
-        var project = new ConstructionProject(id, designElementId, siteFacilityId, requiredUnits, requiredMaterials, workRequired);
+        var project = new ConstructionProject(id, designElementId, siteFacilityId, requiredUnits, requiredMaterials, workRequired,
+            designSnapshot, _simulation.Design.Revision);
         _projects.Add(id, project);
         _simulation.RecordConstructionEvent($"construction.project.created:{id}:{designElementId}:{siteFacilityId}");
         return project;
