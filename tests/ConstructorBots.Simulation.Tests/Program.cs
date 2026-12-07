@@ -320,7 +320,13 @@ mutablePorts.Add("mutated-after-placement");
 Check(defensivePlan.Elements.Single().Ports.SequenceEqual(["input"]),
     "design plan owns an immutable copy of caller-supplied port collections");
 construction.Advance("foundry-project", 2);
-Check(project.State == ConstructionProjectState.WaitingForEquipment && project.WorkCompleted == 0, "construction cannot begin before the required machinery is physically delivered");
+Check(project.State == ConstructionProjectState.AwaitingApproval && !project.IsApproved && project.WorkCompleted == 0
+    && constructionSimulation.Facilities["site-stock"].Stock[ResourceKind.BridgeKit] == 0,
+    "unapproved project snapshots cannot reserve equipment, consume materials, or advance work");
+construction.ApproveProject("foundry-project");
+Check(project.IsApproved && project.ApprovedDesignPlanRevision == project.DesignPlanRevision
+    && project.State == ConstructionProjectState.WaitingForEquipment,
+    "explicit project approval authorizes only the captured design revision and advances to equipment readiness");
 var bot = construction.ManufactureUnit("constructor-factory", "site-bot-01", ConstructionUnitKind.ConstructionBot, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
 var cranes = Enumerable.Range(1, 2).Select(i => construction.ManufactureUnit("constructor-factory", $"crane-{i:00}", ConstructionUnitKind.Crane, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RefinedAlloy] = 3 })).ToArray();
 var concreteTrucks = Enumerable.Range(1, 6).Select(i => construction.ManufactureUnit("constructor-factory", $"crete-{i:00}", ConstructionUnitKind.ConcreteTruck, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RefinedAlloy] = 2 })).ToArray();
@@ -340,6 +346,7 @@ Check(project.State == ConstructionProjectState.InProgress && project.WorkComple
 var competingProject = construction.CreateProject("z-competing-project", "planned-foundry", "site-stock",
     new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
     new Dictionary<ResourceKind, int>(), workRequired: 1);
+construction.ApproveProject("z-competing-project");
 construction.Advance("z-competing-project", 1);
 Check(competingProject.State == ConstructionProjectState.WaitingForEquipment && competingProject.AssignedUnitIds.Count == 0,
     "a second project cannot double-book cranes already assigned to an unfinished project");
@@ -724,6 +731,8 @@ if (args.Length > 0)
                 id = item.Id,
                 designElementId = item.DesignElementId,
                 designPlanRevision = item.DesignPlanRevision,
+                isApproved = item.IsApproved,
+                approvedDesignPlanRevision = item.ApprovedDesignPlanRevision,
                 designSnapshot = new { id = item.DesignSnapshot.Id, archetypeId = item.DesignSnapshot.ArchetypeId, x = item.DesignSnapshot.X, y = item.DesignSnapshot.Y, width = item.DesignSnapshot.Width, height = item.DesignSnapshot.Height, ports = item.DesignSnapshot.Ports },
                 siteFacilityId = item.SiteFacilityId,
                 state = item.State.ToString(),
