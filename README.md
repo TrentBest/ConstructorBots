@@ -26,7 +26,7 @@ The broader RTS progression includes world construction jobs, specialized toolin
 - FSM_Execution remains the general workflow execution authority where applicable; it is not the game simulation.
 - StoryBuilder coordinates shared narrative continuity, not game mechanics.
 
-The Economy dependency is now an owner-directed integration requirement tracked in [ConstructorBots #16](https://github.com/TrentBest/ConstructorBots/issues/16) and [Economy #37](https://github.com/TrentBest/TheSingularityWorkshop.Economy/issues/37). The source/package consumption mechanism remains to be verified; no package reference is claimed yet.
+The Economy dependency is now an owner-directed integration requirement tracked in [ConstructorBots #16](https://github.com/TrentBest/ConstructorBots/issues/16) and [Economy #37](https://github.com/TrentBest/TheSingularityWorkshop.Economy/issues/37). The source dependency is a Git submodule pinned to an exact Economy development commit; CI initializes it recursively. No NuGet PackageReference or package publication is claimed.
 
 ## 03 — Current headless proof
 
