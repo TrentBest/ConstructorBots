@@ -188,4 +188,6 @@ This registry is not a complete persistent world. It does not serialize map stat
 
 Only the selected map is addressable through `RunActive` or `RunMap`; explicitly targeting an inactive map is rejected before the command executes. Switching changes the active map ID and retains each inactive simulation object in memory. This provides an initial command-routing and session-retention contract, not durable world persistence. Full save/load must serialize all authoritative map state (network geometry and bridge work, facilities/inventories, vehicles/cargo/energy, design plans, construction projects/crews, mine-road trips and upgrades, ancient constructor lifecycle, and event/provenance records) under a versioned schema before it can be described as a complete world save. The current simulation has no general world clock, so offline advancement and scheduler pause/resume remain future contracts.
 
+Simulation #97 and Pages #209 passed the map-session source and regression gates at exact source `9f1ba48683f9a5b7e41217be8ac078fdf6a323cf`; Pages uploaded the validated artifact and skipped deployment.
+
 The catalog's purchase-entitlement method records a verified external grant; it is not a payment integration. Map access metadata, player progression, purchase entitlements, and map-local simulation state remain separate domains.
