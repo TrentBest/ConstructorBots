@@ -88,7 +88,7 @@ invalidUpper.AddNode(new TrackNode("b", 10, 0));
 invalidUpper.AddNode(new TrackNode("c", 5, -5, 1));
 invalidUpper.AddNode(new TrackNode("d", 5, 5, 1));
 invalidUpper.Add(new TrackSegment("ground", "a", "b", 1));
-Throws<InvalidOperationException>(() => invalidUpper.Add(new TrackSegment("unbridged-upper", "c", "d", 1, 1)), "upper-layer geometric crossings require bridge construction");
+Throws<InvalidOperationException>(() => invalidUpper.Add(new TrackSegment("unbridged-upper", "c", "d", 1, layer: 1)), "upper-layer geometric crossings require bridge construction");
 Check(simulation.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "complete mine-to-warehouse chain");
 Check(simulation.Facilities["refinery"].Stock[ResourceKind.RawOre] == 0, "refinery consumes recipe input");
 Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-defined battery energy");
@@ -121,7 +121,7 @@ Check(blocked.Vehicles["bridge-01"].NodeId == "upper-east", "vehicle can use com
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 24 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 25 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
