@@ -165,7 +165,7 @@ var restoredDesign = DesignPlan.FromJson(design.ToJson());
 Check(restoredDesign.Elements.Count == 2 && restoredDesign.Connections.Single().Id == "alloy-feed", "design plans serialize and restore their elements and connectivity");
 Check(restoredDesign.Elements.Single(item => item.Id == "future-smelter").ArchetypeId == "planetary.smelter.experimental", "unknown future archetypes survive a persistence round-trip");
 Throws<InvalidOperationException>(() => design.Connect(new DesignConnection("bad-port", "future-smelter", "missing", "future-hauler-foundry", "alloy-in")), "design connectivity must reference declared ports");
-Throws<InvalidOperationException>(() => DesignPlan.FromJson("{\\"schema\\":\\"constructorbots.design-plan.v2\\",\\"elements\\":[],\\"connections\\":[]}"), "unknown design schemas fail closed");
+Throws<InvalidOperationException>(() => DesignPlan.FromJson("""{"schema":"constructorbots.design-plan.v2","elements":[],"connections":[]}"""), "unknown design schemas fail closed");
 
 Console.WriteLine("PASS: 37 design-persistence, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
