@@ -94,6 +94,17 @@ internal static class MineRoadDestinationAssertions
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 3);
         roads.ConnectDirtRoad("project-backed-lane", mine.Id, "warehouse-facility", receiverThroughputPerCycle: 8);
+        try
+        {
+            roads.BeginPavementUpgrade("project-backed-lane", construction, project.Id);
+            throw new InvalidOperationException("FAIL: an unapproved construction project must not be bound to a mine-road upgrade.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("must be approved", StringComparison.Ordinal))
+        {
+        }
+        if (roads.Lanes["project-backed-lane"].IsUpgrading)
+            throw new InvalidOperationException("FAIL: an unapproved project must leave its lane in the planned state.");
+        construction.ApproveProject(project.Id);
         roads.BeginPavementUpgrade("project-backed-lane", construction, project.Id);
         if (!roads.Lanes["project-backed-lane"].IsUpgrading
             || roads.Lanes["project-backed-lane"].ConstructionProjectId != project.Id
@@ -127,6 +138,8 @@ internal static class MineRoadDestinationAssertions
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 2);
         roads.ConnectDirtRoad("queued-project-lane-a", mine.Id, "warehouse-facility", receiverThroughputPerCycle: 8);
         roads.ConnectDirtRoad("queued-project-lane-b", mine.Id, "warehouse-facility", receiverThroughputPerCycle: 8);
+        construction.ApproveProject(queuedProjectA.Id);
+        construction.ApproveProject(queuedProjectB.Id);
         roads.BeginPavementUpgrade("queued-project-lane-a", construction, queuedProjectA.Id);
         roads.BeginPavementUpgrade("queued-project-lane-b", construction, queuedProjectB.Id);
 
