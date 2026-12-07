@@ -1,6 +1,6 @@
 # ConstructorBots Architecture
 
-**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, and explicit post-completion facility realization implemented and verified by Simulation #100 / Pages #213 · broader movement/traffic rules remain provisional  
+**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, explicit facility realization, and approval-gated construction projects implemented; approval milestone verified by Simulation #142 / Pages #271 · broader movement/traffic rules remain provisional  
 **Authority:** ConstructorBots owns the simulation and its domain contracts.
 
 ## 01 — What
