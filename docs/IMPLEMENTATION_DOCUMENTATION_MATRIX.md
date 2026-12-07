@@ -1,6 +1,6 @@
 # Implementation / Documentation Matrix
 
-**Status:** Public candidate · exclusive mine-road vehicle assignment and construction-crew reservations verified; Economy adapter verified by Simulation #73; six-station finance artifact verified by Pages #154; publication remains gated · 2026-12-07
+**Status:** Public candidate · Economy adapter and receipt replay verified; Pages #156/#163 finance artifacts verified; mode-neutral cargo handoff implementation/test candidate pending Simulation #82 and Pages #172 · publication remains gated · 2026-12-07
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
 |---|---|---|---|---|
