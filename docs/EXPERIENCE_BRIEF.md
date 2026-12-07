@@ -6,7 +6,7 @@
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
 **Runtime state:** Headless .NET 10 logistics and construction contracts, including exclusive construction-crew reservations and discrete tick-stepped single-lane mine service with exclusive vehicle-to-lane assignment; 81 assertions passed in Simulation run [#66](https://github.com/TrentBest/ConstructorBots/actions/runs/47749246678) at exact source `4648c1fe9fd9076011d425c0677122082e75c55e`  
-**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; Pages run [#139](https://github.com/TrentBest/ConstructorBots/actions/runs/47749500167) validated and uploaded the refreshed assigned-crew scenario artifact at exact site source `4648c1fe9fd9076011d425c0677122082e75c55e`; publication remains gated
+**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; Pages run [#139](https://github.com/TrentBest/ConstructorBots/actions/runs/47749500167) validated and uploaded the refreshed assigned-crew scenario artifact at exact site source `8858571669c05791f3eea668a53fdfc62ee7442d`; publication remains gated
 
 ## 01 — What should a visitor encounter?
 
