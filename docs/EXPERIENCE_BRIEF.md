@@ -184,3 +184,8 @@ The project-backed mine-road adapter also refuses to bind an unapproved project,
 ## Construction Yard — finite-fleet contention
 
 The source-derived Construction Yard panel now exposes a historical contention snapshot from the deterministic scenario: the foundry project exclusively reserves nine delivered machines while a competing crane project waits in `WaitingForEquipment` with zero machines assigned. The panel lists the reserved machine IDs and both project identities. It is deliberately distinct from the final project state, where completion releases the crew and the waiting project subsequently reuses it. Simulation [#144](https://github.com/TrentBest/ConstructorBots/actions/runs/47940940402) passed; Pages [#277](https://github.com/TrentBest/ConstructorBots/actions/runs/47940971320) validated and uploaded the artifact. This is inspectable deterministic evidence, not a playable dispatch interface or live simulation.
+
+
+## World Foundry — corridor design evidence
+
+The visitor experience may now show a player-authored road/rail alignment as an ordered, revisioned design artifact pinned to an explicit world snapshot and coordinate convention. The alignment is not a surveyed or validated route: until Physics supplies a supported measurement contract, terrain fit, slope, cut/fill, obstacle, water-crossing, and clearance states must be shown as **not yet evaluated**, not green or buildable. The geometry can be visually distinguished as design intent, while future construction states remain separate.
