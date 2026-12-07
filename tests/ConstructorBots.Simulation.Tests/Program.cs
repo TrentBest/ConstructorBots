@@ -349,7 +349,7 @@ mineRoadSimulation.Tracks.AddNode(new TrackNode("transfer-point", 4, 0));
 var transferStock = new Inventory();
 mineRoadSimulation.AddFacility(new Facility("mine-transfer", "transfer-point", FacilityKind.ResourceDump, transferStock));
 mineRoadSimulation.AddFacility(new Facility("road-upgrade-stock", "transfer-point", FacilityKind.Warehouse, new Inventory()));
-mineRoadSimulation.Facilities["road-upgrade-stock"].Stock.Add(ResourceKind.BridgeKit, 3);
+mineRoadSimulation.Facilities["road-upgrade-stock"].Stock.Add(ResourceKind.BridgeKit, 6);
 mineRoadSimulation.AddVehicle(new Vehicle("mine-hauler", VehicleRole.Miner, "mine-road-head", 20, 40,
     VehicleTool.MiningDrill | VehicleTool.CargoHandling));
 var mineRoads = new MineRoadSystem(mineRoadSimulation,
@@ -357,7 +357,7 @@ var mineRoads = new MineRoadSystem(mineRoadSimulation,
     new RoadClassSpecification(RoadSurface.Pavement, maximumGrossWeight: 48, maximumPayloadWeight: 36, travelTicksOneWay: 2));
 var ironMine = mineRoads.RegisterMine("iron-mine", "mine-road-head", ResourceKind.RawOre, stock: 100, extractionPerCycle: 30);
 var dirtLane = mineRoads.ConnectDirtRoad("mine-access", "iron-mine", "mine-transfer", receiverThroughputPerCycle: 50);
-Check(dirtLane.Surface == RoadSurface.Dirt && dirtLane.UpgradeWorkCompleted == 0
+Check(mineRoads.GetMineLevel("iron-mine") == 0 && dirtLane.Surface == RoadSurface.Dirt && dirtLane.UpgradeWorkCompleted == 0
     && mineRoadSimulation.Tracks.Segments.Count == 0
     && mineRoadSimulation.Events.Any(item => item.Contains("construction-cost=0:work=0", StringComparison.Ordinal)),
     "a mine connects to its explicit transfer point over a zero-cost dirt road without track construction");
@@ -400,7 +400,7 @@ Check(dirtTrip.Stage == MineDeliveryStage.Completed && dirtLane.ActiveTrip is nu
 mineRoads.ReleaseVehicle("mine-access");
 mineRoads.BeginPavementUpgrade("mine-access", "road-upgrade-stock", ResourceKind.BridgeKit, materialCost: 3, workRequired: 2);
 Check(dirtLane.IsUpgrading && dirtLane.Surface == RoadSurface.Dirt
-    && mineRoadSimulation.Facilities["road-upgrade-stock"].Stock[ResourceKind.BridgeKit] == 0,
+    && mineRoadSimulation.Facilities["road-upgrade-stock"].Stock[ResourceKind.BridgeKit] == 3,
     "pavement upgrade reserves its explicit materials and remains unavailable until work completes");
 Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
     "vehicles cannot be assigned while a road is under upgrade");
@@ -411,6 +411,14 @@ mineRoads.AdvancePavementUpgrade("mine-access", 1);
 Check(dirtLane.Surface == RoadSurface.Pavement && !dirtLane.IsUpgrading
     && dirtLane.MaximumGrossWeight > 12 && dirtLane.TravelTicksOneWay == 2,
     "completed pavement increases supported gross weight and traversal speed");
+Check(mineRoads.GetMineLevel("iron-mine") == 1
+    && mineRoads.GetQualifyingLaneIds("iron-mine").SequenceEqual(["mine-access"]),
+    "mine level is derived from its one completed paved lane, not manually assigned");
+mineRoads.BeginPavementUpgrade(secondMineLane.Id, "road-upgrade-stock", ResourceKind.BridgeKit, materialCost: 3, workRequired: 2);
+mineRoads.AdvancePavementUpgrade(secondMineLane.Id, 2);
+Check(mineRoads.GetMineLevel("iron-mine") == 2
+    && mineRoads.GetQualifyingLaneIds("iron-mine").SequenceEqual(["mine-access", "mine-access-secondary"]),
+    "a mine reaches level two only after two independent paved lanes are completed");
 mineRoads.AssignVehicle("mine-access", "mine-hauler");
 var pavedDelivery = mineRoads.DeliverCycle("mine-access");
 Check(pavedDelivery.Delivered == 30 && pavedDelivery.TravelTicks == 4
