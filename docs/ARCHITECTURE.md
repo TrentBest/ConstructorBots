@@ -201,3 +201,16 @@ The catalog's purchase-entitlement method records a verified external grant; it 
 `MineRoadSystem` exposes the same registry and `ConnectDestinationRoad` binds a lane to a typed destination. Dispatch checks the lane's current surface against the destination's minimum access class and preflights aggregate storage capacity before extracting finite mine stock. Arrival repeats the capacity/access check before unloading, so a receiver that fills while a vehicle is outbound cannot cause cargo loss; the active trip and cargo remain available for retry. Tests cover a dirt lane delivering to a pallet, a dirt lane being rejected by a warehouse without extracting stock, paving that lane to unlock warehouse service, and pallet capacity rejection without changing mine stock or vehicle cargo. Simulation #116 and Pages #236 passed at exact source `3b4d95bbb463b5935ffd1aa91f0a8972cce758dc`; Pages uploaded the artifact and skipped deployment.
 
 The remaining logistics gaps are an in-place pallet-to-warehouse upgrade lifecycle, explicit onward lanes and multi-hop cargo receipts to depots/shipyards/spaceports, concurrent traffic scheduling, and a Pages visualization of these destination assignments. See [issue #18](https://github.com/TrentBest/ConstructorBots/issues/18).
+
+
+## 09 — Typed destination progression
+
+`LogisticsDestinationRegistry` binds a stable destination ID to a typed facility, node, access class, and aggregate storage capacity. `MineRoadSystem.BeginPalletWarehouseUpgrade` adds an explicit material-and-work lifecycle for the pallet-to-warehouse progression:
+
+- At least one service lane must be connected to the pallet.
+- Every serving lane must already be paved, idle, and outside an active lane upgrade.
+- The requested warehouse capacity must hold all existing pallet inventory.
+- Required material is consumed at upgrade start; the facility and destination remain pallets while work is partial.
+- Completion changes the existing facility kind and destination kind in place, preserving their IDs, node, and inventory while switching access to paved-only and applying the new capacity.
+
+The transition is atomic at completion from the simulation's perspective: the destination is not exposed as a warehouse before work reaches its requirement. This remains a narrow domain lifecycle and does not yet reuse the general `ConstructionSystem` project/crew machinery. Exact-source evidence: Simulation [#121](https://github.com/TrentBest/ConstructorBots/actions/runs/47933241002) and Pages [#241](https://github.com/TrentBest/ConstructorBots/actions/runs/47933241978), both at `330473bf21837aca580caf169a2b5c8d88dd39d8`; Pages uploaded an artifact and skipped deployment.
