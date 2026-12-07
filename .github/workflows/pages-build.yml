@@ -98,6 +98,9 @@ jobs:
           grep -q 'data-stage="5"' _site/index.html
           grep -q 'scenario-finance-panel' _site/app.js
           grep -q 'scenario-worlds-panel' _site/app.js
+          grep -q 'scenario-corridor-panel' _site/app.js
+          grep -q 'scenario-corridor-alignment' _site/app.js
+          grep -q 'scenario-corridor-alignment' _site/styles.css
           grep -q 'constructorbots.world-map-projection.v1' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
           grep -q 'WorldMapCatalog' src/ConstructorBots.Simulation/WorldMaps.cs
           grep -q 'WorldMapCatalogAssertions' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
@@ -136,6 +139,33 @@ jobs:
           assert len(financial["operationReceipts"]) == 5
           assert sum(1 for receipt in financial["operationReceipts"] if receipt["replay"]) == 2
           assert report["scenarioId"] == "mine-to-warehouse"
+          corridor = report["corridor"]
+          assert corridor["schema"] == "constructorbots.corridor-design-projection.v1"
+          assert corridor["fixture"] == "deterministic-corridor-design-test"
+          assert corridor["id"] == "corridor:mine-to-freight-yard"
+          assert corridor["mode"] == "Road"
+          assert corridor["revision"] == 1
+          assert corridor["startPortId"] == "mine-road-port"
+          assert corridor["endPortId"] == "freight-yard-port"
+          assert corridor["world"] == {
+              "worldId": "world:execution-yard-fixture",
+              "regionId": "region:western-approach",
+              "snapshotId": "snapshot:survey-fixture-001",
+              "coordinateFrameId": "constructorbots-grid-local",
+              "lengthUnitId": "gameplay-unit",
+              "elevationDatumId": "local-zero",
+              "positiveVerticalAxis": 1,
+              "revision": 12
+          }
+          assert corridor["waypoints"] == [
+              {"x": 0, "y": 0, "z": 0},
+              {"x": 2, "y": 1, "z": 0},
+              {"x": 4, "y": 2, "z": 0},
+              {"x": 6, "y": 2, "z": 1}
+          ]
+          assert corridor["evaluation"] == "NotEvaluated"
+          assert corridor["constructionState"] == "DesignIntentOnly"
+          print("PASS: World Foundry corridor is source-derived, revisioned, snapshot-pinned, and explicitly not terrain-validated.")
           world_maps = report["worldMaps"]
           assert world_maps["schema"] == "constructorbots.world-map-projection.v1"
           assert world_maps["fixture"] == "deterministic-map-session-test"
