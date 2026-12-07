@@ -122,9 +122,9 @@
       "source": "src/ConstructorBots.Simulation/CargoContracts.cs, Simulation.cs, and MineRoads.cs"
     },
     {
-      "claim": "The deterministic scenario report and visitor projection expose the physical handoff ledger for both the mine-to-warehouse scenario and mine-road service fixture. Pages CI validates eight core-chain receipts and ten mine-road receipts, including manifest quantity consistency and endpoint transitions. Dedicated Simulation #86 remains queued at exact source 807e99893ec2a1139424752a44e4d9171af78786. Pages #185 successfully executed the deterministic harness and uploaded the cargo-ledger projection at that exact source; Pages #191 is pending the stricter projection assertions. The dedicated test and stricter workflow gate are separate evidence states.",
-      "classification": "source-checked",
-      "source": "tests/ConstructorBots.Simulation.Tests/Program.cs, site/app.js, and .github/workflows/pages-build.yml"
+      "claim": "The deterministic scenario report and visitor projection expose the physical handoff ledger for both the mine-to-warehouse scenario and mine-road service fixture. Dedicated Simulation #86 passed at exact source 807e99893ec2a1139424752a44e4d9171af78786 (.NET 10 build, 0 warnings/errors). Pages #191 validated eight core-chain receipts and ten mine-road receipts, checked unique IDs, manifest quantity totals, and endpoint-kind transitions, then uploaded the artifact at exact source 232569c945481563c05e2f3125bc554f0cac31a5; deployment was skipped.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47757084877 and https://github.com/TrentBest/ConstructorBots/actions/runs/47757306668"
     },
     {
       "claim": "Pages #163 successfully validated the refreshed finance evidence card and destination manifest at exact source ac59d8f3167ca89ed138da0e9b3833a23db010f4; deployment was skipped.",
