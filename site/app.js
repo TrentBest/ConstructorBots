@@ -291,7 +291,7 @@ function loadScenarioProjection() {
       const corridorPanel = document.createElement("section");
       corridorPanel.className = "scenario-detail-panel scenario-corridor-panel";
       const corridorHeading = document.createElement("h4");
-      corridorHeading.textContent = "WORLD FOUNDRY · PLAYER-AUTHORED CORRIDOR INTENT";
+      corridorHeading.textContent = "WORLD FOUNDRY · CORRIDOR DESIGN INTENT / FIXTURE";
       corridorPanel.append(corridorHeading);
       const corridorStatus = document.createElement("p");
       corridorStatus.className = "scenario-corridor-status";
