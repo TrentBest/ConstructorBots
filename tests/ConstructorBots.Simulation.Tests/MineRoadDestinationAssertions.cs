@@ -1,0 +1,79 @@
+using ConstructorBots.Simulation;
+
+internal static class MineRoadDestinationAssertions
+{
+    public static void Run()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("mine-node", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("pallet-node", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("warehouse-node", 2, 0));
+
+        var palletStock = new Inventory();
+        var warehouseStock = new Inventory();
+        var upgradeStock = new Inventory();
+        upgradeStock.Add(ResourceKind.BridgeKit, 1);
+        simulation.AddFacility(new Facility("pallet-facility", "pallet-node", FacilityKind.Pallet, palletStock));
+        simulation.AddFacility(new Facility("warehouse-facility", "warehouse-node", FacilityKind.Warehouse, warehouseStock));
+        simulation.AddFacility(new Facility("upgrade-stock", "warehouse-node", FacilityKind.Warehouse, upgradeStock));
+
+        simulation.AddVehicle(new Vehicle("pallet-hauler", VehicleRole.Miner, "mine-node", 20, 20,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+        simulation.AddVehicle(new Vehicle("warehouse-hauler", VehicleRole.Miner, "mine-node", 20, 20,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+
+        var roads = new MineRoadSystem(simulation,
+            new RoadClassSpecification(RoadSurface.Dirt, 20, 10, 1),
+            new RoadClassSpecification(RoadSurface.Pavement, 40, 30, 1));
+        var mine = roads.RegisterMine("ore-mine", "mine-node", ResourceKind.RawOre, stock: 30, extractionPerCycle: 8);
+        roads.Destinations.RegisterPallet("pallet-destination", "pallet-facility", storageCapacity: 8);
+        roads.Destinations.RegisterWarehouse("warehouse-destination", "warehouse-facility", storageCapacity: 30);
+
+        roads.ConnectDestinationRoad("pallet-lane", mine.Id, "pallet-destination", receiverThroughputPerCycle: 8);
+        roads.ConnectDestinationRoad("warehouse-lane", mine.Id, "warehouse-destination", receiverThroughputPerCycle: 8);
+        roads.RegisterVehicleProfile("pallet-hauler", new RoadVehicleProfile(4, 1));
+        roads.RegisterVehicleProfile("warehouse-hauler", new RoadVehicleProfile(4, 1));
+        roads.AssignVehicle("pallet-lane", "pallet-hauler");
+        roads.AssignVehicle("warehouse-lane", "warehouse-hauler");
+
+        var palletTrip = roads.BeginDeliveryCycle("pallet-lane");
+        roads.AdvanceLane("pallet-lane", palletTrip.TravelTicks);
+        if (palletStock[ResourceKind.RawOre] != 8 || palletTrip.Stage != MineDeliveryStage.Completed)
+            throw new InvalidOperationException("FAIL: a dirt lane must deliver cargo to its typed pallet destination.");
+
+        var stockBeforePalletOverflow = mine.Stock;
+        try
+        {
+            roads.BeginDeliveryCycle("pallet-lane");
+            throw new InvalidOperationException("FAIL: a full pallet must reject another delivery before extraction.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("capacity exceeded", StringComparison.Ordinal))
+        {
+        }
+        if (mine.Stock != stockBeforePalletOverflow
+            || simulation.Vehicles["pallet-hauler"].CargoCount != 0)
+            throw new InvalidOperationException("FAIL: rejected pallet delivery must preserve mine stock and vehicle cargo.");
+
+        var stockBeforeWarehouseAccess = mine.Stock;
+        try
+        {
+            roads.BeginDeliveryCycle("warehouse-lane");
+            throw new InvalidOperationException("FAIL: a dirt lane must not serve a warehouse.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("requires Pavement access", StringComparison.Ordinal))
+        {
+        }
+        if (mine.Stock != stockBeforeWarehouseAccess
+            || simulation.Vehicles["warehouse-hauler"].CargoCount != 0)
+            throw new InvalidOperationException("FAIL: rejected warehouse access must preserve mine stock and vehicle cargo.");
+
+        roads.ReleaseVehicle("warehouse-lane");
+        roads.BeginPavementUpgrade("warehouse-lane", "upgrade-stock", ResourceKind.BridgeKit, materialCost: 1, workRequired: 1);
+        roads.AdvancePavementUpgrade("warehouse-lane", 1);
+        roads.AssignVehicle("warehouse-lane", "warehouse-hauler");
+        var warehouseTrip = roads.BeginDeliveryCycle("warehouse-lane");
+        roads.AdvanceLane("warehouse-lane", warehouseTrip.TravelTicks);
+        if (warehouseStock[ResourceKind.RawOre] != 8 || warehouseTrip.Stage != MineDeliveryStage.Completed)
+            throw new InvalidOperationException("FAIL: a paved lane must deliver cargo to its typed warehouse destination.");
+    }
+}
