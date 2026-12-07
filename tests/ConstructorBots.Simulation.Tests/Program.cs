@@ -699,6 +699,7 @@ if (args.Length > 0)
             mines = mineRoads.Mines.Values.OrderBy(item => item.Id).Select(item => new
             {
                 id = item.Id, nodeId = item.NodeId, resource = item.Resource.ToString(),
+                level = mineRoads.GetMineLevel(item.Id), qualifyingLaneIds = mineRoads.GetQualifyingLaneIds(item.Id),
                 remainingStock = item.Stock, extractionPerCycle = item.ExtractionPerCycle
             }),
             lanes = mineRoads.Lanes.Values.OrderBy(item => item.Id).Select(item => new
