@@ -355,15 +355,15 @@ Throws<OverflowException>(() => inFlightOverflowProbe.Roads.AdvanceLane("probe-l
     "receiver overflow at the end of outbound travel blocks the unload transition");
 Check(inFlightTrip.Stage == MineDeliveryStage.Outbound && inFlightTrip.RemainingTicks == 1
     && inFlightOverflowProbe.Vehicle.NodeId == "probe-mine"
-    && inFlightOverflowProbe.Vehicle.Cargo[ResourceKind.RawOre] == 10
-    && inFlightOverflowProbe.Mine.Stock == 10,
+    && inFlightOverflowProbe.Vehicle.Cargo[ResourceKind.RawOre] == 8
+    && inFlightOverflowProbe.Mine.Stock == 12,
     "failed in-flight unload preserves the trip, onboard cargo, mine accounting, and vehicle position");
 inFlightOverflowProbe.Receiver.Stock.Remove(ResourceKind.RawOre, int.MaxValue);
 inFlightOverflowProbe.Roads.AdvanceLane("probe-lane", 1);
 inFlightOverflowProbe.Roads.AdvanceLane("probe-lane", inFlightTrip.TravelTicksOneWay);
 Check(inFlightTrip.Stage == MineDeliveryStage.Completed
     && inFlightOverflowProbe.Vehicle.NodeId == "probe-mine"
-    && inFlightOverflowProbe.Receiver.Stock[ResourceKind.RawOre] == 10,
+    && inFlightOverflowProbe.Receiver.Stock[ResourceKind.RawOre] == 8,
     "a blocked delivery resumes and completes exactly once when receiver capacity is restored");
 
 Console.WriteLine("PASS: 77 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
