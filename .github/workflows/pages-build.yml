@@ -5,11 +5,15 @@ on:
     branches: [development]
     paths:
       - "site/**"
+      - "src/**"
+      - "tests/**"
       - ".github/workflows/pages-build.yml"
   pull_request:
     branches: [development]
     paths:
       - "site/**"
+      - "src/**"
+      - "tests/**"
       - ".github/workflows/pages-build.yml"
   workflow_dispatch:
     inputs:
