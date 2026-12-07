@@ -317,6 +317,37 @@ if (args.Length > 0)
                 requiredMaterials = item.RequiredMaterials.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
             })
         },
+        mineRoads = new
+        {
+            mines = mineRoads.Mines.Values.OrderBy(item => item.Id).Select(item => new
+            {
+                id = item.Id, nodeId = item.NodeId, resource = item.Resource.ToString(),
+                remainingStock = item.Stock, extractionPerCycle = item.ExtractionPerCycle
+            }),
+            lanes = mineRoads.Lanes.Values.OrderBy(item => item.Id).Select(item => new
+            {
+                id = item.Id, mineId = item.MineId, transferPointId = item.TransferPointId,
+                surface = item.Surface.ToString(), maximumGrossWeight = item.MaximumGrossWeight,
+                maximumPayloadWeight = item.MaximumPayloadWeight, travelTicksOneWay = item.TravelTicksOneWay,
+                receiverThroughputPerCycle = item.ReceiverThroughputPerCycle,
+                upgradeWorkCompleted = item.UpgradeWorkCompleted, upgradeWorkRequired = item.UpgradeWorkRequired
+            }),
+            roadClasses = new
+            {
+                dirt = new { maximumGrossWeight = dirtLane.DirtSpecification.MaximumGrossWeight, maximumPayloadWeight = dirtLane.DirtSpecification.MaximumPayloadWeight, travelTicksOneWay = dirtLane.DirtSpecification.TravelTicksOneWay },
+                pavement = new { maximumGrossWeight = dirtLane.PavedSpecification.MaximumGrossWeight, maximumPayloadWeight = dirtLane.PavedSpecification.MaximumPayloadWeight, travelTicksOneWay = dirtLane.PavedSpecification.TravelTicksOneWay }
+            },
+            deliveries = new[] { dirtDelivery, pavedDelivery, secondPavedDelivery, thirdPavedDelivery, finalPavedDelivery }
+                .Select(item => new { item.LaneId, item.VehicleId, item.Delivered, item.TravelTicks, item.RemainingMineStock, item.TransferPointId }),
+            transferInventory = mineRoadSimulation.Facilities["mine-transfer"].Stock.Items
+                .ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+            vehicle = new
+            {
+                id = mineRoadSimulation.Vehicles["mine-hauler"].Id,
+                nodeId = mineRoadSimulation.Vehicles["mine-hauler"].NodeId,
+                cargo = mineRoadSimulation.Vehicles["mine-hauler"].Cargo.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
+            }
+        },
         tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
         facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
         {
