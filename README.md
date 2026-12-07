@@ -51,7 +51,7 @@ Prior exact-head .NET 10 evidence is recorded in [Simulation run #9](https://git
 - [Issue #1 — First logistics-network vertical slice](https://github.com/TrentBest/ConstructorBots/issues/1)
 - [Issue #2 — Planetary economy and symmetric engagements](https://github.com/TrentBest/ConstructorBots/issues/2)
 - [Issue #3 — Ancient constructors and special items](https://github.com/TrentBest/ConstructorBots/issues/3)
-- [Issue #4 — Multi-modal freight networks](https://github.com/TrentBest/ConstructorBots/issues/4)
+- [Issue #4 — Multi-modal freight networks](https://github.com/TrentBest/ConstructorBots/issues/4)\n- [Issue #5 — Persistent design-to-construction realization](https://github.com/TrentBest/ConstructorBots/issues/5)\n- [Issue #6 — Finite physics-derived resource deposits](https://github.com/TrentBest/ConstructorBots/issues/6)\n- [Issue #7 — Road classes and exclusive service lanes](https://github.com/TrentBest/ConstructorBots/issues/7)\n- [Issue #8 — 100,000+ bot scale architecture](https://github.com/TrentBest/ConstructorBots/issues/8)\n- [Issue #9 — Disembodied planetary fly camera](https://github.com/TrentBest/ConstructorBots/issues/9)
 - [StoryBuilder coordination](https://github.com/TrentBest/StoryBuilder/issues/30)
 - [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md)
 
