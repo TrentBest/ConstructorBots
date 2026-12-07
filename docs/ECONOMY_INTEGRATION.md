@@ -1,6 +1,6 @@
 # Economy integration contract
 
-**Status:** Owner-directed dependency · design/coordination contract · no source-level Economy consumer yet  
+**Status:** First source-level consumer implemented · exact-head CI pending · process-local fictional treasury only  
 **Owner:** ConstructorBots owns the game simulation; [TheSingularityWorkshop.Economy](https://github.com/TrentBest/TheSingularityWorkshop.Economy) owns reusable financial-domain primitives.
 
 ## What / why
@@ -24,7 +24,7 @@ The dependency must not turn Economy into the game engine. ConstructionBots rema
 
 ## First vertical slice
 
-The first consumer should be a deterministic headless scenario with finite initial capital:
+The first consumer is a deterministic headless scenario with finite initial capital:
 
 1. Define one fixture-owned fictional currency and one or more player/treasury accounts using Economy types.
 2. Issue the fixture's starting capital once through Economy's ledger; do not create passive income.
@@ -59,9 +59,9 @@ The first reusable coordinator is tracked by [Economy #31](https://github.com/Tr
 
 The Economy project currently declares package version `0.1.0-alpha.1`; that declaration is not proof the package exists on NuGet. No package publication is authorized or implied.
 
-Before adding a package reference, verify the actual feed state and choose a reproducible development dependency path. The candidate must target Economy's `development` source and record its exact SHA. Do not point active development at an unverified released package or silently use stale `master` source.
+ConstructorBots now uses a Git submodule at `dependencies/TheSingularityWorkshop.Economy`. `.gitmodules` tracks the `development` branch, while the committed gitlink pins the exact source SHA used by each build. Local clones must initialize submodules; CI checks out submodules recursively. Update the dependency deliberately, review the new Economy commit, run both repositories' tests, and commit the changed gitlink. Do not substitute an unverified NuGet package or stale `master` source.
 
-The initial integration is incomplete until:
+The integration is still incomplete until:
 - both repositories can build reproducibly against the same exact Economy commit;
 - local developer instructions and CI use the same dependency path;
 - tests exercise actual Economy types, not copied stand-ins;
