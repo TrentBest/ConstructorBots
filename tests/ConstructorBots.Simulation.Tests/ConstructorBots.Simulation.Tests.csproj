@@ -9,4 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/ConstructorBots.Simulation/ConstructorBots.Simulation.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../dependencies/TheSingularityWorkshop.Economy/src/TheSingularityWorkshop.Economy/TheSingularityWorkshop.Economy.csproj" />
+  </ItemGroup>
 </Project>
