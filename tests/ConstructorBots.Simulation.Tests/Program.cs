@@ -265,8 +265,11 @@ Check(dirtLane.Surface == RoadSurface.Dirt && dirtLane.UpgradeWorkCompleted == 0
     "a mine connects to its explicit transfer point over a zero-cost dirt road without track construction");
 mineRoads.RegisterVehicleProfile("mine-hauler", new RoadVehicleProfile(emptyWeight: 4, weightPerCargoUnit: 1));
 mineRoads.AssignVehicle("mine-access", "mine-hauler");
+var secondMineLane = mineRoads.ConnectDirtRoad("mine-access-secondary", "iron-mine", "mine-transfer", receiverThroughputPerCycle: 50);
 Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
     "a mine service lane cannot accept a second assignment while occupied");
+Throws<InvalidOperationException>(() => mineRoads.AssignVehicle(secondMineLane.Id, "mine-hauler"),
+    "a vehicle cannot be assigned to multiple mine-road lanes at the same time");
 var dirtTrip = mineRoads.BeginDeliveryCycle("mine-access");
 Check(dirtTrip.Stage == MineDeliveryStage.Outbound && dirtTrip.RemainingTicks == 4
     && mineRoadSimulation.Vehicles["mine-hauler"].NodeId == "mine-road-head"
@@ -366,7 +369,7 @@ Check(inFlightTrip.Stage == MineDeliveryStage.Completed
     && inFlightOverflowProbe.Receiver.Stock[ResourceKind.RawOre] == 8,
     "a blocked delivery resumes and completes exactly once when receiver capacity is restored");
 
-Console.WriteLine("PASS: 77 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 78 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
