@@ -154,7 +154,20 @@ Check(blocked.Tracks.FindRoute("upper-west", "upper-east").SequenceEqual(["upper
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 31 logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+
+var design = new DesignPlan();
+design.Place(new DesignElement("future-smelter", "planetary.smelter.experimental", 10, 10, 4, 3, ["ore-in", "alloy-out"]));
+design.Place(new DesignElement("future-hauler-foundry", "constructor-bot-foundry.tier-9", 12, 11, 5, 4, ["alloy-in", "bots-out"]));
+design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out", "future-hauler-foundry", "alloy-in"));
+Check(design.Elements.Count == 2 && design.Connections.Count == 1, "design accepts future archetypes and preserves planned connectivity without requiring buildability");
+Check(design.FindFootprintConflicts().SequenceEqual([new DesignFootprintConflict("future-smelter", "future-hauler-foundry")]), "overlapping design footprints are retained and reported as editable planning conflicts");
+var restoredDesign = DesignPlan.FromJson(design.ToJson());
+Check(restoredDesign.Elements.Count == 2 && restoredDesign.Connections.Single().Id == "alloy-feed", "design plans serialize and restore their elements and connectivity");
+Check(restoredDesign.Elements.Single(item => item.Id == "future-smelter").ArchetypeId == "planetary.smelter.experimental", "unknown future archetypes survive a persistence round-trip");
+Throws<InvalidOperationException>(() => design.Connect(new DesignConnection("bad-port", "future-smelter", "missing", "future-hauler-foundry", "alloy-in")), "design connectivity must reference declared ports");
+Throws<InvalidOperationException>(() => DesignPlan.FromJson("{\\"schema\\":\\"constructorbots.design-plan.v2\\",\\"elements\\":[],\\"connections\\":[]}"), "unknown design schemas fail closed");
+
+Console.WriteLine("PASS: 37 design-persistence, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
