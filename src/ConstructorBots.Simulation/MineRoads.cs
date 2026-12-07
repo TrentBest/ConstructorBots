@@ -230,6 +230,10 @@ public sealed class MineRoadSystem
 
         vehicle.Cargo.Add(mine.Resource, quantity);
         mine.Stock -= quantity;
+        _simulation.RecordCargoTransfer(
+            new CargoEndpoint(CargoEndpointKind.Mine, mine.Id),
+            new CargoEndpoint(CargoEndpointKind.Vehicle, vehicle.Id),
+            vehicle.Id, CargoManifest.Single(mine.Resource, quantity));
         var trip = new MineDeliveryTrip(lane.Id, vehicle.Id, mine.Id, receiver.Id,
             mine.Resource, quantity, lane.TravelTicksOneWay, mine.Stock);
         lane.ActiveTrip = trip;
@@ -259,6 +263,10 @@ public sealed class MineRoadSystem
                 receiver.Stock.EnsureCanAdd(trip.Resource, trip.Delivered);
                 vehicle.Cargo.Remove(trip.Resource, trip.Delivered);
                 receiver.Stock.Add(trip.Resource, trip.Delivered);
+                _simulation.RecordCargoTransfer(
+                    new CargoEndpoint(CargoEndpointKind.Vehicle, vehicle.Id),
+                    new CargoEndpoint(CargoEndpointKind.Facility, receiver.Id),
+                    vehicle.Id, CargoManifest.Single(trip.Resource, trip.Delivered));
                 vehicle.NodeId = lane.TransferNodeId;
                 trip.Stage = MineDeliveryStage.Returning;
                 trip.RemainingTicks = trip.TravelTicksOneWay;
