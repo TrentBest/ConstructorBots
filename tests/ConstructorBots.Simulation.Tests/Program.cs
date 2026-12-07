@@ -617,6 +617,8 @@ Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("anci
 
 LogisticsDestinationAssertions.Run();
 MineRoadDestinationAssertions.Run();
+PalletWarehouseUpgradeAssertions.Run();
+MineRoadDestinationAssertions.Run();
 
 WorldMapCatalogAssertions.Run();
 
