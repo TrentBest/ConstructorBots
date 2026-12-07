@@ -139,3 +139,10 @@ The new executable assertions are in `tests/ConstructorBots.Simulation.Tests/Pro
 WorldMapCatalog now owns stable map identities and independent in-memory Simulation instances. It distinguishes starting, progression-gated, and optional-purchase maps; records explicit progression or externally verified entitlement evidence; and exposes RunActive / RunMap command boundaries that reject commands addressed to inactive maps. Switching maps retains each map's in-process simulation object and assets. This is not durable persistence across process restarts and does not yet implement a general world clock or offline pause/resume.
 
 Simulation #97 and Pages #209 passed at exact source 9f1ba48683f9a5b7e41217be8ac078fdf6a323cf. Simulation completed the .NET 10 build and assertion harness; Pages reran the harness, validated the map-session source/test gates, and uploaded the artifact. Deployment was skipped. See [Persistent Worlds and Ancient Wonders](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md) for the authoritative design and implementation boundary.
+
+
+## 13 — Typed destinations: pallet before warehouse
+
+The simulation now has explicit pallet and warehouse destination identities. A pallet can be reached by a dirt or paved lane; a warehouse requires paved access. Each destination has a finite, scenario-declared aggregate storage capacity across resource kinds. Capacity checks are preflight-only and leave inventory unchanged when rejected.
+
+This is a tested domain contract, not yet a complete playable logistics chain. MineRoadSystem delivery still targets its existing generic facility receiver; destination capacity is not yet enforced during delivery, pallet-to-warehouse upgrade is not yet implemented, and warehouse-to-depot/shipyard/spaceport distribution is not yet implemented. The Pages projection has not yet been extended to show these destination contracts. The source and assertion harness are being validated by the current Simulation and Pages workflows; deployment remains owner-controlled.
