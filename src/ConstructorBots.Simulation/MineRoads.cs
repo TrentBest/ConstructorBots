@@ -2,8 +2,7 @@ namespace ConstructorBots.Simulation;
 
 public enum RoadSurface { Dirt, Pavement }
 
-public sealed record RoadClassSpecification(RoadSurface Surface, int MaximumGrossWeight,
-    int MaximumPayloadWeight, int TravelTicksOneWay)
+public sealed record RoadClassSpecification
 {
     public RoadClassSpecification(RoadSurface surface, int maximumGrossWeight, int maximumPayloadWeight, int travelTicksOneWay)
     {
@@ -149,6 +148,7 @@ public sealed class MineRoadSystem
     public void AssignVehicle(string laneId, string vehicleId)
     {
         var lane = LaneById(laneId);
+        if (lane.IsUpgrading) throw new InvalidOperationException($"Lane {laneId} is unavailable during upgrade.");
         if (lane.AssignedVehicleId is not null) throw new InvalidOperationException($"Lane {laneId} already has an assigned vehicle.");
         if (!_profiles.ContainsKey(vehicleId)) throw new InvalidOperationException($"Vehicle {vehicleId} has no road transport profile.");
         var vehicle = _simulation.Vehicles[vehicleId];
