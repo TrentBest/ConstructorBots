@@ -44,7 +44,7 @@ public sealed record LogisticsDestination
 }
 
 /// <summary>
-/// Registers explicit pallet and warehouse contracts against existing simulation facilities.
+/// Registers and upgrades explicit pallet and warehouse contracts against simulation facilities.
 /// This registry is a domain contract; lane delivery enforcement is a separate integration step.
 /// </summary>
 public sealed class LogisticsDestinationRegistry
@@ -66,6 +66,24 @@ public sealed class LogisticsDestinationRegistry
 
     public LogisticsDestination RegisterWarehouse(string id, string facilityId, int storageCapacity) =>
         Register(id, facilityId, LogisticsDestinationKind.Warehouse, RoadSurface.Pavement, FacilityKind.Warehouse, storageCapacity);
+
+    internal LogisticsDestination UpgradePalletToWarehouse(string id, int storageCapacity)
+    {
+        var existing = Get(id);
+        if (existing.Kind != LogisticsDestinationKind.Pallet)
+            throw new InvalidOperationException($"Destination {id} is not a pallet and cannot be upgraded.");
+        if (storageCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(storageCapacity));
+        var facility = _simulation.Facilities[existing.FacilityId];
+        var currentTotal = facility.Stock.Items.Values.Aggregate(0, (total, value) => checked(total + value));
+        if (storageCapacity < currentTotal)
+            throw new InvalidOperationException($"Warehouse capacity {storageCapacity} is below the pallet's current stock {currentTotal}.");
+        _simulation.ChangeFacilityKind(existing.FacilityId, FacilityKind.Pallet, FacilityKind.Warehouse);
+        var upgraded = new LogisticsDestination(existing.Id, existing.FacilityId, existing.NodeId,
+            LogisticsDestinationKind.Warehouse, RoadSurface.Pavement, storageCapacity);
+        _destinations[id] = upgraded;
+        _simulation.RecordConstructionEvent($"logistics.destination.upgraded:{id}:Pallet->Warehouse:capacity={storageCapacity}");
+        return upgraded;
+    }
 
     private LogisticsDestination Register(string id, string facilityId, LogisticsDestinationKind kind,
         RoadSurface minimumRoadSurface, FacilityKind expectedFacilityKind, int storageCapacity)
