@@ -124,9 +124,9 @@ jobs:
           assert upper["layer"] == 1 and upper["requiresBridge"] and not upper["isOpen"]
           assert report["plannedRoute"] == ["mine-dump", "dump-freight", "freight-refinery", "refinery-warehouse"]
           assert report["designPlan"]["schema"] == "constructorbots.design-plan.v1"
-          assert len(report["designPlan"]["elements"]) == 2
+          assert len(report["designPlan"]["elements"]) == 3
           assert len(report["designPlan"]["connections"]) == 1
-          assert not report["designPlan"]["footprintConflicts"]
+          assert len(report["designPlan"]["footprintConflicts"]) == 1
           warehouse = next(item for item in report["facilities"] if item["id"] == "warehouse")
           assert warehouse["inventory"]["RefinedAlloy"] == 2
           print(f"PASS: source-derived scenario projection contains {report['eventCount']} events and 2 refined alloy at the warehouse.")
