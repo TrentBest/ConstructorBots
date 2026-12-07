@@ -147,6 +147,57 @@ public sealed class TrackNetwork
             || OnSegment(c, d, a) || OnSegment(c, d, b);
     }
 
+    public IReadOnlyList<string> FindRoute(string startNode, string destinationNode)
+    {
+        if (!_nodes.ContainsKey(startNode)) throw new InvalidOperationException($"Unknown route start node {startNode}.");
+        if (!_nodes.ContainsKey(destinationNode)) throw new InvalidOperationException($"Unknown route destination node {destinationNode}.");
+        if (startNode == destinationNode) return Array.Empty<string>();
+
+        var distances = new Dictionary<string, int>(StringComparer.Ordinal) { [startNode] = 0 };
+        var previous = new Dictionary<string, (string Node, string Segment)>(StringComparer.Ordinal);
+        var comparer = Comparer<(int Cost, string Node)>.Create((left, right) =>
+        {
+            var costOrder = left.Cost.CompareTo(right.Cost);
+            return costOrder != 0 ? costOrder : StringComparer.Ordinal.Compare(left.Node, right.Node);
+        });
+        var frontier = new SortedSet<(int Cost, string Node)>(comparer) { (0, startNode) };
+
+        while (frontier.Count > 0)
+        {
+            var current = frontier.Min;
+            frontier.Remove(current);
+            if (current.Cost != distances[current.Node]) continue;
+            if (current.Node == destinationNode) break;
+
+            foreach (var segment in _segments.Values
+                .Where(item => item.IsOpen && (item.A == current.Node || item.B == current.Node))
+                .OrderBy(item => item.Id, StringComparer.Ordinal))
+            {
+                var next = segment.Other(current.Node);
+                var candidate = checked(current.Cost + segment.EnergyCost);
+                if (distances.TryGetValue(next, out var known) && candidate >= known) continue;
+                if (distances.TryGetValue(next, out known)) frontier.Remove((known, next));
+                distances[next] = candidate;
+                previous[next] = (current.Node, segment.Id);
+                frontier.Add((candidate, next));
+            }
+        }
+
+        if (!distances.ContainsKey(destinationNode))
+            throw new InvalidOperationException($"No open route connects {startNode} to {destinationNode}.");
+
+        var route = new List<string>();
+        var cursor = destinationNode;
+        while (cursor != startNode)
+        {
+            var step = previous[cursor];
+            route.Add(step.Segment);
+            cursor = step.Node;
+        }
+        route.Reverse();
+        return route;
+    }
+
     public IReadOnlyList<TrackSegment> ResolveRoute(string startNode, IReadOnlyList<string> segmentIds)
     {
         if (!_nodes.ContainsKey(startNode)) throw new InvalidOperationException($"Unknown route start node {startNode}.");
