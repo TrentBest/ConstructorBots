@@ -52,11 +52,13 @@ public sealed class ConstructionSystem
     private readonly SortedDictionary<string, ConstructionFactory> _factories = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, ConstructionUnit> _units = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, ConstructionProject> _projects = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, Facility> _realizedFacilities = new(StringComparer.Ordinal);
 
     public ConstructionSystem(Simulation simulation) => _simulation = simulation;
     public IReadOnlyDictionary<string, ConstructionFactory> Factories => _factories;
     public IReadOnlyDictionary<string, ConstructionUnit> Units => _units;
     public IReadOnlyDictionary<string, ConstructionProject> Projects => _projects;
+    public IReadOnlyDictionary<string, Facility> RealizedFacilities => _realizedFacilities;
 
     public void RegisterFactory(ConstructionFactory factory)
     {
@@ -183,6 +185,35 @@ public sealed class ConstructionSystem
         project.WorkCompleted = next;
         project.State = next == project.WorkRequired ? ConstructionProjectState.WorkComplete : ConstructionProjectState.InProgress;
         _simulation.RecordConstructionEvent($"construction.project.worked:{project.Id}:{project.WorkCompleted}/{project.WorkRequired}:{project.State}:crew={string.Join(",", project.AssignedUnitIds)}");
+    }
+
+    /// <summary>
+    /// Realizes a completed design/project as an operational facility at the project site.
+    /// Work completion alone never creates runtime entities; realization is explicit and
+    /// idempotent for the same project/output identity.
+    /// </summary>
+    public Facility RealizeFacility(string projectId, string facilityId, FacilityKind kind, Inventory? initialStock = null)
+    {
+        if (string.IsNullOrWhiteSpace(facilityId))
+            throw new ArgumentException("A realized facility needs a stable ID.", nameof(facilityId));
+        var project = ProjectById(projectId);
+        if (project.State != ConstructionProjectState.WorkComplete)
+            throw new InvalidOperationException($"Construction project {projectId} must complete before facility realization.");
+        if (_realizedFacilities.TryGetValue(projectId, out var realized))
+        {
+            if (!StringComparer.Ordinal.Equals(realized.Id, facilityId) || realized.Kind != kind)
+                throw new InvalidOperationException($"Project {projectId} was already realized as {realized.Id}:{realized.Kind}.");
+            return realized;
+        }
+        if (_simulation.Facilities.ContainsKey(facilityId))
+            throw new InvalidOperationException($"Facility ID {facilityId} is already in use.");
+
+        var site = _simulation.Facilities[project.SiteFacilityId];
+        var facility = new Facility(facilityId, site.NodeId, kind, initialStock ?? new Inventory());
+        _simulation.AddFacility(facility);
+        _realizedFacilities.Add(projectId, facility);
+        _simulation.RecordConstructionEvent($"construction.project.realized:{projectId}:{project.DesignElementId}:{facility.Id}:{facility.Kind}:{facility.NodeId}");
+        return facility;
     }
 
     public ConstructionFactory FactoryById(string id) => _factories.TryGetValue(id, out var factory)
