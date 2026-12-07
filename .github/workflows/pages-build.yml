@@ -179,6 +179,8 @@ jobs:
           project = construction["projects"][0]
           assert project["state"] == "WorkComplete" and project["workCompleted"] == project["workRequired"] == 4
           assert project["requiredUnits"] == {"ConstructionBot": 1, "Crane": 2, "ConcreteTruck": 6}
+          assert project["isApproved"] is True
+          assert project["approvedDesignPlanRevision"] == project["designPlanRevision"]
           assert project["designPlanRevision"] > 0
           assert project["designSnapshot"]["id"] == project["designElementId"]
           assert project["designSnapshot"]["archetypeId"] == "industry.foundry.future"
