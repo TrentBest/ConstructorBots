@@ -179,6 +179,11 @@ jobs:
           project = construction["projects"][0]
           assert project["state"] == "WorkComplete" and project["workCompleted"] == project["workRequired"] == 4
           assert project["requiredUnits"] == {"ConstructionBot": 1, "Crane": 2, "ConcreteTruck": 6}
+          assert project["designPlanRevision"] > 0
+          assert project["designSnapshot"]["id"] == project["designElementId"]
+          assert project["designSnapshot"]["archetypeId"] == "industry.foundry.future"
+          assert project["designSnapshot"]["width"] == 4 and project["designSnapshot"]["height"] == 3
+          assert project["designSnapshot"]["ports"] == ["ore-in", "bots-out"]
           mine_roads = report["mineRoads"]
           road_transfers = mine_roads["cargoTransfers"]
           assert len(road_transfers) == 10
