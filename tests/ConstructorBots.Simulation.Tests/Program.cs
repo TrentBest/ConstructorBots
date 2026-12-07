@@ -627,6 +627,15 @@ if (args.Length > 0)
             },
             deliveries = new[] { dirtDelivery, pavedDelivery, secondPavedDelivery, thirdPavedDelivery, finalPavedDelivery }
                 .Select(item => new { laneId = item.LaneId, vehicleId = item.VehicleId, delivered = item.Delivered, travelTicks = item.TravelTicks, remainingMineStock = item.RemainingMineStock, transferPointId = item.TransferPointId }),
+            cargoTransfers = mineRoadSimulation.CargoTransfers.Select(item => new
+            {
+                id = item.Id,
+                source = new { kind = item.Source.Kind.ToString(), id = item.Source.Id },
+                destination = new { kind = item.Destination.Kind.ToString(), id = item.Destination.Id },
+                carrierId = item.CarrierId,
+                totalQuantity = item.Manifest.TotalQuantity,
+                manifest = item.Manifest.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
+            }),
             transferInventory = mineRoadSimulation.Facilities["mine-transfer"].Stock.Items
                 .ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
             cargoTransfers = mineRoadSimulation.CargoTransfers.Select(item => new
