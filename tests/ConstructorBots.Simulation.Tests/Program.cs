@@ -329,6 +329,14 @@ constructionSimulation.Move(reservedCraneId, ["factory-site"]);
 construction.Advance("foundry-project", 2);
 Check(project.State == ConstructionProjectState.WorkComplete && project.WorkCompleted == 4,
     "construction resumes and completes after the assigned machine returns");
+var operationalMine = construction.RealizeFacility("foundry-project", "operational-mine", FacilityKind.Mine);
+Check(operationalMine.Kind == FacilityKind.Mine && operationalMine.NodeId == "site"
+    && constructionSimulation.Facilities.ContainsKey("operational-mine"),
+    "completed construction explicitly realizes an operational facility at its constructed site");
+Check(ReferenceEquals(operationalMine, construction.RealizeFacility("foundry-project", "operational-mine", FacilityKind.Mine)),
+    "replaying the same realization request returns the existing facility without duplicating it");
+Throws<InvalidOperationException>(() => construction.RealizeFacility("foundry-project", "different-output", FacilityKind.Mine),
+    "a completed project cannot be realized twice under conflicting output identities");
 construction.Advance("z-competing-project", 1);
 Check(competingProject.State == ConstructionProjectState.WorkComplete && competingProject.AssignedUnitIds.Count == 1,
     "completed projects release their crew for the next waiting construction project");
