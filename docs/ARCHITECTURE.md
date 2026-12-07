@@ -210,7 +210,7 @@ The remaining logistics gaps are an in-place pallet-to-warehouse upgrade lifecyc
 - At least one service lane must be connected to the pallet.
 - Every serving lane must already be paved, idle, and outside an active lane upgrade.
 - The requested warehouse capacity must hold all existing pallet inventory.
-- Required material is consumed at upgrade start; the facility and destination remain pallets while work is partial.
+- Required material is consumed at upgrade start; the facility and destination remain pallets while work is partial, and lane deliveries are paused without extracting or loading cargo.
 - Completion changes the existing facility kind and destination kind in place, preserving their IDs, node, and inventory while switching access to paved-only and applying the new capacity.
 
-The transition is atomic at completion from the simulation's perspective: the destination is not exposed as a warehouse before work reaches its requirement. This remains a narrow domain lifecycle and does not yet reuse the general `ConstructionSystem` project/crew machinery. Exact-source evidence: Simulation [#122](https://github.com/TrentBest/ConstructorBots/actions/runs/47933428180) and Pages [#242](https://github.com/TrentBest/ConstructorBots/actions/runs/47933428900), both at `03ab8439e426ca8cd1424fb6661562b739b218cd`; Pages uploaded an artifact and skipped deployment.
+The transition is atomic at completion from the simulation's perspective: the destination is not exposed as a warehouse before work reaches its requirement. This remains a narrow domain lifecycle and does not yet reuse the general `ConstructionSystem` project/crew machinery. Exact-source evidence: Simulation [#125](https://github.com/TrentBest/ConstructorBots/actions/runs/47933888378) and Pages [#245](https://github.com/TrentBest/ConstructorBots/actions/runs/47933889465), both at `003aae7dfb6f37cf14358ed58e6222ed639bd287`; Pages uploaded an artifact and skipped deployment.
