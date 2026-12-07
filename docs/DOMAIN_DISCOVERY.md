@@ -173,3 +173,8 @@ This is not yet durable world persistence. The registry and restored state do no
 ## Project-bound design intent
 
 A construction project now owns an immutable snapshot of its selected design element at creation time: archetype, footprint, coordinates, and ports are captured with defensive read-only port storage. It also records the plan-wide revision observed at that moment for provenance. Editing the live plan later changes the current design but not an already-created project's snapshot. This deliberately avoids silently switching an in-flight project to a different blueprint. The revision is not a per-element version and does not represent Physics validation, approved geometry, construction approval, or operational connectivity. Explicit reapproval/cancellation workflows remain future work.
+
+
+## Explicit authorization before construction work
+
+Construction projects now have a deliberate unapproved state. Creating a project captures a design snapshot but does not authorize work. `ApproveProject` records the captured plan revision and moves the project into the equipment-readiness lifecycle. An attempted `Advance` while unapproved is a no-op with an auditable event: no crew is reserved, no materials are committed, and no work is performed. This approval is a game-level authorization of the captured intent only. It must not be presented as Physics geometry/terrain validation or engineering approval. A later edit to the live plan does not silently rewrite or reapprove the existing project snapshot.
