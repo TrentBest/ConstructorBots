@@ -1,6 +1,6 @@
 # ConstructorBots Architecture
 
-**Status:** Headless logistics/construction contracts and an Economy-backed financial adapter implemented; MineRoadSystem has a discrete tick-stepped single-lane lifecycle · broader movement/traffic rules remain provisional  
+**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, and an Economy-backed financial adapter implemented; MineRoadSystem has a discrete tick-stepped single-lane lifecycle · broader movement/traffic rules remain provisional  
 **Authority:** ConstructorBots owns the simulation and its domain contracts.
 
 ## 01 — What
