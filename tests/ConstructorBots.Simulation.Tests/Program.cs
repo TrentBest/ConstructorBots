@@ -446,13 +446,22 @@ Throws<InvalidOperationException>(() => constructionTreasury.FundProject(
     Guid.Parse("30000000-0000-0000-0000-000000000014"), capitalProject.Id,
     new SimulatedAmount(1m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
     "project funding cannot exceed its approved ConstructionBots budget ceiling");
+var paymentOperation = Guid.Parse("30000000-0000-0000-0000-000000000013");
 var paymentReceipt = constructionTreasury.PaySupplier(
-    Guid.Parse("30000000-0000-0000-0000-000000000013"), capitalProject.Id, supplierAccount.Id,
+    paymentOperation, capitalProject.Id, supplierAccount.Id,
     new SimulatedAmount(75m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
+var paymentReplay = constructionTreasury.PaySupplier(
+    paymentOperation, capitalProject.Id, supplierAccount.Id,
+    new SimulatedAmount(75m, constructionCurrency.Id), DateTimeOffset.UnixEpoch.AddMinutes(1));
 Check(paymentReceipt.Kind == SimulationLedgerOperationKind.Transfer
+    && !paymentReceipt.IsReplay && paymentReplay.IsReplay
     && constructionTreasury.ProjectBalance(capitalProject.Id) == 125m
     && constructionTreasury.AccountBalance(supplierAccount.Id) == 75m,
-    "supplier settlement moves fictional value from project escrow using Economy's transfer receipt");
+    "supplier settlement is journaled once and exact retries replay the original Economy receipt");
+Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
+    paymentOperation, capitalProject.Id, supplierAccount.Id,
+    new SimulatedAmount(74m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
+    "conflicting reuse of a supplier-settlement operation ID is rejected by Economy");
 Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
     Guid.Parse("30000000-0000-0000-0000-000000000015"), capitalProject.Id, supplierAccount.Id,
     new SimulatedAmount(126m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
