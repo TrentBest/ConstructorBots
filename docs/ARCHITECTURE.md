@@ -227,3 +227,8 @@ Mine-road pavement can now be advanced by an existing `ConstructionSystem` proje
 The deterministic destination assertions now construct a crane at a factory, stage a material-backed project at the mine endpoint, and prove partial work leaves the lane dirt while completion changes it to pavement with the exact assigned crew and consumed material evidence. This closes the earlier split between fixture-only lane upgrade work and the general construction-project lifecycle.
 
 Scope remains intentionally bounded: the adapter binds a project to a lane but does not yet realize player-authored road geometry, terrain/corridor footprints, intersections, or traffic capacity. The existing direct material/work upgrade remains available for legacy deterministic fixtures; new domain scenarios should prefer the project-backed path when construction equipment and manifests are part of the intended proof.
+
+
+## 20 — Finite fleet contention across mine-road projects
+
+The mine-road adapter composes with `ConstructionSystem`'s exclusive crew reservation rather than introducing a second fleet model. Two independently bound lane projects can compete for one manufactured construction unit. The first project advanced reserves that unit; the other remains `WaitingForEquipment`, has no assigned crew, and leaves its lane dirt. Once the first project reaches `WorkComplete`, its reservation is released and the waiting project may claim the same unit. Its lane remains dirt until that project's own work reaches `WorkComplete`. The deterministic regression exercises both lanes and the exact shared crane. This proves finite reservation/reuse, not a dispatch queue, multi-unit capability optimization, or specialized machine productivity.
