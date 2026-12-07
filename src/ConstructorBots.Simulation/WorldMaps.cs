@@ -117,13 +117,34 @@ public sealed class WorldMapCatalog
         ArgumentNullException.ThrowIfNull(command);
         if (ActiveMapId is null)
             throw new InvalidOperationException("No world map is currently active.");
-        return command(MapById(ActiveMapId).Simulation);
+        return RunMap(ActiveMapId, command);
     }
 
     public void RunActive(Action<Simulation> command)
     {
         ArgumentNullException.ThrowIfNull(command);
         _ = RunActive(simulation =>
+        {
+            command(simulation);
+            return true;
+        });
+    }
+
+    public T RunMap<T>(string mapId, Func<Simulation, T> command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var map = MapById(mapId);
+        if (!map.Available)
+            throw new InvalidOperationException($"Map {mapId} is locked and cannot receive gameplay commands.");
+        if (!StringComparer.Ordinal.Equals(ActiveMapId, mapId))
+            throw new InvalidOperationException($"Map {mapId} is inactive; gameplay commands are accepted only by {ActiveMapId ?? "no active map"}.");
+        return command(map.Simulation);
+    }
+
+    public void RunMap(string mapId, Action<Simulation> command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        _ = RunMap(mapId, simulation =>
         {
             command(simulation);
             return true;
