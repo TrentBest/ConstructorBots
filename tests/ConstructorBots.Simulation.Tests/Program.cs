@@ -64,6 +64,24 @@ static Simulation RunScenario()
 }
 
 var simulation = RunScenario();
+Check(simulation.Tracks.Nodes.Count == 8, "network exposes its explicit spatial nodes");
+Check(simulation.Tracks.Segments.Single(segment => segment.Id == "upper-crossing").Layer == 1, "upper crossing retains its declared vertical layer");
+
+var invalidSameLayer = new TrackNetwork();
+invalidSameLayer.AddNode(new TrackNode("a", 0, 0));
+invalidSameLayer.AddNode(new TrackNode("b", 10, 0));
+invalidSameLayer.AddNode(new TrackNode("c", 5, -5));
+invalidSameLayer.AddNode(new TrackNode("d", 5, 5));
+invalidSameLayer.Add(new TrackSegment("ground", "a", "b", 1));
+Throws<InvalidOperationException>(() => invalidSameLayer.Add(new TrackSegment("collision", "c", "d", 1)), "same-layer geometric crossings are rejected");
+
+var invalidUpper = new TrackNetwork();
+invalidUpper.AddNode(new TrackNode("a", 0, 0));
+invalidUpper.AddNode(new TrackNode("b", 10, 0));
+invalidUpper.AddNode(new TrackNode("c", 5, -5, layer: 1));
+invalidUpper.AddNode(new TrackNode("d", 5, 5, layer: 1));
+invalidUpper.Add(new TrackSegment("ground", "a", "b", 1));
+Throws<InvalidOperationException>(() => invalidUpper.Add(new TrackSegment("unbridged-upper", "c", "d", 1, layer: 1)), "upper-layer geometric crossings require bridge construction");
 Check(simulation.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "complete mine-to-warehouse chain");
 Check(simulation.Facilities["refinery"].Stock[ResourceKind.RawOre] == 0, "refinery consumes recipe input");
 Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-defined battery energy");
@@ -96,7 +114,7 @@ Check(blocked.Vehicles["delivery-01"].NodeId == "upper-east", "vehicle can use c
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 18 logistics, inventory, energy, tool-eligibility, bridge, atomicity, geometry, and full-replay assertions.");
+Console.WriteLine("PASS: 22 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
