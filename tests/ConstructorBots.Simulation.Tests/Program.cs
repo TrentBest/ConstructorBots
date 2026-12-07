@@ -128,7 +128,9 @@ if (args.Length > 0)
         scenarioId = "mine-to-warehouse",
         status = "completed",
         sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
-        nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),\n        tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),\n        facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
+        nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),
+        tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
+        facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
         {
             id = item.Id,
             kind = item.Kind.ToString(),
