@@ -1,6 +1,6 @@
 # Persistent Worlds, Ancient Constructors, and the Long War
 
-**Status:** Owner-established game direction · design contract proposed · implementation not yet present
+**Status:** Owner-established game direction · map-session catalog partially implemented · durable world persistence and simulation-time pause remain unimplemented
 **Domain owner:** ConstructorBots
 **Narrative coordinator:** StoryBuilder
 **Destination:** `constructorbots-execution`
@@ -113,3 +113,12 @@ StoryBuilder should propose the two factions' identities and shared history, how
 The owner still needs to decide map catalogue scale, map unlock rules, optional paid-map policy, whether worlds are fully paused or have any explicitly opted-in offline systems, which wonder effects can be empire-wide, how faction control works, and whether ancient entities can be captured or destroyed.
 
 No runtime dependency on StoryBuilder is implied.
+
+
+## 7. Current implementation boundary — map sessions
+
+`WorldMapCatalog` in `src/ConstructorBots.Simulation/WorldMaps.cs` is the first executable map-session boundary. It registers stable map IDs with independent `Simulation` instances, distinguishes starting/progression/optional-purchase access modes, records explicit progression or externally verified entitlement evidence, and selects one active map. Gameplay commands submitted through the catalog are routed only to the active map. Switching maps changes the selected simulation without replacing the inactive map's in-memory object, so its current assets and inventory remain available when selected again.
+
+This is **session-level in-memory retention**, not a durable save system. The current catalog does not serialize the full simulation, persist map assets across process restarts, provide a background simulation clock, or integrate with a payment provider. Its command boundary prevents catalog-mediated off-map commands; callers must not retain and mutate a `Simulation` reference outside that boundary. Purchase entitlement recording accepts an already-verified receipt identifier and performs no payment processing.
+
+The automated map-catalog assertions cover independent map inventories, active-map routing, locked-map rejection, progression unlock validation/idempotency, optional-purchase entitlement validation/idempotency, and preservation across switching. These tests do not prove disk persistence or offline pause/resume.
