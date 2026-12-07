@@ -6,7 +6,7 @@
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
 **Runtime state:** Headless .NET 10 logistics and construction contracts, plus discrete tick-stepped single-lane mine service; 77 assertions passed in Simulation run #60 at exact source `73ac4d9f05611821b28782382a422370e093b99a`  
-**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; Pages run #127 validated and uploaded the artifact at exact source `09a2276c28d045f49f3c56f717be55609c79edb4`; deployment skipped
+**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; latest Pages run [#128](https://github.com/TrentBest/ConstructorBots/actions/runs/47745808172) validated and uploaded the refreshed artifact at exact site source `ca2e5033c393fae252c33f00ea02e0255203e442`; deployment skipped
 
 ## 01 — What should a visitor encounter?
 
