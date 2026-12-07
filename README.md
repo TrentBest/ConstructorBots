@@ -8,7 +8,7 @@ The high-level game direction is owner-established. The headless .NET 10 domain 
 
 ## World persistence and ancient inheritance
 
-The owner-established direction includes persistent, independently paused maps; map-specific ancient constructors; recoverable ancient wonders that can improve an empire; and a millennia-long war between two factions. The design contract and implementation gaps are recorded in [Persistent Worlds, Ancient Constructors, and the Long War](docs/PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md). These systems are planned, not yet implemented.
+The owner-established direction includes persistent, independently paused maps; map-specific ancient constructors; recoverable ancient wonders that can improve an empire; and a millennia-long war between two factions. The design contract and implementation gaps are recorded in [Persistent Worlds, Ancient Constructors, and the Long War](docs/PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md). A first headless map-scoped ancient-constructor discovery/restoration lifecycle is implemented and verified; durable map persistence, world switching/pause, active faction conflict, and ancient-wonder effects remain planned.
 
 ## 01 — The game
 
