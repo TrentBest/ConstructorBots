@@ -81,6 +81,10 @@ function loadScenarioProjection() {
       }
       const plannedRoute = report.plannedRoute ?? [];
       const plannedSegments = new Set(plannedRoute);
+      const cargoTransfers = [
+        ...(report.cargoTransfers ?? []).map((receipt) => ({ ...receipt, scope: "MINE-TO-WAREHOUSE" })),
+        ...(report.mineRoads?.cargoTransfers ?? []).map((receipt) => ({ ...receipt, scope: "MINE-ROAD SERVICE" }))
+      ];
       const designPlan = report.designPlan ?? { elements: [], connections: [], footprintConflicts: [] };
       const construction = report.construction ?? { factories: [], units: [], projects: [] };
       const designElements = designPlan.elements ?? [];
@@ -91,7 +95,8 @@ function loadScenarioProjection() {
         { label: "RECORDED EVENTS", value: String(report.eventCount) },
         { label: "VEHICLES IN FIXTURE", value: String(report.vehicles.length) },
         { label: "TREASURY BALANCE · " + financial.currency.symbol, value: financial.treasury.balance.toFixed(2) },
-        { label: "IDEMPOTENT REPLAYS", value: String(financial.operationReceipts.filter((receipt) => receipt.replay).length) }
+        { label: "IDEMPOTENT REPLAYS", value: String(financial.operationReceipts.filter((receipt) => receipt.replay).length) },
+        { label: "PHYSICAL HANDOFFS", value: String(cargoTransfers.length) }
       ];
 
       root.replaceChildren();
@@ -205,7 +210,31 @@ function loadScenarioProjection() {
         receiptList.append(row);
       });
       financePanel.append(receiptList);
-      detailGrid.append(facilityPanel, vehiclePanel, financePanel);
+      const cargoPanel = document.createElement("section");
+      cargoPanel.className = "scenario-detail-panel scenario-cargo-panel";
+      const cargoHeading = document.createElement("h4");
+      cargoHeading.textContent = "PHYSICAL CARGO HANDOFFS · " + cargoTransfers.length;
+      cargoPanel.append(cargoHeading);
+      cargoTransfers.forEach((receipt) => {
+        const row = document.createElement("div");
+        row.className = "scenario-receipt";
+        const operation = document.createElement("code");
+        operation.textContent = receipt.scope + " · " + receipt.id + " · " + receipt.carrierId;
+        const endpoints = document.createElement("span");
+        endpoints.textContent = receipt.source.kind + ":" + receipt.source.id
+          + " → " + receipt.destination.kind + ":" + receipt.destination.id;
+        const manifest = document.createElement("small");
+        manifest.textContent = Object.entries(receipt.manifest)
+          .map(([resource, quantity]) => resource + " × " + quantity).join(" · ")
+          + " · TOTAL " + receipt.totalQuantity;
+        row.append(operation, endpoints, manifest);
+        cargoPanel.append(row);
+      });
+      const cargoNote = document.createElement("p");
+      cargoNote.className = "scenario-finance-note";
+      cargoNote.textContent = "PHYSICAL INVENTORY HANDOFFS · MODE-NEUTRAL MANIFEST · NOT FINANCIAL SETTLEMENT";
+      cargoPanel.append(cargoNote);
+      detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel);
       root.append(detailGrid);
 
 
