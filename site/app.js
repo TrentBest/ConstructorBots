@@ -430,14 +430,24 @@ function loadScenarioProjection() {
         + " · " + mine.remainingStock + " RESOURCE REMAINING";
       const mineRoadList = document.createElement("ul");
       const mineLine = document.createElement("li");
-      mineLine.textContent = "MINE · " + mine.id + " · " + mine.resource
+      mineLine.textContent = "MINE · " + mine.id + " · LEVEL " + mine.level + " · " + mine.resource
         + " · EXTRACTION " + mine.extractionPerCycle + "/CYCLE · STOCK " + mine.remainingStock;
       mineRoadList.append(mineLine);
       const laneLine = document.createElement("li");
       laneLine.textContent = "SERVICE LANE · " + lane.id + " · " + lane.surface
+        + " · " + (lane.isOperational ? "OPERATIONAL" : "NOT OPERATIONAL")
         + " · GROSS LIMIT " + lane.maximumGrossWeight + " · PAYLOAD LIMIT " + lane.maximumPayloadWeight
         + " · ONE-WAY TRAVEL " + lane.travelTicksOneWay + " TICKS";
       mineRoadList.append(laneLine);
+      report.mineRoads.lanes.slice(1).forEach((serviceLane) => {
+        const item = document.createElement("li");
+        item.textContent = "SERVICE LANE · " + serviceLane.id + " · " + serviceLane.surface
+          + " · " + (serviceLane.isOperational ? "OPERATIONAL" : "NOT OPERATIONAL")
+          + " · GROSS LIMIT " + serviceLane.maximumGrossWeight
+          + " · PAYLOAD LIMIT " + serviceLane.maximumPayloadWeight
+          + " · ONE-WAY TRAVEL " + serviceLane.travelTicksOneWay + " TICKS";
+        mineRoadList.append(item);
+      });
       const receiverLine = document.createElement("li");
       receiverLine.textContent = "TRANSFER POINT · " + lane.transferPointId + " · RECEIVER LIMIT "
         + lane.receiverThroughputPerCycle + "/CYCLE · DELIVERED "
