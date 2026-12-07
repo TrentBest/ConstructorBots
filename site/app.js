@@ -71,6 +71,10 @@ function loadScenarioProjection() {
       const alloy = warehouse?.inventory?.RefinedAlloy ?? 0;
       const plannedRoute = report.plannedRoute ?? [];
       const plannedSegments = new Set(plannedRoute);
+      const designPlan = report.designPlan ?? { elements: [], connections: [], footprintConflicts: [] };
+      const designElements = designPlan.elements ?? [];
+      const designById = new Map(designElements.map((element) => [element.id, element]));
+      const conflictedDesignIds = new Set((designPlan.footprintConflicts ?? []).flatMap((conflict) => [conflict.firstElementId, conflict.secondElementId]));
       const metrics = [
         { label: "WAREHOUSE / REFINED ALLOY", value: String(alloy) },
         { label: "RECORDED EVENTS", value: String(report.eventCount) },
@@ -151,16 +155,16 @@ function loadScenarioProjection() {
       root.append(detailGrid);
 
       const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
-      const minX = Math.min(...report.nodes.map((node) => node.x));
-      const maxX = Math.max(...report.nodes.map((node) => node.x));
-      const minY = Math.min(...report.nodes.map((node) => node.y));
-      const maxY = Math.max(...report.nodes.map((node) => node.y));
+      const minX = Math.min(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x));
+      const maxX = Math.max(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x + element.width));
+      const minY = Math.min(...report.nodes.map((node) => node.y), ...designElements.map((element) => element.y));
+      const maxY = Math.max(...report.nodes.map((node) => node.y), ...designElements.map((element) => element.y + element.height));
       const padding = 1;
       const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       map.classList.add("scenario-topology-map");
       map.setAttribute("viewBox", `${minX - padding} ${minY - padding} ${Math.max(1, maxX - minX + padding * 2)} ${Math.max(1, maxY - minY + padding * 2)}`);
       map.setAttribute("role", "img");
-      map.setAttribute("aria-label", "Source-derived track topology. Highlighted lines form the lowest-energy open route; amber dashed lines are bridge-required upper-layer segments.");
+      map.setAttribute("aria-label", "Source-derived operational track topology with a separate dashed outline for unrealized planned structures and their intended connections.");
       const mapTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
       mapTitle.textContent = "Source-derived spatial track topology";
       map.append(mapTitle);
@@ -182,6 +186,41 @@ function loadScenarioProjection() {
         line.append(lineTitle);
         map.append(line);
       });
+      designPlan.connections.forEach((connection) => {
+        const from = designById.get(connection.fromElementId);
+        const to = designById.get(connection.toElementId);
+        if (!from || !to) return;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", String(from.x + from.width / 2));
+        line.setAttribute("y1", String(from.y + from.height / 2));
+        line.setAttribute("x2", String(to.x + to.width / 2));
+        line.setAttribute("y2", String(to.y + to.height / 2));
+        line.classList.add("scenario-design-link");
+        const lineTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        lineTitle.textContent = connection.id + " · PLANNED " + connection.fromPortId + " → " + connection.toPortId;
+        line.append(lineTitle);
+        map.append(line);
+      });
+      designElements.forEach((element) => {
+        const footprint = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        footprint.setAttribute("x", String(element.x));
+        footprint.setAttribute("y", String(element.y));
+        footprint.setAttribute("width", String(element.width));
+        footprint.setAttribute("height", String(element.height));
+        footprint.setAttribute("rx", "0.12");
+        footprint.classList.add("scenario-design-footprint");
+        if (conflictedDesignIds.has(element.id)) footprint.classList.add("has-conflict");
+        const footprintTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        footprintTitle.textContent = element.id + " · " + element.archetypeId + " · PLANNED / NOT REALIZED";
+        footprint.append(footprintTitle);
+        map.append(footprint);
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", String(element.x + 0.12));
+        label.setAttribute("y", String(element.y + 0.42));
+        label.classList.add("scenario-design-label");
+        label.textContent = element.id;
+        map.append(label);
+      });
       report.nodes.forEach((node) => {
         const point = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         point.setAttribute("cx", String(node.x));
@@ -197,6 +236,32 @@ function loadScenarioProjection() {
         map.append(label);
       });
       root.append(map);
+
+      const designSummary = document.createElement("p");
+      designSummary.className = "scenario-design-summary";
+      designSummary.textContent = "LEGISLATIVE DESIGN · " + designElements.length + " UNREALIZED STRUCTURES · "
+        + (designPlan.connections ?? []).length + " PLANNED CONNECTIONS · NOT OPERATIONAL";
+      root.append(designSummary);
+
+      const designDetails = document.createElement("details");
+      designDetails.className = "scenario-events";
+      const designDetailsSummary = document.createElement("summary");
+      designDetailsSummary.textContent = "INSPECT UNREALIZED DESIGN · " + designElements.length + " ELEMENTS";
+      const designList = document.createElement("ul");
+      designElements.forEach((element) => {
+        const item = document.createElement("li");
+        item.textContent = element.id + " · " + element.archetypeId + " · FOOTPRINT "
+          + element.width + "×" + element.height + " · PORTS " + element.ports.join(", ");
+        designList.append(item);
+      });
+      (designPlan.connections ?? []).forEach((connection) => {
+        const item = document.createElement("li");
+        item.textContent = connection.id + " · " + connection.fromElementId + "." + connection.fromPortId
+          + " → " + connection.toElementId + "." + connection.toPortId + " · PLANNED ONLY";
+        designList.append(item);
+      });
+      designDetails.append(designDetailsSummary, designList);
+      root.append(designDetails);
 
       const routeSummary = document.createElement("p");
       routeSummary.className = "scenario-route-summary";
