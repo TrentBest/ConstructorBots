@@ -145,6 +145,26 @@ public sealed class MineRoadSystem
     public IReadOnlyDictionary<string, ResourceMine> Mines => _mines;
     public IReadOnlyDictionary<string, MineRoadLane> Lanes => _lanes;
 
+    /// <summary>Counts completed paved lanes; a mine level is derived, never assigned.</summary>
+    public int GetMineLevel(string mineId)
+    {
+        _ = MineById(mineId);
+        return _lanes.Values.Count(lane => StringComparer.Ordinal.Equals(lane.MineId, mineId)
+            && lane.Surface == RoadSurface.Pavement && !lane.IsUpgrading);
+    }
+
+    /// <summary>Returns the stable IDs of the completed paved lanes contributing to a mine's level.</summary>
+    public IReadOnlyList<string> GetQualifyingLaneIds(string mineId)
+    {
+        _ = MineById(mineId);
+        return _lanes.Values
+            .Where(lane => StringComparer.Ordinal.Equals(lane.MineId, mineId)
+                && lane.Surface == RoadSurface.Pavement && !lane.IsUpgrading)
+            .Select(lane => lane.Id)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToArray();
+    }
+
     public ResourceMine RegisterMine(string id, string nodeId, ResourceKind resource, int stock, int extractionPerCycle)
     {
         if (!_simulation.Tracks.ContainsNode(nodeId)) throw new InvalidOperationException($"Mine {id} references unknown node {nodeId}.");
