@@ -6,7 +6,7 @@
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
 **Runtime state:** Initial headless logistics runtime implemented; exact-head .NET 10 build and 18 scenario assertions passed for the prior baseline; 27 spatial-topology assertions passed in dedicated Simulation run #24 and Pages run #65; subsequent SVG map presentation update awaits Pages validation  
-**Pages state:** Five-screen kiosk with source-derived scenario report; artifact run #47 passed; deployment skipped
+**Pages state:** Five-screen kiosk with topology-aware source-derived scenario report; artifact run #65 passed; SVG-map artifact run #68 pending; deployment skipped
 
 ## 01 — What should a visitor encounter?
 

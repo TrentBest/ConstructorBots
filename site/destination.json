@@ -51,14 +51,14 @@
       "source": "README.md"
     },
     {
-      "claim": "The headless simulation implements segment traversal, battery and cargo limits, MiningDrill/CargoHandling eligibility, prevalidated transfers, recipe conversion, bridge-work gating, and event traces.",
+      "claim": "The headless simulation implements registered coordinate/layer track nodes, straight segments, geometric crossing validation (including proper crossings, unjoined T-junctions, and collinear overlaps), bridge-required upper crossings, constrained traversal, battery/cargo limits, MiningDrill/CargoHandling eligibility, prevalidated transfers, recipe conversion, bridge-work gating, and event traces.",
       "classification": "implemented",
       "source": "src/ConstructorBots.Simulation/Simulation.cs"
     },
     {
-      "claim": "The .NET 10 simulation build succeeds with 0 warnings/errors and the executable harness passes 18 assertions at exact source e7622580bb3dfff97bf2ae03418deb9ba563b159.",
+      "claim": "The .NET 10 simulation build succeeds with 0 warnings/errors and the executable harness passes 27 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions at exact source 749ae5e432e8f515c073343409bb675d2647adf5.",
       "classification": "verified",
-      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47719024372"
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47721856822"
     },
     {
       "claim": "The visitor station explorer remains a browser-side conceptual model and is not connected to the simulation.",
@@ -81,9 +81,14 @@
       "source": "tests/ConstructorBots.Simulation.Tests/Program.cs and .github/workflows/pages-build.yml"
     },
     {
-      "claim": "The exact Pages artifact run #43 validates the five-screen experience, runs the .NET 10 scenario harness, verifies the source-stamped report, and uploads the artifact; deployment was skipped.",
+      "claim": "The exact Pages artifact run #65 validated the five-screen visitor experience, ran the same 27-assertion harness, generated a source-stamped topology-aware scenario report containing 25 events and 2 refined alloy at the warehouse, and uploaded the artifact; deployment was skipped.",
       "classification": "verified",
-      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47719596607"
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47721857274"
+    },
+    {
+      "claim": "The Network screen includes a source-derived SVG topology map rendered from the scenario report; the current map presentation update awaits Pages artifact validation.",
+      "classification": "implemented",
+      "source": "site/app.js"
     }
   ],
   "interactionMode": "domain-specific-instrument",
