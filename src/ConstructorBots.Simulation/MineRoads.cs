@@ -246,14 +246,18 @@ public sealed class MineRoadSystem
 
         for (var tick = 0; tick < ticks && trip.Stage != MineDeliveryStage.Completed; tick++)
         {
-            trip.RemainingTicks--;
-            if (trip.RemainingTicks != 0) continue;
+            if (trip.RemainingTicks > 1)
+            {
+                trip.RemainingTicks--;
+                continue;
+            }
 
             if (trip.Stage == MineDeliveryStage.Outbound)
             {
-                vehicle.NodeId = lane.TransferNodeId;
+                receiver.Stock.EnsureCanAdd(trip.Resource, trip.Delivered);
                 vehicle.Cargo.Remove(trip.Resource, trip.Delivered);
                 receiver.Stock.Add(trip.Resource, trip.Delivered);
+                vehicle.NodeId = lane.TransferNodeId;
                 trip.Stage = MineDeliveryStage.Returning;
                 trip.RemainingTicks = trip.TravelTicksOneWay;
                 _simulation.RecordConstructionEvent($"road.vehicle.arrived:{lane.Id}:{vehicle.Id}:{lane.TransferNodeId}");
@@ -268,8 +272,7 @@ public sealed class MineRoadSystem
                 _simulation.RecordConstructionEvent($"road.vehicle.returned:{lane.Id}:{vehicle.Id}:{lane.MineNodeId}");
                 _simulation.RecordConstructionEvent($"road.trip.completed:{lane.Id}:{vehicle.Id}");
             }
-        }
-    }
+        }    }
 
     public MineDeliveryResult DeliverCycle(string laneId)
     {
