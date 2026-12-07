@@ -47,3 +47,6 @@ Construction projects/material realization, construction-bot production, finite 
 - [ ] Examples have exact prerequisites and expected output.
 - [ ] Visuals have captions, text equivalents, provenance, and limitations.
 - [x] Pages claims match exact workflow and artifact evidence.
+
+
+| Construction manufacture and site gating | `ConstructionFactory`, `ConstructionUnit`, `ConstructionProject`, `ConstructionSystem` in `src/ConstructorBots.Simulation/Construction.cs` | Factory inventory consumed to manufacture units at factory node; units must travel over operational tracks; project manifest checks physical site presence; site materials gate work; deterministic progress to `WorkComplete` | [Architecture](ARCHITECTURE.md), [Domain Discovery](DOMAIN_DISCOVERY.md), [Experience Brief](EXPERIENCE_BRIEF.md), [Issue #5](https://github.com/TrentBest/ConstructorBots/issues/5) | Simulation run #42 passed 53 assertions at `670317e4e0932812addfc8e1743239cb537b5e6f`. Operational entity realization, process-restart persistence, prerequisites/technology, factory queues, and specialized machine capabilities remain unimplemented. Pages projection has not yet been updated to show this system. |
