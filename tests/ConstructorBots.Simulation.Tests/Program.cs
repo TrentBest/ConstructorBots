@@ -352,6 +352,8 @@ mineRoadSimulation.AddFacility(new Facility("road-upgrade-stock", "transfer-poin
 mineRoadSimulation.Facilities["road-upgrade-stock"].Stock.Add(ResourceKind.BridgeKit, 6);
 mineRoadSimulation.AddVehicle(new Vehicle("mine-hauler", VehicleRole.Miner, "mine-road-head", 20, 40,
     VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+mineRoadSimulation.AddVehicle(new Vehicle("mine-hauler-secondary", VehicleRole.Miner, "mine-road-head", 20, 40,
+    VehicleTool.MiningDrill | VehicleTool.CargoHandling));
 var mineRoads = new MineRoadSystem(mineRoadSimulation,
     new RoadClassSpecification(RoadSurface.Dirt, maximumGrossWeight: 12, maximumPayloadWeight: 8, travelTicksOneWay: 4),
     new RoadClassSpecification(RoadSurface.Pavement, maximumGrossWeight: 48, maximumPayloadWeight: 36, travelTicksOneWay: 2));
@@ -362,6 +364,7 @@ Check(mineRoads.GetMineLevel("iron-mine") == 0 && dirtLane.Surface == RoadSurfac
     && mineRoadSimulation.Events.Any(item => item.Contains("construction-cost=0:work=0", StringComparison.Ordinal)),
     "a mine connects to its explicit transfer point over a zero-cost dirt road without track construction");
 mineRoads.RegisterVehicleProfile("mine-hauler", new RoadVehicleProfile(emptyWeight: 4, weightPerCargoUnit: 1));
+mineRoads.RegisterVehicleProfile("mine-hauler-secondary", new RoadVehicleProfile(emptyWeight: 4, weightPerCargoUnit: 1));
 mineRoads.AssignVehicle("mine-access", "mine-hauler");
 var secondMineLane = mineRoads.ConnectDirtRoad("mine-access-secondary", "iron-mine", "mine-transfer", receiverThroughputPerCycle: 50);
 Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
@@ -411,15 +414,20 @@ mineRoads.AdvancePavementUpgrade("mine-access", 1);
 Check(dirtLane.Surface == RoadSurface.Pavement && !dirtLane.IsUpgrading
     && dirtLane.MaximumGrossWeight > 12 && dirtLane.TravelTicksOneWay == 2,
     "completed pavement increases supported gross weight and traversal speed");
+Check(mineRoads.GetMineLevel("iron-mine") == 0 && mineRoads.GetQualifyingLaneIds("iron-mine").Count == 0,
+    "a completed paved lane without an assigned eligible hauler is not yet operational and contributes no mine level");
+mineRoads.AssignVehicle("mine-access", "mine-hauler");
 Check(mineRoads.GetMineLevel("iron-mine") == 1
     && mineRoads.GetQualifyingLaneIds("iron-mine").SequenceEqual(["mine-access"]),
-    "mine level is derived from its one completed paved lane, not manually assigned");
+    "mine level one is derived only after its first completed paved lane receives an eligible hauler");
 mineRoads.BeginPavementUpgrade(secondMineLane.Id, "road-upgrade-stock", ResourceKind.BridgeKit, materialCost: 3, workRequired: 2);
 mineRoads.AdvancePavementUpgrade(secondMineLane.Id, 2);
+Check(mineRoads.GetMineLevel("iron-mine") == 1,
+    "a second paved lane does not increase mine level until it has its own assigned vehicle");
+mineRoads.AssignVehicle(secondMineLane.Id, "mine-hauler-secondary");
 Check(mineRoads.GetMineLevel("iron-mine") == 2
     && mineRoads.GetQualifyingLaneIds("iron-mine").SequenceEqual(["mine-access", "mine-access-secondary"]),
-    "a mine reaches level two only after two independent paved lanes are completed");
-mineRoads.AssignVehicle("mine-access", "mine-hauler");
+    "a mine reaches level two only after two independent paved lanes are operational with distinct haulers");
 var pavedDelivery = mineRoads.DeliverCycle("mine-access");
 Check(pavedDelivery.Delivered == 30 && pavedDelivery.TravelTicks == 4
     && pavedDelivery.RemainingMineStock == 62
@@ -709,7 +717,7 @@ if (args.Length > 0)
             lanes = mineRoads.Lanes.Values.OrderBy(item => item.Id).Select(item => new
             {
                 id = item.Id, mineId = item.MineId, transferPointId = item.TransferPointId,
-                surface = item.Surface.ToString(), maximumGrossWeight = item.MaximumGrossWeight,
+                surface = item.Surface.ToString(), isOperational = item.IsOperational, maximumGrossWeight = item.MaximumGrossWeight,
                 maximumPayloadWeight = item.MaximumPayloadWeight, travelTicksOneWay = item.TravelTicksOneWay,
                 receiverThroughputPerCycle = item.ReceiverThroughputPerCycle,
                 upgradeWorkCompleted = item.UpgradeWorkCompleted, upgradeWorkRequired = item.UpgradeWorkRequired
