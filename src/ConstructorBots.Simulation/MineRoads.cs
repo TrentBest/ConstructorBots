@@ -327,10 +327,10 @@ public sealed class MineRoadSystem
         var lane = LaneById(laneId);
         if (lane.AssignedVehicleId is null) throw new InvalidOperationException($"Lane {laneId} has no assigned vehicle.");
         if (lane.IsUpgrading || lane.ActiveTrip is not null) throw new InvalidOperationException($"Lane {laneId} is unavailable.");
-        if (lane.DestinationId is { } destinationId
-            && _warehouseUpgrades.TryGetValue(destinationId, out var activeUpgrade)
+        if (lane.DestinationId is { } activeDestinationId
+            && _warehouseUpgrades.TryGetValue(activeDestinationId, out var activeUpgrade)
             && !activeUpgrade.IsComplete)
-            throw new InvalidOperationException($"Lane {lane.Id} is unavailable while destination {destinationId} is being upgraded.");
+            throw new InvalidOperationException($"Lane {lane.Id} is unavailable while destination {activeDestinationId} is being upgraded.");
 
         var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
         var profile = _profiles[vehicle.Id];
