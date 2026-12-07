@@ -2,26 +2,34 @@ namespace ConstructorBots.Simulation;
 
 public enum RoadSurface { Dirt, Pavement }
 
-public sealed record RoadVehicleProfile(int EmptyWeight, int WeightPerCargoUnit)
+public sealed record RoadVehicleProfile
 {
-    public RoadVehicleProfile
+    public RoadVehicleProfile(int emptyWeight, int weightPerCargoUnit)
     {
-        if (EmptyWeight <= 0 || WeightPerCargoUnit <= 0)
-            throw new ArgumentOutOfRangeException(nameof(EmptyWeight));
+        if (emptyWeight <= 0 || weightPerCargoUnit <= 0)
+            throw new ArgumentOutOfRangeException(nameof(emptyWeight));
+        EmptyWeight = emptyWeight;
+        WeightPerCargoUnit = weightPerCargoUnit;
     }
+    public int EmptyWeight { get; }
+    public int WeightPerCargoUnit { get; }
 }
 
 public sealed class MineRoadLane
 {
-    internal MineRoadLane(string id, string mineNodeId, string transferNodeId, RoadSurface surface)
+    internal MineRoadLane(string id, string mineId, string mineNodeId, string transferPointId, string transferNodeId, RoadSurface surface)
     {
         Id = id;
+        MineId = mineId;
+        TransferPointId = transferPointId;
         MineNodeId = mineNodeId;
         TransferNodeId = transferNodeId;
         Surface = surface;
     }
 
     public string Id { get; }
+    public string MineId { get; }
+    public string TransferPointId { get; }
     public string MineNodeId { get; }
     public string TransferNodeId { get; }
     public RoadSurface Surface { get; internal set; }
@@ -89,7 +97,7 @@ public sealed class MineRoadSystem
         if (!_simulation.Tracks.ContainsNode(receiver.NodeId))
             throw new InvalidOperationException($"Transfer point {transferPointId} has no registered network node.");
         if (mine.NodeId == receiver.NodeId) throw new InvalidOperationException("A mine road must connect distinct endpoints.");
-        var lane = new MineRoadLane(id, mine.NodeId, receiver.NodeId, RoadSurface.Dirt);
+        var lane = new MineRoadLane(id, mineId, mine.NodeId, transferPointId, receiver.NodeId, RoadSurface.Dirt);
         if (!_lanes.TryAdd(id, lane)) throw new InvalidOperationException($"Duplicate mine road lane {id}.");
         _simulation.RecordConstructionEvent($"road.connected:{id}:Dirt:construction-cost=0:work=0:{mine.NodeId}->{receiver.NodeId}");
         return lane;
@@ -119,9 +127,8 @@ public sealed class MineRoadSystem
         if (lane.IsUpgrading) throw new InvalidOperationException($"Lane {laneId} is unavailable during upgrade.");
         var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
         var profile = _profiles[vehicle.Id];
-        var mine = _mines.Values.Single(item => item.NodeId == lane.MineNodeId);
-        var receiver = _simulation.Facilities.Values.Single(item => item.NodeId == lane.TransferNodeId
-            && item.Kind is FacilityKind.ResourceDump or FacilityKind.FreightInterchange or FacilityKind.Warehouse);
+        var mine = MineById(lane.MineId);
+        var receiver = _simulation.Facilities[lane.TransferPointId];
 
         if (vehicle.NodeId != mine.NodeId) throw new InvalidOperationException($"Vehicle {vehicle.Id} is not at mine {mine.Id}.");
         if ((vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling))
@@ -136,7 +143,6 @@ public sealed class MineRoadSystem
         if (quantity <= 0) throw new InvalidOperationException($"No deliverable load fits mine {mine.Id} and road {lane.Id}.");
         receiver.Stock.EnsureCanAdd(mine.Resource, quantity);
 
-        lane.AssignedVehicleId = vehicle.Id;
         mine.Stock -= quantity;
         vehicle.Cargo.Add(mine.Resource, quantity);
         _simulation.RecordConstructionEvent($"mine.extracted:{mine.Id}:{vehicle.Id}:{mine.Resource}:{quantity}");
@@ -159,15 +165,10 @@ public sealed class MineRoadSystem
         if (!_simulation.Facilities.TryGetValue(materialFacilityId, out var stock))
             throw new InvalidOperationException($"Unknown upgrade material facility {materialFacilityId}.");
         if (lane.AssignedVehicleId is not null) throw new InvalidOperationException("A lane must be unassigned before it can be upgraded.");
-        if (lane.UpgradeWorkCompleted == 0) lane.IsUpgrading = true;
-        var nextWork = Math.Min(workRequired, checked(lane.UpgradeWorkCompleted + 1));
         stock.Stock.Remove(material, materialCost);
-        lane.UpgradeWorkCompleted = nextWork;
-        if (nextWork == workRequired)
-        {
-            lane.Surface = RoadSurface.Pavement;
-            lane.IsUpgrading = false;
-        }
+        lane.UpgradeWorkCompleted = workRequired;
+        lane.Surface = RoadSurface.Pavement;
+        lane.IsUpgrading = false;
         _simulation.RecordConstructionEvent($"road.upgraded:{lane.Id}:{lane.Surface}:{lane.UpgradeWorkCompleted}/{workRequired}:{material}:{materialCost}");
     }
 
