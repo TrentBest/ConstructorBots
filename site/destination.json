@@ -105,6 +105,16 @@
       "claim": "The source-derived Economy panel exposes exact funding and supplier-settlement retries as replay receipts; the report proves two idempotent replays without increasing the five journal-entry count.",
       "classification": "implemented",
       "source": "tests/ConstructorBots.Simulation.Tests/Program.cs, site/app.js, and .github/workflows/pages-build.yml"
+    },
+    {
+      "claim": "The supplier-settlement exact-replay and conflicting-operation-ID regression passed the dedicated .NET 10 Simulation #74 build and deterministic harness at exact source 0ef94bed5e776a40a2b3b2259bd7733c47baeb8c; the build reported 0 warnings and 0 errors.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47754932025"
+    },
+    {
+      "claim": "The refreshed six-station Execution experience, including its source-derived scenario and finance projection, passed static validation and artifact upload at exact source 4de25b485fceae8253ed71a848d941e7c4fbc72e; deployment was skipped.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47754976234"
     }
   ],
   "interactionMode": "domain-specific-instrument",
