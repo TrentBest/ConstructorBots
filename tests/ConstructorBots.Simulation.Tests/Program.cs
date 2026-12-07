@@ -390,6 +390,12 @@ var finalPavedDelivery = mineRoads.DeliverCycle("mine-access");
 Check(secondPavedDelivery.Delivered == 30 && thirdPavedDelivery.Delivered == 30 && finalPavedDelivery.Delivered == 2
     && ironMine.Stock == 0 && transferStock[ResourceKind.RawOre] == 100,
     "finite mine stock is depleted exactly and the final delivery is clamped to remaining material");
+Check(mineRoadSimulation.CargoTransfers.Count == 10
+    && mineRoadSimulation.CargoTransfers.Where((_, index) => index % 2 == 0)
+        .All(item => item.Source.Kind == CargoEndpointKind.Mine && item.Destination.Kind == CargoEndpointKind.Vehicle)
+    && mineRoadSimulation.CargoTransfers.Where((_, index) => index % 2 == 1)
+        .All(item => item.Source.Kind == CargoEndpointKind.Vehicle && item.Destination.Kind == CargoEndpointKind.Facility),
+    "each road delivery records distinct mine-to-carrier extraction and carrier-to-receiver physical handoffs");
 
 
 var overweightProbe = CreateMineRoadProbe("overweight-hauler", cargoCapacity: 20, receiverThroughput: 20, extractionRate: 10, emptyWeight: 13);
