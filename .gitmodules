@@ -1,0 +1,4 @@
+[submodule "dependencies/TheSingularityWorkshop.Economy"]
+	path = dependencies/TheSingularityWorkshop.Economy
+	url = https://github.com/TrentBest/TheSingularityWorkshop.Economy.git
+	branch = development
