@@ -171,9 +171,12 @@ The construction yard's mine-road scenario now tests a real contention story: tw
 
 ## Blueprint-to-project boundary
 
-The visitor scenario's construction project evidence now distinguishes the current editable design plan from the immutable design snapshot captured by a project at creation. The snapshot includes archetype, footprint, coordinates, and ports; the captured plan revision is shown as provenance. Later plan edits do not rewrite the project's construction intent. This is a deterministic source-derived projection, not an approval workflow, live construction visualization, or Physics validation result.
+The visitor scenario's construction project evidence now distinguishes the current editable design plan from the immutable design snapshot captured by a project at creation. The snapshot includes archetype, footprint, coordinates, and ports; the captured plan revision is shown as provenance. Later plan edits do not rewrite the project's construction intent. This is a deterministic source-derived projection, not a live approval command surface, live construction visualization, or Physics validation result.
 
 
 ## Construction approval as a visible evidence state
 
 The Execution yard distinguishes an unapproved project from an approved project, work in progress, and completed work. The visitor projection shows whether approval exists and the exact captured plan revision it covers. This is a source-derived status from the deterministic scenario, not a live construction command surface. Approval means the project snapshot was explicitly authorized by the simulation caller; it does not claim Physics validation, terrain clearance, structural safety, or automatic reconciliation with later blueprint edits.
+
+
+The project-backed mine-road adapter also refuses to bind an unapproved project, preserving the distinction between planned infrastructure and an approved project waiting for resources. The source-derived projection includes the construction approval event so visitors can inspect the audit trail as well as the current state.
