@@ -236,7 +236,8 @@ foreach (var unit in new[] { bot }.Concat(cranes).Concat(concreteTrucks))
     constructionSimulation.Move(unit.VehicleId, ["factory-site"]);
 Check(construction.Units.Values.All(unit => constructionSimulation.Vehicles[unit.VehicleId].NodeId == "site"), "manufactured machinery must travel over the operational network to reach the site");
 construction.Advance("foundry-project", 2);
-Check(project.State == ConstructionProjectState.WaitingForMaterials && project.WorkCompleted == 0, "a fully staffed site still waits for its missing construction materials");
+Check(project.State == ConstructionProjectState.WaitingForMaterials && project.WorkCompleted == 0 && project.AssignedUnitIds.Count == 0,
+    "a fully staffed site still waits for its missing construction materials without reserving the crew");
 constructionSimulation.Facilities["site-stock"].Stock.Add(ResourceKind.BridgeKit, 3);
 construction.Advance("foundry-project", 2);
 Check(project.State == ConstructionProjectState.InProgress && project.WorkCompleted == 2
@@ -250,9 +251,15 @@ construction.Advance("z-competing-project", 1);
 Check(competingProject.State == ConstructionProjectState.WaitingForEquipment && competingProject.AssignedUnitIds.Count == 0,
     "a second project cannot double-book cranes already assigned to an unfinished project");
 
+var reservedCraneId = project.AssignedUnitIds.First(id => construction.Units[id].Kind == ConstructionUnitKind.Crane);
+constructionSimulation.Move(reservedCraneId, ["factory-site"]);
+construction.Advance("foundry-project", 1);
+Check(project.State == ConstructionProjectState.WaitingForEquipment && project.WorkCompleted == 2,
+    "an assigned machine leaving the site stalls its project without losing progress");
+constructionSimulation.Move(reservedCraneId, ["factory-site"]);
 construction.Advance("foundry-project", 2);
 Check(project.State == ConstructionProjectState.WorkComplete && project.WorkCompleted == 4,
-    "construction work persists and completes deterministically after two work advances");
+    "construction resumes and completes after the assigned machine returns");
 construction.Advance("z-competing-project", 1);
 Check(competingProject.State == ConstructionProjectState.WorkComplete && competingProject.AssignedUnitIds.Count == 1,
     "completed projects release their crew for the next waiting construction project");
@@ -383,7 +390,7 @@ Check(inFlightTrip.Stage == MineDeliveryStage.Completed
     && inFlightOverflowProbe.Receiver.Stock[ResourceKind.RawOre] == 8,
     "a blocked delivery resumes and completes exactly once when receiver capacity is restored");
 
-Console.WriteLine("PASS: 80 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 81 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
