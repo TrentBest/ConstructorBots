@@ -284,7 +284,7 @@ function loadScenarioProjection() {
       construction.projects.forEach((project) => {
         const item = document.createElement("li");
         const manifest = Object.entries(project.requiredUnits).map(([kind, quantity]) => kind + " × " + quantity).join(" · ");
-        item.textContent = "PROJECT " + project.id + " · " + project.state + " · WORK " + project.workCompleted + "/" + project.workRequired + " · SITE " + project.siteFacilityId + " · CREW " + manifest;
+        item.textContent = "PROJECT " + project.id + " · " + project.state + " · WORK " + project.workCompleted + "/" + project.workRequired + " · SITE " + project.siteFacilityId + " · CREW " + manifest + " · ASSIGNED " + (project.assignedUnitIds?.length ?? 0) + " MACHINES";
         constructionList.append(item);
       });
       construction.units.forEach((unit) => {
