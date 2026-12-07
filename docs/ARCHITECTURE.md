@@ -68,9 +68,9 @@ The source-backed implementation is in `src/ConstructorBots.Simulation/Simulatio
 - `Recipe` and scenario quantities are supplied by the caller. No universal balance constants are embedded in the engine.
 - Bridge work computes its next progress before consuming materials, preventing arithmetic failure from consuming stock without advancing construction.
 
-The executable harness is `tests/ConstructorBots.Simulation.Tests/Program.cs`. It runs without third-party test packages and exercises the full mine-to-warehouse event trace, minimum-energy route selection and deterministic tie-breaking, closed-bridge route exclusion and post-build access, vehicle tool eligibility, registered-node placement, spatial topology, same-layer crossing rejection, bridge-required upper crossings, capacity/inventory/energy failures, bridge gating, failure atomicity, and repeatable full-scenario replay. Simulation run [#27](https://github.com/TrentBest/ConstructorBots/actions/runs/47722519568) passed at exact source `dd72aaadf22ef60f8173f44d161f5039c6498b2d`: .NET 10 build, 0 warnings/errors, 31 assertions. The tests include minimum-energy path selection, deterministic tie-breaking, and bridge-aware route exclusion/reopening. Simulation run [#24](https://github.com/TrentBest/ConstructorBots/actions/runs/47721856822) verified exact source `749ae5e432e8f515c073343409bb675d2647adf5`: .NET 10 build, 0 warnings/errors, and 27 assertions, including T-junction and collinear-overlap rejection. Pages run [#65](https://github.com/TrentBest/ConstructorBots/actions/runs/47721857274) at the same SHA generated the topology-aware report and uploaded the artifact. Pages run [#78](https://github.com/TrentBest/ConstructorBots/actions/runs/47722606430) is pending for the SVG map and planned-route highlight artifact.
+The executable harness is `tests/ConstructorBots.Simulation.Tests/Program.cs`. It runs without third-party test packages and exercises the full mine-to-warehouse event trace, minimum-energy route selection and deterministic tie-breaking, closed-bridge route exclusion and post-build access, vehicle tool eligibility, registered-node placement, spatial topology, same-layer crossing rejection, bridge-required upper crossings, capacity/inventory/energy failures, bridge gating, failure atomicity, and repeatable full-scenario replay. Simulation run [#27](https://github.com/TrentBest/ConstructorBots/actions/runs/47722519568) passed at exact source `dd72aaadf22ef60f8173f44d161f5039c6498b2d`: .NET 10 build, 0 warnings/errors, 31 assertions. The tests include minimum-energy path selection, deterministic tie-breaking, and bridge-aware route exclusion/reopening. Simulation run [#24](https://github.com/TrentBest/ConstructorBots/actions/runs/47721856822) verified exact source `749ae5e432e8f515c073343409bb675d2647adf5`: .NET 10 build, 0 warnings/errors, and 27 assertions, including T-junction and collinear-overlap rejection. Pages run [#65](https://github.com/TrentBest/ConstructorBots/actions/runs/47721857274) at the same SHA generated the topology-aware report and uploaded the artifact. Pages run [#78](https://github.com/TrentBest/ConstructorBots/actions/runs/47722606430) succeeded at `55207a1dfc86a504743078bd34e096bb3e13051c`, validating and uploading the SVG map and planned-route highlight artifact; deployment was skipped. The subsequent design-plan implementation is awaiting exact-head CI.
 
-## 07 — Conceptual data flow
+## 07 — Design authority and realization boundary\n\n`DesignPlan` is an independent, serializable spatial-intent model. A `DesignElement` records an arbitrary stable archetype ID, integer footprint, and named ports; a `DesignConnection` records a planned link between two declared ports. Placement does not require a registered transport node, a known implementation archetype, available materials, a factory, or an available construction bot. This is intentional: the design layer describes what the player wants to exist, not what the current economy can realize.\n\nFootprint overlaps are retained and surfaced through `FindFootprintConflicts()` rather than rejecting placement. This lets the player preserve competing layouts and iterate without losing earlier intent. Plans serialize/restore using `constructorbots.design-plan.v1`; unsupported schema identifiers fail closed. `Simulation.Design` exposes the current plan alongside the operational logistics network. The design document is not yet a complete persistent world save.\n\nConstruction remains a separate domain boundary: a future project must translate a selected design element into explicit prerequisites, materials, work, eligible construction machinery, and a resulting operational entity. A planned connection is not an operational track segment; only realized infrastructure may enter movement and route planning. None of the material, factory, constructor, or project realization rules are implemented by this design-plan slice.\n\n## 08 — Conceptual data flow
 
 ```text
 Mine → Mining Vehicle → Resource Dump
@@ -100,7 +100,7 @@ Battery, capacity, inventory, and facility throughput constrain the flow.
 
 This is a conceptual domain flow. The current implementation covers a subset of these transitions; it does not yet model autonomous logistics orders, facility throughput, or timed production.
 
-## 08 — Explicitly unimplemented contracts
+## 09 — Explicitly unimplemented contracts
 
 - Terrain, curved/graded track geometry, ramps, junction geometry, clearance, structural support, and full collision/occupancy rules.
 - Autonomous route assignment, junction policy, occupancy, collision, blocking, deadlock, and traffic scheduling.
@@ -108,13 +108,13 @@ This is a conceptual domain flow. The current implementation covers a subset of 
 - Battery depletion over time, charging facilities, and recharge logistics.
 - Cargo batch identity, ownership, provenance, and persistent transfer ledger.
 - Facility production rates, throughput, storage limits, timed recipes, and byproducts.
-- Construction jobs beyond the current bridge work gate.
-- Economy, dynamic market, persistent base, generated planetary maps, and multiplayer.
+- Construction jobs beyond the current bridge work gate; materialized design-to-build conversion and constructor assignment.
+- Finite physics-derived deposits, depletion/research recovery, economy, dynamic market, persistent planetary world state, generated maps, and multiplayer.
 - Opponent policies, combat, defenses, factories, war-bot production, and renderer integration.
 
 Do not hide these rules in renderer code or scenario-specific magic numbers.
 
-## 09 — Roadmap from the current slice
+## 10 — Roadmap from the current slice
 
 1. Extend vehicle capabilities and loadout compatibility behind tests.
 2. Extend the initial integer-coordinate/layer crossing contract with ramps, terrain/grade, junction geometry, and traffic/occupancy rules.
