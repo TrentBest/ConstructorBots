@@ -58,6 +58,9 @@ public sealed class LogisticsDestinationRegistry
 
     public IReadOnlyDictionary<string, LogisticsDestination> Destinations => _destinations;
 
+    public LogisticsDestination Get(string id) => _destinations.TryGetValue(id, out var destination)
+        ? destination : throw new InvalidOperationException($"Unknown logistics destination {id}.");
+
     public LogisticsDestination RegisterPallet(string id, string facilityId, int storageCapacity) =>
         Register(id, facilityId, LogisticsDestinationKind.Pallet, RoadSurface.Dirt, FacilityKind.Pallet, storageCapacity);
 
