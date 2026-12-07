@@ -65,7 +65,9 @@
           <div class="boundary-arrow">→</div>
           <div class="boundary-current"><span class="boundary-number">B</span><strong>CONSTRUCT</strong><small>ConstructorBots · logistics and infrastructure</small></div>
           <div class="boundary-arrow">→</div>
-          <div><span class="boundary-number">C</span><strong>EXECUTE</strong><small>FSM_Execution · execution authority</small></div>
+          <div><span class="boundary-number">C</span><strong>FUND</strong><small>Economy · fictional currency and ledger</small></div>
+          <div class="boundary-arrow">→</div>
+          <div><span class="boundary-number">D</span><strong>ORCHESTRATE</strong><small>FSM_Execution · general workflow authority</small></div>
         </div>
         <p class="fine-print">Economy owns financial balances and receipts; ConstructorBots owns game policy and physical fulfilment. FSM_Execution retains general workflow authority. These are ownership boundaries, not a runtime orchestration claim.</p>
         <p class="fine-print">The first source-level Economy consumer is <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/ConstructionTreasury.cs">ConstructionTreasury</a>, pinned to the Economy development source. Financial settlement never mints physical inventory. Potential artifact handoff: <a href="https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository">MicroBundleRepository</a> stores opaque MicroBundle and Experience bytes; that integration remains unimplemented.</p>
