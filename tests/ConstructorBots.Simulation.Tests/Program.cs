@@ -182,7 +182,48 @@ design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out",
 Check(design.Remove("future-hauler-foundry") && design.Elements.Count == 1 && design.Connections.Count == 0, "removing a planned element also removes its dependent connections");
 
 
-Console.WriteLine("PASS: 44 design-persistence, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+
+var constructionSimulation = new Simulation();
+constructionSimulation.Tracks.AddNode(new TrackNode("factory", 0, 0));
+constructionSimulation.Tracks.AddNode(new TrackNode("site", 1, 0));
+constructionSimulation.Tracks.Add(new TrackSegment("factory-site", "factory", "site", 1));
+constructionSimulation.AddFacility(new Facility("site-stock", "site", FacilityKind.Warehouse, new Inventory()));
+constructionSimulation.Design.Place(new DesignElement("planned-foundry", "industry.foundry.future", 5, 5, 4, 3, ["ore-in", "bots-out"]));
+var construction = new ConstructionSystem(constructionSimulation);
+var factoryStock = new Inventory();
+factoryStock.Add(ResourceKind.RawOre, 20);
+factoryStock.Add(ResourceKind.RefinedAlloy, 40);
+construction.RegisterFactory(new ConstructionFactory("constructor-factory", "factory", factoryStock));
+var project = construction.CreateProject(
+    "foundry-project", "planned-foundry", "site-stock",
+    new Dictionary<ConstructionUnitKind, int>
+    {
+        [ConstructionUnitKind.ConstructionBot] = 1,
+        [ConstructionUnitKind.Crane] = 2,
+        [ConstructionUnitKind.ConcreteTruck] = 6
+    },
+    new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 3 },
+    workRequired: 4);
+Check(project.RequiredUnits[ConstructionUnitKind.Crane] == 2 && project.RequiredUnits[ConstructionUnitKind.ConcreteTruck] == 6, "construction project records its exact site-specific heavy-equipment manifest");
+construction.Advance("foundry-project", 2);
+Check(project.State == ConstructionProjectState.WaitingForEquipment && project.WorkCompleted == 0, "construction cannot begin before the required machinery is physically delivered");
+var bot = construction.ManufactureUnit("constructor-factory", "site-bot-01", ConstructionUnitKind.ConstructionBot, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
+var cranes = Enumerable.Range(1, 2).Select(i => construction.ManufactureUnit("constructor-factory", $"crane-{i:00}", ConstructionUnitKind.Crane, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RefinedAlloy] = 3 })).ToArray();
+var concreteTrucks = Enumerable.Range(1, 6).Select(i => construction.ManufactureUnit("constructor-factory", $"crete-{i:00}", ConstructionUnitKind.ConcreteTruck, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RefinedAlloy] = 2 })).ToArray();
+Check(construction.Units.Count == 9 && construction.FactoryById("constructor-factory").Stock[ResourceKind.RawOre] == 18, "construction machinery is manufactured at a factory from explicit inventory rather than spawned for free");
+foreach (var unit in new[] { bot }.Concat(cranes).Concat(concreteTrucks))
+    constructionSimulation.Move(unit.VehicleId, ["factory-site"]);
+Check(construction.Units.Values.All(unit => constructionSimulation.Vehicles[unit.VehicleId].NodeId == "site"), "manufactured machinery must travel over the operational network to reach the site");
+construction.Advance("foundry-project", 2);
+Check(project.State == ConstructionProjectState.WaitingForMaterials && project.WorkCompleted == 0, "a fully staffed site still waits for its missing construction materials");
+constructionSimulation.Facilities["site-stock"].Stock.Add(ResourceKind.BridgeKit, 3);
+construction.Advance("foundry-project", 2);
+Check(project.State == ConstructionProjectState.InProgress && project.WorkCompleted == 2, "construction starts only after the full crew manifest and site materials are present");
+construction.Advance("foundry-project", 2);
+Check(project.State == ConstructionProjectState.WorkComplete && project.WorkCompleted == 4, "construction work persists and completes deterministically after two work advances");
+Check(constructionSimulation.Design.Elements.Any(item => item.Id == "planned-foundry"), "construction work does not erase the independent design plan");
+
+Console.WriteLine("PASS: 53 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
