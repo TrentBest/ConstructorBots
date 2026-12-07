@@ -120,7 +120,9 @@ Ancient constructors are core world content distributed across maps. Each map ha
 
 The world also carries an ongoing war between two factions whose conflict has persisted for millennia. StoryBuilder is asked to establish shared faction history, names, cultural/engineering signatures, and contested historical records. ConstructorBots owns all simulation, faction behavior, map state, restoration, item effects, and reward mechanics.
 
-**Not implemented:** multi-map persistence and pause/resume, map unlock/purchase entitlements, active faction-war simulation, ancient discovery/restoration, ancient wonders, and wonder-derived empire modifiers. See [Persistent Worlds, Ancient Constructors, and the Long War](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md) and [issue #3](https://github.com/TrentBest/ConstructorBots/issues/3).
+**Partially implemented:** WorldMapCatalog registers stable map identities with independent in-memory Simulation instances, supports starting/progression/optional-purchase access modes, records progression or externally verified entitlement evidence, retains each map's in-process state across switches, and rejects commands addressed to inactive maps. This is session-level retention, not durable persistence.
+
+**Not implemented:** durable multi-map saves, process-restart persistence, a general simulation clock and offline pause/resume, active faction-war simulation, ancient wonders and wonder-derived empire modifiers, and a playable discovery/restoration experience. See [Persistent Worlds, Ancient Constructors, and the Long War](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md) and [issue #3](https://github.com/TrentBest/ConstructorBots/issues/3).
 
 
 ## 12 — First ancient-constructor restoration contract
