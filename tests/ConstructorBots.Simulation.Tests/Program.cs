@@ -22,13 +22,13 @@ static Simulation CreateScenario()
     game.Tracks.AddNode(new TrackNode("refinery", 6, 0));
     game.Tracks.AddNode(new TrackNode("warehouse", 8, 0));
     game.Tracks.AddNode(new TrackNode("yard", 4, 2));
-    game.Tracks.AddNode(new TrackNode("upper-west", 7, -2, layer: 1));
-    game.Tracks.AddNode(new TrackNode("upper-east", 7, 2, layer: 1));
+    game.Tracks.AddNode(new TrackNode("upper-west", 7, -2, 1));
+    game.Tracks.AddNode(new TrackNode("upper-east", 7, 2, 1));
     game.Tracks.Add(new TrackSegment("mine-dump", "mine", "dump", 2));
     game.Tracks.Add(new TrackSegment("dump-freight", "dump", "freight", 2));
     game.Tracks.Add(new TrackSegment("freight-refinery", "freight", "refinery", 3));
     game.Tracks.Add(new TrackSegment("refinery-warehouse", "refinery", "warehouse", 2));
-    game.Tracks.Add(new TrackSegment("upper-crossing", "upper-west", "upper-east", 1, requiresBridge: true, bridgeWorkRequired: 2, layer: 1));
+    game.Tracks.Add(new TrackSegment("upper-crossing", "upper-west", "upper-east", 1, requiresBridge: true, bridgeWorkRequired: 2, 1));
 
     game.AddFacility(new Facility("mine", "mine", FacilityKind.Mine, new Inventory()));
     game.AddFacility(new Facility("dump", "dump", FacilityKind.ResourceDump, new Inventory()));
@@ -78,10 +78,10 @@ Throws<InvalidOperationException>(() => invalidSameLayer.Add(new TrackSegment("c
 var invalidUpper = new TrackNetwork();
 invalidUpper.AddNode(new TrackNode("a", 0, 0));
 invalidUpper.AddNode(new TrackNode("b", 10, 0));
-invalidUpper.AddNode(new TrackNode("c", 5, -5, layer: 1));
-invalidUpper.AddNode(new TrackNode("d", 5, 5, layer: 1));
+invalidUpper.AddNode(new TrackNode("c", 5, -5, 1));
+invalidUpper.AddNode(new TrackNode("d", 5, 5, 1));
 invalidUpper.Add(new TrackSegment("ground", "a", "b", 1));
-Throws<InvalidOperationException>(() => invalidUpper.Add(new TrackSegment("unbridged-upper", "c", "d", 1, layer: 1)), "upper-layer geometric crossings require bridge construction");
+Throws<InvalidOperationException>(() => invalidUpper.Add(new TrackSegment("unbridged-upper", "c", "d", 1, 1)), "upper-layer geometric crossings require bridge construction");
 Check(simulation.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "complete mine-to-warehouse chain");
 Check(simulation.Facilities["refinery"].Stock[ResourceKind.RawOre] == 0, "refinery consumes recipe input");
 Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-defined battery energy");
