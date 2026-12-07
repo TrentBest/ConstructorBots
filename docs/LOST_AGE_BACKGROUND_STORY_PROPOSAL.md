@@ -53,6 +53,20 @@ A dormant constructor is evidence of a former capability. What it can do, what i
 
 Special items and recovered components carry provenance. Their meaning depends on where they came from and what kind of machine or structure can host them. An old component should not grant an unexplained universal bonus. It should reveal a specific piece of the lost industrial language.
 
+## The war that never ended
+
+The lost age's machines were shaped by two great factions whose war did not end with the disappearance of the first builders. Millennia later, the conflict still reaches into the worlds the player explores. Ancient constructors and wonders are scattered through the maps: some are unmistakably tied to one faction, some bear evidence of capture or reuse, and some cannot yet be attributed with confidence.
+
+The factions' names, identities, chronology, doctrines, and present-day forms are deliberately left for StoryBuilder canon review. The game direction is established, but the lore is not yet canon. The war is not only a story about the past; it is an ongoing strategic condition. How it appears in opponent behavior, contested sites, map control, or combat remains a ConstructorBots mechanics decision.
+
+## Worlds that wait
+
+The player can move between any of the available maps while retaining progress in each. An inactive map pauses: its empire, structures, inventory, vehicles, projects, discoveries, ancient constructors, and local conflict remain exactly where they were. Switching maps does not move or erase map-bound machines, and inactive worlds do not quietly simulate production or war in the background.
+
+Some maps may be available from the beginning, others earned through progression, and others offered behind a small optional purchase. Access rules are separate from the persistence of worlds already owned. A map-specific ancient constructor remains part of its map; it is not assumed to work elsewhere. Any wonder whose benefit reaches beyond its home map must declare that scope explicitly.
+
+These are owner-established product rules and design direction, not implemented persistence, map entitlements, or runtime behavior. See [Persistent Worlds, Ancient Constructors, and the Long War](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md) for the proposed contract and current gaps.
+
 ## The mystery remains open
 
 The Quiet is deliberately unresolved.
