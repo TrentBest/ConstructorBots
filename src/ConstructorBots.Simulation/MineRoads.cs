@@ -64,6 +64,7 @@ public sealed class MineRoadLane
     public int UpgradeWorkCompleted { get; internal set; }
     public int UpgradeWorkRequired { get; internal set; }
     public bool IsUpgrading { get; internal set; }
+    public MineDeliveryTrip? ActiveTrip { get; internal set; }
 }
 
 public sealed class ResourceMine
@@ -82,6 +83,37 @@ public sealed class ResourceMine
     public ResourceKind Resource { get; }
     public int Stock { get; internal set; }
     public int ExtractionPerCycle { get; }
+}
+
+public enum MineDeliveryStage { Outbound, Returning, Completed }
+
+public sealed class MineDeliveryTrip
+{
+    internal MineDeliveryTrip(string laneId, string vehicleId, string mineId, string transferPointId,
+        ResourceKind resource, int delivered, int travelTicksOneWay, int remainingMineStock)
+    {
+        LaneId = laneId;
+        VehicleId = vehicleId;
+        MineId = mineId;
+        TransferPointId = transferPointId;
+        Resource = resource;
+        Delivered = delivered;
+        TravelTicksOneWay = travelTicksOneWay;
+        RemainingMineStock = remainingMineStock;
+        RemainingTicks = travelTicksOneWay;
+    }
+
+    public string LaneId { get; }
+    public string VehicleId { get; }
+    public string MineId { get; }
+    public string TransferPointId { get; }
+    public ResourceKind Resource { get; }
+    public int Delivered { get; }
+    public int TravelTicksOneWay { get; }
+    public int TravelTicks => checked(TravelTicksOneWay * 2);
+    public int RemainingMineStock { get; }
+    public int RemainingTicks { get; internal set; }
+    public MineDeliveryStage Stage { get; internal set; } = MineDeliveryStage.Outbound;
 }
 
 public sealed record MineDeliveryResult(string LaneId, string VehicleId, int Delivered,
@@ -169,11 +201,11 @@ public sealed class MineRoadSystem
         _simulation.RecordConstructionEvent($"road.vehicle.released:{lane.Id}:{released}");
     }
 
-    public MineDeliveryResult DeliverCycle(string laneId)
+    public MineDeliveryTrip BeginDeliveryCycle(string laneId)
     {
         var lane = LaneById(laneId);
         if (lane.AssignedVehicleId is null) throw new InvalidOperationException($"Lane {laneId} has no assigned vehicle.");
-        if (lane.IsUpgrading) throw new InvalidOperationException($"Lane {laneId} is unavailable during upgrade.");
+        if (lane.IsUpgrading || lane.ActiveTrip is not null) throw new InvalidOperationException($"Lane {laneId} is unavailable.");
         var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
         var profile = _profiles[vehicle.Id];
         var mine = MineById(lane.MineId);
@@ -192,19 +224,59 @@ public sealed class MineRoadSystem
             Math.Min(vehicle.CargoCapacity, Math.Min(lane.ReceiverThroughputPerCycle, Math.Min(payloadByRoad, payloadByGross))));
         if (quantity <= 0) throw new InvalidOperationException($"No deliverable load fits mine {mine.Id} and road {lane.Id}.");
         receiver.Stock.EnsureCanAdd(mine.Resource, quantity);
+        vehicle.Cargo.EnsureCanAdd(mine.Resource, quantity);
 
-        mine.Stock -= quantity;
         vehicle.Cargo.Add(mine.Resource, quantity);
+        mine.Stock -= quantity;
+        var trip = new MineDeliveryTrip(lane.Id, vehicle.Id, mine.Id, receiver.Id,
+            mine.Resource, quantity, lane.TravelTicksOneWay, mine.Stock);
+        lane.ActiveTrip = trip;
         _simulation.RecordConstructionEvent($"mine.extracted:{mine.Id}:{vehicle.Id}:{mine.Resource}:{quantity}");
-        vehicle.NodeId = lane.TransferNodeId;
-        _simulation.RecordConstructionEvent($"road.vehicle.arrived:{lane.Id}:{vehicle.Id}:{lane.TransferNodeId}");
-        vehicle.Cargo.Remove(mine.Resource, quantity);
-        receiver.Stock.Add(mine.Resource, quantity);
-        _simulation.RecordConstructionEvent($"mine.resource.delivered:{mine.Id}:{receiver.Id}:{mine.Resource}:{quantity}");
-        vehicle.NodeId = lane.MineNodeId;
-        _simulation.RecordConstructionEvent($"road.vehicle.returned:{lane.Id}:{vehicle.Id}:{lane.MineNodeId}");
-        var travelTicks = checked(lane.TravelTicksOneWay * 2);
-        return new MineDeliveryResult(lane.Id, vehicle.Id, quantity, travelTicks, mine.Stock, receiver.Id);
+        _simulation.RecordConstructionEvent($"road.trip.started:{lane.Id}:{vehicle.Id}:{quantity}:outbound={trip.RemainingTicks}");
+        return trip;
+    }
+
+    public void AdvanceLane(string laneId, int ticks)
+    {
+        if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+        var lane = LaneById(laneId);
+        var trip = lane.ActiveTrip ?? throw new InvalidOperationException($"Lane {laneId} has no active delivery trip.");
+        var vehicle = _simulation.Vehicles[trip.VehicleId];
+        var receiver = _simulation.Facilities[trip.TransferPointId];
+
+        for (var tick = 0; tick < ticks && trip.Stage != MineDeliveryStage.Completed; tick++)
+        {
+            trip.RemainingTicks--;
+            if (trip.RemainingTicks != 0) continue;
+
+            if (trip.Stage == MineDeliveryStage.Outbound)
+            {
+                vehicle.NodeId = lane.TransferNodeId;
+                vehicle.Cargo.Remove(trip.Resource, trip.Delivered);
+                receiver.Stock.Add(trip.Resource, trip.Delivered);
+                trip.Stage = MineDeliveryStage.Returning;
+                trip.RemainingTicks = trip.TravelTicksOneWay;
+                _simulation.RecordConstructionEvent($"road.vehicle.arrived:{lane.Id}:{vehicle.Id}:{lane.TransferNodeId}");
+                _simulation.RecordConstructionEvent($"mine.resource.delivered:{trip.MineId}:{receiver.Id}:{trip.Resource}:{trip.Delivered}");
+                _simulation.RecordConstructionEvent($"road.trip.returning:{lane.Id}:{vehicle.Id}:ticks={trip.RemainingTicks}");
+            }
+            else
+            {
+                vehicle.NodeId = lane.MineNodeId;
+                trip.Stage = MineDeliveryStage.Completed;
+                lane.ActiveTrip = null;
+                _simulation.RecordConstructionEvent($"road.vehicle.returned:{lane.Id}:{vehicle.Id}:{lane.MineNodeId}");
+                _simulation.RecordConstructionEvent($"road.trip.completed:{lane.Id}:{vehicle.Id}");
+            }
+        }
+    }
+
+    public MineDeliveryResult DeliverCycle(string laneId)
+    {
+        var trip = BeginDeliveryCycle(laneId);
+        AdvanceLane(laneId, trip.TravelTicks);
+        return new MineDeliveryResult(trip.LaneId, trip.VehicleId, trip.Delivered,
+            trip.TravelTicks, trip.RemainingMineStock, trip.TransferPointId);
     }
 
     public void BeginPavementUpgrade(string laneId, string materialFacilityId, ResourceKind material, int materialCost, int workRequired)
