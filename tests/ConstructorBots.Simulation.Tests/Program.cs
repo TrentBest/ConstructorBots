@@ -239,9 +239,23 @@ construction.Advance("foundry-project", 2);
 Check(project.State == ConstructionProjectState.WaitingForMaterials && project.WorkCompleted == 0, "a fully staffed site still waits for its missing construction materials");
 constructionSimulation.Facilities["site-stock"].Stock.Add(ResourceKind.BridgeKit, 3);
 construction.Advance("foundry-project", 2);
-Check(project.State == ConstructionProjectState.InProgress && project.WorkCompleted == 2, "construction starts only after the full crew manifest and site materials are present");
+Check(project.State == ConstructionProjectState.InProgress && project.WorkCompleted == 2
+    && project.AssignedUnitIds.Count == 9 && project.AssignedUnitIds.Distinct(StringComparer.Ordinal).Count() == 9,
+    "construction starts only after the full crew manifest and site materials are present, then claims nine distinct machines");
+
+var competingProject = construction.CreateProject("z-competing-project", "planned-foundry", "site-stock",
+    new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
+    new Dictionary<ResourceKind, int>(), workRequired: 1);
+construction.Advance("z-competing-project", 1);
+Check(competingProject.State == ConstructionProjectState.WaitingForEquipment && competingProject.AssignedUnitIds.Count == 0,
+    "a second project cannot double-book cranes already assigned to an unfinished project");
+
 construction.Advance("foundry-project", 2);
-Check(project.State == ConstructionProjectState.WorkComplete && project.WorkCompleted == 4, "construction work persists and completes deterministically after two work advances");
+Check(project.State == ConstructionProjectState.WorkComplete && project.WorkCompleted == 4,
+    "construction work persists and completes deterministically after two work advances");
+construction.Advance("z-competing-project", 1);
+Check(competingProject.State == ConstructionProjectState.WorkComplete && competingProject.AssignedUnitIds.Count == 1,
+    "completed projects release their crew for the next waiting construction project");
 Check(constructionSimulation.Design.Elements.Any(item => item.Id == "planned-foundry"), "construction work does not erase the independent design plan");
 
 
