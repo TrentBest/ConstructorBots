@@ -121,3 +121,16 @@ Do not hide these rules in renderer code or scenario-specific magic numbers.
 3. Define explicit logistics orders and deterministic step/traffic semantics.
 5. Add transport modes, economy, persistence, and strategic engagements in bounded issues.
 6. Coordinate map-specific ancient constructors and lore with StoryBuilder without creating a runtime dependency.
+
+
+## 11 — Construction system (implemented first slice)
+
+`src/ConstructorBots.Simulation/Construction.cs` introduces a construction domain separate from the design plan and the operational logistics simulation:
+
+- `ConstructionFactory` owns typed inventory at a registered network node. `ManufactureUnit` validates an explicit positive recipe, consumes its material inputs, creates a vehicle at the factory node, and registers a typed `ConstructionUnit` (construction bot, crane, or concrete truck). Units are not spawned at a construction site.
+- `ConstructionProject` selects an existing design element and records a target site facility, exact per-kind unit counts, required site materials, and required work. It does not delete or mutate the independent design plan.
+- `Advance` counts only registered units whose vehicles are physically co-located with the site facility. Missing equipment yields `WaitingForEquipment`; once equipment is present, missing site inventory yields `WaitingForMaterials`. The required material manifest is committed once, then deterministic work units advance to `InProgress` and `WorkComplete`.
+- Units use the existing `Simulation.Move` path, so delivery is constrained by registered nodes, open track segments, and battery energy. The current example manifest is 1 construction bot, 2 cranes, and 6 concrete trucks; counts are project data, not universal constants.
+- Construction transitions append to the simulation event trace.
+
+Simulation run [#42](https://github.com/TrentBest/ConstructorBots/actions/runs/47727951544) passed the .NET 10 build and 53 executable assertions at exact source `670317e4e0932812addfc8e1743239cb537b5e6f`. Tests prove material-backed factory manufacture, physical delivery of all nine machines, rejection of progress before machinery/material readiness, and deterministic work completion while retaining the design. This is deliberately only the first slice: project/world persistence, prerequisite/technology evaluation, automatic production queues, specialized vehicle movement/work-rate models, and design-archetype-to-operational-entity realization remain outstanding. `WorkComplete` is not yet equivalent to a facility/track being materialized.
