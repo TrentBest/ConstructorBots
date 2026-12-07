@@ -28,7 +28,7 @@ static Simulation CreateScenario()
     game.Tracks.Add(new TrackSegment("dump-freight", "dump", "freight", 2));
     game.Tracks.Add(new TrackSegment("freight-refinery", "freight", "refinery", 3));
     game.Tracks.Add(new TrackSegment("refinery-warehouse", "refinery", "warehouse", 2));
-    game.Tracks.Add(new TrackSegment("upper-crossing", "upper-west", "upper-east", 1, requiresBridge: true, bridgeWorkRequired: 2, 1));
+    game.Tracks.Add(new TrackSegment("upper-crossing", "upper-west", "upper-east", 1, requiresBridge: true, bridgeWorkRequired: 2, layer: 1));
 
     game.AddFacility(new Facility("mine", "mine", FacilityKind.Mine, new Inventory()));
     game.AddFacility(new Facility("dump", "dump", FacilityKind.ResourceDump, new Inventory()));
@@ -39,7 +39,7 @@ static Simulation CreateScenario()
     game.AddVehicle(new Vehicle("miner-01", VehicleRole.Miner, "mine", 8, 4, VehicleTool.MiningDrill | VehicleTool.CargoHandling));
     game.AddVehicle(new Vehicle("transfer-01", VehicleRole.Transfer, "dump", 12, 4, VehicleTool.CargoHandling));
     game.AddVehicle(new Vehicle("freight-01", VehicleRole.Freight, "freight", 12, 8, VehicleTool.CargoHandling));
-    game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "upper-west", 12, 8, VehicleTool.CargoHandling));
+    game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "refinery", 12, 8, VehicleTool.CargoHandling));\n    game.AddVehicle(new Vehicle("bridge-01", VehicleRole.General, "upper-west", 12, 4, VehicleTool.CargoHandling));
     return game;
 }
 
@@ -88,7 +88,7 @@ Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-de
 Check(simulation.Events.Count(e => e.StartsWith("cargo.", StringComparison.Ordinal)) == 8, "every handoff is recorded");
 
 var blocked = CreateScenario();
-Throws<InvalidOperationException>(() => blocked.Move("delivery-01", ["upper-crossing"]), "unbuilt elevated route is closed");
+Throws<InvalidOperationException>(() => blocked.Move("bridge-01", ["upper-crossing"]), "unbuilt elevated route is closed");
 Throws<InvalidOperationException>(() => blocked.Move("miner-01", ["mine-dump", "dump-freight", "freight-refinery", "refinery-warehouse"]), "insufficient battery blocks an overlong route");
 Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 5), "cargo capacity rejects oversized loads");
 Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 1), "facility inventory rejects unavailable cargo");
@@ -109,7 +109,7 @@ Check(blocked.Facilities["yard"].Stock[ResourceKind.BridgeKit] == bridgeStockBef
 blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: 1);
 Check(blocked.Tracks.Segments.Single(s => s.Id == "upper-crossing").IsOpen, "bridge opens only after required work");
 blocked.Move("delivery-01", ["upper-crossing"]);
-Check(blocked.Vehicles["delivery-01"].NodeId == "upper-east", "vehicle can use completed elevated crossing");
+Check(blocked.Vehicles["bridge-01"].NodeId == "upper-east", "vehicle can use completed elevated crossing");
 
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
