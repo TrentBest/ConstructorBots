@@ -149,3 +149,6 @@ Project-backed mine-road paving uses the same exclusive crew reservations as fac
 
 
 Construction projects now begin in an explicit `AwaitingApproval` state. Creating a project captures its immutable design snapshot but cannot reserve machinery, consume site materials, or advance work. `ConstructionSystem.ApproveProject` authorizes that captured intent and records the captured plan revision; subsequent work still waits for the exact equipment and material manifests. This is a game-level approval boundary, not Physics geometry/terrain validation or structural-safety certification.
+
+
+Project-backed mine-road upgrades require explicit project approval before binding to a lane. An unapproved lane therefore remains planned; only an approved project can enter the equipment/material-gated construction lifecycle. The deterministic scenario projection includes the approval event and approved snapshot revision. Simulation [#142](https://github.com/TrentBest/ConstructorBots/actions/runs/47939887034) passed at `a5feddfbbef4f071c137035d87ebb811a3312ad3`; Pages [#271](https://github.com/TrentBest/ConstructorBots/actions/runs/47939894676) validated and uploaded the Execution artifact at `81e6c1aea5a4f08c53acb55711f6d004694b605c`. Pages deployment was skipped.
