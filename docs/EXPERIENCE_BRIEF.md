@@ -5,8 +5,8 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Runtime state:** Headless .NET 10 logistics and construction contracts, including exclusive construction-crew reservations and discrete tick-stepped single-lane mine service with exclusive vehicle-to-lane assignment; 80 assertions passed in Simulation run [#65](https://github.com/TrentBest/ConstructorBots/actions/runs/47748794686) at exact source `255935b5e2390e973199eb4fb57d36185bccd9dd`  
-**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; Pages run [#131](https://github.com/TrentBest/ConstructorBots/actions/runs/47746823296) validated and uploaded the refreshed 78-assertion vehicle-ownership evidence at exact site source `e096f4ac831c832b35604d744ef5f846d08cfbc6`; publication remains gated
+**Runtime state:** Headless .NET 10 logistics and construction contracts, including exclusive construction-crew reservations and discrete tick-stepped single-lane mine service with exclusive vehicle-to-lane assignment; 81 assertions passed in Simulation run [#66](https://github.com/TrentBest/ConstructorBots/actions/runs/47749246678) at exact source `4648c1fe9fd9076011d425c0677122082e75c55e`  
+**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; Pages run [#138](https://github.com/TrentBest/ConstructorBots/actions/runs/47749247142) validated and uploaded the refreshed assigned-crew scenario artifact at exact site source `4648c1fe9fd9076011d425c0677122082e75c55e`; publication remains gated
 
 ## 01 — What should a visitor encounter?
 
