@@ -148,6 +148,53 @@ function loadScenarioProjection() {
       detailGrid.append(facilityPanel, vehiclePanel);
       root.append(detailGrid);
 
+      const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
+      const minX = Math.min(...report.nodes.map((node) => node.x));
+      const maxX = Math.max(...report.nodes.map((node) => node.x));
+      const minY = Math.min(...report.nodes.map((node) => node.y));
+      const maxY = Math.max(...report.nodes.map((node) => node.y));
+      const padding = 1;
+      const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      map.classList.add("scenario-topology-map");
+      map.setAttribute("viewBox", `${minX - padding} ${minY - padding} ${Math.max(1, maxX - minX + padding * 2)} ${Math.max(1, maxY - minY + padding * 2)}`);
+      map.setAttribute("role", "img");
+      map.setAttribute("aria-label", "Source-derived track topology. Cyan lines are ground-level segments; amber dashed lines are bridge-required upper-layer segments.");
+      const mapTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      mapTitle.textContent = "Source-derived spatial track topology";
+      map.append(mapTitle);
+      report.tracks.forEach((track) => {
+        const from = nodeById.get(track.from);
+        const to = nodeById.get(track.to);
+        if (!from || !to) return;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", String(from.x));
+        line.setAttribute("y1", String(from.y));
+        line.setAttribute("x2", String(to.x));
+        line.setAttribute("y2", String(to.y));
+        line.setAttribute("data-layer", String(track.layer));
+        line.classList.add("scenario-track-line");
+        if (track.requiresBridge) line.classList.add("is-bridge", track.isOpen ? "is-open" : "is-closed");
+        const lineTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        lineTitle.textContent = track.id + " · layer " + track.layer + (track.requiresBridge ? " · bridge " + track.bridgeWorkCompleted + "/" + track.bridgeWorkRequired : "");
+        line.append(lineTitle);
+        map.append(line);
+      });
+      report.nodes.forEach((node) => {
+        const point = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        point.setAttribute("cx", String(node.x));
+        point.setAttribute("cy", String(node.y));
+        point.setAttribute("r", "0.16");
+        point.classList.add("scenario-track-node");
+        map.append(point);
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", String(node.x + 0.22));
+        label.setAttribute("y", String(node.y - 0.18));
+        label.classList.add("scenario-track-label");
+        label.textContent = node.id;
+        map.append(label);
+      });
+      root.append(map);
+
       const topology = document.createElement("details");
       topology.className = "scenario-events";
       const topologySummary = document.createElement("summary");
