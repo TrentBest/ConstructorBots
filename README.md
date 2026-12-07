@@ -22,7 +22,7 @@ The broader RTS progression includes world construction jobs, specialized toolin
 
 - The Workshop Forge introduces artifact and capability composition.
 - FSM_COS resolves and composes declared MicroBundle capabilities into a RuntimeAssembly.
-- ConstructorBots owns construction/logistics simulation: transport networks, vehicles, physical cargo and inventory, facilities, energy, construction, and defense/industrial progression. Economy is the required reusable financial domain for fictional currency, treasury, ledger receipts, and project finance; it does not own game policy or physical fulfilment.
+- ConstructorBots owns construction/logistics simulation: transport networks, vehicles, physical cargo and inventory, facilities, energy, construction, and defense/industrial progression. Economy is the required reusable financial domain for fictional currency, treasury, ledger receipts, and project finance; it does not own game policy or physical fulfilment. The simulation now consumes the Economy development source through a pinned Git submodule and a tested ConstructionTreasury adapter.
 - FSM_Execution remains the general workflow execution authority where applicable; it is not the game simulation.
 - StoryBuilder coordinates shared narrative continuity, not game mechanics.
 
