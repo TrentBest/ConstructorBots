@@ -676,11 +676,48 @@ if (args.Length > 0)
     if (args.Length != 2 || args[0] != "--report")
         throw new ArgumentException("Usage: --report <output-path>");
 
+    var corridorWorld = new WorldSnapshotReference(
+        "world:execution-yard-fixture", "region:western-approach", "snapshot:survey-fixture-001",
+        "constructorbots-grid-local", "gameplay-unit", "local-zero", positiveVerticalAxis: 1, revision: 12);
+    var corridor = new CorridorAlignment(
+        "corridor:mine-to-freight-yard", CorridorMode.Road, "mine-road-port", "freight-yard-port",
+        corridorWorld,
+        [
+            new CorridorWaypoint(0, 0, 0),
+            new CorridorWaypoint(2, 1, 0),
+            new CorridorWaypoint(4, 2, 0),
+            new CorridorWaypoint(6, 2, 1)
+        ]);
+
     var report = new
     {
         schema = "constructorbots.scenario-report.v1",
         scenarioId = "mine-to-warehouse",
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
+        corridor = new
+        {
+            schema = "constructorbots.corridor-design-projection.v1",
+            fixture = "deterministic-corridor-design-test",
+            id = corridor.Id,
+            mode = corridor.Mode.ToString(),
+            revision = corridor.Revision,
+            startPortId = corridor.StartPortId,
+            endPortId = corridor.EndPortId,
+            world = new
+            {
+                worldId = corridor.World.WorldId,
+                regionId = corridor.World.RegionId,
+                snapshotId = corridor.World.SnapshotId,
+                coordinateFrameId = corridor.World.CoordinateFrameId,
+                lengthUnitId = corridor.World.LengthUnitId,
+                elevationDatumId = corridor.World.ElevationDatumId,
+                positiveVerticalAxis = corridor.World.PositiveVerticalAxis,
+                revision = corridor.World.Revision
+            },
+            waypoints = corridor.Waypoints.Select(point => new { x = point.X, y = point.Y, z = point.Z }),
+            evaluation = "NotEvaluated",
+            constructionState = "DesignIntentOnly"
+        },
         status = "completed",
         sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
         nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),
