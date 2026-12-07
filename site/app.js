@@ -402,7 +402,10 @@ function loadScenarioProjection() {
       const constructionSummary = document.createElement("summary");
       const completedProjects = construction.projects.filter((project) => project.state === "WorkComplete").length;
       const approvedProjects = construction.projects.filter((project) => project.isApproved).length;
-      constructionSummary.textContent = "INSPECT CONSTRUCTION YARD · " + construction.units.length + " MANUFACTURED UNITS · " + approvedProjects + "/" + construction.projects.length + " APPROVED · " + completedProjects + " WORK COMPLETE";
+      const waitingProjects = construction.projects.filter((project) => project.state === "WaitingForEquipment").length;
+      const projectByAssignedUnit = new Map();
+      construction.projects.forEach((project) => (project.assignedUnitIds ?? []).forEach((unitId) => projectByAssignedUnit.set(unitId, project.id)));
+      constructionSummary.textContent = "INSPECT CONSTRUCTION YARD · " + construction.units.length + " MANUFACTURED UNITS · " + approvedProjects + "/" + construction.projects.length + " APPROVED · " + completedProjects + " WORK COMPLETE · " + waitingProjects + " WAITING FOR EQUIPMENT";
       const constructionList = document.createElement("ul");
       construction.factories.forEach((factory) => {
         const item = document.createElement("li");
@@ -419,12 +422,15 @@ function loadScenarioProjection() {
         const blueprint = snapshot
           ? " · CAPTURED " + snapshot.archetypeId + " · FOOTPRINT " + snapshot.x + "," + snapshot.y + " " + snapshot.width + "×" + snapshot.height + " · PLAN REV " + project.designPlanRevision
           : " · BLUEPRINT SNAPSHOT UNAVAILABLE";
-        item.textContent = "PROJECT " + project.id + " · " + project.state + approval + " · WORK " + project.workCompleted + "/" + project.workRequired + " · SITE " + project.siteFacilityId + blueprint + " · CREW " + manifest + " · ASSIGNED " + (project.assignedUnitIds?.length ?? 0) + " MACHINES";
+        const assigned = project.assignedUnitIds ?? [];
+        item.textContent = "PROJECT " + project.id + " · " + project.state + approval + " · WORK " + project.workCompleted + "/" + project.workRequired + " · SITE " + project.siteFacilityId + blueprint + " · CREW " + manifest + " · RESERVED " + assigned.length + " MACHINES" + (assigned.length ? " · " + assigned.join(", ") : " · NO CREW RESERVED");
         constructionList.append(item);
       });
       construction.units.forEach((unit) => {
         const item = document.createElement("li");
-        item.textContent = "DELIVERED MACHINE · " + unit.vehicleId + " · " + unit.kind + " · NODE " + unit.nodeId;
+        const reservation = projectByAssignedUnit.get(unit.vehicleId);
+        item.textContent = "DELIVERED MACHINE · " + unit.vehicleId + " · " + unit.kind + " · NODE " + unit.nodeId
+          + (reservation ? " · EXCLUSIVELY RESERVED BY " + reservation : " · NOT RESERVED");
         constructionList.append(item);
       });
       constructionDetails.append(constructionSummary, constructionList);
