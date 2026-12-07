@@ -65,24 +65,28 @@ public sealed class Vehicle
     public void Recharge() => Energy = BatteryCapacity;
 }
 
+public sealed record TrackNode(string Id, int X, int Y, int Layer = 0);
+
 public sealed class TrackSegment
 {
     public string Id { get; }
     public string A { get; }
     public string B { get; }
+    public int Layer { get; }
     public int EnergyCost { get; }
     public bool RequiresBridge { get; }
     public int BridgeWorkRequired { get; }
     public int BridgeWorkCompleted { get; internal set; }
     public bool IsOpen => !RequiresBridge || BridgeWorkCompleted >= BridgeWorkRequired;
 
-    public TrackSegment(string id, string a, string b, int energyCost, bool requiresBridge = false, int bridgeWorkRequired = 0)
+    public TrackSegment(string id, string a, string b, int energyCost, bool requiresBridge = false, int bridgeWorkRequired = 0, int layer = 0)
     {
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b) || a == b)
             throw new ArgumentException("A segment needs an ID and two distinct endpoint nodes.");
         if (energyCost <= 0) throw new ArgumentOutOfRangeException(nameof(energyCost));
+        if (layer < 0) throw new ArgumentOutOfRangeException(nameof(layer));
         if (requiresBridge && bridgeWorkRequired <= 0) throw new ArgumentOutOfRangeException(nameof(bridgeWorkRequired));
-        Id = id; A = a; B = b; EnergyCost = energyCost;
+        Id = id; A = a; B = b; Layer = layer; EnergyCost = energyCost;
         RequiresBridge = requiresBridge; BridgeWorkRequired = bridgeWorkRequired;
     }
 
@@ -91,12 +95,47 @@ public sealed class TrackSegment
 
 public sealed class TrackNetwork
 {
+    private readonly Dictionary<string, TrackNode> _nodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TrackSegment> _segments = new(StringComparer.Ordinal);
+    public IReadOnlyCollection<TrackNode> Nodes => _nodes.Values;
     public IReadOnlyCollection<TrackSegment> Segments => _segments.Values;
+
+    public void AddNode(TrackNode node)
+    {
+        if (string.IsNullOrWhiteSpace(node.Id)) throw new ArgumentException("A track node needs an ID.");
+        if (node.Layer < 0) throw new ArgumentOutOfRangeException(nameof(node));
+        if (!_nodes.TryAdd(node.Id, node)) throw new InvalidOperationException($"Duplicate track node {node.Id}.");
+    }
 
     public void Add(TrackSegment segment)
     {
+        if (!_nodes.TryGetValue(segment.A, out var a) || !_nodes.TryGetValue(segment.B, out var b))
+            throw new InvalidOperationException($"Track segment {segment.Id} references an unknown endpoint.");
+        if (a.Layer != segment.Layer || b.Layer != segment.Layer)
+            throw new InvalidOperationException($"Track segment {segment.Id} must use the layer declared by both endpoint nodes.");
+
+        foreach (var existing in _segments.Values)
+        {
+            if (!CrossesInterior(a, b, _nodes[existing.A], _nodes[existing.B])) continue;
+            if (existing.Layer == segment.Layer)
+                throw new InvalidOperationException($"Track segments {existing.Id} and {segment.Id} cross on the same layer.");
+            var upper = existing.Layer > segment.Layer ? existing : segment;
+            if (!upper.RequiresBridge)
+                throw new InvalidOperationException($"Upper track segment {upper.Id} requires a bridge at its crossing.");
+        }
         if (!_segments.TryAdd(segment.Id, segment)) throw new InvalidOperationException($"Duplicate track segment {segment.Id}.");
+    }
+
+    private static bool CrossesInterior(TrackNode a, TrackNode b, TrackNode c, TrackNode d)
+    {
+        static long Orient(TrackNode p, TrackNode q, TrackNode r) =>
+            (long)(q.X - p.X) * (r.Y - p.Y) - (long)(q.Y - p.Y) * (r.X - p.X);
+        var abC = Orient(a, b, c);
+        var abD = Orient(a, b, d);
+        var cdA = Orient(c, d, a);
+        var cdB = Orient(c, d, b);
+        return ((abC > 0 && abD < 0) || (abC < 0 && abD > 0))
+            && ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0));
     }
 
     public IReadOnlyList<TrackSegment> ResolveRoute(string startNode, IReadOnlyList<string> segmentIds)
