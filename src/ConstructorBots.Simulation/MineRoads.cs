@@ -272,7 +272,8 @@ public sealed class MineRoadSystem
                 _simulation.RecordConstructionEvent($"road.vehicle.returned:{lane.Id}:{vehicle.Id}:{lane.MineNodeId}");
                 _simulation.RecordConstructionEvent($"road.trip.completed:{lane.Id}:{vehicle.Id}");
             }
-        }    }
+        }
+    }
 
     public MineDeliveryResult DeliverCycle(string laneId)
     {
