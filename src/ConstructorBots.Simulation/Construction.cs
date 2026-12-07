@@ -17,8 +17,8 @@ public sealed class ConstructionProject
         Id = id;
         DesignElementId = designElementId;
         SiteFacilityId = siteFacilityId;
-        RequiredUnits = new ReadOnlyDictionary<ConstructionUnitKind, int>(new SortedDictionary<ConstructionUnitKind, int>(requiredUnits));
-        RequiredMaterials = new ReadOnlyDictionary<ResourceKind, int>(new SortedDictionary<ResourceKind, int>(requiredMaterials));
+        RequiredUnits = new ReadOnlyDictionary<ConstructionUnitKind, int>(new SortedDictionary<ConstructionUnitKind, int>(requiredUnits.ToDictionary(item => item.Key, item => item.Value)));
+        RequiredMaterials = new ReadOnlyDictionary<ResourceKind, int>(new SortedDictionary<ResourceKind, int>(requiredMaterials.ToDictionary(item => item.Key, item => item.Value)));
         WorkRequired = workRequired;
     }
 
