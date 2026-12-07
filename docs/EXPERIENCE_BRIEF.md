@@ -158,3 +158,7 @@ Simulation [#125](https://github.com/TrentBest/ConstructorBots/actions/runs/4793
 ## Mine capacity is earned, not declared
 
 The source-derived mine-road snapshot now reports the mine's derived level and each service lane's operational state. A lane contributes to level only after its paved upgrade is complete and an eligible hauler is assigned; every additional lane needs its own vehicle. This keeps the visitor evidence honest: a paved but unstaffed lane is visible infrastructure, not active extraction capacity. The Pages workflow asserts the two-lane/two-hauler fixture before packaging the artifact. This remains a deterministic read-only scenario projection, not live gameplay or a traffic simulation.
+
+## Construction projects now build mine-road pavement
+
+Mine-road paving can now use the same construction-project contract as other built infrastructure. A lane is bound to a construction project staged at its mine endpoint; the project must supply its own manufactured equipment, exclusive crew, site material manifest, and work. The lane remains dirt during partial progress and changes to pavement only when the project reports work complete. This is a source-level integration, not a geometric road editor: the adapter does not yet create corridor shapes, terrain validation, intersections, or concurrent traffic.
