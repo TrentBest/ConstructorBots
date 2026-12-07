@@ -1,0 +1,145 @@
+using System.Collections.ObjectModel;
+
+namespace ConstructorBots.Simulation;
+
+public enum ConstructionUnitKind { ConstructionBot, Crane, ConcreteTruck }
+public enum ConstructionProjectState { WaitingForEquipment, WaitingForMaterials, InProgress, WorkComplete }
+
+public sealed record ConstructionFactory(string Id, string NodeId, Inventory Stock);
+public sealed record ConstructionUnit(string VehicleId, ConstructionUnitKind Kind);
+
+public sealed class ConstructionProject
+{
+    internal ConstructionProject(string id, string designElementId, string siteFacilityId,
+        IReadOnlyDictionary<ConstructionUnitKind, int> requiredUnits,
+        IReadOnlyDictionary<ResourceKind, int> requiredMaterials, int workRequired)
+    {
+        Id = id;
+        DesignElementId = designElementId;
+        SiteFacilityId = siteFacilityId;
+        RequiredUnits = new ReadOnlyDictionary<ConstructionUnitKind, int>(new SortedDictionary<ConstructionUnitKind, int>(requiredUnits));
+        RequiredMaterials = new ReadOnlyDictionary<ResourceKind, int>(new SortedDictionary<ResourceKind, int>(requiredMaterials));
+        WorkRequired = workRequired;
+    }
+
+    public string Id { get; }
+    public string DesignElementId { get; }
+    public string SiteFacilityId { get; }
+    public IReadOnlyDictionary<ConstructionUnitKind, int> RequiredUnits { get; }
+    public IReadOnlyDictionary<ResourceKind, int> RequiredMaterials { get; }
+    public int WorkRequired { get; }
+    public int WorkCompleted { get; internal set; }
+    public bool MaterialsCommitted { get; internal set; }
+    public ConstructionProjectState State { get; internal set; } = ConstructionProjectState.WaitingForEquipment;
+}
+
+/// <summary>
+/// Explicit factory manufacture, physical network delivery, and site-manifest gating.
+/// This first construction slice completes work accounting; archetype-to-operational-entity
+/// realization remains a separate contract.
+/// </summary>
+public sealed class ConstructionSystem
+{
+    private readonly Simulation _simulation;
+    private readonly SortedDictionary<string, ConstructionFactory> _factories = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, ConstructionUnit> _units = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, ConstructionProject> _projects = new(StringComparer.Ordinal);
+
+    public ConstructionSystem(Simulation simulation) => _simulation = simulation;
+    public IReadOnlyDictionary<string, ConstructionFactory> Factories => _factories;
+    public IReadOnlyDictionary<string, ConstructionUnit> Units => _units;
+    public IReadOnlyDictionary<string, ConstructionProject> Projects => _projects;
+
+    public void RegisterFactory(ConstructionFactory factory)
+    {
+        if (string.IsNullOrWhiteSpace(factory.Id) || !_simulation.Tracks.ContainsNode(factory.NodeId))
+            throw new InvalidOperationException("A construction factory needs an ID and a registered network node.");
+        if (!_factories.TryAdd(factory.Id, factory))
+            throw new InvalidOperationException($"Duplicate construction factory {factory.Id}.");
+    }
+
+    public ConstructionUnit ManufactureUnit(string factoryId, string vehicleId, ConstructionUnitKind kind,
+        int batteryCapacity, int cargoCapacity, IReadOnlyDictionary<ResourceKind, int> materialCost)
+    {
+        var factory = FactoryById(factoryId);
+        if (string.IsNullOrWhiteSpace(vehicleId) || _simulation.Vehicles.ContainsKey(vehicleId) || _units.ContainsKey(vehicleId))
+            throw new InvalidOperationException($"Construction unit ID {vehicleId} is unavailable.");
+        if (materialCost.Count == 0 || materialCost.Any(item => item.Value <= 0))
+            throw new ArgumentException("A construction-unit recipe needs positive material quantities.");
+        foreach (var item in materialCost)
+            if (factory.Stock[item.Key] < item.Value)
+                throw new InvalidOperationException($"Factory {factory.Id} lacks {item.Value} {item.Key} to manufacture {vehicleId}.");
+
+        var vehicle = new Vehicle(vehicleId, VehicleRole.General, factory.NodeId, batteryCapacity, cargoCapacity);
+        var unit = new ConstructionUnit(vehicleId, kind);
+        foreach (var item in materialCost) factory.Stock.Remove(item.Key, item.Value);
+        _simulation.AddVehicle(vehicle);
+        _units.Add(vehicleId, unit);
+        _simulation.RecordConstructionEvent($"construction.unit.manufactured:{vehicleId}:{kind}:{factoryId}");
+        return unit;
+    }
+
+    public ConstructionProject CreateProject(string id, string designElementId, string siteFacilityId,
+        IReadOnlyDictionary<ConstructionUnitKind, int> requiredUnits,
+        IReadOnlyDictionary<ResourceKind, int> requiredMaterials, int workRequired)
+    {
+        if (string.IsNullOrWhiteSpace(id) || _projects.ContainsKey(id))
+            throw new InvalidOperationException($"Construction project ID {id} is unavailable.");
+        if (!_simulation.Design.Elements.Any(item => item.Id == designElementId))
+            throw new InvalidOperationException($"Unknown design element {designElementId}.");
+        _ = _simulation.Facilities.TryGetValue(siteFacilityId, out var site)
+            ? site : throw new InvalidOperationException($"Unknown construction site facility {siteFacilityId}.");
+        if (workRequired <= 0 || requiredUnits.Count == 0 || requiredUnits.Any(item => item.Value <= 0)
+            || requiredMaterials.Any(item => item.Value <= 0))
+            throw new ArgumentOutOfRangeException(nameof(workRequired), "Project work and all manifest quantities must be positive.");
+        var project = new ConstructionProject(id, designElementId, siteFacilityId, requiredUnits, requiredMaterials, workRequired);
+        _projects.Add(id, project);
+        _simulation.RecordConstructionEvent($"construction.project.created:{id}:{designElementId}:{siteFacilityId}");
+        return project;
+    }
+
+    public void Advance(string projectId, int workUnits)
+    {
+        if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
+        var project = ProjectById(projectId);
+        if (project.State == ConstructionProjectState.WorkComplete)
+            throw new InvalidOperationException($"Construction project {projectId} has completed its work.");
+        var site = _simulation.Facilities[project.SiteFacilityId];
+        foreach (var requirement in project.RequiredUnits)
+        {
+            var present = _units.Values.Count(unit => unit.Kind == requirement.Key
+                && _simulation.Vehicles[unit.VehicleId].NodeId == site.NodeId);
+            if (present < requirement.Value)
+            {
+                project.State = ConstructionProjectState.WaitingForEquipment;
+                _simulation.RecordConstructionEvent($"construction.project.waiting-equipment:{project.Id}:{requirement.Key}:{present}/{requirement.Value}");
+                return;
+            }
+        }
+
+        if (!project.MaterialsCommitted)
+        {
+            foreach (var requirement in project.RequiredMaterials)
+            {
+                if (site.Stock[requirement.Key] < requirement.Value)
+                {
+                    project.State = ConstructionProjectState.WaitingForMaterials;
+                    _simulation.RecordConstructionEvent($"construction.project.waiting-materials:{project.Id}:{requirement.Key}:{site.Stock[requirement.Key]}/{requirement.Value}");
+                    return;
+                }
+            }
+            foreach (var requirement in project.RequiredMaterials) site.Stock.Remove(requirement.Key, requirement.Value);
+            project.MaterialsCommitted = true;
+        }
+
+        var next = Math.Min(project.WorkRequired, checked(project.WorkCompleted + workUnits));
+        project.WorkCompleted = next;
+        project.State = next == project.WorkRequired ? ConstructionProjectState.WorkComplete : ConstructionProjectState.InProgress;
+        _simulation.RecordConstructionEvent($"construction.project.worked:{project.Id}:{project.WorkCompleted}/{project.WorkRequired}:{project.State}");
+    }
+
+    public ConstructionFactory FactoryById(string id) => _factories.TryGetValue(id, out var factory)
+        ? factory : throw new InvalidOperationException($"Unknown construction factory {id}.");
+    private ConstructionProject ProjectById(string id) => _projects.TryGetValue(id, out var project)
+        ? project : throw new InvalidOperationException($"Unknown construction project {id}.");
+}
