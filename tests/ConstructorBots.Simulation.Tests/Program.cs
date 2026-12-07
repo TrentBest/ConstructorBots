@@ -252,22 +252,33 @@ Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 
 
 
 var design = new DesignPlan();
+Check(design.Revision == 0, "new design plans begin at revision zero");
 design.Place(new DesignElement("future-smelter", "planetary.smelter.experimental", 10, 10, 4, 3, ["ore-in", "alloy-out"]));
 design.Place(new DesignElement("future-hauler-foundry", "constructor-bot-foundry.tier-9", 12, 11, 5, 4, ["alloy-in", "bots-out"]));
 design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out", "future-hauler-foundry", "alloy-in"));
+Check(design.Revision == 3, "successful placements and connection advance the design revision exactly once each");
 Check(design.Elements.Count == 2 && design.Connections.Count == 1, "design accepts future archetypes and preserves planned connectivity without requiring buildability");
 Check(design.FindFootprintConflicts().SequenceEqual([new DesignFootprintConflict("future-hauler-foundry", "future-smelter")]), "overlapping design footprints are retained and reported as editable planning conflicts");
 var restoredDesign = DesignPlan.FromJson(design.ToJson());
+Check(restoredDesign.Revision == design.Revision, "design revision survives JSON persistence round-trip");
 Check(restoredDesign.Elements.Count == 2 && restoredDesign.Connections.Single().Id == "alloy-feed", "design plans serialize and restore their elements and connectivity");
 Check(restoredDesign.Elements.Single(item => item.Id == "future-smelter").ArchetypeId == "planetary.smelter.experimental", "unknown future archetypes survive a persistence round-trip");
+var beforeRejectedConnection = design.Revision;
 Throws<InvalidOperationException>(() => design.Connect(new DesignConnection("bad-port", "future-smelter", "missing", "future-hauler-foundry", "alloy-in")), "design connectivity must reference declared ports");
+Check(design.Revision == beforeRejectedConnection, "rejected design mutations do not advance the revision");
 Throws<InvalidOperationException>(() => DesignPlan.FromJson("""{"schema":"constructorbots.design-plan.v2","elements":[],"connections":[]}"""), "unknown design schemas fail closed");
 
 design.Revise(new DesignElement("future-smelter", "planetary.smelter.experimental.revision-2", 11, 10, 4, 3, ["ore-in", "alloy-out"]));
+Check(design.Revision == beforeRejectedConnection + 1, "successful design revision advances the plan revision");
 Check(design.Elements.Single(item => item.Id == "future-smelter").ArchetypeId.EndsWith("revision-2", StringComparison.Ordinal), "design elements can be revised without requiring construction");
+var beforeRejectedRevision = design.Revision;
 Throws<InvalidOperationException>(() => design.Revise(new DesignElement("future-smelter", "invalid-revision", 11, 10, 4, 3, ["ore-in"])), "revision cannot silently remove a connected port");
+Check(design.Revision == beforeRejectedRevision, "rejected element revisions do not advance the plan revision");
 Check(design.Elements.Single(item => item.Id == "future-smelter").ArchetypeId.EndsWith("revision-2", StringComparison.Ordinal), "rejected design revision leaves the prior plan unchanged");
 Check(design.Disconnect("alloy-feed") && design.Connections.Count == 0, "planned connections can be selectively removed");
+Check(design.Revision == beforeRejectedRevision + 1, "disconnect advances the plan revision");
+var beforeMissingDisconnect = design.Revision;
+Check(!design.Disconnect("missing-connection") && design.Revision == beforeMissingDisconnect, "disconnecting a missing connection is a no-op without revision change");
 design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out", "future-hauler-foundry", "alloy-in"));
 Check(design.Remove("future-hauler-foundry") && design.Elements.Count == 1 && design.Connections.Count == 0, "removing a planned element also removes its dependent connections");
 
@@ -657,6 +668,7 @@ if (args.Length > 0)
         designPlan = new
         {
             schema = DesignPlan.CurrentSchema,
+            revision = simulation.Design.Revision,
             elements = simulation.Design.Elements.OrderBy(item => item.Id).Select(item => new { id = item.Id, archetypeId = item.ArchetypeId, x = item.X, y = item.Y, width = item.Width, height = item.Height, ports = item.Ports }),
             connections = simulation.Design.Connections.OrderBy(item => item.Id).Select(item => new { id = item.Id, fromElementId = item.FromElementId, fromPortId = item.FromPortId, toElementId = item.ToElementId, toPortId = item.ToPortId }),
             footprintConflicts = simulation.Design.FindFootprintConflicts().Select(item => new { firstElementId = item.FirstElementId, secondElementId = item.SecondElementId })
