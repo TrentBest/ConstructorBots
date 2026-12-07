@@ -401,7 +401,8 @@ function loadScenarioProjection() {
       constructionDetails.className = "scenario-events";
       const constructionSummary = document.createElement("summary");
       const completedProjects = construction.projects.filter((project) => project.state === "WorkComplete").length;
-      constructionSummary.textContent = "INSPECT CONSTRUCTION YARD · " + construction.units.length + " MANUFACTURED UNITS · " + completedProjects + "/" + construction.projects.length + " WORK COMPLETE";
+      const approvedProjects = construction.projects.filter((project) => project.isApproved).length;
+      constructionSummary.textContent = "INSPECT CONSTRUCTION YARD · " + construction.units.length + " MANUFACTURED UNITS · " + approvedProjects + "/" + construction.projects.length + " APPROVED · " + completedProjects + " WORK COMPLETE";
       const constructionList = document.createElement("ul");
       construction.factories.forEach((factory) => {
         const item = document.createElement("li");
@@ -412,10 +413,13 @@ function loadScenarioProjection() {
         const item = document.createElement("li");
         const manifest = Object.entries(project.requiredUnits).map(([kind, quantity]) => kind + " × " + quantity).join(" · ");
         const snapshot = project.designSnapshot;
+        const approval = project.isApproved
+          ? " · APPROVED SNAPSHOT REV " + project.approvedDesignPlanRevision
+          : " · AWAITING EXPLICIT APPROVAL";
         const blueprint = snapshot
           ? " · CAPTURED " + snapshot.archetypeId + " · FOOTPRINT " + snapshot.x + "," + snapshot.y + " " + snapshot.width + "×" + snapshot.height + " · PLAN REV " + project.designPlanRevision
           : " · BLUEPRINT SNAPSHOT UNAVAILABLE";
-        item.textContent = "PROJECT " + project.id + " · " + project.state + " · WORK " + project.workCompleted + "/" + project.workRequired + " · SITE " + project.siteFacilityId + blueprint + " · CREW " + manifest + " · ASSIGNED " + (project.assignedUnitIds?.length ?? 0) + " MACHINES";
+        item.textContent = "PROJECT " + project.id + " · " + project.state + approval + " · WORK " + project.workCompleted + "/" + project.workRequired + " · SITE " + project.siteFacilityId + blueprint + " · CREW " + manifest + " · ASSIGNED " + (project.assignedUnitIds?.length ?? 0) + " MACHINES";
         constructionList.append(item);
       });
       construction.units.forEach((unit) => {
