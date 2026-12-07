@@ -3,7 +3,7 @@ using System.Collections.ObjectModel;
 namespace ConstructorBots.Simulation;
 
 public enum ConstructionUnitKind { ConstructionBot, Crane, ConcreteTruck }
-public enum ConstructionProjectState { WaitingForEquipment, WaitingForMaterials, InProgress, WorkComplete }
+public enum ConstructionProjectState { AwaitingApproval, WaitingForEquipment, WaitingForMaterials, InProgress, WorkComplete }
 
 public sealed record ConstructionFactory(string Id, string NodeId, Inventory Stock);
 public sealed record ConstructionUnit(string VehicleId, ConstructionUnitKind Kind);
@@ -38,6 +38,8 @@ public sealed class ConstructionProject
     public int WorkRequired { get; }
     public int WorkCompleted { get; internal set; }
     public bool MaterialsCommitted { get; internal set; }
+    public long? ApprovedDesignPlanRevision { get; internal set; }
+    public bool IsApproved => ApprovedDesignPlanRevision.HasValue;
     public IReadOnlyList<string> AssignedUnitIds => _assignedUnitIds.AsReadOnly();
     public ConstructionProjectState State { get; internal set; } = ConstructionProjectState.WaitingForEquipment;
 
@@ -119,10 +121,27 @@ public sealed class ConstructionSystem
         return project;
     }
 
+    /// <summary>Authorizes the immutable project snapshot for construction. This is a game-level approval only; it does not certify geometry, terrain, or structural safety.</summary>
+    public void ApproveProject(string projectId)
+    {
+        var project = ProjectById(projectId);
+        if (project.IsApproved) return;
+        if (project.State == ConstructionProjectState.WorkComplete)
+            throw new InvalidOperationException($"Completed construction project {projectId} cannot be approved again.");
+        project.ApprovedDesignPlanRevision = project.DesignPlanRevision;
+        project.State = ConstructionProjectState.WaitingForEquipment;
+        _simulation.RecordConstructionEvent($"construction.project.approved:{project.Id}:design-revision={project.ApprovedDesignPlanRevision}");
+    }
+
     public void Advance(string projectId, int workUnits)
     {
         if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
         var project = ProjectById(projectId);
+        if (!project.IsApproved)
+        {
+            _simulation.RecordConstructionEvent($"construction.project.awaiting-approval:{project.Id}:design-revision={project.DesignPlanRevision}");
+            return;
+        }
         if (project.State == ConstructionProjectState.WorkComplete)
             throw new InvalidOperationException($"Construction project {projectId} has completed its work.");
         var site = _simulation.Facilities[project.SiteFacilityId];
