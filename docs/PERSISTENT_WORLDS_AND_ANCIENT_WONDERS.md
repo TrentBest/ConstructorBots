@@ -102,7 +102,9 @@ StoryBuilder owns the names, shared chronology, cultural distinctions, contested
 
 **Implemented initial slice:** map-scoped ancient constructor roster registration, faction/lineage provenance fields, idempotent discovery, explicit restoration material commitment, retained partial work, and one-time restoration completion/capability-ID publication. Simulation run [#92](https://github.com/TrentBest/ConstructorBots/actions/runs/47761328454) passed at exact source `a845988c33b3b6fdda2ece8bcc1b703bb28ba194`; Pages run [#202](https://github.com/TrentBest/ConstructorBots/actions/runs/47761328837) validated the same source, ran the scenario, and uploaded the artifact. Deployment was skipped.
 
-**Not implemented:** persistent multi-map saves, map switching, inactive-world pause/resume, map catalogue/unlock/purchase entitlements, active faction-war simulation, ancient-wonder effect resolution, empire modifiers from wonders, and durable cross-map compatibility enforcement.
+**Partially implemented:** WorldMapCatalog provides stable map identities, independent in-memory Simulation instances, active-map selection, starting/progression/optional-purchase access modes, progression and externally verified entitlement recording, and command rejection for inactive maps. Switching retains each map's in-process state.
+
+**Not implemented:** durable multi-map saves, process-restart persistence, a general simulation clock and offline pause/resume, active faction-war simulation, ancient-wonder effect resolution, empire modifiers from wonders, and durable cross-map compatibility enforcement.
 
 The existing simulation does provide reusable foundations—typed inventory, physical cargo receipts, constrained transport, construction machinery delivery, project material/work gates, deterministic events, and finite mine-road service. Those are candidate building blocks, not proof that the ancient-world systems exist.
 
