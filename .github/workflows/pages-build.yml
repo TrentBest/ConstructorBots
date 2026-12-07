@@ -179,14 +179,15 @@ jobs:
           project = construction["projects"][0]
           assert project["state"] == "WorkComplete" and project["workCompleted"] == project["workRequired"] == 4
           assert project["requiredUnits"] == {"ConstructionBot": 1, "Crane": 2, "ConcreteTruck": 6}
-          assert len(project["assignedUnitIds"]) == 9
-          assert len(set(project["assignedUnitIds"])) == 9
+          contention = construction["fleetContention"]
+          assert contention["reservedProjectId"] == "foundry-project"
+          assert len(contention["reservedUnitIds"]) == 9
+          assert len(set(contention["reservedUnitIds"])) == 9
           delivered_unit_ids = {unit["vehicleId"] for unit in construction["units"]}
-          assert set(project["assignedUnitIds"]).issubset(delivered_unit_ids)
-          waiting_project = next(item for item in construction["projects"] if item["id"] == "z-competing-project")
-          assert waiting_project["state"] == "WaitingForEquipment"
-          assert waiting_project["assignedUnitIds"] == []
-          assert waiting_project["requiredUnits"] == {"Crane": 1}
+          assert set(contention["reservedUnitIds"]).issubset(delivered_unit_ids)
+          assert contention["waitingProjectId"] == "z-competing-project"
+          assert contention["waitingProjectState"] == "WaitingForEquipment"
+          assert contention["waitingAssignedUnitIds"] == []
           assert project["isApproved"] is True
           assert project["approvedDesignPlanRevision"] == project["designPlanRevision"]
           assert any(event.startswith("construction.project.approved:foundry-project:design-revision=") for event in construction["events"])
