@@ -88,6 +88,7 @@ jobs:
           test -s _site/build.json
           test -s _site/destination.json
           grep -q 'id="scenario-snapshot"' _site/index.html
+          grep -q 'scenario-topology-map' _site/app.js
           grep -q 'SOURCE-DERIVED SCENARIO SNAPSHOT' _site/index.html
           grep -q 'JAZZ HANDS' _site/index.html
           grep -q 'https://trentbest.github.io/StoryBuilder/' _site/index.html
