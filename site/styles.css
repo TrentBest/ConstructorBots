@@ -124,7 +124,7 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scenario-topology-map{display:block;width:100%;max-height:220px;margin-top:10px;border:1px solid rgba(174,198,218,.12);background:rgba(4,12,19,.55)}
 .scenario-track-line{stroke:var(--cyan);stroke-width:.12;stroke-linecap:round;opacity:.82}
 .scenario-track-line.is-bridge{stroke:var(--amber);stroke-width:.18;stroke-dasharray:.38 .18}
-.scenario-track-line.is-closed{opacity:.5}
+.scenario-track-line.is-closed{opacity:.5}\n.scenario-track-line.is-planned{stroke:var(--ink);stroke-width:.22;opacity:1}\n.scenario-route-summary{margin:8px 0 0;color:var(--cyan);font:8px/1.7 var(--mono);letter-spacing:.06em;overflow-wrap:anywhere}
 .scenario-track-node{fill:var(--ink);stroke:var(--cyan);stroke-width:.06}
 .scenario-track-label{fill:var(--muted);font: .24px var(--mono);letter-spacing:.015em}
 .scenario-events{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
