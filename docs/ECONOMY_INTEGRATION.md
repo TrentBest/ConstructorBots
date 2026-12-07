@@ -1,6 +1,6 @@
 # Economy integration contract
 
-**Status:** First source-level consumer implemented · Simulation #73 and Pages #154 passed · follow-on supplier-settlement replay assertions at 0ef94 passed Pages #155; refreshed status-panel Pages #156 is queued · process-local fictional treasury only  
+**Status:** First source-level consumer implemented · Simulation #73 and Pages #154 passed · follow-on supplier-settlement replay assertions at 0ef94 passed Pages #155; dedicated Simulation #74 is running the same exact source; refreshed status-panel Pages #156 is queued · process-local fictional treasury only  
 **Owner:** ConstructorBots owns the game simulation; [TheSingularityWorkshop.Economy](https://github.com/TrentBest/TheSingularityWorkshop.Economy) owns reusable financial-domain primitives.
 
 ## What / why
