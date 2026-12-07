@@ -32,6 +32,7 @@ static Simulation CreateScenario()
 
     game.Design.Place(new DesignElement("planned-smelter", "industry.smelter.future", 2, 4, 3, 2, ["ore-in", "alloy-out"]));
     game.Design.Place(new DesignElement("planned-constructor-foundry", "constructors.factory.future", 7, 4, 4, 3, ["alloy-in", "bots-out"]));
+    game.Design.Place(new DesignElement("alternate-constructor-foundry", "constructors.factory.future.alternate", 9, 5, 4, 3, ["alloy-in", "bots-out"]));
     game.Design.Connect(new DesignConnection("planned-alloy-feed", "planned-smelter", "alloy-out", "planned-constructor-foundry", "alloy-in"));
 
     game.AddFacility(new Facility("mine", "mine", FacilityKind.Mine, new Inventory()));
@@ -75,7 +76,7 @@ knownNodeNetwork.AddNode(new TrackNode("start", 0, 0));
 Throws<InvalidOperationException>(() => knownNodeNetwork.ResolveRoute("start", []), "empty movement routes are rejected");
 
 var simulation = RunScenario();
-Check(simulation.Design.Elements.Count == 2 && simulation.Design.Connections.Count == 1, "deterministic scenario preserves two unbuilt design elements and their planned connection");
+Check(simulation.Design.Elements.Count == 3 && simulation.Design.Connections.Count == 1 && simulation.Design.FindFootprintConflicts().Count == 1, "deterministic scenario preserves alternative unbuilt layouts, their planned connection, and the footprint conflict");
 var plannedMineToWarehouse = simulation.Tracks.FindRoute("mine", "warehouse");
 Check(plannedMineToWarehouse.SequenceEqual(["mine-dump", "dump-freight", "freight-refinery", "refinery-warehouse"]), "route planner resolves the connected mine-to-warehouse path");
 
@@ -181,7 +182,7 @@ design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out",
 Check(design.Remove("future-hauler-foundry") && design.Elements.Count == 1 && design.Connections.Count == 0, "removing a planned element also removes its dependent connections");
 
 
-Console.WriteLine("PASS: 43 design-persistence, safe-revision, selective-removal, source-derived-design-projection, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 44 design-persistence, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
