@@ -41,7 +41,7 @@ public sealed class ConstructionProject
     public long? ApprovedDesignPlanRevision { get; internal set; }
     public bool IsApproved => ApprovedDesignPlanRevision.HasValue;
     public IReadOnlyList<string> AssignedUnitIds => _assignedUnitIds.AsReadOnly();
-    public ConstructionProjectState State { get; internal set; } = ConstructionProjectState.WaitingForEquipment;
+    public ConstructionProjectState State { get; internal set; } = ConstructionProjectState.AwaitingApproval;
 
     internal void AssignUnits(IEnumerable<string> vehicleIds)
     {
