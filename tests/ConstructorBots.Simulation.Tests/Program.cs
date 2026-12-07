@@ -662,6 +662,7 @@ Check(ancientMapSimulation.Events.Count(item => item.StartsWith("ancient.restore
 Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1),
     "a restored ancient constructor cannot be restored a second time");
 
+CorridorDesignAssertions.Run();
 LogisticsDestinationAssertions.Run();
 MineRoadDestinationAssertions.Run();
 PalletWarehouseUpgradeAssertions.Run();
