@@ -1,6 +1,6 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction, atomic mode-neutral cargo handoffs, tick-stepped mine-road service, and Economy-backed project finance adapter implemented  
+**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction, atomic mode-neutral cargo handoffs, tick-stepped mine-road service, Economy-backed project finance, and explicit construction approval implemented  
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
