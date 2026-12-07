@@ -66,3 +66,10 @@ A successful artifact build, explicit deployment dispatch, any configured GitHub
 StoryBuilder owns shared narrative grammar and roster coordination. ConstructorBots owns this experience's implementation, tests, Pages source/workflow, accessibility behavior, and technical claims.
 
 **Publication gate:** build and artifact validation may be prepared and verified. Deployment and public-route verification require their own evidence; deployment remains an explicit owner-controlled action.
+
+
+## 06 — Construction logistics: the site is the destination
+
+The first construction-system contract is now source-backed. A player selects a design element and creates a project with a target site, required work, material manifest, and machinery manifest. Construction factories manufacture typed construction bots, cranes, and concrete trucks from explicit inventory recipes. Manufactured vehicles appear at the factory's node and must be transported over the actual operational network; a unit at the factory cannot satisfy a remote site's requirements. The site counts only the required machine kinds physically present at its own node. A scenario uses 1 construction bot, 2 cranes, and 6 concrete trucks to make this visible. Once the entire crew manifest and site material stock are ready, work advances in deterministic units. Missing machinery/materials leave the project waiting; the selected design remains untouched.
+
+The current contract is intentionally honest about its edge: work reaches `WorkComplete`, but no generic mapping yet materializes an arbitrary design archetype as a new operational facility or track segment. Persistent project serialization, technology/prerequisites, automated factory queues, specialized machine work rates, and full chassis/tool capabilities remain future work. Simulation run [#42](https://github.com/TrentBest/ConstructorBots/actions/runs/47727951544) passed 53 assertions at exact source `670317e4e0932812addfc8e1743239cb537b5e6f`. The current Pages artifact has not yet been extended with a construction-site visualization; that is the next experience update, not a claim about the existing artifact.
