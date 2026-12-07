@@ -433,7 +433,8 @@ if (args.Length > 0)
                 id = mineRoadSimulation.Vehicles["mine-hauler"].Id,
                 nodeId = mineRoadSimulation.Vehicles["mine-hauler"].NodeId,
                 cargo = mineRoadSimulation.Vehicles["mine-hauler"].Cargo.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
-            }
+            },
+            events = mineRoadSimulation.Events
         },
         tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
         facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
