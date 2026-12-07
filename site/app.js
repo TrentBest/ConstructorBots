@@ -68,7 +68,7 @@ function loadScenarioProjection() {
       }
 
       const warehouse = report.facilities.find((facility) => facility.id === "warehouse");
-      const alloy = warehouse?.inventory?.RefinedAlloy ?? 0;
+      const alloy = warehouse?.inventory?.RefinedAlloy ?? 0;\n      const plannedRoute = report.plannedRoute ?? [];\n      const plannedSegments = new Set(plannedRoute);
       const metrics = [
         { label: "WAREHOUSE / REFINED ALLOY", value: String(alloy) },
         { label: "RECORDED EVENTS", value: String(report.eventCount) },
@@ -158,7 +158,7 @@ function loadScenarioProjection() {
       map.classList.add("scenario-topology-map");
       map.setAttribute("viewBox", `${minX - padding} ${minY - padding} ${Math.max(1, maxX - minX + padding * 2)} ${Math.max(1, maxY - minY + padding * 2)}`);
       map.setAttribute("role", "img");
-      map.setAttribute("aria-label", "Source-derived track topology. Cyan lines are ground-level segments; amber dashed lines are bridge-required upper-layer segments.");
+      map.setAttribute("aria-label", "Source-derived track topology. Highlighted lines form the lowest-energy open route; amber dashed lines are bridge-required upper-layer segments.");
       const mapTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
       mapTitle.textContent = "Source-derived spatial track topology";
       map.append(mapTitle);
@@ -173,7 +173,7 @@ function loadScenarioProjection() {
         line.setAttribute("y2", String(to.y));
         line.setAttribute("data-layer", String(track.layer));
         line.classList.add("scenario-track-line");
-        if (track.requiresBridge) line.classList.add("is-bridge", track.isOpen ? "is-open" : "is-closed");
+        if (track.requiresBridge) line.classList.add("is-bridge", track.isOpen ? "is-open" : "is-closed");\n        if (plannedSegments.has(track.id)) line.classList.add("is-planned");
         const lineTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
         lineTitle.textContent = track.id + " · layer " + track.layer + (track.requiresBridge ? " · bridge " + track.bridgeWorkCompleted + "/" + track.bridgeWorkRequired : "");
         line.append(lineTitle);
@@ -193,7 +193,7 @@ function loadScenarioProjection() {
         label.textContent = node.id;
         map.append(label);
       });
-      root.append(map);
+      root.append(map);\n\n      const routeSummary = document.createElement("p");\n      routeSummary.className = "scenario-route-summary";\n      const plannedEnergy = report.tracks.filter((track) => plannedSegments.has(track.id)).reduce((total, track) => total + track.energyCost, 0);\n      routeSummary.textContent = "LOWEST-ENERGY OPEN ROUTE · " + (plannedRoute.length ? plannedRoute.join(" → ") : "NO ROUTE") + " · " + plannedEnergy + " ENERGY";\n      root.append(routeSummary);
 
       const topology = document.createElement("details");
       topology.className = "scenario-events";
