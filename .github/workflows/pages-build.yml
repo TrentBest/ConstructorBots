@@ -181,6 +181,7 @@ jobs:
           assert project["requiredUnits"] == {"ConstructionBot": 1, "Crane": 2, "ConcreteTruck": 6}
           assert project["isApproved"] is True
           assert project["approvedDesignPlanRevision"] == project["designPlanRevision"]
+          assert any(event.startswith("construction.project.approved:foundry-project:design-revision=") for event in construction["events"])
           assert project["designPlanRevision"] > 0
           assert project["designSnapshot"]["id"] == project["designElementId"]
           assert project["designSnapshot"]["archetypeId"] == "industry.foundry.future"
