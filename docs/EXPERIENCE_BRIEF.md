@@ -5,7 +5,7 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Runtime state:** Headless .NET 10 logistics/construction contracts plus an Economy-backed ConstructionTreasury adapter for finite capital, approved project funding, and supplier settlement. Simulation #72 and #73 passed the adapter and deterministic finance fixture; Pages #147/#154 validated the financial projection and six-station visitor UI. A follow-on supplier-settlement replay/conflicting-ID assertion passed the Pages #155 exact-source harness at `0ef94bed5e776a40a2b3b2259bd7733c47baeb8c`; Pages #156 is validating the refreshed visitor evidence card.  
+**Runtime state:** Headless .NET 10 logistics/construction contracts plus an Economy-backed ConstructionTreasury adapter for finite capital, approved project funding, and supplier settlement. Simulation #72 and #73 passed the adapter and deterministic finance fixture; Pages #147/#154 validated the financial projection and six-station visitor UI. A follow-on supplier-settlement replay/conflicting-ID assertion passed the Pages #155 exact-source harness at `0ef94bed5e776a40a2b3b2259bd7733c47baeb8c`; dedicated Simulation #74 is running that same source, and Pages #156 is queued for the refreshed visitor evidence card.  
 **Pages state:** Five-screen kiosk with six conceptual stations, including Treasury & Project Finance, and a source-derived financial panel alongside topology, unrealized-design, construction-yard, and mine-road projections. Pages #147 validated the financial projection; Pages #154 validated and uploaded the final six-station visitor UI; deployment remains gated.
 
 ## 01 — What should a visitor encounter?
