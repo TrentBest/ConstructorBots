@@ -189,3 +189,7 @@ The source-derived Construction Yard panel now exposes a historical contention s
 ## World Foundry — corridor design evidence
 
 The visitor experience may now show a player-authored road/rail alignment as an ordered, revisioned design artifact pinned to an explicit world snapshot and coordinate convention. The alignment is not a surveyed or validated route: until Physics supplies a supported measurement contract, terrain fit, slope, cut/fill, obstacle, water-crossing, and clearance states must be shown as **not yet evaluated**, not green or buildable. The geometry can be visually distinguished as design intent, while future construction states remain separate.
+
+## World Foundry — corridor design is now inspectable
+
+The Execution Yard now includes a source-derived World Foundry panel and dashed topology overlay for a constructed CorridorAlignment. Visitors can inspect its ordered waypoints, road mode, endpoint ports, corridor revision, and exact world/region/snapshot and coordinate conventions. The panel distinguishes this deterministic design fixture from operational infrastructure with an explicit **DESIGN INTENT ONLY / TERRAIN NOT EVALUATED / NOT BUILDABLE** state. The Pages workflow validates the exact metadata and waypoint sequence before artifact packaging. No terrain measurements, slope/earthworks analysis, water or obstacle crossing verdict, or construction realization is claimed; those remain future Physics-bound capabilities.
