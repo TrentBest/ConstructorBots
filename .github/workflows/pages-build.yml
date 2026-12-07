@@ -94,6 +94,9 @@ jobs:
           grep -q 'JAZZ HANDS' _site/index.html
           grep -q 'https://trentbest.github.io/StoryBuilder/' _site/index.html
           grep -q 'https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository' _site/index.html
+          grep -q 'TheSingularityWorkshop.Economy' _site/destination.json
+          grep -q 'data-stage="5"' _site/index.html
+          grep -q 'scenario-finance-panel' _site/app.js
           grep -q 'id="build-provenance"' _site/index.html
           grep -q 'prefers-reduced-motion' _site/styles.css
           grep -q 'aria-pressed' _site/index.html
