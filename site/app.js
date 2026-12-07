@@ -23,8 +23,14 @@ const stations = [
     title: "Bridge & expand",
     copy: "Track routes can cross at different vertical layers. The upper route requires a bridge, additional construction resources, and completion before traffic can use it. Logistics funds the next expansion.",
     question: "Is the crossing buildable, affordable, complete, and safe for the planned route?"
+  },
+  {
+    title: "Treasury & project finance",
+    copy: "Economy owns fictional currency, treasury balances, and journal-backed receipts. ConstructorBots applies game policy to an approved project budget; a supplier transfer is financial settlement, not proof that material has arrived.",
+    question: "How much capital is available, what has been allocated, and which physical deliveries still have to happen?"
   }
 ];
+
 
 const number = document.querySelector("#detail-number");
 const title = document.querySelector("#detail-title");
@@ -69,6 +75,10 @@ function loadScenarioProjection() {
 
       const warehouse = report.facilities.find((facility) => facility.id === "warehouse");
       const alloy = warehouse?.inventory?.RefinedAlloy ?? 0;
+      const financial = report.financial;
+      if (!financial || financial.classification !== "fictional-currency-process-local-ledger") {
+        throw new Error("Economy financial proof is missing or has an unsupported classification");
+      }
       const plannedRoute = report.plannedRoute ?? [];
       const plannedSegments = new Set(plannedRoute);
       const designPlan = report.designPlan ?? { elements: [], connections: [], footprintConflicts: [] };
@@ -79,7 +89,8 @@ function loadScenarioProjection() {
       const metrics = [
         { label: "WAREHOUSE / REFINED ALLOY", value: String(alloy) },
         { label: "RECORDED EVENTS", value: String(report.eventCount) },
-        { label: "VEHICLES IN FIXTURE", value: String(report.vehicles.length) }
+        { label: "VEHICLES IN FIXTURE", value: String(report.vehicles.length) },
+        { label: "TREASURY BALANCE · " + financial.currency.symbol, value: financial.treasury.balance.toFixed(2) }
       ];
 
       root.replaceChildren();
@@ -152,8 +163,50 @@ function loadScenarioProjection() {
         row.append(name, meta, state);
         vehiclePanel.append(row);
       });
-      detailGrid.append(facilityPanel, vehiclePanel);
+      const financePanel = document.createElement("section");
+      financePanel.className = "scenario-detail-panel scenario-finance-panel";
+      const financeHeading = document.createElement("h4");
+      financeHeading.textContent = "ECONOMY / TREASURY & PROJECT FINANCE";
+      financePanel.append(financeHeading);
+      const financeRows = [
+        ["INITIAL CAPITAL", financial.currency.symbol + " " + financial.initialCapital.toFixed(2)],
+        ["TREASURY REMAINING", financial.currency.symbol + " " + financial.treasury.balance.toFixed(2)],
+        ["APPROVED PROJECT BUDGET", financial.currency.symbol + " " + financial.project.approvedBudget.toFixed(2)],
+        ["ALLOCATED TO PROJECT", financial.currency.symbol + " " + financial.project.allocated.toFixed(2)],
+        ["PROJECT ESCROW BALANCE", financial.currency.symbol + " " + financial.project.balance.toFixed(2)],
+        ["SUPPLIER TRANSFERS", financial.currency.symbol + " " + financial.project.supplierPaid.toFixed(2)],
+        ["LEDGER ENTRIES", String(financial.ledgerEntryCount)]
+      ];
+      financeRows.forEach(([label, value]) => {
+        const row = document.createElement("div");
+        row.className = "scenario-finance-row";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const amount = document.createElement("strong");
+        amount.textContent = value;
+        row.append(name, amount);
+        financePanel.append(row);
+      });
+      const financeNote = document.createElement("p");
+      financeNote.className = "scenario-finance-note";
+      financeNote.textContent = "FICTIONAL CURRENCY · PROCESS-LOCAL LEDGER · SUPPLIER PAYMENT DOES NOT DELIVER MATERIAL";
+      financePanel.append(financeNote);
+      const receiptList = document.createElement("div");
+      receiptList.className = "scenario-receipts";
+      financial.operationReceipts.forEach((receipt) => {
+        const row = document.createElement("div");
+        row.className = "scenario-receipt";
+        const operation = document.createElement("code");
+        operation.textContent = receipt.kind + " · " + receipt.operationId;
+        const amount = document.createElement("span");
+        amount.textContent = financial.currency.symbol + " " + receipt.amount.toFixed(2) + (receipt.replay ? " · REPLAY" : "");
+        row.append(operation, amount);
+        receiptList.append(row);
+      });
+      financePanel.append(receiptList);
+      detailGrid.append(facilityPanel, vehiclePanel, financePanel);
       root.append(detailGrid);
+
 
       const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
       const minX = Math.min(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x));
