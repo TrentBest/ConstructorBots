@@ -46,9 +46,11 @@ No package or runtime dependency is accepted by analogy or branding.
 - Full chassis/module/slot compatibility and role-specific movement constraints remain open.
 
 ### Vertical infrastructure
-- The current runtime models named undirected track segments and a bridge-work gate.
-- Bridge materials and work must be supplied before a gated segment opens.
-- Spatial coordinates, vertical layers, crossing geometry, clearance, and support rules are not implemented.
+- The current runtime models registered track nodes with integer X/Y coordinates and discrete vertical layers, plus straight undirected track segments.
+- Segment endpoints must exist and match the segment's declared layer; facilities and vehicles must be placed on registered nodes.
+- Interior crossings on the same layer are rejected. A crossing between layers requires the upper segment to declare a bridge.
+- Bridge materials and work must be supplied before the upper crossing opens.
+- Terrain, ramps, grades, clearance, structural support, junction policy, occupancy, and collision behavior are not implemented.
 
 ### Construction and strategic progression
 - Constructors build tracks, bridges, facilities, and defenses.
@@ -64,10 +66,10 @@ The current deterministic headless fixture exercises:
 - Co-located loading/unloading with typed inventory and cargo-capacity checks.
 - Transfer through dump and freight interchange.
 - Fixture-defined refinery recipe conversion and warehouse delivery.
-- Bridge material/work gating.
+- Coordinate/layer-aware topology, same-layer crossing rejection, bridge-required upper-layer crossing, and bridge material/work gating.
 - A stable event trace and full-scenario replay comparison.
 
-The implementation is synchronous and command-oriented. It does not yet implement autonomous logistics orders, pathfinding, traffic/occupancy, charging, timed production, spatial crossing geometry, or a playable host.
+The implementation is synchronous and command-oriented. It does not yet implement autonomous logistics orders, pathfinding, ramps, terrain, traffic/occupancy, charging, timed production, or a playable host.
 
 Scenario values (energy, capacity, recipe quantities, bridge work/cost) belong in fixtures, not universal balance constants.
 
@@ -90,4 +92,4 @@ The current site stations are conceptual visitor aids. The headless runtime is n
 
 ## 07 — Next
 
-Extend the first slice with spatial layers/crossing geometry, route planning, and traffic rules; then serialize a scenario projection so Pages can display actual source-derived state. Keep the proof small enough that every material unit and vehicle movement can be inspected.
+Extend the initial topology with ramps/terrain and then route planning and traffic rules; Pages now receives a source-derived node/segment topology projection alongside inventories, vehicle states, and event trace. Keep the proof small enough that every material unit and vehicle movement can be inspected.
