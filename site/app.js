@@ -148,6 +148,23 @@ function loadScenarioProjection() {
       detailGrid.append(facilityPanel, vehiclePanel);
       root.append(detailGrid);
 
+      const topology = document.createElement("details");
+      topology.className = "scenario-events";
+      const topologySummary = document.createElement("summary");
+      topologySummary.textContent = "INSPECT SPATIAL TRACK TOPOLOGY · " + report.tracks.length + " SEGMENTS";
+      const topologyList = document.createElement("ul");
+      report.tracks.forEach((track) => {
+        const item = document.createElement("li");
+        const crossing = track.requiresBridge
+          ? " · BRIDGE " + track.bridgeWorkCompleted + "/" + track.bridgeWorkRequired
+          : "";
+        item.textContent = track.id + " · " + track.from + " → " + track.to
+          + " · LAYER " + track.layer + crossing + " · " + (track.isOpen ? "OPEN" : "CLOSED");
+        topologyList.append(item);
+      });
+      topology.append(topologySummary, topologyList);
+      root.append(topology);
+
       const provenance = document.createElement("p");
       provenance.className = "scenario-provenance";
       provenance.textContent = report.sourceSha
