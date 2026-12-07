@@ -2,6 +2,68 @@ using ConstructorBots.Simulation;
 
 public static class WorldMapCatalogAssertions
 {
+    public static object CreateProjection()
+    {
+        static Simulation CreateWorld(string nodeId, int initialOre, int initialAlloy, int initialBridgeKits)
+        {
+            var simulation = new Simulation();
+            simulation.Tracks.AddNode(new TrackNode(nodeId, 0, 0));
+            var inventory = new Inventory();
+            if (initialOre > 0) inventory.Add(ResourceKind.RawOre, initialOre);
+            if (initialAlloy > 0) inventory.Add(ResourceKind.RefinedAlloy, initialAlloy);
+            if (initialBridgeKits > 0) inventory.Add(ResourceKind.BridgeKit, initialBridgeKits);
+            simulation.AddFacility(new Facility($"store-{nodeId}", nodeId, FacilityKind.Warehouse, inventory));
+            return simulation;
+        }
+
+        var catalog = new WorldMapCatalog();
+        catalog.Register(new WorldMapDefinition("map:ashen-basin", "Ashen Basin", WorldMapAccessMode.Starting),
+            () => CreateWorld("projection-ashen", 12, 0, 0));
+        catalog.Register(new WorldMapDefinition("map:glass-reach", "Glass Reach",
+            WorldMapAccessMode.Progression, "progression:survey-the-rift"),
+            () => CreateWorld("projection-glass", 0, 4, 0));
+        catalog.Register(new WorldMapDefinition("map:starfall-archive", "Starfall Archive",
+            WorldMapAccessMode.OptionalPurchase, "offer:starfall-map"),
+            () => CreateWorld("projection-starfall", 0, 0, 7));
+
+        catalog.RunActive(simulation => simulation.Facilities["store-projection-ashen"].Stock.Add(ResourceKind.RawOre, 3));
+        catalog.UnlockByProgression("map:glass-reach", "progression:survey-the-rift");
+        catalog.SwitchTo("map:glass-reach");
+        catalog.RunActive(simulation => simulation.Facilities["store-projection-glass"].Stock.Add(ResourceKind.RefinedAlloy, 2));
+        catalog.GrantPurchaseEntitlement("map:starfall-archive", "offer:starfall-map", "fixture-entitlement-001");
+        catalog.SwitchTo("map:starfall-archive");
+        catalog.SwitchTo("map:ashen-basin");
+        var ashenOre = catalog.RunActive(simulation => simulation.Facilities["store-projection-ashen"].Stock[ResourceKind.RawOre]);
+        catalog.SwitchTo("map:glass-reach");
+        var glassAlloy = catalog.RunActive(simulation => simulation.Facilities["store-projection-glass"].Stock[ResourceKind.RefinedAlloy]);
+        catalog.SwitchTo("map:starfall-archive");
+        var starfallKits = catalog.RunActive(simulation => simulation.Facilities["store-projection-starfall"].Stock[ResourceKind.BridgeKit]);
+        catalog.SwitchTo("map:glass-reach");
+
+        return new
+        {
+            schema = "constructorbots.world-map-projection.v1",
+            fixture = "deterministic-map-session-test",
+            activeMapId = catalog.ActiveMapId,
+            maps = catalog.Maps.Select(map => new
+            {
+                id = map.Id,
+                displayName = map.DisplayName,
+                accessMode = map.AccessMode.ToString(),
+                availability = map.Availability.ToString(),
+                isActive = map.IsActive,
+                accessEvidence = map.AccessEvidence,
+                retainedInventory = map.Id switch
+                {
+                    "map:ashen-basin" => new Dictionary<string, int> { ["RawOre"] = ashenOre },
+                    "map:glass-reach" => new Dictionary<string, int> { ["RefinedAlloy"] = glassAlloy },
+                    "map:starfall-archive" => new Dictionary<string, int> { ["BridgeKit"] = starfallKits },
+                    _ => new Dictionary<string, int>()
+                }
+            }).ToArray()
+        };
+    }
+
     public static void Run()
     {
         static Simulation CreateWorld(string nodeId, int initialOre)
