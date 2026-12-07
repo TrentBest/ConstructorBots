@@ -42,6 +42,8 @@ internal static class PalletWarehouseUpgradeAssertions
         roads.BeginPavementUpgrade("pallet-lane", "upgrade-materials", ResourceKind.BridgeKit,
             materialCost: 1, workRequired: 2);
         roads.AdvancePavementUpgrade("pallet-lane", 2);
+        roads.RegisterVehicleProfile("pallet-hauler", new RoadVehicleProfile(4, 1));
+        roads.AssignVehicle("pallet-lane", "pallet-hauler");
 
         try
         {
@@ -63,6 +65,18 @@ internal static class PalletWarehouseUpgradeAssertions
             || materials[ResourceKind.RefinedAlloy] != 0)
             throw new InvalidOperationException("FAIL: upgrade start must reserve materials but preserve pallet identity and type until work completes.");
 
+        var mineStockDuringUpgrade = mine.Stock;
+        try
+        {
+            roads.BeginDeliveryCycle("pallet-lane");
+            throw new InvalidOperationException("FAIL: pallet delivery must be paused while its warehouse upgrade is in progress.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("being upgraded", StringComparison.Ordinal))
+        {
+        }
+        if (mine.Stock != mineStockDuringUpgrade || simulation.Vehicles["pallet-hauler"].CargoCount != 0)
+            throw new InvalidOperationException("FAIL: delivery paused by a warehouse upgrade must not extract resources or load cargo.");
+
         roads.AdvancePalletWarehouseUpgrade("pallet-destination", 2);
         if (upgrade.WorkCompleted != 2 || upgrade.IsComplete
             || simulation.Facilities["pallet-facility"].Kind != FacilityKind.Pallet)
@@ -82,8 +96,6 @@ internal static class PalletWarehouseUpgradeAssertions
         if (destination.CanReceiveFrom(RoadSurface.Dirt) || !destination.CanReceiveFrom(RoadSurface.Pavement))
             throw new InvalidOperationException("FAIL: upgraded warehouse must reject dirt and accept paved access.");
 
-        roads.RegisterVehicleProfile("pallet-hauler", new RoadVehicleProfile(4, 1));
-        roads.AssignVehicle("pallet-lane", "pallet-hauler");
         var trip = roads.BeginDeliveryCycle("pallet-lane");
         roads.AdvanceLane("pallet-lane", trip.TravelTicks);
         if (facility.Stock[ResourceKind.RawOre] != 13 || mine.Stock != 4
