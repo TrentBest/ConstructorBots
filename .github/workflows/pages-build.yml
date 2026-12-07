@@ -145,6 +145,9 @@ jobs:
           assert map_by_id["map:ashen-basin"]["availability"] == "Available"
           assert map_by_id["map:ashen-basin"]["retainedInventory"] == {"RawOre": 15}
           assert map_by_id["map:glass-reach"]["isActive"] is True
+          assert map_by_id["map:ashen-basin"]["accessEvidence"] == "starting-access"
+          assert map_by_id["map:glass-reach"]["accessEvidence"] == "progression:survey-the-rift"
+          assert map_by_id["map:starfall-archive"]["accessEvidence"] == "purchase:offer:starfall-map:fixture-entitlement-001"
           assert map_by_id["map:glass-reach"]["retainedInventory"] == {"RefinedAlloy": 6}
           assert map_by_id["map:starfall-archive"]["accessMode"] == "OptionalPurchase"
           assert map_by_id["map:starfall-archive"]["availability"] == "Available"
