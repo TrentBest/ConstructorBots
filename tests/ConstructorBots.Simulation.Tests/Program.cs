@@ -290,6 +290,7 @@ constructionSimulation.Tracks.AddNode(new TrackNode("site", 1, 0));
 constructionSimulation.Tracks.Add(new TrackSegment("factory-site", "factory", "site", 1));
 constructionSimulation.AddFacility(new Facility("site-stock", "site", FacilityKind.Warehouse, new Inventory()));
 constructionSimulation.Design.Place(new DesignElement("planned-foundry", "industry.foundry.future", 5, 5, 4, 3, ["ore-in", "bots-out"]));
+var originalDesignRevision = constructionSimulation.Design.Revision;
 var construction = new ConstructionSystem(constructionSimulation);
 var factoryStock = new Inventory();
 factoryStock.Add(ResourceKind.RawOre, 20);
@@ -306,6 +307,18 @@ var project = construction.CreateProject(
     new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 3 },
     workRequired: 4);
 Check(project.RequiredUnits[ConstructionUnitKind.Crane] == 2 && project.RequiredUnits[ConstructionUnitKind.ConcreteTruck] == 6, "construction project records its exact site-specific heavy-equipment manifest");
+Check(project.DesignPlanRevision == originalDesignRevision && project.DesignSnapshot.ArchetypeId == "industry.foundry.future"
+    && project.DesignSnapshot.Ports.SequenceEqual(["ore-in", "bots-out"]), "construction project captures the exact design element and plan revision at creation");
+constructionSimulation.Design.Revise(new DesignElement("planned-foundry", "industry.foundry.revised", 8, 9, 6, 5, ["ore-in", "bots-out", "power-in"]));
+Check(project.DesignSnapshot.ArchetypeId == "industry.foundry.future" && project.DesignSnapshot.X == 5
+    && project.DesignSnapshot.Width == 4 && project.DesignSnapshot.Ports.SequenceEqual(["ore-in", "bots-out"]),
+    "later blueprint revisions do not mutate an existing project's captured construction design");
+var mutablePorts = new List<string> { "input" };
+var defensivePlan = new DesignPlan();
+defensivePlan.Place(new DesignElement("defensive", "test.archetype", 0, 0, 1, 1, mutablePorts));
+mutablePorts.Add("mutated-after-placement");
+Check(defensivePlan.Elements.Single().Ports.SequenceEqual(["input"]),
+    "design plan owns an immutable copy of caller-supplied port collections");
 construction.Advance("foundry-project", 2);
 Check(project.State == ConstructionProjectState.WaitingForEquipment && project.WorkCompleted == 0, "construction cannot begin before the required machinery is physically delivered");
 var bot = construction.ManufactureUnit("constructor-factory", "site-bot-01", ConstructionUnitKind.ConstructionBot, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
@@ -710,6 +723,8 @@ if (args.Length > 0)
             {
                 id = item.Id,
                 designElementId = item.DesignElementId,
+                designPlanRevision = item.DesignPlanRevision,
+                designSnapshot = new { id = item.DesignSnapshot.Id, archetypeId = item.DesignSnapshot.ArchetypeId, x = item.DesignSnapshot.X, y = item.DesignSnapshot.Y, width = item.DesignSnapshot.Width, height = item.DesignSnapshot.Height, ports = item.DesignSnapshot.Ports },
                 siteFacilityId = item.SiteFacilityId,
                 state = item.State.ToString(),
                 workRequired = item.WorkRequired,
