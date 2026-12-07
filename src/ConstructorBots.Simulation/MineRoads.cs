@@ -66,6 +66,8 @@ public sealed class MineRoadLane
     public int UpgradeWorkCompleted { get; internal set; }
     public int UpgradeWorkRequired { get; internal set; }
     public bool IsUpgrading { get; internal set; }
+    /// <summary>The construction project currently responsible for this lane's pavement upgrade, when project-backed.</summary>
+    public string? ConstructionProjectId { get; internal set; }
     /// <summary>A paved lane with an assigned, eligible service vehicle contributes to mine level.</summary>
     public bool IsOperational => Surface == RoadSurface.Pavement && !IsUpgrading && AssignedVehicleId is not null;
     public MineDeliveryTrip? ActiveTrip { get; internal set; }
@@ -468,6 +470,55 @@ public sealed class MineRoadSystem
             lane.IsUpgrading = false;
         }
         _simulation.RecordConstructionEvent($"road.upgrade.worked:{lane.Id}:{lane.Surface}:{completed}/{lane.UpgradeWorkRequired}");
+    }
+
+    /// <summary>
+    /// Starts paving through an existing ConstructionSystem project. The project must
+    /// target this mine's site, have no prior work, and reserve its own equipment and
+    /// material manifest; MineRoadSystem does not duplicate or consume those resources.
+    /// </summary>
+    public void BeginPavementUpgrade(string laneId, ConstructionSystem construction, string projectId)
+    {
+        ArgumentNullException.ThrowIfNull(construction);
+        var lane = LaneById(laneId);
+        if (lane.Surface == RoadSurface.Pavement || lane.IsUpgrading)
+            throw new InvalidOperationException($"Lane {laneId} cannot begin this upgrade.");
+        if (lane.AssignedVehicleId is not null || lane.ActiveTrip is not null)
+            throw new InvalidOperationException("A lane must be unassigned and idle before it can be upgraded.");
+        if (lane.ConstructionProjectId is not null
+            || _lanes.Values.Any(other => other.ConstructionProjectId == projectId))
+            throw new InvalidOperationException($"Construction project {projectId} is already bound to a mine-road lane.");
+        if (!construction.Projects.TryGetValue(projectId, out var project))
+            throw new InvalidOperationException($"Unknown construction project {projectId}.");
+        if (project.State == ConstructionProjectState.WorkComplete || project.WorkCompleted != 0)
+            throw new InvalidOperationException($"Construction project {projectId} must be unused and incomplete.");
+        var site = _simulation.Facilities[project.SiteFacilityId];
+        if (!StringComparer.Ordinal.Equals(site.NodeId, lane.MineNodeId))
+            throw new InvalidOperationException($"Construction project {projectId} must be staged at mine endpoint {lane.MineNodeId}.");
+        lane.UpgradeWorkCompleted = 0;
+        lane.UpgradeWorkRequired = project.WorkRequired;
+        lane.ConstructionProjectId = projectId;
+        lane.IsUpgrading = true;
+        _simulation.RecordConstructionEvent($"road.upgrade.project-bound:{lane.Id}:{projectId}:work={project.WorkRequired}");
+    }
+
+    /// <summary>Advances the bound construction project and paves the lane only after its crew/material-gated work completes.</summary>
+    public void AdvancePavementUpgrade(string laneId, ConstructionSystem construction, int workUnits)
+    {
+        ArgumentNullException.ThrowIfNull(construction);
+        if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
+        var lane = LaneById(laneId);
+        if (!lane.IsUpgrading || lane.ConstructionProjectId is not { } projectId)
+            throw new InvalidOperationException($"Lane {laneId} has no project-backed pavement upgrade.");
+        construction.Advance(projectId, workUnits);
+        var project = construction.Projects[projectId];
+        lane.UpgradeWorkCompleted = project.WorkCompleted;
+        if (project.State == ConstructionProjectState.WorkComplete)
+        {
+            lane.Surface = lane.PavedSpecification.Surface;
+            lane.IsUpgrading = false;
+        }
+        _simulation.RecordConstructionEvent($"road.upgrade.project-worked:{lane.Id}:{projectId}:{lane.Surface}:{lane.UpgradeWorkCompleted}/{lane.UpgradeWorkRequired}:{project.State}");
     }
     private ResourceMine MineById(string id) => _mines.TryGetValue(id, out var mine)
         ? mine : throw new InvalidOperationException($"Unknown mine {id}.");
