@@ -558,7 +558,7 @@ Check(warehouseBeforeFinancialSettlement == physicalProbe.Facilities["warehouse"
 var ancientMapSimulation = new Simulation();
 ancientMapSimulation.Tracks.AddNode(new TrackNode("ancient-site", 0, 0));
 var ancientSiteStock = new Inventory();
-ancientSiteStock.Add(ResourceKind.RawOre, 5);
+ancientSiteStock.Add(ResourceKind.RawOre, 2);
 ancientMapSimulation.AddFacility(new Facility("ancient-restoration-yard", "ancient-site", FacilityKind.Warehouse, ancientSiteStock));
 var ancientRegistry = new AncientConstructorRegistry(ancientMapSimulation, "map:ashen-basin");
 var ancient = ancientRegistry.Register(new AncientConstructorDefinition(
@@ -587,7 +587,7 @@ Check(ancientSiteStock[ResourceKind.RawOre] == ancientStockBeforeRejectedRestore
 ancientSiteStock.Add(ResourceKind.RawOre, 2);
 Check(ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1) == string.Empty
     && ancient.WorkCompleted == 1 && ancient.MaterialsCommitted
-    && ancientSiteStock[ResourceKind.RawOre] == 3
+    && ancientSiteStock[ResourceKind.RawOre] == 0
     && ancient.State == AncientConstructorState.Restoring,
     "restoration commits its explicit material manifest once and retains partial work");
 Check(ancientRegistry.AdvanceRestoration("ancient-crawler-01", 2) == "capability:basalt-survey-array"
