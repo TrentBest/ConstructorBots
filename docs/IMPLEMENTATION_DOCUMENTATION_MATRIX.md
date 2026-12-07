@@ -1,6 +1,6 @@
 # Implementation / Documentation Matrix
 
-**Status:** Public candidate · mine-road tick lifecycle verified at 77 assertions · latest Pages artifact #128 validated; publication remains gated · 2026-12-07
+**Status:** Public candidate · exclusive mine-road vehicle assignment added; simulation and Pages verification pending · 2026-12-07
 
 | Domain area | Authoritative implementation | Tests / executable evidence | Documentation home | Current status |
 |---|---|---|---|---|
