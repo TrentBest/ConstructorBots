@@ -72,6 +72,7 @@ function loadScenarioProjection() {
       const plannedRoute = report.plannedRoute ?? [];
       const plannedSegments = new Set(plannedRoute);
       const designPlan = report.designPlan ?? { elements: [], connections: [], footprintConflicts: [] };
+      const construction = report.construction ?? { factories: [], units: [], projects: [] };
       const designElements = designPlan.elements ?? [];
       const designById = new Map(designElements.map((element) => [element.id, element]));
       const conflictedDesignIds = new Set((designPlan.footprintConflicts ?? []).flatMap((conflict) => [conflict.firstElementId, conflict.secondElementId]));
@@ -268,6 +269,31 @@ function loadScenarioProjection() {
       });
       designDetails.append(designDetailsSummary, designList);
       root.append(designDetails);
+
+      const constructionDetails = document.createElement("details");
+      constructionDetails.className = "scenario-events";
+      const constructionSummary = document.createElement("summary");
+      const completedProjects = construction.projects.filter((project) => project.state === "WorkComplete").length;
+      constructionSummary.textContent = "INSPECT CONSTRUCTION YARD · " + construction.units.length + " MANUFACTURED UNITS · " + completedProjects + "/" + construction.projects.length + " WORK COMPLETE";
+      const constructionList = document.createElement("ul");
+      construction.factories.forEach((factory) => {
+        const item = document.createElement("li");
+        item.textContent = "FACTORY · " + factory.id + " · " + factory.nodeId;
+        constructionList.append(item);
+      });
+      construction.projects.forEach((project) => {
+        const item = document.createElement("li");
+        const manifest = Object.entries(project.requiredUnits).map(([kind, quantity]) => kind + " × " + quantity).join(" · ");
+        item.textContent = "PROJECT " + project.id + " · " + project.state + " · WORK " + project.workCompleted + "/" + project.workRequired + " · SITE " + project.siteFacilityId + " · CREW " + manifest;
+        constructionList.append(item);
+      });
+      construction.units.forEach((unit) => {
+        const item = document.createElement("li");
+        item.textContent = "DELIVERED MACHINE · " + unit.vehicleId + " · " + unit.kind + " · NODE " + unit.nodeId;
+        constructionList.append(item);
+      });
+      constructionDetails.append(constructionSummary, constructionList);
+      root.append(constructionDetails);
 
       const routeSummary = document.createElement("p");
       routeSummary.className = "scenario-route-summary";
