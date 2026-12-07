@@ -64,6 +64,12 @@ static Simulation RunScenario()
     return game;
 }
 
+var invalidPlacement = new Simulation();
+Throws<InvalidOperationException>(() => invalidPlacement.AddVehicle(new Vehicle("orphan", VehicleRole.General, "missing-node", 4, 1)), "vehicles must start at registered track nodes");
+var knownNodeNetwork = new TrackNetwork();
+knownNodeNetwork.AddNode(new TrackNode("start", 0, 0));
+Throws<InvalidOperationException>(() => knownNodeNetwork.ResolveRoute("start", []), "empty movement routes are rejected");
+
 var simulation = RunScenario();
 Check(simulation.Tracks.Nodes.Count == 8, "network exposes its explicit spatial nodes");
 Check(simulation.Tracks.Segments.Single(segment => segment.Id == "upper-crossing").Layer == 1, "upper crossing retains its declared vertical layer");
@@ -115,7 +121,7 @@ Check(blocked.Vehicles["bridge-01"].NodeId == "upper-east", "vehicle can use com
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 22 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 24 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
