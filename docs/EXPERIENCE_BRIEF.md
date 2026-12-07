@@ -121,3 +121,12 @@ Ancient constructors are core world content distributed across maps. Each map ha
 The world also carries an ongoing war between two factions whose conflict has persisted for millennia. StoryBuilder is asked to establish shared faction history, names, cultural/engineering signatures, and contested historical records. ConstructorBots owns all simulation, faction behavior, map state, restoration, item effects, and reward mechanics.
 
 **Not implemented:** multi-map persistence and pause/resume, map unlock/purchase entitlements, active faction-war simulation, ancient discovery/restoration, ancient wonders, and wonder-derived empire modifiers. See [Persistent Worlds, Ancient Constructors, and the Long War](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md) and [issue #3](https://github.com/TrentBest/ConstructorBots/issues/3).
+
+
+## 12 — First ancient-constructor restoration contract
+
+A first headless implementation slice now exists in `src/ConstructorBots.Simulation/AncientConstructors.cs`. Each registry is bound to one stable map ID; definitions declare map, faction, lineage, node, restoration facility, explicit material manifest, required work, and a capability identifier. Discovery is idempotent. Restoration fails closed if the complete material manifest is unavailable, commits materials once, retains partial work, and emits one completion/capability event. The capability is recorded as an unlock identifier only; no empire modifier is applied yet.
+
+The new executable assertions are in `tests/ConstructorBots.Simulation.Tests/Program.cs`. Exact-head Simulation run #88 at `77d68987a02b83ab81bceb0eaa7711e06a7f9b0b` and Pages run #198 are pending. Do not call this verified until both complete successfully.
+
+**Still not implemented:** durable map save/restore, map switching and inactive-world pause, map catalog/unlock/purchase entitlements, faction-war simulation, ancient-wonder effect resolution, cross-map capability rules beyond registry map identity, and a playable discovery/restoration experience. See [Persistent Worlds and Ancient Wonders](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md).
