@@ -182,3 +182,10 @@ Construction projects now have a deliberate unapproved state. Creating a project
 ## Construction-fleet contention — verified visitor evidence
 
 The deterministic construction fixture proves exclusive reservation across concurrent projects. The first approved project reserves nine distinct manufactured machines; a second approved project requiring a crane waits without a crew. After the first project completes, its crew is released and the waiting project can proceed. The source-derived Pages report captures the waiting/reserved moment separately from final project state. Simulation [#144](https://github.com/TrentBest/ConstructorBots/actions/runs/47940940402) and Pages [#277](https://github.com/TrentBest/ConstructorBots/actions/runs/47940971320) passed. This proves finite reservation/contention/reuse, not autonomous dispatch or real-time fleet operations.
+
+
+## World-building: corridor design is now explicit, terrain validation is not
+
+The first player-authored geometry contract is implemented as `CorridorAlignment`: ordered road/rail waypoints, stable endpoints, a monotonic immutable design revision, and an exact world snapshot identity with explicit coordinate frame, unit, elevation datum, vertical-axis direction, and revision. The simulation harness exercises defensive copies, revision conflicts, and snapshot rebinding. This closes the gap between an abstract graph edge and player-authored corridor intent without claiming that a corridor is physically feasible.
+
+Still missing: Physics-backed elevation/slope/material/solid queries, bounds and changed-region semantics, cut/fill measurements, waterway/crossing evidence, construction project realization for corridor segments, and operational route eligibility based on completed infrastructure. Unsupported measurements remain unknown; they are not approximated by ConstructorBots.
