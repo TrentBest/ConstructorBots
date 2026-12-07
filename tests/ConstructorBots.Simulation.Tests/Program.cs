@@ -160,7 +160,7 @@ design.Place(new DesignElement("future-smelter", "planetary.smelter.experimental
 design.Place(new DesignElement("future-hauler-foundry", "constructor-bot-foundry.tier-9", 12, 11, 5, 4, ["alloy-in", "bots-out"]));
 design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out", "future-hauler-foundry", "alloy-in"));
 Check(design.Elements.Count == 2 && design.Connections.Count == 1, "design accepts future archetypes and preserves planned connectivity without requiring buildability");
-Check(design.FindFootprintConflicts().SequenceEqual([new DesignFootprintConflict("future-smelter", "future-hauler-foundry")]), "overlapping design footprints are retained and reported as editable planning conflicts");
+Check(design.FindFootprintConflicts().SequenceEqual([new DesignFootprintConflict("future-hauler-foundry", "future-smelter")]), "overlapping design footprints are retained and reported as editable planning conflicts");
 var restoredDesign = DesignPlan.FromJson(design.ToJson());
 Check(restoredDesign.Elements.Count == 2 && restoredDesign.Connections.Single().Id == "alloy-feed", "design plans serialize and restore their elements and connectivity");
 Check(restoredDesign.Elements.Single(item => item.Id == "future-smelter").ArchetypeId == "planetary.smelter.experimental", "unknown future archetypes survive a persistence round-trip");
