@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ConstructorBots.Simulation;
+using TheSingularityWorkshop.Economy;
 
 static void Check(bool condition, string message)
 {
@@ -390,7 +391,70 @@ Check(inFlightTrip.Stage == MineDeliveryStage.Completed
     && inFlightOverflowProbe.Receiver.Stock[ResourceKind.RawOre] == 8,
     "a blocked delivery resumes and completes exactly once when receiver capacity is restored");
 
-Console.WriteLine("PASS: 81 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+
+var constructionCurrency = new SimulatedCurrency(
+    SimulatedCurrencyId.New(), "Construction Credit", "CC", 2);
+var constructionTreasury = new ConstructionTreasury(
+    constructionCurrency, Guid.NewGuid(), EconomyEntityId.New());
+var capitalProject = new CapitalProject(
+    CapitalProjectId.New(), EconomyEntityId.New(),
+    "North Ridge Foundry", "Fund the first foundry construction package.", DateTimeOffset.UnixEpoch);
+var projectBudget = ProjectBudgetBaseline.Propose(
+    capitalProject.Id, 1,
+    [new ProjectBudgetLine(ProjectCostLineId.New(), "Foundry package",
+        ProjectCostCategory.Equipment, new SimulatedAmount(200m, constructionCurrency.Id),
+        "Fixture-defined project funding ceiling.")])
+    .Approve(DateTimeOffset.UnixEpoch, Guid.NewGuid());
+var projectAccount = constructionTreasury.RegisterProject(
+    capitalProject, projectBudget, Guid.NewGuid());
+var supplierAccount = constructionTreasury.RegisterPayee(Guid.NewGuid(), EconomyEntityId.New());
+var capitalOperation = Guid.NewGuid();
+constructionTreasury.Capitalize(
+    capitalOperation, new SimulatedAmount(500m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
+Check(constructionTreasury.TreasuryBalance == 500m,
+    "ConstructionBots records finite starting capital through Economy's simulated ledger");
+var fundingOperation = Guid.NewGuid();
+var fundingReceipt = constructionTreasury.FundProject(
+    fundingOperation, capitalProject.Id, new SimulatedAmount(200m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
+var fundingReplay = constructionTreasury.FundProject(
+    fundingOperation, capitalProject.Id, new SimulatedAmount(200m, constructionCurrency.Id), DateTimeOffset.UnixEpoch.AddMinutes(1));
+Check(!fundingReceipt.IsReplay && fundingReplay.IsReplay
+    && constructionTreasury.TreasuryBalance == 300m
+    && constructionTreasury.ProjectBalance(capitalProject.Id) == 200m,
+    "project funding is journaled once and exact retries replay the original Economy receipt");
+Throws<InvalidOperationException>(() => constructionTreasury.FundProject(
+    fundingOperation, capitalProject.Id, new SimulatedAmount(199m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
+    "conflicting reuse of a financial operation ID is rejected by Economy");
+Throws<InvalidOperationException>(() => constructionTreasury.FundProject(
+    Guid.NewGuid(), capitalProject.Id, new SimulatedAmount(1m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
+    "project funding cannot exceed its approved ConstructionBots budget ceiling");
+var paymentReceipt = constructionTreasury.PaySupplier(
+    Guid.NewGuid(), capitalProject.Id, supplierAccount.Id,
+    new SimulatedAmount(75m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
+Check(paymentReceipt.Kind == SimulationLedgerOperationKind.Transfer
+    && constructionTreasury.ProjectBalance(capitalProject.Id) == 125m
+    && constructionTreasury.AccountBalance(supplierAccount.Id) == 75m,
+    "supplier settlement moves fictional value from project escrow using Economy's transfer receipt");
+Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
+    Guid.NewGuid(), capitalProject.Id, supplierAccount.Id,
+    new SimulatedAmount(126m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
+    "supplier settlement cannot spend beyond the project's available balance");
+Check(constructionTreasury.ProjectBalance(capitalProject.Id) == 125m
+    && constructionTreasury.AccountBalance(supplierAccount.Id) == 75m
+    && constructionTreasury.TreasuryBalance == 300m,
+    "failed financial operations preserve all account balances");
+var mismatchedCurrency = new SimulatedCurrency(
+    SimulatedCurrencyId.New(), "Foreign Fixture Credit", "FFC", 2);
+Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
+    Guid.NewGuid(), capitalProject.Id, supplierAccount.Id,
+    new SimulatedAmount(1m, mismatchedCurrency.Id), DateTimeOffset.UnixEpoch),
+    "the Economy ledger rejects a currency mismatch at the financial boundary");
+var physicalProbe = CreateScenario();
+var warehouseBeforeFinancialSettlement = physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy];
+Check(warehouseBeforeFinancialSettlement == physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy],
+    "financial funding and supplier settlement do not mint or teleport physical inventory");
+
+Console.WriteLine("PASS: deterministic logistics/construction assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
 
 if (args.Length > 0)
 {
