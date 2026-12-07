@@ -121,6 +121,29 @@ public sealed class MineDeliveryTrip
 public sealed record MineDeliveryResult(string LaneId, string VehicleId, int Delivered,
     int TravelTicks, int RemainingMineStock, string TransferPointId);
 
+/// <summary>In-place pallet-to-warehouse construction lifecycle for one typed destination.</summary>
+public sealed class PalletWarehouseUpgrade
+{
+    internal PalletWarehouseUpgrade(string destinationId, string materialFacilityId, ResourceKind material,
+        int materialCost, int workRequired, int warehouseStorageCapacity)
+    {
+        DestinationId = destinationId;
+        MaterialFacilityId = materialFacilityId;
+        Material = material;
+        MaterialCost = materialCost;
+        WorkRequired = workRequired;
+        WarehouseStorageCapacity = warehouseStorageCapacity;
+    }
+    public string DestinationId { get; }
+    public string MaterialFacilityId { get; }
+    public ResourceKind Material { get; }
+    public int MaterialCost { get; }
+    public int WorkRequired { get; }
+    public int WorkCompleted { get; internal set; }
+    public int WarehouseStorageCapacity { get; }
+    public bool IsComplete { get; internal set; }
+}
+
 /// <summary>
 /// Starter mine logistics: zero-cost dirt access, exclusive vehicle service lanes,
 /// finite/rate-limited extraction, physical round trips, and paid paved upgrades.
@@ -132,6 +155,7 @@ public sealed class MineRoadSystem
     private readonly LogisticsDestinationRegistry _destinations;
     private readonly SortedDictionary<string, ResourceMine> _mines = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, MineRoadLane> _lanes = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, PalletWarehouseUpgrade> _warehouseUpgrades = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RoadVehicleProfile> _profiles = new(StringComparer.Ordinal);
 
     private readonly RoadClassSpecification _dirt;
@@ -148,6 +172,7 @@ public sealed class MineRoadSystem
     }
     public IReadOnlyDictionary<string, ResourceMine> Mines => _mines;
     public IReadOnlyDictionary<string, MineRoadLane> Lanes => _lanes;
+    public IReadOnlyDictionary<string, PalletWarehouseUpgrade> WarehouseUpgrades => _warehouseUpgrades;
     public LogisticsDestinationRegistry Destinations => _destinations;
 
     /// <summary>Counts completed paved lanes; a mine level is derived, never assigned.</summary>
@@ -212,6 +237,57 @@ public sealed class MineRoadSystem
         _simulation.RecordConstructionEvent(
             $"road.connected:{id}:Dirt:destination={destination.Id}:construction-cost=0:work=0:{mine.NodeId}->{destination.NodeId}");
         return lane;
+    }
+
+    /// <summary>
+    /// Begins an in-place pallet upgrade. Every lane serving the pallet must already be
+    /// paved and idle; the upgrade consumes its declared material before work begins.
+    /// </summary>
+    public PalletWarehouseUpgrade BeginPalletWarehouseUpgrade(string destinationId, string materialFacilityId,
+        ResourceKind material, int materialCost, int workRequired, int warehouseStorageCapacity)
+    {
+        var destination = _destinations.Get(destinationId);
+        if (destination.Kind != LogisticsDestinationKind.Pallet)
+            throw new InvalidOperationException($"Destination {destinationId} is not a pallet.");
+        if (_warehouseUpgrades.ContainsKey(destinationId))
+            throw new InvalidOperationException($"Destination {destinationId} already has a warehouse upgrade record.");
+        if (materialCost <= 0 || workRequired <= 0 || warehouseStorageCapacity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(materialCost));
+        var servingLanes = _lanes.Values.Where(lane => lane.DestinationId == destinationId).ToArray();
+        if (servingLanes.Length == 0)
+            throw new InvalidOperationException($"Pallet {destinationId} needs at least one connected service lane before upgrade.");
+        if (servingLanes.Any(lane => lane.Surface != RoadSurface.Pavement || lane.IsUpgrading || lane.ActiveTrip is not null))
+            throw new InvalidOperationException($"Every lane serving pallet {destinationId} must be paved and idle before warehouse upgrade.");
+        var facility = _simulation.Facilities[destination.FacilityId];
+        var currentTotal = facility.Stock.Items.Values.Aggregate(0, (total, value) => checked(total + value));
+        if (warehouseStorageCapacity < currentTotal)
+            throw new InvalidOperationException($"Warehouse capacity {warehouseStorageCapacity} is below current pallet stock {currentTotal}.");
+        if (!_simulation.Facilities.TryGetValue(materialFacilityId, out var materialFacility))
+            throw new InvalidOperationException($"Unknown upgrade material facility {materialFacilityId}.");
+        materialFacility.Stock.EnsureCanRemove(material, materialCost);
+        materialFacility.Stock.Remove(material, materialCost);
+        var upgrade = new PalletWarehouseUpgrade(destinationId, materialFacilityId, material,
+            materialCost, workRequired, warehouseStorageCapacity);
+        _warehouseUpgrades.Add(destinationId, upgrade);
+        _simulation.RecordConstructionEvent($"logistics.warehouse-upgrade.started:{destinationId}:material={material}:{materialCost}:work={workRequired}");
+        return upgrade;
+    }
+
+    /// <summary>Advances the in-place pallet upgrade and changes its typed facility only at completion.</summary>
+    public void AdvancePalletWarehouseUpgrade(string destinationId, int workUnits)
+    {
+        if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
+        if (!_warehouseUpgrades.TryGetValue(destinationId, out var upgrade))
+            throw new InvalidOperationException($"Destination {destinationId} has no warehouse upgrade in progress.");
+        if (upgrade.IsComplete)
+            throw new InvalidOperationException($"Warehouse upgrade for {destinationId} is already complete.");
+        upgrade.WorkCompleted = Math.Min(upgrade.WorkRequired, checked(upgrade.WorkCompleted + workUnits));
+        if (upgrade.WorkCompleted == upgrade.WorkRequired)
+        {
+            _destinations.UpgradePalletToWarehouse(destinationId, upgrade.WarehouseStorageCapacity);
+            upgrade.IsComplete = true;
+        }
+        _simulation.RecordConstructionEvent($"logistics.warehouse-upgrade.worked:{destinationId}:{upgrade.WorkCompleted}/{upgrade.WorkRequired}:complete={upgrade.IsComplete}");
     }
 
     public void RegisterVehicleProfile(string vehicleId, RoadVehicleProfile profile)
