@@ -6,7 +6,7 @@
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
 **Runtime state:** Initial headless logistics runtime implemented; exact-head .NET 10 build and 18 scenario assertions passed  
-**Pages state:** Five-screen kiosk with source-derived scenario report; artifact run #44 passed; deployment skipped
+**Pages state:** Five-screen kiosk with source-derived scenario report; artifact run #45 passed; deployment skipped
 
 ## 01 — What should a visitor encounter?
 
