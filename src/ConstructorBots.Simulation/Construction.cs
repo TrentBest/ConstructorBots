@@ -27,10 +27,18 @@ public sealed class ConstructionProject
     public string SiteFacilityId { get; }
     public IReadOnlyDictionary<ConstructionUnitKind, int> RequiredUnits { get; }
     public IReadOnlyDictionary<ResourceKind, int> RequiredMaterials { get; }
+    private readonly List<string> _assignedUnitIds = new();
     public int WorkRequired { get; }
     public int WorkCompleted { get; internal set; }
     public bool MaterialsCommitted { get; internal set; }
+    public IReadOnlyList<string> AssignedUnitIds => _assignedUnitIds.AsReadOnly();
     public ConstructionProjectState State { get; internal set; } = ConstructionProjectState.WaitingForEquipment;
+
+    internal void AssignUnits(IEnumerable<string> vehicleIds)
+    {
+        if (_assignedUnitIds.Count != 0) throw new InvalidOperationException($"Project {Id} already has an assigned crew.");
+        _assignedUnitIds.AddRange(vehicleIds);
+    }
 }
 
 /// <summary>
@@ -105,15 +113,51 @@ public sealed class ConstructionSystem
         if (project.State == ConstructionProjectState.WorkComplete)
             throw new InvalidOperationException($"Construction project {projectId} has completed its work.");
         var site = _simulation.Facilities[project.SiteFacilityId];
-        foreach (var requirement in project.RequiredUnits)
+        var selectedUnitIds = new List<string>();
+
+        if (project.AssignedUnitIds.Count > 0)
         {
-            var present = _units.Values.Count(unit => unit.Kind == requirement.Key
-                && _simulation.Vehicles[unit.VehicleId].NodeId == site.NodeId);
-            if (present < requirement.Value)
+            selectedUnitIds.AddRange(project.AssignedUnitIds);
+            foreach (var requirement in project.RequiredUnits)
             {
-                project.State = ConstructionProjectState.WaitingForEquipment;
-                _simulation.RecordConstructionEvent($"construction.project.waiting-equipment:{project.Id}:{requirement.Key}:{present}/{requirement.Value}");
-                return;
+                var present = project.AssignedUnitIds.Count(vehicleId =>
+                    _units[vehicleId].Kind == requirement.Key
+                    && _simulation.Vehicles[vehicleId].NodeId == site.NodeId);
+                if (present < requirement.Value)
+                {
+                    project.State = ConstructionProjectState.WaitingForEquipment;
+                    _simulation.RecordConstructionEvent($"construction.project.waiting-equipment:{project.Id}:{requirement.Key}:{present}/{requirement.Value}");
+                    return;
+                }
+            }
+        }
+        else
+        {
+            // An unfinished project owns its assigned crew. A vehicle cannot satisfy
+            // two active project manifests, even when both sites share one node.
+            var reservedUnitIds = _projects.Values
+                .Where(other => other.Id != project.Id && other.State != ConstructionProjectState.WorkComplete)
+                .SelectMany(other => other.AssignedUnitIds)
+                .ToHashSet(StringComparer.Ordinal);
+
+            foreach (var requirement in project.RequiredUnits)
+            {
+                var candidates = _units.Values
+                    .Where(unit => unit.Kind == requirement.Key
+                        && !reservedUnitIds.Contains(unit.VehicleId)
+                        && _simulation.Vehicles[unit.VehicleId].NodeId == site.NodeId)
+                    .OrderBy(unit => unit.VehicleId, StringComparer.Ordinal)
+                    .Take(requirement.Value)
+                    .Select(unit => unit.VehicleId)
+                    .ToArray();
+                if (candidates.Length < requirement.Value)
+                {
+                    project.State = ConstructionProjectState.WaitingForEquipment;
+                    _simulation.RecordConstructionEvent($"construction.project.waiting-equipment:{project.Id}:{requirement.Key}:{candidates.Length}/{requirement.Value}");
+                    return;
+                }
+                selectedUnitIds.AddRange(candidates);
+                foreach (var candidate in candidates) reservedUnitIds.Add(candidate);
             }
         }
 
@@ -132,10 +176,13 @@ public sealed class ConstructionSystem
             project.MaterialsCommitted = true;
         }
 
+        if (project.AssignedUnitIds.Count == 0)
+            project.AssignUnits(selectedUnitIds);
+
         var next = Math.Min(project.WorkRequired, checked(project.WorkCompleted + workUnits));
         project.WorkCompleted = next;
         project.State = next == project.WorkRequired ? ConstructionProjectState.WorkComplete : ConstructionProjectState.InProgress;
-        _simulation.RecordConstructionEvent($"construction.project.worked:{project.Id}:{project.WorkCompleted}/{project.WorkRequired}:{project.State}");
+        _simulation.RecordConstructionEvent($"construction.project.worked:{project.Id}:{project.WorkCompleted}/{project.WorkRequired}:{project.State}:crew={string.Join(",", project.AssignedUnitIds)}");
     }
 
     public ConstructionFactory FactoryById(string id) => _factories.TryGetValue(id, out var factory)
