@@ -5,8 +5,8 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Runtime state:** Initial headless logistics runtime implemented; exact-head .NET 10 build and 18 scenario assertions passed for the prior baseline; 27 spatial-topology assertions passed in dedicated Simulation run #24 and Pages run #65; subsequent SVG map presentation update awaits Pages validation  
-**Pages state:** Five-screen kiosk with topology-aware source-derived scenario report; artifact run #65 passed; SVG-map artifact run #68 pending; deployment skipped
+**Runtime state:** Headless logistics runtime with spatial topology and minimum-energy route planning implemented; 31 exact-head .NET 10 assertions passed in Simulation run #27; SVG map presentation awaits Pages validation  
+**Pages state:** Five-screen kiosk with topology-aware source-derived scenario report; artifact run #65 passed; SVG-map/route-highlight artifact run #78 pending; deployment skipped
 
 ## 01 — What should a visitor encounter?
 
@@ -44,7 +44,7 @@ A deterministic teaching scenario is acceptable if it is driven by real contract
 
 **Implemented headlessly:** registered spatial nodes, integer coordinates, discrete vertical layers, straight track edges, same-layer crossing rejection, bridge-required upper-layer crossings, deterministic minimum-energy route planning over open segments, constrained segment traversal, movement energy, typed cargo/inventory, co-located loading/unloading, recipe conversion, bridge material/work gating, and deterministic event ordering. Simulation run [#27](https://github.com/TrentBest/ConstructorBots/actions/runs/47722519568) passed the route-planning candidate at exact source `dd72aaadf22ef60f8173f44d161f5039c6498b2d`: .NET 10, 0 warnings/errors, and 31 assertions covering minimum-energy selection, deterministic tie-breaking, and closed-bridge exclusion/reopening. The SVG map/route-highlight Pages run is pending.
 
-**Not yet implemented:** route-finding, traffic/occupancy, charging, timed production, full constructor customization, playable RTS presentation, or 3D scene. Basic MiningDrill and CargoHandling eligibility is implemented and tested. The browser projection is a build-time snapshot, not a live simulation or user-controlled game. The browser station explorer and artwork remain conceptual; the separate scenario panel is connected through a build-time, read-only projection of the deterministic harness.
+**Not yet implemented:** autonomous route assignment/dispatch, traffic/occupancy, charging, timed production, full constructor customization, playable RTS presentation, or 3D scene. Basic MiningDrill and CargoHandling eligibility is implemented and tested. The browser projection is a build-time snapshot, not a live simulation or user-controlled game. The browser station explorer and artwork remain conceptual; the separate scenario panel is connected through a build-time, read-only projection of the deterministic harness.
 
 The current candidate adds explicit spatial topology, deterministic minimum-energy route planning, and a source-derived SVG map with the planned route highlighted. After exact-head validation, the next implementation milestone is route assignment and traffic/occupancy, followed by terrain/ramps and richer construction jobs. The current report is generated from the executable harness; it must remain a read-only projection and never become a second source of game truth.
 
