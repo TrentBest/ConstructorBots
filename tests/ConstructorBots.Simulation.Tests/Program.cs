@@ -206,6 +206,20 @@ Check(unloadedBatch.Source == new CargoEndpoint(CargoEndpointKind.Vehicle, "batc
     && batchHandoff.CargoTransfers.Select(item => item.Id).SequenceEqual(["cargo-transfer-000001", "cargo-transfer-000002"]),
     "multi-resource unload preserves quantities and produces deterministic, inspectable handoff receipts");
 Throws<ArgumentException>(() => new CargoManifest([]), "empty cargo manifests are rejected");
+var mergedManifest = new CargoManifest([
+    new KeyValuePair<ResourceKind, int>(ResourceKind.RawOre, 1),
+    new KeyValuePair<ResourceKind, int>(ResourceKind.RawOre, 2)
+]);
+Check(mergedManifest.TotalQuantity == 3 && mergedManifest.Items[ResourceKind.RawOre] == 3,
+    "duplicate manifest resource lines are normalized into one checked quantity");
+Throws<ArgumentOutOfRangeException>(() => new CargoManifest([
+    new KeyValuePair<ResourceKind, int>(ResourceKind.RawOre, -1)
+]), "non-positive manifest quantities are rejected");
+Throws<ArgumentOutOfRangeException>(() => new CargoEndpoint((CargoEndpointKind)99, "invalid-kind"),
+    "unknown physical endpoint kinds are rejected");
+Throws<ArgumentException>(() => new CargoTransferReceipt("", new CargoEndpoint(CargoEndpointKind.Mine, "mine"),
+    new CargoEndpoint(CargoEndpointKind.Vehicle, "hauler"), "hauler", mergedManifest),
+    "physical transfer receipts require a stable ID");
 
 var blocked = CreateScenario();
 Throws<InvalidOperationException>(() => blocked.Move("bridge-01", ["upper-crossing"]), "unbuilt elevated route is closed");
