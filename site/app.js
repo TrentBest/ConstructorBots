@@ -237,6 +237,48 @@ function loadScenarioProjection() {
       detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel);
       root.append(detailGrid);
 
+      const worldProjection = report.worldMaps;
+      if (!worldProjection || worldProjection.schema !== "constructorbots.world-map-projection.v1"
+          || worldProjection.fixture !== "deterministic-map-session-test") {
+        throw new Error("World-map session projection is missing or has an unsupported shape");
+      }
+      const worldsPanel = document.createElement("section");
+      worldsPanel.className = "scenario-detail-panel scenario-worlds-panel";
+      const worldsHeading = document.createElement("h4");
+      worldsHeading.textContent = "WORLD REGISTRY · " + worldProjection.maps.length + " INDEPENDENT MAP SESSIONS";
+      worldsPanel.append(worldsHeading);
+      const worldsIntro = document.createElement("p");
+      worldsIntro.className = "scenario-worlds-intro";
+      worldsIntro.textContent = "ACTIVE SESSION / " + worldProjection.activeMapId + " · INACTIVE WORLDS RETAIN THEIR OWN FIXTURE STATE";
+      worldsPanel.append(worldsIntro);
+      worldProjection.maps.forEach((world) => {
+        const row = document.createElement("div");
+        row.className = "scenario-world-row" + (world.isActive ? " is-active" : "");
+        const identity = document.createElement("div");
+        identity.className = "scenario-world-identity";
+        const name = document.createElement("strong");
+        name.textContent = world.displayName;
+        const id = document.createElement("code");
+        id.textContent = world.id;
+        identity.append(name, id);
+        const access = document.createElement("span");
+        access.className = "scenario-world-access";
+        access.textContent = world.accessMode.toUpperCase() + " · " + world.availability.toUpperCase()
+          + (world.isActive ? " · ACTIVE" : " · PAUSED");
+        const inventory = document.createElement("small");
+        const items = Object.entries(world.retainedInventory ?? {});
+        inventory.textContent = items.length
+          ? items.map(([resource, quantity]) => resource + " × " + quantity).join(" · ")
+          : "NO INVENTORY IN THIS FIXTURE";
+        row.append(identity, access, inventory);
+        worldsPanel.append(row);
+      });
+      const worldsNote = document.createElement("p");
+      worldsNote.className = "scenario-finance-note";
+      worldsNote.textContent = "DETERMINISTIC TEST FIXTURE · IN-MEMORY SESSION RETENTION · NOT A DISK SAVE · NOT A LIVE STORE OR PAYMENT";
+      worldsPanel.append(worldsNote);
+      root.append(worldsPanel);
+
 
       const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
       const minX = Math.min(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x));
