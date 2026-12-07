@@ -90,7 +90,8 @@ function loadScenarioProjection() {
         { label: "WAREHOUSE / REFINED ALLOY", value: String(alloy) },
         { label: "RECORDED EVENTS", value: String(report.eventCount) },
         { label: "VEHICLES IN FIXTURE", value: String(report.vehicles.length) },
-        { label: "TREASURY BALANCE · " + financial.currency.symbol, value: financial.treasury.balance.toFixed(2) }
+        { label: "TREASURY BALANCE · " + financial.currency.symbol, value: financial.treasury.balance.toFixed(2) },
+        { label: "IDEMPOTENT REPLAYS", value: String(financial.operationReceipts.filter((receipt) => receipt.replay).length) }
       ];
 
       root.replaceChildren();
@@ -189,7 +190,7 @@ function loadScenarioProjection() {
       });
       const financeNote = document.createElement("p");
       financeNote.className = "scenario-finance-note";
-      financeNote.textContent = "FICTIONAL CURRENCY · PROCESS-LOCAL LEDGER · SUPPLIER PAYMENT DOES NOT DELIVER MATERIAL";
+      financeNote.textContent = "FICTIONAL CURRENCY · PROCESS-LOCAL LEDGER · EXACT RETRIES REPLAY WITHOUT NEW ENTRIES · PAYMENT DOES NOT DELIVER MATERIAL";
       financePanel.append(financeNote);
       const receiptList = document.createElement("div");
       receiptList.className = "scenario-receipts";
