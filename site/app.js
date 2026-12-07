@@ -280,6 +280,62 @@ function loadScenarioProjection() {
       worldsPanel.append(worldsNote);
       root.append(worldsPanel);
 
+      const corridor = report.corridor;
+      if (!corridor || corridor.schema !== "constructorbots.corridor-design-projection.v1"
+          || corridor.fixture !== "deterministic-corridor-design-test"
+          || corridor.evaluation !== "NotEvaluated"
+          || corridor.constructionState !== "DesignIntentOnly"
+          || !corridor.world || !Array.isArray(corridor.waypoints) || corridor.waypoints.length < 2) {
+        throw new Error("Corridor design projection is missing, unsupported, or incorrectly classified");
+      }
+      const corridorPanel = document.createElement("section");
+      corridorPanel.className = "scenario-detail-panel scenario-corridor-panel";
+      const corridorHeading = document.createElement("h4");
+      corridorHeading.textContent = "WORLD FOUNDRY · PLAYER-AUTHORED CORRIDOR INTENT";
+      corridorPanel.append(corridorHeading);
+      const corridorStatus = document.createElement("p");
+      corridorStatus.className = "scenario-corridor-status";
+      corridorStatus.textContent = "DESIGN INTENT ONLY · TERRAIN / GRADE / CROSSINGS NOT EVALUATED · NOT BUILDABLE";
+      corridorPanel.append(corridorStatus);
+      const corridorIdentity = document.createElement("p");
+      corridorIdentity.className = "scenario-corridor-identity";
+      corridorIdentity.textContent = corridor.id + " · " + corridor.mode.toUpperCase()
+        + " · DESIGN REVISION " + corridor.revision
+        + " · " + corridor.startPortId + " → " + corridor.endPortId;
+      corridorPanel.append(corridorIdentity);
+      const corridorWorld = document.createElement("div");
+      corridorWorld.className = "scenario-corridor-world";
+      [
+        ["WORLD / REGION", corridor.world.worldId + " / " + corridor.world.regionId],
+        ["PINNED SNAPSHOT", corridor.world.snapshotId + " · REV " + corridor.world.revision],
+        ["COORDINATE FRAME", corridor.world.coordinateFrameId],
+        ["LENGTH UNIT", corridor.world.lengthUnitId],
+        ["ELEVATION DATUM", corridor.world.elevationDatumId],
+        ["POSITIVE VERTICAL AXIS", String(corridor.world.positiveVerticalAxis)]
+      ].forEach(([label, value]) => {
+        const row = document.createElement("div");
+        const name = document.createElement("span");
+        name.textContent = label;
+        const detail = document.createElement("code");
+        detail.textContent = value;
+        row.append(name, detail);
+        corridorWorld.append(row);
+      });
+      corridorPanel.append(corridorWorld);
+      const corridorWaypoints = document.createElement("ol");
+      corridorWaypoints.className = "scenario-corridor-waypoints";
+      corridor.waypoints.forEach((point, index) => {
+        const item = document.createElement("li");
+        item.textContent = String(index + 1).padStart(2, "0") + " · X " + point.x
+          + " / Y " + point.y + " / Z " + point.z;
+        corridorWaypoints.append(item);
+      });
+      corridorPanel.append(corridorWaypoints);
+      const corridorNote = document.createElement("p");
+      corridorNote.className = "scenario-finance-note";
+      corridorNote.textContent = "DETERMINISTIC DESIGN FIXTURE · INTEGER GAMEPLAY COORDINATES · NO IMPLIED METRE CONVERSION · PHYSICS MEASUREMENTS PENDING";
+      corridorPanel.append(corridorNote);
+      root.append(corridorPanel);
 
       const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
       const minX = Math.min(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x));
@@ -295,6 +351,14 @@ function loadScenarioProjection() {
       const mapTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
       mapTitle.textContent = "Source-derived spatial track topology";
       map.append(mapTitle);
+      const corridorLine = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+      corridorLine.setAttribute("points", corridor.waypoints.map(point => point.x + "," + point.y).join(" "));
+      corridorLine.classList.add("scenario-corridor-alignment");
+      const corridorLineTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      corridorLineTitle.textContent = corridor.id + " · " + corridor.mode + " · DESIGN INTENT ONLY · TERRAIN NOT EVALUATED";
+      corridorLine.append(corridorLineTitle);
+      map.append(corridorLine);
+
       report.tracks.forEach((track) => {
         const from = nodeById.get(track.from);
         const to = nodeById.get(track.to);
