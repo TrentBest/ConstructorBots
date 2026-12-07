@@ -233,12 +233,120 @@ public sealed record Recipe
     }
 }
 
+
+public sealed record DesignElement(
+    string Id,
+    string ArchetypeId,
+    int X,
+    int Y,
+    int Width,
+    int Height,
+    IReadOnlyList<string> Ports);
+
+public sealed record DesignConnection(
+    string Id,
+    string FromElementId,
+    string FromPortId,
+    string ToElementId,
+    string ToPortId);
+
+public sealed record DesignFootprintConflict(string FirstElementId, string SecondElementId);
+
+internal sealed record DesignPlanDocument(
+    string Schema,
+    DesignElement[] Elements,
+    DesignConnection[] Connections);
+
+/// <summary>
+/// An owner-authored spatial plan. It records intent independently of current
+/// materials, factories, constructors, or whether an archetype is buildable.
+/// Footprint conflicts are reported, never used to discard a design placement.
+/// </summary>
+public sealed class DesignPlan
+{
+    public const string CurrentSchema = "constructorbots.design-plan.v1";
+    private readonly SortedDictionary<string, DesignElement> _elements = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, DesignConnection> _connections = new(StringComparer.Ordinal);
+
+    public IReadOnlyCollection<DesignElement> Elements => _elements.Values;
+    public IReadOnlyCollection<DesignConnection> Connections => _connections.Values;
+
+    public void Place(DesignElement element)
+    {
+        if (string.IsNullOrWhiteSpace(element.Id) || string.IsNullOrWhiteSpace(element.ArchetypeId))
+            throw new ArgumentException("A design element needs an ID and an archetype ID.");
+        if (element.Width <= 0 || element.Height <= 0)
+            throw new ArgumentOutOfRangeException(nameof(element), "Design footprints must have positive dimensions.");
+        var ports = element.Ports?.ToArray() ?? throw new ArgumentException("Design ports cannot be null.");
+        if (ports.Any(string.IsNullOrWhiteSpace) || ports.Distinct(StringComparer.Ordinal).Count() != ports.Length)
+            throw new ArgumentException("Design port IDs must be non-empty and unique.");
+        _ = checked(element.X + element.Width);
+        _ = checked(element.Y + element.Height);
+        if (!_elements.TryAdd(element.Id, element with { Ports = ports }))
+            throw new InvalidOperationException($"Duplicate design element {element.Id}.");
+    }
+
+    public void Connect(DesignConnection connection)
+    {
+        if (string.IsNullOrWhiteSpace(connection.Id))
+            throw new ArgumentException("A design connection needs an ID.");
+        var from = ElementById(connection.FromElementId);
+        var to = ElementById(connection.ToElementId);
+        if (!from.Ports.Contains(connection.FromPortId, StringComparer.Ordinal))
+            throw new InvalidOperationException($"Element {from.Id} has no port {connection.FromPortId}.");
+        if (!to.Ports.Contains(connection.ToPortId, StringComparer.Ordinal))
+            throw new InvalidOperationException($"Element {to.Id} has no port {connection.ToPortId}.");
+        if (connection.FromElementId == connection.ToElementId && connection.FromPortId == connection.ToPortId)
+            throw new InvalidOperationException("A design connection must join two distinct ports.");
+        if (!_connections.TryAdd(connection.Id, connection))
+            throw new InvalidOperationException($"Duplicate design connection {connection.Id}.");
+    }
+
+    public IReadOnlyList<DesignFootprintConflict> FindFootprintConflicts()
+    {
+        var elements = _elements.Values.ToArray();
+        var conflicts = new List<DesignFootprintConflict>();
+        for (var i = 0; i < elements.Length; i++)
+        for (var j = i + 1; j < elements.Length; j++)
+        {
+            var first = elements[i];
+            var second = elements[j];
+            var overlaps = first.X < second.X + second.Width
+                && second.X < first.X + first.Width
+                && first.Y < second.Y + second.Height
+                && second.Y < first.Y + first.Height;
+            if (overlaps) conflicts.Add(new DesignFootprintConflict(first.Id, second.Id));
+        }
+        return conflicts;
+    }
+
+    public string ToJson() => JsonSerializer.Serialize(
+        new DesignPlanDocument(CurrentSchema, _elements.Values.ToArray(), _connections.Values.ToArray()),
+        new JsonSerializerOptions { WriteIndented = true });
+
+    public static DesignPlan FromJson(string json)
+    {
+        var document = JsonSerializer.Deserialize<DesignPlanDocument>(json)
+            ?? throw new InvalidOperationException("Design plan document is empty.");
+        if (document.Schema != CurrentSchema)
+            throw new InvalidOperationException($"Unsupported design plan schema {document.Schema}.");
+        var plan = new DesignPlan();
+        foreach (var element in document.Elements) plan.Place(element);
+        foreach (var connection in document.Connections) plan.Connect(connection);
+        return plan;
+    }
+
+    private DesignElement ElementById(string id) => _elements.TryGetValue(id, out var element)
+        ? element : throw new InvalidOperationException($"Unknown design element {id}.");
+}
+
 public sealed class Simulation
 {
     private readonly Dictionary<string, Facility> _facilities = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
     private readonly List<string> _events = new();
     public TrackNetwork Tracks { get; } = new();
+    public DesignPlan Design { get; } = new();
     public IReadOnlyDictionary<string, Facility> Facilities => _facilities;
     public IReadOnlyDictionary<string, Vehicle> Vehicles => _vehicles;
     public IReadOnlyList<string> Events => _events;
