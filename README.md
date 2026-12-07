@@ -46,7 +46,7 @@ The [Execution visitor experience](site/index.html) introduces the game directio
 
 ## 05 — Evidence and next
 
-The extended .NET 10 build and all 18 executable assertions passed in exact-source [Actions run #8](https://github.com/TrentBest/ConstructorBots/actions/runs/47719024372) at `e7622580bb3dfff97bf2ae03418deb9ba563b159` (0 warnings, 0 errors). The harness covers the complete mine-to-warehouse chain, tool eligibility, capacity/inventory/energy failures, bridge gating, failure atomicity, and full-scenario replay. Pages now runs that same harness to generate a source-stamped JSON projection for the visitor experience.
+The extended .NET 10 build and all 18 executable assertions passed in exact-source [Actions run #9](https://github.com/TrentBest/ConstructorBots/actions/runs/47719414954) at `f5dad5cec945fec16f86e9b7b9c841744a20d7fa` (0 warnings, 0 errors). The harness covers the complete mine-to-warehouse chain, tool eligibility, capacity/inventory/energy failures, bridge gating, failure atomicity, and full-scenario replay. Pages now runs that same harness to generate a source-stamped JSON projection for the visitor experience.
 
 - [Issue #1 — First logistics-network vertical slice](https://github.com/TrentBest/ConstructorBots/issues/1)
 - [Issue #2 — Planetary economy and symmetric engagements](https://github.com/TrentBest/ConstructorBots/issues/2)
