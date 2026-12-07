@@ -492,6 +492,8 @@ public sealed class MineRoadSystem
             throw new InvalidOperationException($"Unknown construction project {projectId}.");
         if (project.State == ConstructionProjectState.WorkComplete || project.WorkCompleted != 0)
             throw new InvalidOperationException($"Construction project {projectId} must be unused and incomplete.");
+        if (!project.IsApproved)
+            throw new InvalidOperationException($"Construction project {projectId} must be approved before it can be bound to a mine-road upgrade.");
         var site = _simulation.Facilities[project.SiteFacilityId];
         if (!StringComparer.Ordinal.Equals(site.NodeId, lane.MineNodeId))
             throw new InvalidOperationException($"Construction project {projectId} must be staged at mine endpoint {lane.MineNodeId}.");
