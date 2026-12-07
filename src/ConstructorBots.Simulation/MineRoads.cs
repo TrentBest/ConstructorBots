@@ -34,13 +34,14 @@ public sealed record RoadVehicleProfile
 
 public sealed class MineRoadLane
 {
-    internal MineRoadLane(string id, string mineId, string mineNodeId, string transferPointId, string transferNodeId, RoadClassSpecification dirt, RoadClassSpecification paved, int receiverThroughputPerCycle)
+    internal MineRoadLane(string id, string mineId, string mineNodeId, string transferPointId, string transferNodeId, string? destinationId, RoadClassSpecification dirt, RoadClassSpecification paved, int receiverThroughputPerCycle)
     {
         Id = id;
         MineId = mineId;
         TransferPointId = transferPointId;
         MineNodeId = mineNodeId;
         TransferNodeId = transferNodeId;
+        DestinationId = destinationId;
         DirtSpecification = dirt;
         PavedSpecification = paved;
         ReceiverThroughputPerCycle = receiverThroughputPerCycle;
@@ -52,6 +53,7 @@ public sealed class MineRoadLane
     public string TransferPointId { get; }
     public string MineNodeId { get; }
     public string TransferNodeId { get; }
+    public string? DestinationId { get; }
     public RoadSurface Surface { get; internal set; }
     public RoadClassSpecification DirtSpecification { get; }
     public RoadClassSpecification PavedSpecification { get; }
@@ -127,6 +129,7 @@ public sealed record MineDeliveryResult(string LaneId, string VehicleId, int Del
 public sealed class MineRoadSystem
 {
     private readonly Simulation _simulation;
+    private readonly LogisticsDestinationRegistry _destinations;
     private readonly SortedDictionary<string, ResourceMine> _mines = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, MineRoadLane> _lanes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RoadVehicleProfile> _profiles = new(StringComparer.Ordinal);
@@ -139,11 +142,13 @@ public sealed class MineRoadSystem
         if (dirt.Surface != RoadSurface.Dirt || paved.Surface != RoadSurface.Pavement)
             throw new ArgumentException("Road specifications must define dirt first and pavement second.");
         _simulation = simulation;
+        _destinations = new LogisticsDestinationRegistry(simulation);
         _dirt = dirt;
         _paved = paved;
     }
     public IReadOnlyDictionary<string, ResourceMine> Mines => _mines;
     public IReadOnlyDictionary<string, MineRoadLane> Lanes => _lanes;
+    public LogisticsDestinationRegistry Destinations => _destinations;
 
     /// <summary>Counts completed paved lanes; a mine level is derived, never assigned.</summary>
     public int GetMineLevel(string mineId)
@@ -185,9 +190,27 @@ public sealed class MineRoadSystem
             throw new InvalidOperationException($"Transfer point {transferPointId} has no registered network node.");
         if (mine.NodeId == receiver.NodeId) throw new InvalidOperationException("A mine road must connect distinct endpoints.");
         if (receiverThroughputPerCycle <= 0) throw new ArgumentOutOfRangeException(nameof(receiverThroughputPerCycle));
-        var lane = new MineRoadLane(id, mineId, mine.NodeId, transferPointId, receiver.NodeId, _dirt, _paved, receiverThroughputPerCycle);
+        var lane = new MineRoadLane(id, mineId, mine.NodeId, transferPointId, receiver.NodeId, null, _dirt, _paved, receiverThroughputPerCycle);
         if (!_lanes.TryAdd(id, lane)) throw new InvalidOperationException($"Duplicate mine road lane {id}.");
         _simulation.RecordConstructionEvent($"road.connected:{id}:Dirt:construction-cost=0:work=0:{mine.NodeId}->{receiver.NodeId}");
+        return lane;
+    }
+
+    /// <summary>Connects a mine to a typed pallet or warehouse destination.</summary>
+    public MineRoadLane ConnectDestinationRoad(string id, string mineId, string destinationId, int receiverThroughputPerCycle)
+    {
+        var mine = MineById(mineId);
+        var destination = _destinations.Get(destinationId);
+        if (mine.NodeId == destination.NodeId)
+            throw new InvalidOperationException("A mine road must connect distinct endpoints.");
+        if (receiverThroughputPerCycle <= 0)
+            throw new ArgumentOutOfRangeException(nameof(receiverThroughputPerCycle));
+        var lane = new MineRoadLane(id, mineId, mine.NodeId, destination.FacilityId,
+            destination.NodeId, destination.Id, _dirt, _paved, receiverThroughputPerCycle);
+        if (!_lanes.TryAdd(id, lane))
+            throw new InvalidOperationException($"Duplicate mine road lane {id}.");
+        _simulation.RecordConstructionEvent(
+            $"road.connected:{id}:Dirt:destination={destination.Id}:construction-cost=0:work=0:{mine.NodeId}->{destination.NodeId}");
         return lane;
     }
 
@@ -245,7 +268,17 @@ public sealed class MineRoadSystem
         var quantity = Math.Min(Math.Min(mine.Stock, mine.ExtractionPerCycle),
             Math.Min(vehicle.CargoCapacity, Math.Min(lane.ReceiverThroughputPerCycle, Math.Min(payloadByRoad, payloadByGross))));
         if (quantity <= 0) throw new InvalidOperationException($"No deliverable load fits mine {mine.Id} and road {lane.Id}.");
-        receiver.Stock.EnsureCanAdd(mine.Resource, quantity);
+        if (lane.DestinationId is { } destinationId)
+        {
+            var destination = _destinations.Get(destinationId);
+            if (!destination.CanReceiveFrom(lane.Surface))
+                throw new InvalidOperationException($"Destination {destination.Id} requires {destination.MinimumRoadSurface} access.");
+            destination.EnsureCanReceive(receiver.Stock, mine.Resource, quantity);
+        }
+        else
+        {
+            receiver.Stock.EnsureCanAdd(mine.Resource, quantity);
+        }
         vehicle.Cargo.EnsureCanAdd(mine.Resource, quantity);
 
         vehicle.Cargo.Add(mine.Resource, quantity);
@@ -280,7 +313,17 @@ public sealed class MineRoadSystem
 
             if (trip.Stage == MineDeliveryStage.Outbound)
             {
-                receiver.Stock.EnsureCanAdd(trip.Resource, trip.Delivered);
+                if (lane.DestinationId is { } destinationId)
+                {
+                    var destination = _destinations.Get(destinationId);
+                    if (!destination.CanReceiveFrom(lane.Surface))
+                        throw new InvalidOperationException($"Destination {destination.Id} requires {destination.MinimumRoadSurface} access.");
+                    destination.EnsureCanReceive(receiver.Stock, trip.Resource, trip.Delivered);
+                }
+                else
+                {
+                    receiver.Stock.EnsureCanAdd(trip.Resource, trip.Delivered);
+                }
                 vehicle.Cargo.Remove(trip.Resource, trip.Delivered);
                 receiver.Stock.Add(trip.Resource, trip.Delivered);
                 _simulation.RecordCargoTransfer(
