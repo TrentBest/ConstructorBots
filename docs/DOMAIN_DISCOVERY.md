@@ -34,7 +34,8 @@ No package or runtime dependency is accepted by analogy or branding.
 
 ### Logistics network
 - Constrained routes connect facilities and transfer points.
-- Vehicles follow routes rather than moving freely without infrastructure constraints.
+- The current graph planner chooses a minimum-total-energy route through open segments, with deterministic tie-breaking.
+- Vehicles still move only when an explicit route is executed; autonomous dispatch, assignment, and traffic scheduling are not implemented.
 - Mining, local transfer, and freight transport are distinct roles in the owner's example.
 - Resource loads move between vehicles and facilities through explicit handoffs.
 - Refinery processing changes resource form; warehouse inventory makes outputs available for construction.
@@ -66,10 +67,10 @@ The current deterministic headless fixture exercises:
 - Co-located loading/unloading with typed inventory and cargo-capacity checks.
 - Transfer through dump and freight interchange.
 - Fixture-defined refinery recipe conversion and warehouse delivery.
-- Coordinate/layer-aware topology, same-layer crossing rejection, bridge-required upper-layer crossing, and bridge material/work gating.
+- Coordinate/layer-aware topology, same-layer crossing rejection, bridge-required upper-layer crossing, bridge material/work gating, and deterministic minimum-energy route planning.
 - A stable event trace and full-scenario replay comparison.
 
-Simulation run [#24](https://github.com/TrentBest/ConstructorBots/actions/runs/47721856822) passed at exact source `749ae5e432e8f515c073343409bb675d2647adf5`: .NET 10 build, 0 warnings/errors, and 27 assertions, including rejection of unjoined T-junctions and collinear overlaps. Pages run [#65](https://github.com/TrentBest/ConstructorBots/actions/runs/47721857274) at the same SHA validated 8 nodes, 5 track segments, 25 events, and 2 refined alloy at the warehouse. A subsequent SVG map presentation update is awaiting Pages validation. The implementation remains synchronous and command-oriented. It does not yet implement autonomous logistics orders, pathfinding, ramps, terrain, traffic/occupancy, charging, timed production, or a playable host.
+Simulation run [#24](https://github.com/TrentBest/ConstructorBots/actions/runs/47721856822) passed at exact source `749ae5e432e8f515c073343409bb675d2647adf5`: .NET 10 build, 0 warnings/errors, and 27 assertions, including rejection of unjoined T-junctions and collinear overlaps. Pages run [#65](https://github.com/TrentBest/ConstructorBots/actions/runs/47721857274) at the same SHA validated 8 nodes, 5 track segments, 25 events, and 2 refined alloy at the warehouse. A subsequent SVG map presentation update is awaiting Pages validation. The implementation remains synchronous and command-oriented. It does not yet implement autonomous logistics orders/dispatch, ramps, terrain, traffic/occupancy, charging, timed production, or a playable host. The current 31-assertion route-planning candidate is awaiting exact-head CI.
 
 Scenario values (energy, capacity, recipe quantities, bridge work/cost) belong in fixtures, not universal balance constants.
 
