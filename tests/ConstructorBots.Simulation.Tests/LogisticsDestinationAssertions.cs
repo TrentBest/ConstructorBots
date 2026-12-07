@@ -12,7 +12,7 @@ internal static class LogisticsDestinationAssertions
 
         var registry = new LogisticsDestinationRegistry(simulation);
         var pallet = registry.RegisterPallet("pallet-01", "pallet-facility", storageCapacity: 10);
-        var warehouse = registry.RegisterWarehouse("warehouse-01", "warehouse-facility", storageCapacity: 100);
+        var warehouse = registry.RegisterWarehouse("warehouse-01", "warehouse-facility", storageCapacity: 10);
 
         if (pallet.MinimumRoadSurface != RoadSurface.Dirt
             || !pallet.CanReceiveFrom(RoadSurface.Dirt)
@@ -25,18 +25,18 @@ internal static class LogisticsDestinationAssertions
             throw new InvalidOperationException("FAIL: warehouse destinations must require paved access.");
 
         var stock = new Inventory();
-        stock.Add(ResourceKind.RawOre, 6);
-        warehouse.EnsureCanReceive(stock, ResourceKind.RawOre, 4);
+        stock.Add(ResourceKind.RawOre, 9);
+        warehouse.EnsureCanReceive(stock, ResourceKind.RawOre, 1);
         try
         {
-            warehouse.EnsureCanReceive(stock, ResourceKind.BridgeKit, 1);
+            warehouse.EnsureCanReceive(stock, ResourceKind.BridgeKit, 2);
             throw new InvalidOperationException("FAIL: aggregate warehouse capacity must reject overflow.");
         }
         catch (InvalidOperationException exception) when (exception.Message.Contains("capacity exceeded", StringComparison.Ordinal))
         {
         }
 
-        if (stock[ResourceKind.RawOre] != 6 || stock[ResourceKind.BridgeKit] != 0)
+        if (stock[ResourceKind.RawOre] != 9 || stock[ResourceKind.BridgeKit] != 0)
             throw new InvalidOperationException("FAIL: capacity preflight must not mutate inventory.");
 
         try
