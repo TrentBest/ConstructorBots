@@ -620,6 +620,7 @@ if (args.Length > 0)
     {
         schema = "constructorbots.scenario-report.v1",
         scenarioId = "mine-to-warehouse",
+        worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         status = "completed",
         sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
         nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),
