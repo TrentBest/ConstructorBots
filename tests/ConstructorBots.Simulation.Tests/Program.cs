@@ -152,6 +152,49 @@ Check(simulation.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, 
 Check(simulation.Facilities["refinery"].Stock[ResourceKind.RawOre] == 0, "refinery consumes recipe input");
 Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-defined battery energy");
 Check(simulation.Events.Count(e => e.StartsWith("cargo.", StringComparison.Ordinal)) == 8, "every handoff is recorded");
+Check(simulation.CargoTransfers.Count == 8
+    && simulation.CargoTransfers.All(item => item.Manifest.TotalQuantity > 0),
+    "the complete mine-to-warehouse chain records each physical handoff with a typed cargo manifest");
+
+var batchHandoff = new Simulation();
+batchHandoff.Tracks.AddNode(new TrackNode("batch-yard", 0, 0));
+var batchSourceStock = new Inventory();
+batchSourceStock.Add(ResourceKind.RawOre, 1);
+batchSourceStock.Add(ResourceKind.RefinedAlloy, 2);
+batchHandoff.AddFacility(new Facility("batch-source", "batch-yard", FacilityKind.Warehouse, batchSourceStock));
+batchHandoff.AddFacility(new Facility("batch-destination", "batch-yard", FacilityKind.Warehouse, new Inventory()));
+batchHandoff.AddVehicle(new Vehicle("batch-carrier", VehicleRole.General, "batch-yard", 10, 5, VehicleTool.CargoHandling));
+var batchManifest = new CargoManifest([
+    new KeyValuePair<ResourceKind, int>(ResourceKind.RawOre, 1),
+    new KeyValuePair<ResourceKind, int>(ResourceKind.RefinedAlloy, 2)
+]);
+var loadedBatch = batchHandoff.LoadCargo("batch-carrier", "batch-source", batchManifest);
+Check(loadedBatch.Source == new CargoEndpoint(CargoEndpointKind.Facility, "batch-source")
+    && loadedBatch.Destination == new CargoEndpoint(CargoEndpointKind.Vehicle, "batch-carrier")
+    && loadedBatch.Manifest.TotalQuantity == 3
+    && batchSourceStock[ResourceKind.RawOre] == 0
+    && batchHandoff.Vehicles["batch-carrier"].CargoCount == 3,
+    "a multi-resource manifest moves atomically from a facility into a carrier and returns a typed handoff receipt");
+var batchStockBeforeRejectedTransfer = batchSourceStock[ResourceKind.RawOre];
+var batchCargoBeforeRejectedTransfer = batchHandoff.Vehicles["batch-carrier"].CargoCount;
+Throws<InvalidOperationException>(() => batchHandoff.LoadCargo("batch-carrier", "batch-source",
+    new CargoManifest([
+        new KeyValuePair<ResourceKind, int>(ResourceKind.RawOre, 1),
+        new KeyValuePair<ResourceKind, int>(ResourceKind.BridgeKit, 1)
+    ])), "a missing resource rejects the entire multi-resource load before any mutation");
+Check(batchSourceStock[ResourceKind.RawOre] == batchStockBeforeRejectedTransfer
+    && batchHandoff.Vehicles["batch-carrier"].CargoCount == batchCargoBeforeRejectedTransfer
+    && batchHandoff.CargoTransfers.Count == 1,
+    "failed multi-resource load preserves every inventory and emits no transfer receipt");
+var unloadedBatch = batchHandoff.UnloadCargo("batch-carrier", "batch-destination", batchManifest);
+Check(unloadedBatch.Source == new CargoEndpoint(CargoEndpointKind.Vehicle, "batch-carrier")
+    && unloadedBatch.Destination == new CargoEndpoint(CargoEndpointKind.Facility, "batch-destination")
+    && batchHandoff.Vehicles["batch-carrier"].CargoCount == 0
+    && batchHandoff.Facilities["batch-destination"].Stock[ResourceKind.RawOre] == 1
+    && batchHandoff.Facilities["batch-destination"].Stock[ResourceKind.RefinedAlloy] == 2
+    && batchHandoff.CargoTransfers.Select(item => item.Id).SequenceEqual(["cargo-transfer-000001", "cargo-transfer-000002"]),
+    "multi-resource unload preserves quantities and produces deterministic, inspectable handoff receipts");
+Throws<ArgumentException>(() => new CargoManifest([]), "empty cargo manifests are rejected");
 
 var blocked = CreateScenario();
 Throws<InvalidOperationException>(() => blocked.Move("bridge-01", ["upper-crossing"]), "unbuilt elevated route is closed");
