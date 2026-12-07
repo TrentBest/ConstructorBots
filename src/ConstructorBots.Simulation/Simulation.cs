@@ -129,7 +129,7 @@ public sealed class TrackNetwork
     private static bool CrossesInterior(TrackNode a, TrackNode b, TrackNode c, TrackNode d)
     {
         static long Orient(TrackNode p, TrackNode q, TrackNode r) =>
-            (long)(q.X - p.X) * (r.Y - p.Y) - (long)(q.Y - p.Y) * (r.X - p.X);
+            ((long)q.X - p.X) * ((long)r.Y - p.Y) - ((long)q.Y - p.Y) * ((long)r.X - p.X);
         var abC = Orient(a, b, c);
         var abD = Orient(a, b, d);
         var cdA = Orient(c, d, a);
