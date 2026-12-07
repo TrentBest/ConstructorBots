@@ -39,7 +39,8 @@ static Simulation CreateScenario()
     game.AddVehicle(new Vehicle("miner-01", VehicleRole.Miner, "mine", 8, 4, VehicleTool.MiningDrill | VehicleTool.CargoHandling));
     game.AddVehicle(new Vehicle("transfer-01", VehicleRole.Transfer, "dump", 12, 4, VehicleTool.CargoHandling));
     game.AddVehicle(new Vehicle("freight-01", VehicleRole.Freight, "freight", 12, 8, VehicleTool.CargoHandling));
-    game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "refinery", 12, 8, VehicleTool.CargoHandling));\n    game.AddVehicle(new Vehicle("bridge-01", VehicleRole.General, "upper-west", 12, 4, VehicleTool.CargoHandling));
+    game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "refinery", 12, 8, VehicleTool.CargoHandling));
+    game.AddVehicle(new Vehicle("bridge-01", VehicleRole.General, "upper-west", 12, 4, VehicleTool.CargoHandling));
     return game;
 }
 
