@@ -267,12 +267,35 @@ mineRoads.RegisterVehicleProfile("mine-hauler", new RoadVehicleProfile(emptyWeig
 mineRoads.AssignVehicle("mine-access", "mine-hauler");
 Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
     "a mine service lane cannot accept a second assignment while occupied");
-var dirtDelivery = mineRoads.DeliverCycle("mine-access");
-Check(dirtDelivery.Delivered == 8 && dirtDelivery.TravelTicks == 8
-    && dirtDelivery.RemainingMineStock == 92
-    && transferStock[ResourceKind.RawOre] == 8
+var dirtTrip = mineRoads.BeginDeliveryCycle("mine-access");
+Check(dirtTrip.Stage == MineDeliveryStage.Outbound && dirtTrip.RemainingTicks == 4
+    && mineRoadSimulation.Vehicles["mine-hauler"].NodeId == "mine-road-head"
+    && mineRoadSimulation.Vehicles["mine-hauler"].CargoCount == 8
+    && ironMine.Stock == 92 && transferStock[ResourceKind.RawOre] == 0,
+    "mine extraction begins a real outbound trip with cargo onboard and no premature receiver credit");
+Throws<InvalidOperationException>(() => mineRoads.BeginDeliveryCycle("mine-access"),
+    "a service lane cannot start a second trip while its first trip is active");
+mineRoads.AdvanceLane("mine-access", 3);
+Check(dirtTrip.Stage == MineDeliveryStage.Outbound && dirtTrip.RemainingTicks == 1
     && mineRoadSimulation.Vehicles["mine-hauler"].NodeId == "mine-road-head",
-    "dirt-road delivery is bounded by its load envelope and returns the vehicle to the mine after a physical delivery cycle");
+    "outbound travel advances by discrete ticks before the vehicle reaches the transfer point");
+mineRoads.AdvanceLane("mine-access", 1);
+Check(dirtTrip.Stage == MineDeliveryStage.Returning && dirtTrip.RemainingTicks == 4
+    && mineRoadSimulation.Vehicles["mine-hauler"].NodeId == "transfer-point"
+    && mineRoadSimulation.Vehicles["mine-hauler"].CargoCount == 0
+    && transferStock[ResourceKind.RawOre] == 8,
+    "arrival unloads at the named transfer point and begins a distinct return leg");
+mineRoads.AdvanceLane("mine-access", 3);
+Check(dirtTrip.Stage == MineDeliveryStage.Returning && dirtTrip.RemainingTicks == 1
+    && mineRoadSimulation.Vehicles["mine-hauler"].NodeId == "transfer-point",
+    "return travel also advances through discrete ticks");
+mineRoads.AdvanceLane("mine-access", 1);
+var dirtDelivery = new MineDeliveryResult(dirtTrip.LaneId, dirtTrip.VehicleId, dirtTrip.Delivered,
+    dirtTrip.TravelTicks, dirtTrip.RemainingMineStock, dirtTrip.TransferPointId);
+Check(dirtTrip.Stage == MineDeliveryStage.Completed && dirtLane.ActiveTrip is null
+    && mineRoadSimulation.Vehicles["mine-hauler"].NodeId == "mine-road-head"
+    && dirtDelivery.Delivered == 8 && dirtDelivery.TravelTicks == 8,
+    "the service lane completes the return leg and becomes available for its next cycle");
 mineRoads.ReleaseVehicle("mine-access");
 mineRoads.BeginPavementUpgrade("mine-access", "road-upgrade-stock", ResourceKind.BridgeKit, materialCost: 3, workRequired: 2);
 Check(dirtLane.IsUpgrading && dirtLane.Surface == RoadSurface.Dirt
@@ -323,7 +346,27 @@ Check(overflowProbe.Mine.Stock == 20 && overflowProbe.Vehicle.CargoCount == 0
     && overflowProbe.Vehicle.NodeId == "probe-mine",
     "failed receiver credit leaves mine stock, vehicle cargo, and position unchanged");
 
-Console.WriteLine("PASS: 68 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+
+var inFlightOverflowProbe = CreateMineRoadProbe("in-flight-hauler", cargoCapacity: 20, receiverThroughput: 20, extractionRate: 10, emptyWeight: 4);
+var inFlightTrip = inFlightOverflowProbe.Roads.BeginDeliveryCycle("probe-lane");
+inFlightOverflowProbe.Roads.AdvanceLane("probe-lane", inFlightTrip.TravelTicksOneWay - 1);
+inFlightOverflowProbe.Receiver.Stock.Add(ResourceKind.RawOre, int.MaxValue);
+Throws<OverflowException>(() => inFlightOverflowProbe.Roads.AdvanceLane("probe-lane", 1),
+    "receiver overflow at the end of outbound travel blocks the unload transition");
+Check(inFlightTrip.Stage == MineDeliveryStage.Outbound && inFlightTrip.RemainingTicks == 1
+    && inFlightOverflowProbe.Vehicle.NodeId == "probe-mine"
+    && inFlightOverflowProbe.Vehicle.Cargo[ResourceKind.RawOre] == 10
+    && inFlightOverflowProbe.Mine.Stock == 10,
+    "failed in-flight unload preserves the trip, onboard cargo, mine accounting, and vehicle position");
+inFlightOverflowProbe.Receiver.Stock.Remove(ResourceKind.RawOre, int.MaxValue);
+inFlightOverflowProbe.Roads.AdvanceLane("probe-lane", 1);
+inFlightOverflowProbe.Roads.AdvanceLane("probe-lane", inFlightTrip.TravelTicksOneWay);
+Check(inFlightTrip.Stage == MineDeliveryStage.Completed
+    && inFlightOverflowProbe.Vehicle.NodeId == "probe-mine"
+    && inFlightOverflowProbe.Receiver.Stock[ResourceKind.RawOre] == 10,
+    "a blocked delivery resumes and completes exactly once when receiver capacity is restored");
+
+Console.WriteLine("PASS: 77 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
