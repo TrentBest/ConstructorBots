@@ -192,3 +192,10 @@ Only the selected map is addressable through `RunActive` or `RunMap`; explicitly
 Simulation #97/#101 and Pages #209/#218 passed the map-session source and regression gates. Pages #218 validated the deterministic three-map roster projection and uploaded the artifact; deployment was skipped. The roster is a test fixture, not live player save data.
 
 The catalog's purchase-entitlement method records a verified external grant; it is not a payment integration. Map access metadata, player progression, purchase entitlements, and map-local simulation state remain separate domains.
+
+
+## 17 — Typed logistics destinations
+
+`LogisticsDestinationRegistry` registers stable destination IDs against existing simulation facilities. A pallet is a distinct `FacilityKind.Pallet` destination with dirt as its minimum road-access class; paved access also satisfies that requirement. A warehouse is a `FacilityKind.Warehouse` destination and requires pavement. Each destination has a scenario-defined aggregate storage capacity across all resource kinds. `EnsureCanReceive` preflights both aggregate capacity and per-resource integer overflow without mutating the inventory.
+
+This is the first typed destination contract, not yet an end-to-end logistics network. `MineRoadSystem` still unloads to its existing generic facility receiver; it does not yet consult this registry, enforce destination capacity during lane dispatch, upgrade a pallet in place, or route warehouse cargo onward to depots, shipyards, or spaceports. Those integrations remain in [issue #18](https://github.com/TrentBest/ConstructorBots/issues/18). The tests exercise dirt/pavement compatibility, typed facility identity, aggregate capacity rejection, failure non-mutation, and duplicate-ID rejection.
