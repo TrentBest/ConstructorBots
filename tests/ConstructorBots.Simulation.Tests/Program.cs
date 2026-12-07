@@ -393,54 +393,68 @@ Check(inFlightTrip.Stage == MineDeliveryStage.Completed
 
 
 var constructionCurrency = new SimulatedCurrency(
-    SimulatedCurrencyId.New(), "Construction Credit", "CC", 2);
+    new SimulatedCurrencyId(Guid.Parse("30000000-0000-0000-0000-000000000001")),
+    "Construction Credit", "CC", 2);
 var constructionTreasury = new ConstructionTreasury(
-    constructionCurrency, Guid.NewGuid(), EconomyEntityId.New());
+    constructionCurrency,
+    Guid.Parse("30000000-0000-0000-0000-000000000002"),
+    new EconomyEntityId(Guid.Parse("30000000-0000-0000-0000-000000000003")));
 var physicalProbe = CreateScenario();
 var warehouseBeforeFinancialSettlement = physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy];
 var capitalProject = new CapitalProject(
-    CapitalProjectId.New(), EconomyEntityId.New(),
+    new CapitalProjectId(Guid.Parse("30000000-0000-0000-0000-000000000005")),
+    new EconomyEntityId(Guid.Parse("30000000-0000-0000-0000-000000000004")),
     "North Ridge Foundry", "Fund the first foundry construction package.", DateTimeOffset.UnixEpoch);
 var projectBudget = ProjectBudgetBaseline.Propose(
-    capitalProject.Id, 1,
-    [new ProjectBudgetLine(ProjectCostLineId.New(), "Foundry package",
-        ProjectCostCategory.Equipment, new SimulatedAmount(200m, constructionCurrency.Id),
+    capitalProject.Id,
+    1,
+    [new ProjectBudgetLine(
+        new ProjectCostLineId(Guid.Parse("30000000-0000-0000-0000-000000000006")),
+        "Foundry package", ProjectCostCategory.Equipment,
+        new SimulatedAmount(200m, constructionCurrency.Id),
         "Fixture-defined project funding ceiling.")])
-    .Approve(DateTimeOffset.UnixEpoch, Guid.NewGuid());
+    .Approve(DateTimeOffset.UnixEpoch, Guid.Parse("30000000-0000-0000-0000-000000000007"));
 var projectAccount = constructionTreasury.RegisterProject(
-    capitalProject, projectBudget, Guid.NewGuid());
+    capitalProject, projectBudget, Guid.Parse("30000000-0000-0000-0000-000000000008"));
 Check(projectAccount.Currency.Id == constructionCurrency.Id,
     "construction project accounts use the scenario's exact Economy currency identity");
-var supplierAccount = constructionTreasury.RegisterPayee(Guid.NewGuid(), EconomyEntityId.New());
-var capitalOperation = Guid.NewGuid();
-constructionTreasury.Capitalize(
-    capitalOperation, new SimulatedAmount(500m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
-Check(constructionTreasury.TreasuryBalance == 500m,
+var supplierAccount = constructionTreasury.RegisterPayee(
+    Guid.Parse("30000000-0000-0000-0000-000000000009"),
+    new EconomyEntityId(Guid.Parse("30000000-0000-0000-0000-000000000010")));
+var capitalReceipt = constructionTreasury.Capitalize(
+    Guid.Parse("30000000-0000-0000-0000-000000000011"),
+    new SimulatedAmount(500m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
+Check(capitalReceipt.Kind == SimulationLedgerOperationKind.Issuance
+    && constructionTreasury.TreasuryBalance == 500m,
     "ConstructionBots records finite starting capital through Economy's simulated ledger");
-var fundingOperation = Guid.NewGuid();
+var fundingOperation = Guid.Parse("30000000-0000-0000-0000-000000000012");
 var fundingReceipt = constructionTreasury.FundProject(
-    fundingOperation, capitalProject.Id, new SimulatedAmount(200m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
+    fundingOperation, capitalProject.Id,
+    new SimulatedAmount(200m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
 var fundingReplay = constructionTreasury.FundProject(
-    fundingOperation, capitalProject.Id, new SimulatedAmount(200m, constructionCurrency.Id), DateTimeOffset.UnixEpoch.AddMinutes(1));
+    fundingOperation, capitalProject.Id,
+    new SimulatedAmount(200m, constructionCurrency.Id), DateTimeOffset.UnixEpoch.AddMinutes(1));
 Check(!fundingReceipt.IsReplay && fundingReplay.IsReplay
     && constructionTreasury.TreasuryBalance == 300m
     && constructionTreasury.ProjectBalance(capitalProject.Id) == 200m,
     "project funding is journaled once and exact retries replay the original Economy receipt");
 Throws<InvalidOperationException>(() => constructionTreasury.FundProject(
-    fundingOperation, capitalProject.Id, new SimulatedAmount(199m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
+    fundingOperation, capitalProject.Id,
+    new SimulatedAmount(199m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
     "conflicting reuse of a financial operation ID is rejected by Economy");
 Throws<InvalidOperationException>(() => constructionTreasury.FundProject(
-    Guid.NewGuid(), capitalProject.Id, new SimulatedAmount(1m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
+    Guid.Parse("30000000-0000-0000-0000-000000000014"), capitalProject.Id,
+    new SimulatedAmount(1m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
     "project funding cannot exceed its approved ConstructionBots budget ceiling");
 var paymentReceipt = constructionTreasury.PaySupplier(
-    Guid.NewGuid(), capitalProject.Id, supplierAccount.Id,
+    Guid.Parse("30000000-0000-0000-0000-000000000013"), capitalProject.Id, supplierAccount.Id,
     new SimulatedAmount(75m, constructionCurrency.Id), DateTimeOffset.UnixEpoch);
 Check(paymentReceipt.Kind == SimulationLedgerOperationKind.Transfer
     && constructionTreasury.ProjectBalance(capitalProject.Id) == 125m
     && constructionTreasury.AccountBalance(supplierAccount.Id) == 75m,
     "supplier settlement moves fictional value from project escrow using Economy's transfer receipt");
 Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
-    Guid.NewGuid(), capitalProject.Id, supplierAccount.Id,
+    Guid.Parse("30000000-0000-0000-0000-000000000015"), capitalProject.Id, supplierAccount.Id,
     new SimulatedAmount(126m, constructionCurrency.Id), DateTimeOffset.UnixEpoch),
     "supplier settlement cannot spend beyond the project's available balance");
 Check(constructionTreasury.ProjectBalance(capitalProject.Id) == 125m
@@ -448,9 +462,10 @@ Check(constructionTreasury.ProjectBalance(capitalProject.Id) == 125m
     && constructionTreasury.TreasuryBalance == 300m,
     "failed financial operations preserve all account balances");
 var mismatchedCurrency = new SimulatedCurrency(
-    SimulatedCurrencyId.New(), "Foreign Fixture Credit", "FFC", 2);
+    new SimulatedCurrencyId(Guid.Parse("30000000-0000-0000-0000-000000000016")),
+    "Foreign Fixture Credit", "FFC", 2);
 Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
-    Guid.NewGuid(), capitalProject.Id, supplierAccount.Id,
+    Guid.Parse("30000000-0000-0000-0000-000000000017"), capitalProject.Id, supplierAccount.Id,
     new SimulatedAmount(1m, mismatchedCurrency.Id), DateTimeOffset.UnixEpoch),
     "the Economy ledger rejects a currency mismatch at the financial boundary");
 Check(warehouseBeforeFinancialSettlement == physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy],
@@ -477,6 +492,33 @@ if (args.Length > 0)
             elements = simulation.Design.Elements.OrderBy(item => item.Id).Select(item => new { id = item.Id, archetypeId = item.ArchetypeId, x = item.X, y = item.Y, width = item.Width, height = item.Height, ports = item.Ports }),
             connections = simulation.Design.Connections.OrderBy(item => item.Id).Select(item => new { id = item.Id, fromElementId = item.FromElementId, fromPortId = item.FromPortId, toElementId = item.ToElementId, toPortId = item.ToPortId }),
             footprintConflicts = simulation.Design.FindFootprintConflicts().Select(item => new { firstElementId = item.FirstElementId, secondElementId = item.SecondElementId })
+        },
+        financial = new
+        {
+            classification = "fictional-currency-process-local-ledger",
+            currency = new { id = constructionCurrency.Id.Value, name = constructionCurrency.Name, symbol = constructionCurrency.Symbol },
+            initialCapital = 500m,
+            treasury = new { accountId = constructionTreasury.TreasuryAccount.Id, balance = constructionTreasury.TreasuryBalance },
+            project = new
+            {
+                id = capitalProject.Id.Value,
+                name = capitalProject.Name,
+                approvedBudget = projectBudget.Total,
+                allocated = constructionTreasury.GetEntries(projectAccount.Id)
+                    .Where(entry => entry.Kind == SimulationLedgerOperationKind.Transfer && entry.Delta > 0m)
+                    .Sum(entry => entry.Delta),
+                balance = constructionTreasury.ProjectBalance(capitalProject.Id),
+                supplierPaid = constructionTreasury.AccountBalance(supplierAccount.Id)
+            },
+            operationReceipts = new[]
+            {
+                new { operationId = capitalReceipt.OperationId, kind = capitalReceipt.Kind.ToString(), amount = capitalReceipt.Amount.Value, replay = capitalReceipt.IsReplay },
+                new { operationId = fundingReceipt.OperationId, kind = fundingReceipt.Kind.ToString(), amount = fundingReceipt.Amount.Value, replay = fundingReceipt.IsReplay },
+                new { operationId = paymentReceipt.OperationId, kind = paymentReceipt.Kind.ToString(), amount = paymentReceipt.Amount.Value, replay = paymentReceipt.IsReplay }
+            },
+            ledgerEntryCount = constructionTreasury.GetEntries(constructionTreasury.TreasuryAccount.Id).Count
+                + constructionTreasury.GetEntries(projectAccount.Id).Count
+                + constructionTreasury.GetEntries(supplierAccount.Id).Count
         },
         construction = new
         {
