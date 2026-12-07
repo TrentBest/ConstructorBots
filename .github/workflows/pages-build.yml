@@ -193,6 +193,10 @@ jobs:
           assert len(mine_roads["mines"]) == 1
           mine = mine_roads["mines"][0]
           assert mine["id"] == "iron-mine" and mine["remainingStock"] == 0 and mine["extractionPerCycle"] == 30
+          assert mine["level"] == 2
+          assert mine["qualifyingLaneIds"] == ["mine-access", "mine-access-secondary"]
+          assert len(mine_road["lanes"]) == 2
+          assert all(item["isOperational"] for item in mine_road["lanes"])
           lane = mine_roads["lanes"][0]
           assert lane["surface"] == "Pavement" and lane["maximumGrossWeight"] == 48
           assert lane["maximumPayloadWeight"] == 36 and lane["travelTicksOneWay"] == 2
