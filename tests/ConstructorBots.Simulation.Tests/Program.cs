@@ -82,6 +82,22 @@ invalidSameLayer.AddNode(new TrackNode("d", 5, 5));
 invalidSameLayer.Add(new TrackSegment("ground", "a", "b", 1));
 Throws<InvalidOperationException>(() => invalidSameLayer.Add(new TrackSegment("collision", "c", "d", 1)), "same-layer geometric crossings are rejected");
 
+var invalidTJunction = new TrackNetwork();
+invalidTJunction.AddNode(new TrackNode("a", 0, 0));
+invalidTJunction.AddNode(new TrackNode("b", 10, 0));
+invalidTJunction.AddNode(new TrackNode("c", 5, 0));
+invalidTJunction.AddNode(new TrackNode("d", 5, 5));
+invalidTJunction.Add(new TrackSegment("ground", "a", "b", 1));
+Throws<InvalidOperationException>(() => invalidTJunction.Add(new TrackSegment("unjoined-tee", "c", "d", 1)), "unshared T-junctions are rejected rather than appearing connected");
+
+var invalidCollinear = new TrackNetwork();
+invalidCollinear.AddNode(new TrackNode("a", 0, 0));
+invalidCollinear.AddNode(new TrackNode("b", 10, 0));
+invalidCollinear.AddNode(new TrackNode("c", 5, 0));
+invalidCollinear.AddNode(new TrackNode("d", 15, 0));
+invalidCollinear.Add(new TrackSegment("ground", "a", "b", 1));
+Throws<InvalidOperationException>(() => invalidCollinear.Add(new TrackSegment("overlap", "c", "d", 1)), "collinear same-layer overlaps are rejected");
+
 var invalidUpper = new TrackNetwork();
 invalidUpper.AddNode(new TrackNode("a", 0, 0));
 invalidUpper.AddNode(new TrackNode("b", 10, 0));
@@ -121,7 +137,7 @@ Check(blocked.Vehicles["bridge-01"].NodeId == "upper-east", "vehicle can use com
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 25 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 27 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
