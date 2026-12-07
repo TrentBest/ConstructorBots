@@ -493,4 +493,7 @@ public sealed class Simulation
     {
         if ((vehicle.Tools & tool) != tool) throw new InvalidOperationException($"Vehicle {vehicle.Id} lacks required tool {tool}.");
     }
+
+
+    internal void RecordConstructionEvent(string value) => _events.Add(value);
 }
