@@ -400,6 +400,17 @@ public sealed class Simulation
         _events.Add($"facility.added:{facility.Id}:{facility.Kind}");
     }
 
+    internal Facility ChangeFacilityKind(string facilityId, FacilityKind expectedKind, FacilityKind newKind)
+    {
+        var facility = FacilityById(facilityId);
+        if (facility.Kind != expectedKind)
+            throw new InvalidOperationException($"Facility {facilityId} is {facility.Kind}, expected {expectedKind}.");
+        var upgraded = facility with { Kind = newKind };
+        _facilities[facilityId] = upgraded;
+        _events.Add($"facility.kind.changed:{facilityId}:{expectedKind}->{newKind}");
+        return upgraded;
+    }
+
     public void AddVehicle(Vehicle vehicle)
     {
         if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
