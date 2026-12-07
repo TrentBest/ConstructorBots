@@ -366,7 +366,8 @@ function loadScenarioProjection() {
 
       const designSummary = document.createElement("p");
       designSummary.className = "scenario-design-summary";
-      designSummary.textContent = "LEGISLATIVE DESIGN · " + designElements.length + " UNREALIZED STRUCTURES · "
+      designSummary.textContent = "LEGISLATIVE DESIGN · REVISION " + String(designPlan.revision ?? "UNAVAILABLE") + " · "
+        + designElements.length + " UNREALIZED STRUCTURES · "
         + (designPlan.connections ?? []).length + " PLANNED CONNECTIONS · "
         + (designPlan.footprintConflicts ?? []).length + " RETAINED FOOTPRINT CONFLICTS · NOT OPERATIONAL";
       root.append(designSummary);
