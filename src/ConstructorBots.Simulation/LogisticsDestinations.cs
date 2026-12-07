@@ -35,7 +35,7 @@ public sealed record LogisticsDestination
     {
         ArgumentNullException.ThrowIfNull(inventory);
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
-        var currentTotal = inventory.Items.Values.Aggregate(0, checked((total, value) => total + value));
+        var currentTotal = inventory.Items.Values.Aggregate(0, (total, value) => checked(total + value));
         if (checked(currentTotal + quantity) > StorageCapacity)
             throw new InvalidOperationException(
                 $"Destination {Id} capacity exceeded: {currentTotal}+{quantity}>{StorageCapacity}.");
