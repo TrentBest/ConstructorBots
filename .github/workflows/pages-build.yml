@@ -127,6 +127,13 @@ jobs:
           assert len(report["designPlan"]["elements"]) == 3
           assert len(report["designPlan"]["connections"]) == 1
           assert len(report["designPlan"]["footprintConflicts"]) == 1
+          construction = report["construction"]
+          assert len(construction["factories"]) == 1
+          assert len(construction["units"]) == 9
+          assert all(unit["nodeId"] == "site" for unit in construction["units"])
+          project = construction["projects"][0]
+          assert project["state"] == "WorkComplete" and project["workCompleted"] == project["workRequired"] == 4
+          assert project["requiredUnits"] == {"ConstructionBot": 1, "Crane": 2, "ConcreteTruck": 6}
           warehouse = next(item for item in report["facilities"] if item["id"] == "warehouse")
           assert warehouse["inventory"]["RefinedAlloy"] == 2
           print(f"PASS: source-derived scenario projection contains {report['eventCount']} events and 2 refined alloy at the warehouse.")
