@@ -2,6 +2,24 @@ namespace ConstructorBots.Simulation;
 
 public enum RoadSurface { Dirt, Pavement }
 
+public sealed record RoadClassSpecification(RoadSurface Surface, int MaximumGrossWeight,
+    int MaximumPayloadWeight, int TravelTicksOneWay)
+{
+    public RoadClassSpecification(RoadSurface surface, int maximumGrossWeight, int maximumPayloadWeight, int travelTicksOneWay)
+    {
+        if (maximumGrossWeight <= 0 || maximumPayloadWeight <= 0 || maximumPayloadWeight > maximumGrossWeight || travelTicksOneWay <= 0)
+            throw new ArgumentOutOfRangeException(nameof(maximumGrossWeight));
+        Surface = surface;
+        MaximumGrossWeight = maximumGrossWeight;
+        MaximumPayloadWeight = maximumPayloadWeight;
+        TravelTicksOneWay = travelTicksOneWay;
+    }
+    public RoadSurface Surface { get; }
+    public int MaximumGrossWeight { get; }
+    public int MaximumPayloadWeight { get; }
+    public int TravelTicksOneWay { get; }
+}
+
 public sealed record RoadVehicleProfile
 {
     public RoadVehicleProfile(int emptyWeight, int weightPerCargoUnit)
@@ -17,14 +35,17 @@ public sealed record RoadVehicleProfile
 
 public sealed class MineRoadLane
 {
-    internal MineRoadLane(string id, string mineId, string mineNodeId, string transferPointId, string transferNodeId, RoadSurface surface)
+    internal MineRoadLane(string id, string mineId, string mineNodeId, string transferPointId, string transferNodeId, RoadClassSpecification dirt, RoadClassSpecification paved, int receiverThroughputPerCycle)
     {
         Id = id;
         MineId = mineId;
         TransferPointId = transferPointId;
         MineNodeId = mineNodeId;
         TransferNodeId = transferNodeId;
-        Surface = surface;
+        DirtSpecification = dirt;
+        PavedSpecification = paved;
+        ReceiverThroughputPerCycle = receiverThroughputPerCycle;
+        Surface = dirt.Surface;
     }
 
     public string Id { get; }
@@ -33,9 +54,13 @@ public sealed class MineRoadLane
     public string MineNodeId { get; }
     public string TransferNodeId { get; }
     public RoadSurface Surface { get; internal set; }
-    public int MaximumGrossWeight => Surface == RoadSurface.Dirt ? 12 : 48;
-    public int MaximumPayloadWeight => Surface == RoadSurface.Dirt ? 8 : 36;
-    public int TravelTicksOneWay => Surface == RoadSurface.Dirt ? 4 : 2;
+    public RoadClassSpecification DirtSpecification { get; }
+    public RoadClassSpecification PavedSpecification { get; }
+    public int ReceiverThroughputPerCycle { get; }
+    private RoadClassSpecification ActiveSpecification => Surface == RoadSurface.Dirt ? DirtSpecification : PavedSpecification;
+    public int MaximumGrossWeight => ActiveSpecification.MaximumGrossWeight;
+    public int MaximumPayloadWeight => ActiveSpecification.MaximumPayloadWeight;
+    public int TravelTicksOneWay => ActiveSpecification.TravelTicksOneWay;
     public string? AssignedVehicleId { get; internal set; }
     public int UpgradeWorkCompleted { get; internal set; }
     public int UpgradeWorkRequired { get; internal set; }
@@ -75,7 +100,17 @@ public sealed class MineRoadSystem
     private readonly SortedDictionary<string, MineRoadLane> _lanes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RoadVehicleProfile> _profiles = new(StringComparer.Ordinal);
 
-    public MineRoadSystem(Simulation simulation) => _simulation = simulation;
+    private readonly RoadClassSpecification _dirt;
+    private readonly RoadClassSpecification _paved;
+
+    public MineRoadSystem(Simulation simulation, RoadClassSpecification dirt, RoadClassSpecification paved)
+    {
+        if (dirt.Surface != RoadSurface.Dirt || paved.Surface != RoadSurface.Pavement)
+            throw new ArgumentException("Road specifications must define dirt first and pavement second.");
+        _simulation = simulation;
+        _dirt = dirt;
+        _paved = paved;
+    }
     public IReadOnlyDictionary<string, ResourceMine> Mines => _mines;
     public IReadOnlyDictionary<string, MineRoadLane> Lanes => _lanes;
 
@@ -90,7 +125,7 @@ public sealed class MineRoadSystem
         return mine;
     }
 
-    public MineRoadLane ConnectDirtRoad(string id, string mineId, string transferPointId)
+    public MineRoadLane ConnectDirtRoad(string id, string mineId, string transferPointId, int receiverThroughputPerCycle)
     {
         var mine = MineById(mineId);
         if (!_simulation.Facilities.TryGetValue(transferPointId, out var receiver))
@@ -98,7 +133,8 @@ public sealed class MineRoadSystem
         if (!_simulation.Tracks.ContainsNode(receiver.NodeId))
             throw new InvalidOperationException($"Transfer point {transferPointId} has no registered network node.");
         if (mine.NodeId == receiver.NodeId) throw new InvalidOperationException("A mine road must connect distinct endpoints.");
-        var lane = new MineRoadLane(id, mineId, mine.NodeId, transferPointId, receiver.NodeId, RoadSurface.Dirt);
+        if (receiverThroughputPerCycle <= 0) throw new ArgumentOutOfRangeException(nameof(receiverThroughputPerCycle));
+        var lane = new MineRoadLane(id, mineId, mine.NodeId, transferPointId, receiver.NodeId, _dirt, _paved, receiverThroughputPerCycle);
         if (!_lanes.TryAdd(id, lane)) throw new InvalidOperationException($"Duplicate mine road lane {id}.");
         _simulation.RecordConstructionEvent($"road.connected:{id}:Dirt:construction-cost=0:work=0:{mine.NodeId}->{receiver.NodeId}");
         return lane;
@@ -144,6 +180,7 @@ public sealed class MineRoadSystem
         var receiver = _simulation.Facilities[lane.TransferPointId];
 
         if (vehicle.NodeId != mine.NodeId) throw new InvalidOperationException($"Vehicle {vehicle.Id} is not at mine {mine.Id}.");
+        if (vehicle.CargoCount != 0) throw new InvalidOperationException($"Vehicle {vehicle.Id} must begin a mine delivery cycle with empty cargo.");
         if ((vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling))
             != (VehicleTool.MiningDrill | VehicleTool.CargoHandling))
             throw new InvalidOperationException($"Vehicle {vehicle.Id} requires mining and cargo-handling tools.");
@@ -152,7 +189,7 @@ public sealed class MineRoadSystem
         var payloadByRoad = lane.MaximumPayloadWeight / profile.WeightPerCargoUnit;
         var payloadByGross = (lane.MaximumGrossWeight - profile.EmptyWeight) / profile.WeightPerCargoUnit;
         var quantity = Math.Min(Math.Min(mine.Stock, mine.ExtractionPerCycle),
-            Math.Min(vehicle.CargoCapacity, Math.Min(payloadByRoad, payloadByGross)));
+            Math.Min(vehicle.CargoCapacity, Math.Min(lane.ReceiverThroughputPerCycle, Math.Min(payloadByRoad, payloadByGross))));
         if (quantity <= 0) throw new InvalidOperationException($"No deliverable load fits mine {mine.Id} and road {lane.Id}.");
         receiver.Stock.EnsureCanAdd(mine.Resource, quantity);
 
@@ -195,7 +232,7 @@ public sealed class MineRoadSystem
         lane.UpgradeWorkCompleted = completed;
         if (completed == lane.UpgradeWorkRequired)
         {
-            lane.Surface = RoadSurface.Pavement;
+            lane.Surface = lane.PavedSpecification.Surface;
             lane.IsUpgrading = false;
         }
         _simulation.RecordConstructionEvent($"road.upgrade.worked:{lane.Id}:{lane.Surface}:{completed}/{lane.UpgradeWorkRequired}");
