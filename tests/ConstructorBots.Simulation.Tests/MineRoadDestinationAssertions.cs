@@ -75,5 +75,46 @@ internal static class MineRoadDestinationAssertions
         roads.AdvanceLane("warehouse-lane", warehouseTrip.TravelTicks);
         if (warehouseStock[ResourceKind.RawOre] != 8 || warehouseTrip.Stage != MineDeliveryStage.Completed)
             throw new InvalidOperationException("FAIL: a paved lane must deliver cargo to its typed warehouse destination.");
+
+        // A second lane proves paving can be driven by the real construction-project
+        // lifecycle instead of the mine-road fixture work counter.
+        simulation.Tracks.AddNode(new TrackNode("project-mine-node", 3, 0));
+        simulation.AddFacility(new Facility("project-mine-site", "project-mine-node", FacilityKind.Warehouse, new Inventory()));
+        var projectFactoryStock = new Inventory();
+        projectFactoryStock.Add(ResourceKind.BridgeKit, 1);
+        simulation.Tracks.AddNode(new TrackNode("project-factory-node", 3, 1));
+        simulation.AddFacility(new Facility("project-factory-site", "project-factory-node", FacilityKind.Warehouse, projectFactoryStock));
+        simulation.Design.Place(new DesignElement("planned-project-road", "infrastructure.road.pavement", 3, 0, 2, 1, ["road-in", "road-out"]));
+        var construction = new ConstructionSystem(simulation);
+        construction.RegisterFactory(new ConstructionFactory("roadworks-factory", "project-factory-node", projectFactoryStock));
+        construction.ManufactureUnit("roadworks-factory", "roadworks-crane", ConstructionUnitKind.Crane,
+            batteryCapacity: 20, cargoCapacity: 2,
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
+        var projectMaterials = new Inventory();
+        projectMaterials.Add(ResourceKind.BridgeKit, 1);
+        simulation.Facilities["project-mine-site"].Stock.Add(ResourceKind.BridgeKit, 1);
+        var project = construction.CreateProject("pave-project", "planned-project-road", "project-mine-site",
+            new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 3);
+        roads.ConnectDirtRoad("project-backed-lane", mine.Id, "warehouse-facility", receiverThroughputPerCycle: 8);
+        roads.BeginPavementUpgrade("project-backed-lane", construction, project.Id);
+        if (!roads.Lanes["project-backed-lane"].IsUpgrading
+            || roads.Lanes["project-backed-lane"].ConstructionProjectId != project.Id
+            || roads.Lanes["project-backed-lane"].Surface != RoadSurface.Dirt)
+            throw new InvalidOperationException("FAIL: project-backed paving must remain dirt while construction is in progress.");
+        roads.AdvancePavementUpgrade("project-backed-lane", construction, 1);
+        if (project.State != ConstructionProjectState.InProgress
+            || project.WorkCompleted != 1
+            || roads.Lanes["project-backed-lane"].Surface != RoadSurface.Dirt)
+            throw new InvalidOperationException("FAIL: project crew and material gates must govern partial lane work.");
+        roads.AdvancePavementUpgrade("project-backed-lane", construction, 2);
+        if (project.State != ConstructionProjectState.WorkComplete
+            || roads.Lanes["project-backed-lane"].Surface != RoadSurface.Pavement
+            || roads.Lanes["project-backed-lane"].IsUpgrading
+            || roads.Lanes["project-backed-lane"].UpgradeWorkCompleted != 3)
+            throw new InvalidOperationException("FAIL: the lane becomes paved only when its bound construction project completes.");
+        if (!project.AssignedUnitIds.Contains("roadworks-crane", StringComparer.Ordinal)
+            || simulation.Facilities["project-mine-site"].Stock[ResourceKind.BridgeKit] != 0)
+            throw new InvalidOperationException("FAIL: project-backed paving must retain exact crew and committed material evidence.");
     }
 }
