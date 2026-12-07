@@ -167,7 +167,16 @@ Check(restoredDesign.Elements.Single(item => item.Id == "future-smelter").Archet
 Throws<InvalidOperationException>(() => design.Connect(new DesignConnection("bad-port", "future-smelter", "missing", "future-hauler-foundry", "alloy-in")), "design connectivity must reference declared ports");
 Throws<InvalidOperationException>(() => DesignPlan.FromJson("""{"schema":"constructorbots.design-plan.v2","elements":[],"connections":[]}"""), "unknown design schemas fail closed");
 
-Console.WriteLine("PASS: 37 design-persistence, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+design.Revise(new DesignElement("future-smelter", "planetary.smelter.experimental.revision-2", 11, 10, 4, 3, ["ore-in", "alloy-out"]));
+Check(design.Elements.Single(item => item.Id == "future-smelter").ArchetypeId.EndsWith("revision-2", StringComparison.Ordinal), "design elements can be revised without requiring construction");
+Throws<InvalidOperationException>(() => design.Revise(new DesignElement("future-smelter", "invalid-revision", 11, 10, 4, 3, ["ore-in"])), "revision cannot silently remove a connected port");
+Check(design.Elements.Single(item => item.Id == "future-smelter").ArchetypeId.EndsWith("revision-2", StringComparison.Ordinal), "rejected design revision leaves the prior plan unchanged");
+Check(design.Disconnect("alloy-feed") && design.Connections.Count == 0, "planned connections can be selectively removed");
+design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out", "future-hauler-foundry", "alloy-in"));
+Check(design.Remove("future-hauler-foundry") && design.Elements.Count == 1 && design.Connections.Count == 0, "removing a planned element also removes its dependent connections");
+
+
+Console.WriteLine("PASS: 42 design-persistence, safe-revision, selective-removal, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
