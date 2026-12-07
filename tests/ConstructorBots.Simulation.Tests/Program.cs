@@ -175,6 +175,7 @@ Check(loadedBatch.Source == new CargoEndpoint(CargoEndpointKind.Facility, "batch
     && batchSourceStock[ResourceKind.RawOre] == 0
     && batchHandoff.Vehicles["batch-carrier"].CargoCount == 3,
     "a multi-resource manifest moves atomically from a facility into a carrier and returns a typed handoff receipt");
+batchSourceStock.Add(ResourceKind.RawOre, 1);
 var batchStockBeforeRejectedTransfer = batchSourceStock[ResourceKind.RawOre];
 var batchCargoBeforeRejectedTransfer = batchHandoff.Vehicles["batch-carrier"].CargoCount;
 Throws<InvalidOperationException>(() => batchHandoff.LoadCargo("batch-carrier", "batch-source",
@@ -186,6 +187,16 @@ Check(batchSourceStock[ResourceKind.RawOre] == batchStockBeforeRejectedTransfer
     && batchHandoff.Vehicles["batch-carrier"].CargoCount == batchCargoBeforeRejectedTransfer
     && batchHandoff.CargoTransfers.Count == 1,
     "failed multi-resource load preserves every inventory and emits no transfer receipt");
+var batchCargoBeforeRejectedUnload = batchHandoff.Vehicles["batch-carrier"].CargoCount;
+Throws<InvalidOperationException>(() => batchHandoff.UnloadCargo("batch-carrier", "batch-destination",
+    new CargoManifest([
+        new KeyValuePair<ResourceKind, int>(ResourceKind.RawOre, 1),
+        new KeyValuePair<ResourceKind, int>(ResourceKind.BridgeKit, 1)
+    ])), "a missing onboard resource rejects the entire multi-resource unload before any mutation");
+Check(batchHandoff.Vehicles["batch-carrier"].CargoCount == batchCargoBeforeRejectedUnload
+    && batchHandoff.Facilities["batch-destination"].Stock.Items.Count == 0
+    && batchHandoff.CargoTransfers.Count == 1,
+    "failed multi-resource unload preserves carrier and destination inventories and emits no transfer receipt");
 var unloadedBatch = batchHandoff.UnloadCargo("batch-carrier", "batch-destination", batchManifest);
 Check(unloadedBatch.Source == new CargoEndpoint(CargoEndpointKind.Vehicle, "batch-carrier")
     && unloadedBatch.Destination == new CargoEndpoint(CargoEndpointKind.Facility, "batch-destination")
