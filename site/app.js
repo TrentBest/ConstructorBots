@@ -240,7 +240,8 @@ function loadScenarioProjection() {
       const designSummary = document.createElement("p");
       designSummary.className = "scenario-design-summary";
       designSummary.textContent = "LEGISLATIVE DESIGN · " + designElements.length + " UNREALIZED STRUCTURES · "
-        + (designPlan.connections ?? []).length + " PLANNED CONNECTIONS · NOT OPERATIONAL";
+        + (designPlan.connections ?? []).length + " PLANNED CONNECTIONS · "
+        + (designPlan.footprintConflicts ?? []).length + " RETAINED FOOTPRINT CONFLICTS · NOT OPERATIONAL";
       root.append(designSummary);
 
       const designDetails = document.createElement("details");
@@ -258,6 +259,11 @@ function loadScenarioProjection() {
         const item = document.createElement("li");
         item.textContent = connection.id + " · " + connection.fromElementId + "." + connection.fromPortId
           + " → " + connection.toElementId + "." + connection.toPortId + " · PLANNED ONLY";
+        designList.append(item);
+      });
+      (designPlan.footprintConflicts ?? []).forEach((conflict) => {
+        const item = document.createElement("li");
+        item.textContent = "RETAINED CONFLICT · " + conflict.firstElementId + " overlaps " + conflict.secondElementId + " · DESIGN NOT DISCARDED";
         designList.append(item);
       });
       designDetails.append(designDetailsSummary, designList);
