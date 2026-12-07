@@ -26,7 +26,7 @@ These are architectural responsibilities proposed for the full game, not a claim
 - **Logistics order:** source, destination, resource type, vehicle, route, eligibility, capacity/energy feasibility, and outcome.
 - **Construction project:** required materials, work units, prerequisites, progress, completion, and resulting infrastructure/facility.
 - **Processing recipe:** accepted inputs, output resources, conversion quantities, throughput, and byproducts.
-- **Economy/market:** treasury, pricing, supply/demand, settlement, and fulfilment; separate from physical local inventory.
+- **Economy/market:** Economy owns typed fictional currency, treasury accounts, ledger receipts/idempotency, and reusable project-finance records. ConstructorBots owns game authorization, pricing policy when specified, physical inventory, logistics, and fulfilment. A ledger receipt is not proof that material was delivered; a physical transfer is not a financial posting. Dynamic market matching is not implemented.
 - **Persistence:** versioned authoritative base/scenario state and deterministic restore.
 - **Opponent policy:** chooses orders; it does not receive privileged state-transition rules.
 - **Simulation:** deterministic command ordering, state transitions, and event publication.
@@ -49,7 +49,7 @@ The first fixture may use one player's network; the architecture must not bake s
 
 ## 05 — Neighboring systems
 
-- **FSM_COS:** capability composition; no dependency implied.
+- **Economy:** required financial-domain dependency, tracked in [ConstructorBots #16](https://github.com/TrentBest/ConstructorBots/issues/16) and [Economy #37](https://github.com/TrentBest/TheSingularityWorkshop.Economy/issues/37). Economy owns simulated currency, treasury/ledger receipts and reusable project-finance primitives; ConstructorBots retains game policy and all physical simulation state. The source/package consumption mechanism is not yet implemented or verified.
 - **FSM_Execution:** general workflow execution authority; it is not the game simulation.
 - **MicroBundleRepository / Experiences:** potential future artifact/experience handoff only if a real game contract requires it.
 - **StoryBuilder:** shared narrative grammar and destination continuity; no runtime dependency.
