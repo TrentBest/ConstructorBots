@@ -740,7 +740,8 @@ if (args.Length > 0)
                 workCompleted = item.WorkCompleted,
                 requiredUnits = item.RequiredUnits.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
                 requiredMaterials = item.RequiredMaterials.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
-            })
+            }),
+            events = constructionSimulation.Events
         },
         mineRoads = new
         {
