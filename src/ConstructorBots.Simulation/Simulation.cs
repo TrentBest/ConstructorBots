@@ -322,11 +322,11 @@ public sealed class DesignPlan
 
     public string ToJson() => JsonSerializer.Serialize(
         new DesignPlanDocument(CurrentSchema, _elements.Values.ToArray(), _connections.Values.ToArray()),
-        new JsonSerializerOptions { WriteIndented = true });
+        new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
     public static DesignPlan FromJson(string json)
     {
-        var document = JsonSerializer.Deserialize<DesignPlanDocument>(json)
+        var document = JsonSerializer.Deserialize<DesignPlanDocument>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
             ?? throw new InvalidOperationException("Design plan document is empty.");
         if (document.Schema != CurrentSchema)
             throw new InvalidOperationException($"Unsupported design plan schema {document.Schema}.");
