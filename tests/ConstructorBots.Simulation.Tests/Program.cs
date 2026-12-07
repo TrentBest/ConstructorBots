@@ -315,7 +315,7 @@ Check(project.State == ConstructionProjectState.InProgress && project.WorkComple
 
 var competingProject = construction.CreateProject("z-competing-project", "planned-foundry", "site-stock",
     new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
-    new Dictionary<ResourceKind, int>(), workRequired: 1);
+    new Dictionary<ResourceKind, int>(), WorkRequired: 1);
 construction.Advance("z-competing-project", 1);
 Check(competingProject.State == ConstructionProjectState.WaitingForEquipment && competingProject.AssignedUnitIds.Count == 0,
     "a second project cannot double-book cranes already assigned to an unfinished project");
@@ -564,7 +564,7 @@ var ancientRegistry = new AncientConstructorRegistry(ancientMapSimulation, "map:
 var ancient = ancientRegistry.Register(new AncientConstructorDefinition(
     "ancient-crawler-01", "map:ashen-basin", "faction:unresolved", "lineage:basalt-crawlers",
     "ancient-restoration-yard", "ancient-site", "capability:basalt-survey-array",
-    new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 4 }, workRequired: 3));
+    new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 4 }, WorkRequired: 3));
 Check(ancient.State == AncientConstructorState.Dormant && ancientRegistry.Constructors.Count == 1,
     "ancient constructors register as dormant, map-owned entities with explicit faction, lineage, site, and restoration contract");
 Check(ancientRegistry.Discover("ancient-crawler-01")
@@ -575,7 +575,7 @@ Throws<InvalidOperationException>(() => new AncientConstructorRegistry(ancientMa
     .Register(new AncientConstructorDefinition(
         "foreign-ancient", "map:ashen-basin", "faction:unresolved", "lineage:basalt-crawlers",
         "ancient-restoration-yard", "ancient-site", "capability:foreign",
-        new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 }, workRequired: 1)),
+        new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 }, WorkRequired: 1)),
     "a map-specific ancient constructor cannot be registered in another map's registry");
 var ancientStockBeforeRejectedRestore = ancientSiteStock[ResourceKind.RawOre];
 Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1),
