@@ -351,6 +351,14 @@ construction.Advance("z-competing-project", 1);
 Check(competingProject.State == ConstructionProjectState.WaitingForEquipment && competingProject.AssignedUnitIds.Count == 0,
     "a second project cannot double-book cranes already assigned to an unfinished project");
 
+var fleetContention = new
+{
+    reservedProjectId = project.Id,
+    reservedUnitIds = project.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+    waitingProjectId = competingProject.Id,
+    waitingProjectState = competingProject.State.ToString(),
+    waitingAssignedUnitIds = competingProject.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray()
+};
 var reservedCraneId = project.AssignedUnitIds.First(id => construction.Units[id].Kind == ConstructionUnitKind.Crane);
 constructionSimulation.Move(reservedCraneId, ["factory-site"]);
 construction.Advance("foundry-project", 1);
@@ -726,6 +734,7 @@ if (args.Length > 0)
         {
             factories = construction.Factories.Values.OrderBy(item => item.Id).Select(item => new { id = item.Id, nodeId = item.NodeId }),
             units = construction.Units.Values.OrderBy(item => item.VehicleId).Select(item => new { vehicleId = item.VehicleId, kind = item.Kind.ToString(), nodeId = constructionSimulation.Vehicles[item.VehicleId].NodeId }),
+            fleetContention,
             projects = construction.Projects.Values.OrderBy(item => item.Id).Select(item => new
             {
                 id = item.Id,
