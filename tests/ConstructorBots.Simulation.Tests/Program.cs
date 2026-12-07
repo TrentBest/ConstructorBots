@@ -201,7 +201,7 @@ if (args.Length > 0)
             schema = DesignPlan.CurrentSchema,
             elements = simulation.Design.Elements.OrderBy(item => item.Id).Select(item => new { id = item.Id, archetypeId = item.ArchetypeId, x = item.X, y = item.Y, width = item.Width, height = item.Height, ports = item.Ports }),
             connections = simulation.Design.Connections.OrderBy(item => item.Id).Select(item => new { id = item.Id, fromElementId = item.FromElementId, fromPortId = item.FromPortId, toElementId = item.ToElementId, toPortId = item.ToPortId }),
-            footprintConflicts = simulation.Design.FindFootprintConflicts()
+            footprintConflicts = simulation.Design.FindFootprintConflicts().Select(item => new { firstElementId = item.FirstElementId, secondElementId = item.SecondElementId })
         },
         tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
         facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
