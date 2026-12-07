@@ -599,7 +599,9 @@ Check(ancientMapSimulation.Events.Count(item => item.StartsWith("ancient.restore
 Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1),
     "a restored ancient constructor cannot be restored a second time");
 
-Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoration assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
+WorldMapCatalogAssertions.Run();
+
+Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoration and world-map assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
 
 if (args.Length > 0)
 {
