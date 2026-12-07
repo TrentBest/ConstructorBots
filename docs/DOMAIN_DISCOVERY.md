@@ -105,7 +105,7 @@ The implementation currently reaches `WorkComplete`, not operational realization
 
 ## Mine extraction and dirt-to-pavement progression
 
-The starter mine-road loop is now implemented separately from the original track-based freight chain. A ResourceMine has finite integer stock and a fixture-defined extraction rate. MineRoadSystem.ConnectDirtRoad links it to an explicit transfer facility at zero construction cost/work. A service lane has one assigned vehicle and requires mining and cargo-handling tools plus an explicit road-vehicle mass profile. A completed cycle delivers to the named receiver and returns the hauler to the mine endpoint.
+The starter mine-road loop is now implemented separately from the original track-based freight chain. A ResourceMine has finite integer stock and a fixture-defined extraction rate. MineRoadSystem.ConnectDirtRoad links it to an explicit transfer facility at zero construction cost/work. A service lane has one assigned vehicle and requires mining and cargo-handling tools plus an explicit road-vehicle mass profile. A vehicle cannot be assigned to multiple service lanes simultaneously; the assignment invariant is enforced across the registered lane set before ownership is recorded. A completed cycle delivers to the named receiver and returns the hauler to the mine endpoint.
 
 Delivered quantity is bounded by the minimum of remaining stock, mine extraction rate, vehicle cargo capacity, road payload/gross envelope, and receiver throughput. Dirt and paved road specifications are injected as scenario data. Paving consumes explicit materials, closes the lane during construction, and applies its improved payload/gross limits and travel duration only after work completion. It changes transport capability, not mine yield.
 
