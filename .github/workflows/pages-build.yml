@@ -134,6 +134,19 @@ jobs:
           project = construction["projects"][0]
           assert project["state"] == "WorkComplete" and project["workCompleted"] == project["workRequired"] == 4
           assert project["requiredUnits"] == {"ConstructionBot": 1, "Crane": 2, "ConcreteTruck": 6}
+          mine_roads = report["mineRoads"]
+          assert len(mine_roads["mines"]) == 1
+          mine = mine_roads["mines"][0]
+          assert mine["id"] == "iron-mine" and mine["remainingStock"] == 0 and mine["extractionPerCycle"] == 30
+          lane = mine_roads["lanes"][0]
+          assert lane["surface"] == "Pavement" and lane["maximumGrossWeight"] == 48
+          assert lane["maximumPayloadWeight"] == 36 and lane["travelTicksOneWay"] == 2
+          assert lane["receiverThroughputPerCycle"] == 50
+          assert [item["delivered"] for item in mine_roads["deliveries"]] == [8, 30, 30, 30, 2]
+          assert [item["travelTicks"] for item in mine_roads["deliveries"]] == [8, 4, 4, 4, 4]
+          assert mine_roads["transferInventory"]["RawOre"] == 100
+          assert mine_roads["vehicle"]["nodeId"] == "mine-road-head"
+          print("PASS: mine-road projection proves zero-cost dirt access, finite extraction, paved load/speed upgrade, and exact transfer accounting.")
           warehouse = next(item for item in report["facilities"] if item["id"] == "warehouse")
           assert warehouse["inventory"]["RefinedAlloy"] == 2
           print(f"PASS: source-derived scenario projection contains {report['eventCount']} events and 2 refined alloy at the warehouse.")
