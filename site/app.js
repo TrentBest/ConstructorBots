@@ -295,6 +295,40 @@ function loadScenarioProjection() {
       constructionDetails.append(constructionSummary, constructionList);
       root.append(constructionDetails);
 
+      const mineRoadDetails = document.createElement("details");
+      mineRoadDetails.className = "scenario-events";
+      const mineRoadSummary = document.createElement("summary");
+      const mine = report.mineRoads.mines[0];
+      const lane = report.mineRoads.lanes[0];
+      mineRoadSummary.textContent = "INSPECT MINE ROAD · " + lane.surface.toUpperCase()
+        + " · " + mine.remainingStock + " RESOURCE REMAINING";
+      const mineRoadList = document.createElement("ul");
+      const mineLine = document.createElement("li");
+      mineLine.textContent = "MINE · " + mine.id + " · " + mine.resource
+        + " · EXTRACTION " + mine.extractionPerCycle + "/CYCLE · STOCK " + mine.remainingStock;
+      mineRoadList.append(mineLine);
+      const laneLine = document.createElement("li");
+      laneLine.textContent = "SERVICE LANE · " + lane.id + " · " + lane.surface
+        + " · GROSS LIMIT " + lane.maximumGrossWeight + " · PAYLOAD LIMIT " + lane.maximumPayloadWeight
+        + " · ONE-WAY TRAVEL " + lane.travelTicksOneWay + " TICKS";
+      mineRoadList.append(laneLine);
+      const receiverLine = document.createElement("li");
+      receiverLine.textContent = "TRANSFER POINT · " + lane.transferPointId + " · RECEIVER LIMIT "
+        + lane.receiverThroughputPerCycle + "/CYCLE · DELIVERED "
+        + (report.mineRoads.transferInventory.RawOre ?? 0) + " RAW ORE";
+      mineRoadList.append(receiverLine);
+      report.mineRoads.deliveries.forEach((delivery, index) => {
+        const item = document.createElement("li");
+        item.textContent = "ROUND TRIP " + (index + 1) + " · " + delivery.delivered
+          + " RESOURCE · " + delivery.travelTicks + " TICKS · MINE REMAINING " + delivery.remainingMineStock;
+        mineRoadList.append(item);
+      });
+      const caveat = document.createElement("li");
+      caveat.textContent = "MODEL BOUNDARY · deterministic complete-cycle resolution with reported travel duration; not per-tick traffic simulation";
+      mineRoadList.append(caveat);
+      mineRoadDetails.append(mineRoadSummary, mineRoadList);
+      root.append(mineRoadDetails);
+
       const routeSummary = document.createElement("p");
       routeSummary.className = "scenario-route-summary";
       const plannedEnergy = report.tracks.filter((track) => plannedSegments.has(track.id)).reduce((total, track) => total + track.energyCost, 0);
