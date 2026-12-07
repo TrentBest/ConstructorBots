@@ -75,7 +75,7 @@ public sealed class WorldMapCatalog
             throw new InvalidOperationException($"Progression {progressionId} does not unlock map {mapId}.");
         if (map.Available) return false;
         map.Available = true;
-        map.AccessEvidence = $"progression:{progressionId}";
+        map.AccessEvidence = progressionId;
         return true;
     }
 
