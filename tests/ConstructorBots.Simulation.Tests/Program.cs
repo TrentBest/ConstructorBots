@@ -739,6 +739,7 @@ if (args.Length > 0)
                 workRequired = item.WorkRequired,
                 workCompleted = item.WorkCompleted,
                 requiredUnits = item.RequiredUnits.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+                assignedUnitIds = item.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal),
                 requiredMaterials = item.RequiredMaterials.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
             }),
             events = constructionSimulation.Events
