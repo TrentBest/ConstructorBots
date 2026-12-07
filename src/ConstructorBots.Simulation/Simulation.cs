@@ -117,7 +117,7 @@ public sealed class TrackNetwork
 
         foreach (var existing in _segments.Values)
         {
-            if (!CrossesInterior(a, b, _nodes[existing.A], _nodes[existing.B])) continue;
+            if (segment.A == existing.A || segment.A == existing.B || segment.B == existing.A || segment.B == existing.B) continue;\n            if (!Intersects(a, b, _nodes[existing.A], _nodes[existing.B])) continue;
             if (existing.Layer == segment.Layer)
                 throw new InvalidOperationException($"Track segments {existing.Id} and {segment.Id} cross on the same layer.");
             var upper = existing.Layer > segment.Layer ? existing : segment;
@@ -127,16 +127,23 @@ public sealed class TrackNetwork
         if (!_segments.TryAdd(segment.Id, segment)) throw new InvalidOperationException($"Duplicate track segment {segment.Id}.");
     }
 
-    private static bool CrossesInterior(TrackNode a, TrackNode b, TrackNode c, TrackNode d)
+    private static bool Intersects(TrackNode a, TrackNode b, TrackNode c, TrackNode d)
     {
         static long Orient(TrackNode p, TrackNode q, TrackNode r) =>
             ((long)q.X - p.X) * ((long)r.Y - p.Y) - ((long)q.Y - p.Y) * ((long)r.X - p.X);
+        static bool OnSegment(TrackNode p, TrackNode q, TrackNode r) =>
+            Orient(p, q, r) == 0
+            && r.X >= Math.Min(p.X, q.X) && r.X <= Math.Max(p.X, q.X)
+            && r.Y >= Math.Min(p.Y, q.Y) && r.Y <= Math.Max(p.Y, q.Y);
+
         var abC = Orient(a, b, c);
         var abD = Orient(a, b, d);
         var cdA = Orient(c, d, a);
         var cdB = Orient(c, d, b);
-        return ((abC > 0 && abD < 0) || (abC < 0 && abD > 0))
+        var properCrossing = ((abC > 0 && abD < 0) || (abC < 0 && abD > 0))
             && ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0));
+        return properCrossing || OnSegment(a, b, c) || OnSegment(a, b, d)
+            || OnSegment(c, d, a) || OnSegment(c, d, b);
     }
 
     public IReadOnlyList<TrackSegment> ResolveRoute(string startNode, IReadOnlyList<string> segmentIds)
