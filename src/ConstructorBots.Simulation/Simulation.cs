@@ -21,6 +21,12 @@ public sealed class Inventory
         _ = checked(this[resource] + quantity);
     }
 
+    internal void EnsureCanRemove(ResourceKind resource, int quantity)
+    {
+        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
+        if (this[resource] < quantity) throw new InvalidOperationException($"Insufficient {resource}: need {quantity}, have {this[resource]}.");
+    }
+
     public void Add(ResourceKind resource, int quantity)
     {
         EnsureCanAdd(resource, quantity);
@@ -29,8 +35,7 @@ public sealed class Inventory
 
     public void Remove(ResourceKind resource, int quantity)
     {
-        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
-        if (this[resource] < quantity) throw new InvalidOperationException($"Insufficient {resource}: need {quantity}, have {this[resource]}.");
+        EnsureCanRemove(resource, quantity);
         var remaining = this[resource] - quantity;
         if (remaining == 0) _items.Remove(resource);
         else _items[resource] = remaining;
@@ -380,11 +385,13 @@ public sealed class Simulation
     private readonly Dictionary<string, Facility> _facilities = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
     private readonly List<string> _events = new();
+    private readonly List<CargoTransferReceipt> _cargoTransfers = new();
     public TrackNetwork Tracks { get; } = new();
     public DesignPlan Design { get; } = new();
     public IReadOnlyDictionary<string, Facility> Facilities => _facilities;
     public IReadOnlyDictionary<string, Vehicle> Vehicles => _vehicles;
     public IReadOnlyList<string> Events => _events;
+    public IReadOnlyList<CargoTransferReceipt> CargoTransfers => _cargoTransfers;
 
     public void AddFacility(Facility facility)
     {
@@ -423,30 +430,76 @@ public sealed class Simulation
         _events.Add($"vehicle.moved:{vehicleId}:{string.Join(",", segmentIds)}:{destination}:energy={vehicle.Energy}");
     }
 
-    public void Load(string vehicleId, string facilityId, ResourceKind resource, int quantity)
+    public void Load(string vehicleId, string facilityId, ResourceKind resource, int quantity) =>
+        LoadCargo(vehicleId, facilityId, CargoManifest.Single(resource, quantity));
+
+    public CargoTransferReceipt LoadCargo(string vehicleId, string facilityId, CargoManifest manifest)
     {
+        ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
         var facility = FacilityById(facilityId);
         RequireTool(vehicle, VehicleTool.CargoHandling);
         RequireCoLocated(vehicle, facility);
-        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
-        if (checked(vehicle.CargoCount + quantity) > vehicle.CargoCapacity) throw new InvalidOperationException($"Vehicle {vehicleId} cargo capacity exceeded.");
-        vehicle.Cargo.EnsureCanAdd(resource, quantity);
-        facility.Stock.Remove(resource, quantity);
-        vehicle.Cargo.Add(resource, quantity);
-        _events.Add($"cargo.loaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
+        if (checked(vehicle.CargoCount + manifest.TotalQuantity) > vehicle.CargoCapacity)
+            throw new InvalidOperationException($"Vehicle {vehicleId} cargo capacity exceeded.");
+
+        foreach (var (resource, quantity) in manifest.Items)
+        {
+            facility.Stock.EnsureCanRemove(resource, quantity);
+            vehicle.Cargo.EnsureCanAdd(resource, quantity);
+        }
+
+        foreach (var (resource, quantity) in manifest.Items)
+        {
+            facility.Stock.Remove(resource, quantity);
+            vehicle.Cargo.Add(resource, quantity);
+            _events.Add($"cargo.loaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
+        }
+
+        return RecordCargoTransfer(
+            new CargoEndpoint(CargoEndpointKind.Facility, facilityId),
+            new CargoEndpoint(CargoEndpointKind.Vehicle, vehicleId),
+            vehicleId, manifest);
     }
 
-    public void Unload(string vehicleId, string facilityId, ResourceKind resource, int quantity)
+    public void Unload(string vehicleId, string facilityId, ResourceKind resource, int quantity) =>
+        UnloadCargo(vehicleId, facilityId, CargoManifest.Single(resource, quantity));
+
+    public CargoTransferReceipt UnloadCargo(string vehicleId, string facilityId, CargoManifest manifest)
     {
+        ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
         var facility = FacilityById(facilityId);
         RequireTool(vehicle, VehicleTool.CargoHandling);
         RequireCoLocated(vehicle, facility);
-        facility.Stock.EnsureCanAdd(resource, quantity);
-        vehicle.Cargo.Remove(resource, quantity);
-        facility.Stock.Add(resource, quantity);
-        _events.Add($"cargo.unloaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
+
+        foreach (var (resource, quantity) in manifest.Items)
+        {
+            vehicle.Cargo.EnsureCanRemove(resource, quantity);
+            facility.Stock.EnsureCanAdd(resource, quantity);
+        }
+
+        foreach (var (resource, quantity) in manifest.Items)
+        {
+            vehicle.Cargo.Remove(resource, quantity);
+            facility.Stock.Add(resource, quantity);
+            _events.Add($"cargo.unloaded:{vehicleId}:{facilityId}:{resource}:{quantity}");
+        }
+
+        return RecordCargoTransfer(
+            new CargoEndpoint(CargoEndpointKind.Vehicle, vehicleId),
+            new CargoEndpoint(CargoEndpointKind.Facility, facilityId),
+            vehicleId, manifest);
+    }
+
+    internal CargoTransferReceipt RecordCargoTransfer(CargoEndpoint source, CargoEndpoint destination,
+        string carrierId, CargoManifest manifest)
+    {
+        var receipt = new CargoTransferReceipt(
+            $"cargo-transfer-{_cargoTransfers.Count + 1:D6}", source, destination, carrierId, manifest);
+        _cargoTransfers.Add(receipt);
+        _events.Add($"transfer.recorded:{receipt.Id}:{source.Kind}:{source.Id}->{destination.Kind}:{destination.Id}:units={manifest.TotalQuantity}");
+        return receipt;
     }
 
     public void Refine(string refineryId, Recipe recipe, int batches = 1)
