@@ -169,3 +169,8 @@ Construction projects reserve purpose-built machines exclusively. The determinis
 ### World Foundry corridor — now visible in the Execution Yard
 
 The deterministic scenario report now constructs a real CorridorAlignment and projects its ordered waypoints, endpoint ports, design revision, and complete WorldSnapshotReference into scenario.json. The Pages visitor panel and topology overlay render that exact fixture as a dashed design-intent alignment. The panel exposes world, region, snapshot/revision, coordinate frame, length unit, elevation datum, and vertical-axis convention. It labels the fixture **DESIGN INTENT ONLY — TERRAIN NOT EVALUATED — NOT BUILDABLE**. The Pages workflow validates the exact projection schema, identities, coordinate convention, waypoint sequence, and nonvalidated state before uploading the artifact. This is a deterministic presentation fixture, not live player data or a Physics survey result. Physics measurements, grade/earthworks, crossing support, and construction realization remain unimplemented.
+
+
+## Physics corridor integration gate
+
+The next world-building step is governed by [the Physics corridor integration contract](docs/PHYSICS_CORRIDOR_INTEGRATION_CONTRACT.md). Physics owns authoritative, versioned terrain measurements and explicit supported/out-of-bounds/unsupported outcomes; ConstructorBots consumes that evidence without duplicating Physics calculations. Until the producer contract is stable, corridor evaluation remains unimplemented and the Execution Yard correctly labels its alignment as design intent only.
