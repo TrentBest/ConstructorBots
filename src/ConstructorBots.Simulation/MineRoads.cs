@@ -182,6 +182,8 @@ public sealed class MineRoadSystem
         var lane = LaneById(laneId);
         if (lane.IsUpgrading) throw new InvalidOperationException($"Lane {laneId} is unavailable during upgrade.");
         if (lane.AssignedVehicleId is not null) throw new InvalidOperationException($"Lane {laneId} already has an assigned vehicle.");
+        if (_lanes.Values.Any(existing => existing.AssignedVehicleId == vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} is already assigned to a mine-road lane.");
         if (!_profiles.ContainsKey(vehicleId)) throw new InvalidOperationException($"Vehicle {vehicleId} has no road transport profile.");
         var vehicle = _simulation.Vehicles[vehicleId];
         if (vehicle.NodeId != lane.MineNodeId) throw new InvalidOperationException($"Vehicle {vehicleId} must be staged at mine endpoint {lane.MineNodeId}.");
