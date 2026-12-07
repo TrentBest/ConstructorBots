@@ -273,8 +273,9 @@ Check(pavedDelivery.Delivered == 30 && pavedDelivery.TravelTicks == 4
     && transferStock[ResourceKind.RawOre] == 38,
     "paved road delivers a larger rate-limited load in half the round-trip time");
 var secondPavedDelivery = mineRoads.DeliverCycle("mine-access");
+var thirdPavedDelivery = mineRoads.DeliverCycle("mine-access");
 var finalPavedDelivery = mineRoads.DeliverCycle("mine-access");
-Check(secondPavedDelivery.Delivered == 30 && finalPavedDelivery.Delivered == 2
+Check(secondPavedDelivery.Delivered == 30 && thirdPavedDelivery.Delivered == 30 && finalPavedDelivery.Delivered == 2
     && ironMine.Stock == 0 && transferStock[ResourceKind.RawOre] == 100,
     "finite mine stock is depleted exactly and the final delivery is clamped to remaining material");
 
