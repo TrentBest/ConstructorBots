@@ -95,6 +95,8 @@ public static class WorldMapCatalogAssertions
         Check(catalog.UnlockByProgression("map:glass-reach", "progression:survey-the-rift")
             && !catalog.UnlockByProgression("map:glass-reach", "progression:survey-the-rift"),
             "progression unlock is explicit and idempotent");
+        Check(catalog.GetStatus("map:glass-reach").AccessEvidence == "progression:survey-the-rift",
+            "progression access records the exact evidence identifier without duplicating its namespace");
         catalog.SwitchTo("map:glass-reach");
         catalog.RunActive(simulation => simulation.Facilities["store-glass-node"].Stock.Add(ResourceKind.RefinedAlloy, 2));
         Throws<InvalidOperationException>(() => catalog.RunMap("map:ashen-basin", simulation =>
@@ -112,6 +114,8 @@ public static class WorldMapCatalogAssertions
         Check(catalog.GrantPurchaseEntitlement("map:starfall-archive", "offer:starfall-map", "store-receipt-001")
             && !catalog.GrantPurchaseEntitlement("map:starfall-archive", "offer:starfall-map", "store-receipt-001"),
             "a verified purchase entitlement is recorded once and exact retries are idempotent");
+        Check(catalog.GetStatus("map:starfall-archive").AccessEvidence == "purchase:offer:starfall-map:store-receipt-001",
+            "purchase access records the offer and external entitlement receipt provenance");
         catalog.SwitchTo("map:starfall-archive");
         Check(catalog.GetStatus("map:starfall-archive").IsActive
             && catalog.GetStatus("map:ashen-basin").Availability == WorldMapAvailability.Available
