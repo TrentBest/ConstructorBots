@@ -223,7 +223,60 @@ construction.Advance("foundry-project", 2);
 Check(project.State == ConstructionProjectState.WorkComplete && project.WorkCompleted == 4, "construction work persists and completes deterministically after two work advances");
 Check(constructionSimulation.Design.Elements.Any(item => item.Id == "planned-foundry"), "construction work does not erase the independent design plan");
 
-Console.WriteLine("PASS: 53 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+
+var mineRoadSimulation = new Simulation();
+mineRoadSimulation.Tracks.AddNode(new TrackNode("mine-road-head", 0, 0));
+mineRoadSimulation.Tracks.AddNode(new TrackNode("transfer-point", 4, 0));
+var transferStock = new Inventory();
+mineRoadSimulation.AddFacility(new Facility("mine-transfer", "transfer-point", FacilityKind.ResourceDump, transferStock));
+mineRoadSimulation.AddFacility(new Facility("road-upgrade-stock", "transfer-point", FacilityKind.Warehouse, new Inventory()));
+mineRoadSimulation.Facilities["road-upgrade-stock"].Stock.Add(ResourceKind.BridgeKit, 3);
+mineRoadSimulation.AddVehicle(new Vehicle("mine-hauler", VehicleRole.Miner, "mine-road-head", 20, 40,
+    VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+var mineRoads = new MineRoadSystem(mineRoadSimulation);
+var ironMine = mineRoads.RegisterMine("iron-mine", "mine-road-head", ResourceKind.RawOre, stock: 100, extractionPerCycle: 30);
+var dirtLane = mineRoads.ConnectDirtRoad("mine-access", "iron-mine", "mine-transfer");
+Check(dirtLane.Surface == RoadSurface.Dirt && dirtLane.UpgradeWorkCompleted == 0
+    && mineRoadSimulation.Tracks.Segments.Count == 0
+    && mineRoadSimulation.Events.Any(item => item.Contains("construction-cost=0:work=0", StringComparison.Ordinal)),
+    "a mine connects to its explicit transfer point over a zero-cost dirt road without track construction");
+mineRoads.RegisterVehicleProfile("mine-hauler", new RoadVehicleProfile(emptyWeight: 4, weightPerCargoUnit: 1));
+mineRoads.AssignVehicle("mine-access", "mine-hauler");
+Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
+    "a mine service lane cannot accept a second assignment while occupied");
+var dirtDelivery = mineRoads.DeliverCycle("mine-access");
+Check(dirtDelivery.Delivered == 8 && dirtDelivery.TravelTicks == 8
+    && dirtDelivery.RemainingMineStock == 92
+    && transferStock[ResourceKind.RawOre] == 8
+    && mineRoadSimulation.Vehicles["mine-hauler"].NodeId == "mine-road-head",
+    "dirt-road delivery is bounded by its load envelope and returns the vehicle to the mine after a physical delivery cycle");
+mineRoads.ReleaseVehicle("mine-access");
+mineRoads.BeginPavementUpgrade("mine-access", "road-upgrade-stock", ResourceKind.BridgeKit, materialCost: 3, workRequired: 2);
+Check(dirtLane.IsUpgrading && dirtLane.Surface == RoadSurface.Dirt
+    && mineRoadSimulation.Facilities["road-upgrade-stock"].Stock[ResourceKind.BridgeKit] == 0,
+    "pavement upgrade reserves its explicit materials and remains unavailable until work completes");
+Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
+    "vehicles cannot be assigned while a road is under upgrade");
+mineRoads.AdvancePavementUpgrade("mine-access", 1);
+Check(dirtLane.IsUpgrading && dirtLane.UpgradeWorkCompleted == 1,
+    "pavement upgrade retains partial work without prematurely changing road class");
+mineRoads.AdvancePavementUpgrade("mine-access", 1);
+Check(dirtLane.Surface == RoadSurface.Pavement && !dirtLane.IsUpgrading
+    && dirtLane.MaximumGrossWeight > 12 && dirtLane.TravelTicksOneWay == 2,
+    "completed pavement increases supported gross weight and traversal speed");
+mineRoads.AssignVehicle("mine-access", "mine-hauler");
+var pavedDelivery = mineRoads.DeliverCycle("mine-access");
+Check(pavedDelivery.Delivered == 30 && pavedDelivery.TravelTicks == 4
+    && pavedDelivery.RemainingMineStock == 62
+    && transferStock[ResourceKind.RawOre] == 38,
+    "paved road delivers a larger rate-limited load in half the round-trip time");
+var secondPavedDelivery = mineRoads.DeliverCycle("mine-access");
+var finalPavedDelivery = mineRoads.DeliverCycle("mine-access");
+Check(secondPavedDelivery.Delivered == 30 && finalPavedDelivery.Delivered == 2
+    && ironMine.Stock == 0 && transferStock[ResourceKind.RawOre] == 100,
+    "finite mine stock is depleted exactly and the final delivery is clamped to remaining material");
+
+Console.WriteLine("PASS: 65 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
