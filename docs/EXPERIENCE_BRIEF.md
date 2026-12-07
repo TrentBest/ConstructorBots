@@ -180,3 +180,7 @@ The Execution yard distinguishes an unapproved project from an approved project,
 
 
 The project-backed mine-road adapter also refuses to bind an unapproved project, preserving the distinction between planned infrastructure and an approved project waiting for resources. The source-derived projection includes the construction approval event so visitors can inspect the audit trail as well as the current state.
+
+## Construction Yard — finite-fleet contention
+
+The source-derived Construction Yard panel now exposes a historical contention snapshot from the deterministic scenario: the foundry project exclusively reserves nine delivered machines while a competing crane project waits in `WaitingForEquipment` with zero machines assigned. The panel lists the reserved machine IDs and both project identities. It is deliberately distinct from the final project state, where completion releases the crew and the waiting project subsequently reuses it. Simulation [#144](https://github.com/TrentBest/ConstructorBots/actions/runs/47940940402) passed; Pages [#277](https://github.com/TrentBest/ConstructorBots/actions/runs/47940971320) validated and uploaded the artifact. This is inspectable deterministic evidence, not a playable dispatch interface or live simulation.
