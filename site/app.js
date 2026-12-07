@@ -101,6 +101,53 @@ function loadScenarioProjection() {
       });
       root.append(grid);
 
+      const detailGrid = document.createElement("div");
+      detailGrid.className = "scenario-detail-grid";
+      const facilityPanel = document.createElement("section");
+      facilityPanel.className = "scenario-detail-panel";
+      const facilityHeading = document.createElement("h4");
+      facilityHeading.textContent = "FACILITY INVENTORY";
+      facilityPanel.append(facilityHeading);
+      report.facilities.forEach((facility) => {
+        const row = document.createElement("div");
+        row.className = "scenario-entity-row";
+        const name = document.createElement("strong");
+        name.textContent = facility.id;
+        const meta = document.createElement("span");
+        meta.textContent = facility.kind + " · " + facility.nodeId;
+        const stock = document.createElement("small");
+        const stockItems = Object.entries(facility.inventory);
+        stock.textContent = stockItems.length
+          ? stockItems.map(([resource, quantity]) => resource + " × " + quantity).join(" · ")
+          : "EMPTY";
+        row.append(name, meta, stock);
+        facilityPanel.append(row);
+      });
+      const vehiclePanel = document.createElement("section");
+      vehiclePanel.className = "scenario-detail-panel";
+      const vehicleHeading = document.createElement("h4");
+      vehicleHeading.textContent = "VEHICLE LOADOUT & STATE";
+      vehiclePanel.append(vehicleHeading);
+      report.vehicles.forEach((vehicle) => {
+        const row = document.createElement("div");
+        row.className = "scenario-entity-row";
+        const name = document.createElement("strong");
+        name.textContent = vehicle.id;
+        const meta = document.createElement("span");
+        meta.textContent = vehicle.role + " · " + vehicle.nodeId + " · " + vehicle.tools;
+        const cargoItems = Object.entries(vehicle.cargo);
+        const cargo = cargoItems.length
+          ? cargoItems.map(([resource, quantity]) => resource + " × " + quantity).join(" · ")
+          : "EMPTY";
+        const state = document.createElement("small");
+        state.textContent = "ENERGY " + vehicle.energy + "/" + vehicle.batteryCapacity
+          + " · CARGO " + vehicle.cargoCapacity + " · " + cargo;
+        row.append(name, meta, state);
+        vehiclePanel.append(row);
+      });
+      detailGrid.append(facilityPanel, vehiclePanel);
+      root.append(detailGrid);
+
       const provenance = document.createElement("p");
       provenance.className = "scenario-provenance";
       provenance.textContent = report.sourceSha
