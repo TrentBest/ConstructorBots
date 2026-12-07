@@ -246,3 +246,10 @@ A newly created `ConstructionProject` starts in `AwaitingApproval`. `Constructio
 ## Finite-fleet contention evidence
 
 `ConstructionSystem` retains exclusive machine reservations while a project is in progress and releases them at completion. The Pages scenario now captures the intermediate contention state before completion/release: a foundry project reserves nine distinct machines, while a second project requiring one crane remains `WaitingForEquipment` with zero assigned units. The report separates this historical contention snapshot from each project's final state, so the later crew release/reuse does not erase the evidence or misrepresent final reservations. This remains deterministic scenario evidence; it is not automated dispatch, a live fleet monitor, or a claim of specialized machine productivity.
+
+
+## Player-authored corridor intent and world-snapshot binding
+
+`CorridorDesign.cs` defines a host-neutral, immutable design object for an ordered road or rail alignment. `WorldSnapshotReference` pins the intent to world, region, snapshot, coordinate frame, length unit, elevation datum, vertical-axis convention, and world revision. Waypoints are integer gameplay coordinates interpreted only under that declared reference. A corridor revision is created with optimistic expected-revision checking; prior revisions remain unchanged, and an explicit re-survey can bind the new revision to a different snapshot.
+
+This is a strict ownership seam, not a Physics adapter implementation. ConstructorBots owns the player's alignment, endpoint ports, design revision, and later construction authorization. Physics owns authoritative terrain/material/water facts and supported measurements. No slope, clearance, cut/fill, occupancy, waterway, or structural result is inferred by this type. A stale or absent Physics snapshot must eventually fail closed at the validation adapter rather than produce guessed values.
