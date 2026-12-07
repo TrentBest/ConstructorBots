@@ -5,8 +5,8 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Runtime state:** Headless .NET 10 logistics and construction contracts, plus discrete tick-stepped single-lane mine service; 77 assertions passed in Simulation run #60 at exact source `73ac4d9f05611821b28782382a422370e093b99a`  
-**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; latest Pages run [#128](https://github.com/TrentBest/ConstructorBots/actions/runs/47745808172) validated and uploaded the refreshed artifact at exact site source `ca2e5033c393fae252c33f00ea02e0255203e442`; deployment skipped
+**Runtime state:** Headless .NET 10 logistics and construction contracts, plus discrete tick-stepped single-lane mine service with exclusive vehicle-to-lane assignment; 78 assertions passed in Simulation run [#61](https://github.com/TrentBest/ConstructorBots/actions/runs/47746677653) at exact source `1967388b080c0bea5c69d4b8151827d62eab2bf1`  
+**Pages state:** Five-screen kiosk with topology, unrealized-design, construction-yard, and tick-stepped mine-road projections; Pages run #129 is validating the updated 78-assertion vehicle-ownership evidence; publication remains gated
 
 ## 01 — What should a visitor encounter?
 
