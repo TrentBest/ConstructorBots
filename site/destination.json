@@ -79,6 +79,11 @@
       "claim": "The Pages build runs the executable mine-to-warehouse harness and packages its final facility inventory, vehicle state, complete event trace, and source SHA as scenario.json.",
       "classification": "implemented",
       "source": "tests/ConstructorBots.Simulation.Tests/Program.cs and .github/workflows/pages-build.yml"
+    },
+    {
+      "claim": "The exact Pages artifact run #43 validates the five-screen experience, runs the .NET 10 scenario harness, verifies the source-stamped report, and uploads the artifact; deployment was skipped.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/47719596607"
     }
   ],
   "interactionMode": "domain-specific-instrument",
