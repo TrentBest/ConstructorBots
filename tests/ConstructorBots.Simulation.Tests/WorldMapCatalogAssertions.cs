@@ -35,7 +35,7 @@ public static class WorldMapCatalogAssertions
             "progression unlock is explicit and idempotent");
         catalog.SwitchTo("map:glass-reach");
         catalog.RunActive(simulation => simulation.Facilities["store-glass-node"].Stock.Add(ResourceKind.RefinedAlloy, 2));
-        Throws<InvalidOperationException>(() => catalog.RunActive(simulation =>
+        Throws<InvalidOperationException>(() => catalog.RunMap("map:ashen-basin", simulation =>
             simulation.Facilities["store-ashen-node"].Stock.Add(ResourceKind.RawOre, 1)),
             "commands against the active map cannot silently address another map's facilities");
         catalog.SwitchTo("map:ashen-basin");
