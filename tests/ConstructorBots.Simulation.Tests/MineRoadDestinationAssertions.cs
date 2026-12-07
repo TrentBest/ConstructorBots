@@ -78,21 +78,18 @@ internal static class MineRoadDestinationAssertions
 
         // A second lane proves paving can be driven by the real construction-project
         // lifecycle instead of the mine-road fixture work counter.
-        simulation.Tracks.AddNode(new TrackNode("project-mine-node", 3, 0));
-        simulation.AddFacility(new Facility("project-mine-site", "project-mine-node", FacilityKind.Warehouse, new Inventory()));
+        var projectSiteStock = new Inventory();
+        projectSiteStock.Add(ResourceKind.BridgeKit, 1);
+        simulation.AddFacility(new Facility("project-mine-site", "mine-node", FacilityKind.Warehouse, projectSiteStock));
         var projectFactoryStock = new Inventory();
         projectFactoryStock.Add(ResourceKind.BridgeKit, 1);
-        simulation.Tracks.AddNode(new TrackNode("project-factory-node", 3, 1));
-        simulation.AddFacility(new Facility("project-factory-site", "project-factory-node", FacilityKind.Warehouse, projectFactoryStock));
+        simulation.AddFacility(new Facility("project-factory-site", "mine-node", FacilityKind.Warehouse, projectFactoryStock));
         simulation.Design.Place(new DesignElement("planned-project-road", "infrastructure.road.pavement", 3, 0, 2, 1, ["road-in", "road-out"]));
         var construction = new ConstructionSystem(simulation);
-        construction.RegisterFactory(new ConstructionFactory("roadworks-factory", "project-factory-node", projectFactoryStock));
+        construction.RegisterFactory(new ConstructionFactory("roadworks-factory", "mine-node", projectFactoryStock));
         construction.ManufactureUnit("roadworks-factory", "roadworks-crane", ConstructionUnitKind.Crane,
             batteryCapacity: 20, cargoCapacity: 2,
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
-        var projectMaterials = new Inventory();
-        projectMaterials.Add(ResourceKind.BridgeKit, 1);
-        simulation.Facilities["project-mine-site"].Stock.Add(ResourceKind.BridgeKit, 1);
         var project = construction.CreateProject("pave-project", "planned-project-road", "project-mine-site",
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 3);
