@@ -433,6 +433,15 @@ function loadScenarioProjection() {
           + (reservation ? " · EXCLUSIVELY RESERVED BY " + reservation : " · NOT RESERVED");
         constructionList.append(item);
       });
+      const contention = construction.fleetContention;
+      if (contention) {
+        const contentionItem = document.createElement("li");
+        contentionItem.textContent = "FLEET CONTENTION SNAPSHOT · " + contention.reservedProjectId
+          + " RESERVED " + contention.reservedUnitIds.length + " MACHINES [" + contention.reservedUnitIds.join(", ") + "] · "
+          + contention.waitingProjectId + " " + contention.waitingProjectState
+          + " · RESERVED " + contention.waitingAssignedUnitIds.length + " MACHINES";
+        constructionList.append(contentionItem);
+      }
       constructionDetails.append(constructionSummary, constructionList);
       root.append(constructionDetails);
 
