@@ -616,6 +616,7 @@ Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("anci
     "a restored ancient constructor cannot be restored a second time");
 
 LogisticsDestinationAssertions.Run();
+MineRoadDestinationAssertions.Run();
 
 WorldMapCatalogAssertions.Run();
 
