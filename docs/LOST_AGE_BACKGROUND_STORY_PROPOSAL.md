@@ -7,7 +7,7 @@
 **Mechanics authority:** ConstructorBots  
 **Destination:** `constructorbots-execution`
 
-This document proposes a background story for the visitor experience. It is not established Workshop canon, does not define simulation rules, and does not imply that ancient constructors, restoration, a playable world, or the broader RTS systems are implemented.
+This document proposes a background story for the visitor experience. It is not established Workshop canon and does not define simulation rules. A first map-scoped ancient-constructor discovery/restoration lifecycle now exists in the headless simulation; durable map persistence, ancient-wonder effects, active faction conflict, and a playable world are not implemented.
 
 ---
 
@@ -108,7 +108,7 @@ The mystery is not a substitute for the game's strategic loop. It gives the worl
 3. **The Broken Chain:** discover that raw material is useless until a vehicle can carry it to a receiver.
 4. **The First Network:** connect extraction, transfer, processing, and storage; show the difference between a planned route and an operational one.
 5. **The Worksite:** manufacture construction machinery, deliver it to a real site, and show why work waits for its complete manifest.
-6. **The Silent Machine:** reveal an ancient constructor as a map-specific mystery and a possible future restoration project—not a currently implemented reward.
+6. **The Silent Machine:** reveal a map-specific ancient constructor, discover it, and undertake a physically supplied restoration. The headless discovery/restoration lifecycle is now an initial implementation slice; a visitor-facing playable discovery sequence and wonder-derived empire benefit remain future work.
 7. **The Open Horizon:** end on a planetary planning view and the question of what the new builders will choose to make.
 
 ## StoryBuilder decisions requested
@@ -131,4 +131,4 @@ The mystery is not a substitute for the game's strategic loop. It gives the worl
 | Rendering, camera, sound and host presentation | Their owning repositories/hosts |
 | Build/test/artifact/deployment evidence | ConstructorBots CI and governed publication workflow |
 
-No narrative link creates a runtime dependency. No lore proposal establishes a mechanic. No Pages illustration proves that a machine, map, or playable world exists.
+The initial simulation contract now supports a map-scoped roster, idempotent discovery, explicit material commitment, retained partial work, and one-time restoration completion/capability unlock. It does not yet persist the roster or restored state across process restarts, apply the unlocked capability as an empire modifier, or simulate faction conflict. No narrative link creates a runtime dependency. No Pages illustration proves that a machine, map, or playable world exists.
