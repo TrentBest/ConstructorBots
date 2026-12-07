@@ -324,8 +324,17 @@ function loadScenarioProjection() {
         mineRoadList.append(item);
       });
       const caveat = document.createElement("li");
-      caveat.textContent = "MODEL BOUNDARY · deterministic complete-cycle resolution with reported travel duration; not per-tick traffic simulation";
+      caveat.textContent = "MODEL BOUNDARY · tick-stepped single-lane trips; no concurrent traffic scheduler or intermediate road geometry";
       mineRoadList.append(caveat);
+      const eventLine = document.createElement("li");
+      eventLine.textContent = "TICK-STEPPED TRACE · " + report.mineRoads.events.length + " mine-road events";
+      mineRoadList.append(eventLine);
+      report.mineRoads.events.filter((event) => event.startsWith("road.trip.") || event.startsWith("road.vehicle."))
+        .forEach((event) => {
+          const item = document.createElement("li");
+          item.textContent = "LANE EVENT · " + event;
+          mineRoadList.append(item);
+        });
       mineRoadDetails.append(mineRoadSummary, mineRoadList);
       root.append(mineRoadDetails);
 
