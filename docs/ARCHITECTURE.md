@@ -68,7 +68,7 @@ The source-backed implementation is in `src/ConstructorBots.Simulation/Simulatio
 - `Recipe` and scenario quantities are supplied by the caller. No universal balance constants are embedded in the engine.
 - Bridge work computes its next progress before consuming materials, preventing arithmetic failure from consuming stock without advancing construction.
 
-The executable harness is `tests/ConstructorBots.Simulation.Tests/Program.cs`. It runs without third-party test packages and exercises the full mine-to-warehouse event trace, vehicle tool eligibility, registered-node placement, spatial topology, same-layer crossing rejection, bridge-required upper crossings, capacity/inventory/energy failures, bridge gating, failure atomicity, and repeatable full-scenario replay. The current candidate reports 25 assertions; exact-head CI is pending.
+The executable harness is `tests/ConstructorBots.Simulation.Tests/Program.cs`. It runs without third-party test packages and exercises the full mine-to-warehouse event trace, vehicle tool eligibility, registered-node placement, spatial topology, same-layer crossing rejection, bridge-required upper crossings, capacity/inventory/energy failures, bridge gating, failure atomicity, and repeatable full-scenario replay. Simulation run [#21](https://github.com/TrentBest/ConstructorBots/actions/runs/47721752963) verified the prior topology candidate at `9b1b5ab76ebda027fc2fb21366b459262d4b32c4`: .NET 10, 0 warnings/errors, 25 assertions. The current candidate adds T-junction and collinear-overlap rejection, bringing the harness to 27 assertions; exact-head CI is pending.
 
 ## 07 — Conceptual data flow
 
