@@ -69,7 +69,7 @@ The current deterministic headless fixture exercises:
 - Coordinate/layer-aware topology, same-layer crossing rejection, bridge-required upper-layer crossing, and bridge material/work gating.
 - A stable event trace and full-scenario replay comparison.
 
-The implementation is synchronous and command-oriented. It does not yet implement autonomous logistics orders, pathfinding, ramps, terrain, traffic/occupancy, charging, timed production, or a playable host.
+Simulation run [#21](https://github.com/TrentBest/ConstructorBots/actions/runs/47721752963) passed the prior spatial-topology candidate with 25 assertions and a clean .NET 10 build. The current 27-assertion candidate additionally rejects unjoined T-junctions and collinear overlaps; exact-head CI is pending. The implementation remains synchronous and command-oriented. It does not yet implement autonomous logistics orders, pathfinding, ramps, terrain, traffic/occupancy, charging, timed production, or a playable host.
 
 Scenario values (energy, capacity, recipe quantities, bridge work/cost) belong in fixtures, not universal balance constants.
 
