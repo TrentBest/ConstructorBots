@@ -117,7 +117,8 @@ public sealed class TrackNetwork
 
         foreach (var existing in _segments.Values)
         {
-            if (segment.A == existing.A || segment.A == existing.B || segment.B == existing.A || segment.B == existing.B) continue;\n            if (!Intersects(a, b, _nodes[existing.A], _nodes[existing.B])) continue;
+            if (segment.A == existing.A || segment.A == existing.B || segment.B == existing.A || segment.B == existing.B) continue;
+            if (!Intersects(a, b, _nodes[existing.A], _nodes[existing.B])) continue;
             if (existing.Layer == segment.Layer)
                 throw new InvalidOperationException($"Track segments {existing.Id} and {segment.Id} cross on the same layer.");
             var upper = existing.Layer > segment.Layer ? existing : segment;
