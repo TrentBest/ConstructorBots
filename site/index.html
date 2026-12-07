@@ -67,8 +67,8 @@
           <div class="boundary-arrow">→</div>
           <div><span class="boundary-number">C</span><strong>EXECUTE</strong><small>FSM_Execution · execution authority</small></div>
         </div>
-        <p class="fine-print">Execution here is the bounded construction/logistics domain; FSM_Execution retains general workflow execution authority. This is a narrative boundary, not a dependency graph.</p>
-        <p class="fine-print">Potential artifact handoff: <a href="https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository">MicroBundleRepository</a> stores opaque MicroBundle and Experience bytes. ConstructorBots integration is not implemented.</p>
+        <p class="fine-print">Economy owns financial balances and receipts; ConstructorBots owns game policy and physical fulfilment. FSM_Execution retains general workflow authority. These are ownership boundaries, not a runtime orchestration claim.</p>
+        <p class="fine-print">The first source-level Economy consumer is <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/ConstructionTreasury.cs">ConstructionTreasury</a>, pinned to the Economy development source. Financial settlement never mints physical inventory. Potential artifact handoff: <a href="https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleRepository">MicroBundleRepository</a> stores opaque MicroBundle and Experience bytes; that integration remains unimplemented.</p>
       </div>
     </section>
 
@@ -76,7 +76,7 @@
       <div class="section-index">03 <span>NETWORK INSPECTION</span></div>
       <div class="workcells-heading">
         <div><p class="eyebrow">A MODEL TO THINK WITH</p><h2 id="workcells-title">The resource chain</h2></div>
-        <p class="fine-print">Explore the intended mine-to-warehouse flow. These stations remain conceptual; the verified headless simulation is not yet connected to this browser view.</p>
+        <p class="fine-print">Explore the logistics and finance domains. The scenario snapshot below is generated from the headless .NET harness and Economy ledger; conceptual stations are not a playable simulation.</p>
       </div>
       <div class="sequence-layout">
         <nav class="station-list" aria-label="Conceptual logistics network stages">
@@ -85,6 +85,7 @@
           <button class="station" data-stage="2" aria-pressed="false"><span>03</span><b>Transfer & freight</b><i>↗</i></button>
           <button class="station" data-stage="3" aria-pressed="false"><span>04</span><b>Refine & store</b><i>↗</i></button>
           <button class="station" data-stage="4" aria-pressed="false"><span>05</span><b>Bridge & expand</b><i>↗</i></button>
+          <button class="station" data-stage="5" aria-pressed="false"><span>06</span><b>Treasury & project finance</b><i>↗</i></button>
         </nav>
         <article class="station-detail" aria-live="polite">
           <div class="detail-top"><span id="detail-number">STATION 01 / 05</span><span class="concept-tag">CONCEPTUAL</span></div>
@@ -96,17 +97,18 @@
       </div>
       <div class="scenario-snapshot" id="scenario-snapshot" aria-live="polite">
         <div class="scenario-snapshot-heading"><span class="eyebrow">SOURCE-DERIVED SCENARIO SNAPSHOT</span><span class="scenario-status">LOADING VERIFIED FIXTURE…</span></div>
-        <p>The Pages build runs the deterministic logistics and mine-road fixtures, then packages their resulting state, construction manifests, road upgrades, deliveries, and event traces here.</p>
+        <p>The Pages build runs the deterministic logistics, construction, mine-road, and Economy-backed fictional treasury fixtures. Financial receipts and physical delivery traces are shown separately.</p>
       </div>
     </section>
 
     <section class="status-section" id="evidence" aria-labelledby="evidence-title">
       <div class="section-index">04 <span>TRUTH IN THE OPEN</span></div>
-      <div class="status-heading"><div><p class="eyebrow">NO THEATER WITHOUT RECEIPTS</p><h2 id="evidence-title">What exists.<br><em>What doesn't.</em></h2></div><p class="body-copy">The construction-and-logistics direction is established. The headless .NET 10 domain now proves constrained track routing, persistent design intent, factory-manufactured construction crews, physical site delivery, and a tick-stepped mine service lane. Concurrent traffic scheduling, intermediate road geometry, terrain, charging logistics, persistent world saves, and a playable world remain unimplemented. This page separates conceptual network artwork from source-derived scenario evidence.</p></div>
+      <div class="status-heading"><div><p class="eyebrow">NO THEATER WITHOUT RECEIPTS</p><h2 id="evidence-title">What exists.<br><em>What doesn't.</em></h2></div><p class="body-copy">The headless .NET 10 domain proves constrained track routing, persistent design intent, factory-manufactured construction crews, physical site delivery, and a tick-stepped mine service lane. ConstructionTreasury consumes Economy's typed fictional currency and journal-backed ledger for finite capital, project allocation, and supplier settlement. Financial records do not prove physical fulfilment. Concurrent traffic scheduling, durable world saves, a live marketplace, and a playable world remain unimplemented.</p></div>
       <div class="evidence-grid">
         <div class="evidence-card"><span class="evidence-state state-ready">CONFIRMED</span><strong>Public repository</strong><p>ConstructorBots is public on GitHub.</p><a href="https://github.com/TrentBest/ConstructorBots">Inspect source ↗</a></div>
         <div class="evidence-card"><span class="evidence-state state-ready">CONFIRMED</span><strong>Branch discipline</strong><p>Exactly development and master are present at last inventory.</p><a href="https://github.com/TrentBest/ConstructorBots/branches">Inspect branches ↗</a></div>
         <div class="evidence-card"><span class="evidence-state state-ready">IMPLEMENTED</span><strong>Headless logistics core</strong><p>Track segments, battery/cargo constraints, facility transfers, refinery recipes, bridge-work gating, and event traces now exist in .NET 10.</p><a href="https://github.com/TrentBest/ConstructorBots/tree/development/src/ConstructorBots.Simulation">Inspect simulation source ↗</a></div>
+        <div class="evidence-card"><span class="evidence-state state-pending">SOURCE INTEGRATION · VERIFYING</span><strong>Economy-backed treasury</strong><p>ConstructionTreasury uses Economy's typed currency, approved project budget, idempotent funding receipts, and supplier transfers. Exact-head integration tests are pending; material delivery remains a separate logistics fact.</p><a href="https://github.com/TrentBest/ConstructorBots/issues/16">Inspect integration contract ↗</a></div>
         <div class="evidence-card"><span class="evidence-state state-ready">78 ASSERTIONS PASSED</span><strong>Build & scenario tests</strong><p>Exact-source .NET 10 CI passed 78 assertions. Mine-road service now enforces exclusive lane occupancy and prevents a vehicle from being assigned to multiple lanes; blocked unload recovery and discrete outbound/return ticks remain covered.</p><a href="https://github.com/TrentBest/ConstructorBots/actions/runs/47746677653">Inspect .NET 10 run #61 ↗</a></div>
         <div class="evidence-card"><span class="evidence-state state-pending">ARTIFACT VERIFIED · NOT PUBLISHED</span><strong>CiAi Pages delivery</strong><p>Pages run #138 validated and uploaded the source-derived logistics, construction, and tick-stepped mine-road projection, including assigned construction crew IDs. Simulation run #66 passed 81 assertions, including crew exclusivity, project stall/resume when an assigned machine leaves the site, and vehicle-to-lane ownership. CiAi deployment remains behind the explicit development-branch dispatch and publication gate; the live route has not been verified.</p><a href="https://github.com/TrentBest/ConstructorBots/actions/runs/47749247142">Inspect Pages run #138 ↗</a></div>
       </div>
