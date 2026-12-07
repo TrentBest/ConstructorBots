@@ -30,6 +30,10 @@ static Simulation CreateScenario()
     game.Tracks.Add(new TrackSegment("refinery-warehouse", "refinery", "warehouse", 2));
     game.Tracks.Add(new TrackSegment("upper-crossing", "upper-west", "upper-east", 1, requiresBridge: true, bridgeWorkRequired: 2, layer: 1));
 
+    game.Design.Place(new DesignElement("planned-smelter", "industry.smelter.future", 2, 4, 3, 2, ["ore-in", "alloy-out"]));
+    game.Design.Place(new DesignElement("planned-constructor-foundry", "constructors.factory.future", 7, 4, 4, 3, ["alloy-in", "bots-out"]));
+    game.Design.Connect(new DesignConnection("planned-alloy-feed", "planned-smelter", "alloy-out", "planned-constructor-foundry", "alloy-in"));
+
     game.AddFacility(new Facility("mine", "mine", FacilityKind.Mine, new Inventory()));
     game.AddFacility(new Facility("dump", "dump", FacilityKind.ResourceDump, new Inventory()));
     game.AddFacility(new Facility("freight", "freight", FacilityKind.FreightInterchange, new Inventory()));
@@ -71,6 +75,7 @@ knownNodeNetwork.AddNode(new TrackNode("start", 0, 0));
 Throws<InvalidOperationException>(() => knownNodeNetwork.ResolveRoute("start", []), "empty movement routes are rejected");
 
 var simulation = RunScenario();
+Check(simulation.Design.Elements.Count == 2 && simulation.Design.Connections.Count == 1, "deterministic scenario preserves two unbuilt design elements and their planned connection");
 var plannedMineToWarehouse = simulation.Tracks.FindRoute("mine", "warehouse");
 Check(plannedMineToWarehouse.SequenceEqual(["mine-dump", "dump-freight", "freight-refinery", "refinery-warehouse"]), "route planner resolves the connected mine-to-warehouse path");
 
@@ -176,7 +181,7 @@ design.Connect(new DesignConnection("alloy-feed", "future-smelter", "alloy-out",
 Check(design.Remove("future-hauler-foundry") && design.Elements.Count == 1 && design.Connections.Count == 0, "removing a planned element also removes its dependent connections");
 
 
-Console.WriteLine("PASS: 42 design-persistence, safe-revision, selective-removal, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 43 design-persistence, safe-revision, selective-removal, source-derived-design-projection, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
@@ -191,6 +196,13 @@ if (args.Length > 0)
         sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
         nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),
         plannedRoute = simulation.Tracks.FindRoute("mine", "warehouse"),
+        designPlan = new
+        {
+            schema = DesignPlan.CurrentSchema,
+            elements = simulation.Design.Elements.OrderBy(item => item.Id).Select(item => new { id = item.Id, archetypeId = item.ArchetypeId, x = item.X, y = item.Y, width = item.Width, height = item.Height, ports = item.Ports }),
+            connections = simulation.Design.Connections.OrderBy(item => item.Id).Select(item => new { id = item.Id, fromElementId = item.FromElementId, fromPortId = item.FromPortId, toElementId = item.ToElementId, toPortId = item.ToPortId }),
+            footprintConflicts = simulation.Design.FindFootprintConflicts()
+        },
         tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
         facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
         {
