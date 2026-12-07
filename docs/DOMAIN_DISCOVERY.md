@@ -84,7 +84,7 @@ The simulation now has a mode-neutral physical cargo contract:
 - Facility/vehicle batch loading and unloading validate the entire manifest before changing inventory. Existing single-resource calls remain supported as wrappers.
 - MineRoadSystem uses the same receipt contract for mine extraction onto the hauler and unloading into the named receiver.
 
-This is a shared description of cargo and handoff evidence, not a universal transport engine. It does not implement shipment orders, intermodal interchange, traffic scheduling, cargo ownership/legal title, or rail/ship/air movement. The receipts are physical evidence and remain distinct from Economy's financial operation receipts. Simulation #82 is queued at exact source 6aa7cb5edb465d42a3aaef7ebad7bf0b3b4a50ce; the new behavior is source-implemented and test-authored pending CI.
+This is a shared description of cargo and handoff evidence, not a universal transport engine. It does not implement shipment orders, intermodal interchange, traffic scheduling, cargo ownership/legal title, or rail/ship/air movement. The receipts are physical evidence and remain distinct from Economy's financial operation receipts. Simulation #83 is pending at exact source b51a41749597b5afefc28cffdf8d415559df43; the new behavior is source-implemented and test-authored pending CI.
 
 ## 05 — Broader game issues
 
