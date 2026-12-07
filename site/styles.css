@@ -158,3 +158,11 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
  .scenario-entity-row strong{font-size:8px}
  .scenario-entity-row span,.scenario-entity-row small{font-size:7px}
 }
+
+
+/* Planned structures remain visually distinct from operational infrastructure. */
+.scenario-design-footprint{fill:rgba(240,182,107,.07);stroke:var(--amber);stroke-width:.11;stroke-dasharray:.28 .16}
+.scenario-design-footprint.has-conflict{fill:rgba(255,105,105,.1);stroke:#ff8585;stroke-width:.16}
+.scenario-design-link{stroke:var(--amber);stroke-width:.09;stroke-dasharray:.18 .12;opacity:.9}
+.scenario-design-label{fill:var(--amber);font:.24px var(--mono);letter-spacing:.012em}
+.scenario-design-summary{margin:7px 0 0;color:var(--amber);font:8px/1.7 var(--mono);letter-spacing:.06em;overflow-wrap:anywhere}
