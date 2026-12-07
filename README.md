@@ -1,6 +1,6 @@
 # ConstructorBots — Execution
 
-**Status:** Public · Candidate · headless logistics, exclusive construction-crew reservations, and tick-stepped mine-road service with exclusive vehicle-to-lane ownership; Economy adapter and six-station visitor experience passed Simulation #73 and Pages #154; a follow-on supplier-settlement replay assertion at 0ef94 passed Pages #155; dedicated Simulation #74 is running that exact source; refreshed status-panel artifact Pages #156 is queued; playable presentation not yet available
+**Status:** Public · Candidate · headless logistics, exclusive construction-crew reservations, and tick-stepped mine-road service with exclusive vehicle-to-lane ownership; Economy adapter and six-station visitor experience passed Simulation #73 and Pages #154; a follow-on supplier-settlement replay assertion at 0ef94 passed Pages #155; dedicated Simulation #74 passed the same exact source with a .NET 10 build (0 warnings/errors) and the deterministic harness; refreshed status-panel artifact Pages #156 is queued; playable presentation not yet available
 
 ConstructorBots is the Workshop's **Execution**: an RTS construction-and-logistics simulation in which players customize battery-powered vehicles, plan constrained transport networks, and move resources from mines through transfer points and freight lines to refineries and warehouses. Players build the tracks, bridges, facilities, and defenses that make industrial expansion possible.
 
