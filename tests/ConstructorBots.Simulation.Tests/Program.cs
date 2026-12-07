@@ -16,11 +16,19 @@ static void Throws<T>(Action action, string message) where T : Exception
 static Simulation CreateScenario()
 {
     var game = new Simulation();
+    game.Tracks.AddNode(new TrackNode("mine", 0, 0));
+    game.Tracks.AddNode(new TrackNode("dump", 2, 0));
+    game.Tracks.AddNode(new TrackNode("freight", 4, 0));
+    game.Tracks.AddNode(new TrackNode("refinery", 6, 0));
+    game.Tracks.AddNode(new TrackNode("warehouse", 8, 0));
+    game.Tracks.AddNode(new TrackNode("yard", 4, 2));
+    game.Tracks.AddNode(new TrackNode("upper-west", 7, -2, layer: 1));
+    game.Tracks.AddNode(new TrackNode("upper-east", 7, 2, layer: 1));
     game.Tracks.Add(new TrackSegment("mine-dump", "mine", "dump", 2));
     game.Tracks.Add(new TrackSegment("dump-freight", "dump", "freight", 2));
     game.Tracks.Add(new TrackSegment("freight-refinery", "freight", "refinery", 3));
     game.Tracks.Add(new TrackSegment("refinery-warehouse", "refinery", "warehouse", 2));
-    game.Tracks.Add(new TrackSegment("upper-crossing", "refinery", "warehouse-upper", 1, requiresBridge: true, bridgeWorkRequired: 2));
+    game.Tracks.Add(new TrackSegment("upper-crossing", "upper-west", "upper-east", 1, requiresBridge: true, bridgeWorkRequired: 2, layer: 1));
 
     game.AddFacility(new Facility("mine", "mine", FacilityKind.Mine, new Inventory()));
     game.AddFacility(new Facility("dump", "dump", FacilityKind.ResourceDump, new Inventory()));
@@ -31,7 +39,7 @@ static Simulation CreateScenario()
     game.AddVehicle(new Vehicle("miner-01", VehicleRole.Miner, "mine", 8, 4, VehicleTool.MiningDrill | VehicleTool.CargoHandling));
     game.AddVehicle(new Vehicle("transfer-01", VehicleRole.Transfer, "dump", 12, 4, VehicleTool.CargoHandling));
     game.AddVehicle(new Vehicle("freight-01", VehicleRole.Freight, "freight", 12, 8, VehicleTool.CargoHandling));
-    game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "refinery", 12, 8, VehicleTool.CargoHandling));
+    game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "upper-west", 12, 8, VehicleTool.CargoHandling));
     return game;
 }
 
@@ -83,12 +91,12 @@ Check(blocked.Facilities["yard"].Stock[ResourceKind.BridgeKit] == bridgeStockBef
 blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: 1);
 Check(blocked.Tracks.Segments.Single(s => s.Id == "upper-crossing").IsOpen, "bridge opens only after required work");
 blocked.Move("delivery-01", ["upper-crossing"]);
-Check(blocked.Vehicles["delivery-01"].NodeId == "warehouse-upper", "vehicle can use completed elevated crossing");
+Check(blocked.Vehicles["delivery-01"].NodeId == "upper-east", "vehicle can use completed elevated crossing");
 
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 18 logistics, inventory, energy, tool-eligibility, bridge, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 18 logistics, inventory, energy, tool-eligibility, bridge, atomicity, geometry, and full-replay assertions.");
 
 if (args.Length > 0)
 {
@@ -101,7 +109,7 @@ if (args.Length > 0)
         scenarioId = "mine-to-warehouse",
         status = "completed",
         sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
-        facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
+        nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),\n        tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),\n        facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
         {
             id = item.Id,
             kind = item.Kind.ToString(),
