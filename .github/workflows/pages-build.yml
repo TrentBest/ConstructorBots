@@ -117,6 +117,10 @@ jobs:
           assert report["scenarioId"] == "mine-to-warehouse"
           assert report["sourceSha"]
           assert report["eventCount"] == len(report["events"])
+          assert len(report["nodes"]) == 8
+          assert len(report["tracks"]) == 5
+          upper = next(item for item in report["tracks"] if item["id"] == "upper-crossing")
+          assert upper["layer"] == 1 and upper["requiresBridge"] and upper["isOpen"]
           warehouse = next(item for item in report["facilities"] if item["id"] == "warehouse")
           assert warehouse["inventory"]["RefinedAlloy"] == 2
           print(f"PASS: source-derived scenario projection contains {report['eventCount']} events and 2 refined alloy at the warehouse.")
