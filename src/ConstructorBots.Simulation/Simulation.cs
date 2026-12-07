@@ -275,6 +275,40 @@ public sealed class DesignPlan
 
     public void Place(DesignElement element)
     {
+        var normalized = Validate(element);
+        if (!_elements.TryAdd(element.Id, normalized))
+            throw new InvalidOperationException($"Duplicate design element {element.Id}.");
+    }
+
+    public void Revise(DesignElement element)
+    {
+        if (!_elements.ContainsKey(element.Id))
+            throw new InvalidOperationException($"Unknown design element {element.Id}.");
+        var normalized = Validate(element);
+        foreach (var connection in _connections.Values)
+        {
+            if (connection.FromElementId == element.Id && !normalized.Ports.Contains(connection.FromPortId, StringComparer.Ordinal))
+                throw new InvalidOperationException($"Revision would remove connected port {connection.FromPortId} from {element.Id}.");
+            if (connection.ToElementId == element.Id && !normalized.Ports.Contains(connection.ToPortId, StringComparer.Ordinal))
+                throw new InvalidOperationException($"Revision would remove connected port {connection.ToPortId} from {element.Id}.");
+        }
+        _elements[element.Id] = normalized;
+    }
+
+    public bool Remove(string elementId)
+    {
+        if (!_elements.Remove(elementId)) return false;
+        foreach (var connectionId in _connections.Values
+            .Where(item => item.FromElementId == elementId || item.ToElementId == elementId)
+            .Select(item => item.Id).ToArray())
+            _connections.Remove(connectionId);
+        return true;
+    }
+
+    public bool Disconnect(string connectionId) => _connections.Remove(connectionId);
+
+    private static DesignElement Validate(DesignElement element)
+    {
         if (string.IsNullOrWhiteSpace(element.Id) || string.IsNullOrWhiteSpace(element.ArchetypeId))
             throw new ArgumentException("A design element needs an ID and an archetype ID.");
         if (element.Width <= 0 || element.Height <= 0)
@@ -284,8 +318,7 @@ public sealed class DesignPlan
             throw new ArgumentException("Design port IDs must be non-empty and unique.");
         _ = checked(element.X + element.Width);
         _ = checked(element.Y + element.Height);
-        if (!_elements.TryAdd(element.Id, element with { Ports = ports }))
-            throw new InvalidOperationException($"Duplicate design element {element.Id}.");
+        return element with { Ports = ports };
     }
 
     public void Connect(DesignConnection connection)
