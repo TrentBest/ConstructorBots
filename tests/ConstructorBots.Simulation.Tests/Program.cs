@@ -71,6 +71,21 @@ knownNodeNetwork.AddNode(new TrackNode("start", 0, 0));
 Throws<InvalidOperationException>(() => knownNodeNetwork.ResolveRoute("start", []), "empty movement routes are rejected");
 
 var simulation = RunScenario();
+var plannedMineToWarehouse = simulation.Tracks.FindRoute("mine", "warehouse");
+Check(plannedMineToWarehouse.SequenceEqual(["mine-dump", "dump-freight", "freight-refinery", "refinery-warehouse"]), "route planner resolves the connected mine-to-warehouse path");
+
+var tieNetwork = new TrackNetwork();
+tieNetwork.AddNode(new TrackNode("start", 0, 0));
+tieNetwork.AddNode(new TrackNode("a", 1, 1));
+tieNetwork.AddNode(new TrackNode("b", 1, -1));
+tieNetwork.AddNode(new TrackNode("end", 2, 0));
+tieNetwork.Add(new TrackSegment("a-start", "start", "a", 1));
+tieNetwork.Add(new TrackSegment("b-start", "start", "b", 1));
+tieNetwork.Add(new TrackSegment("a-end", "a", "end", 1));
+tieNetwork.Add(new TrackSegment("b-end", "b", "end", 1));
+tieNetwork.Add(new TrackSegment("direct-expensive", "start", "end", 3));
+Check(tieNetwork.FindRoute("start", "end").SequenceEqual(["a-start", "a-end"]), "route planner minimizes energy and resolves equal-cost paths deterministically");
+
 Check(simulation.Tracks.Nodes.Count == 8, "network exposes its explicit spatial nodes");
 Check(simulation.Tracks.Segments.Single(segment => segment.Id == "upper-crossing").Layer == 1, "upper crossing retains its declared vertical layer");
 
@@ -111,7 +126,7 @@ Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-de
 Check(simulation.Events.Count(e => e.StartsWith("cargo.", StringComparison.Ordinal)) == 8, "every handoff is recorded");
 
 var blocked = CreateScenario();
-Throws<InvalidOperationException>(() => blocked.Move("bridge-01", ["upper-crossing"]), "unbuilt elevated route is closed");
+Throws<InvalidOperationException>(() => blocked.Move("bridge-01", ["upper-crossing"]), "unbuilt elevated route is closed");\nThrows<InvalidOperationException>(() => blocked.Tracks.FindRoute("upper-west", "upper-east"), "route planner excludes closed bridge segments");
 Throws<InvalidOperationException>(() => blocked.Move("miner-01", ["mine-dump", "dump-freight", "freight-refinery", "refinery-warehouse"]), "insufficient battery blocks an overlong route");
 Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 5), "cargo capacity rejects oversized loads");
 Throws<InvalidOperationException>(() => blocked.Load("miner-01", "mine", ResourceKind.RawOre, 1), "facility inventory rejects unavailable cargo");
@@ -132,12 +147,12 @@ Check(blocked.Facilities["yard"].Stock[ResourceKind.BridgeKit] == bridgeStockBef
 blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: 1);
 Check(blocked.Tracks.Segments.Single(s => s.Id == "upper-crossing").IsOpen, "bridge opens only after required work");
 blocked.Move("bridge-01", ["upper-crossing"]);
-Check(blocked.Vehicles["bridge-01"].NodeId == "upper-east", "vehicle can use completed elevated crossing");
+Check(blocked.Vehicles["bridge-01"].NodeId == "upper-east", "vehicle can use completed elevated crossing");\nCheck(blocked.Tracks.FindRoute("upper-west", "upper-east").SequenceEqual(["upper-crossing"]), "route planner can use the completed bridge");
 
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
 Check(RunScenario().Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "replay preserves final warehouse state");
 
-Console.WriteLine("PASS: 27 logistics, inventory, energy, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 31 logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
@@ -151,7 +166,7 @@ if (args.Length > 0)
         status = "completed",
         sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
         nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),
-        tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
+        plannedRoute = simulation.Tracks.FindRoute("mine", "warehouse"),\n        tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
         facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
         {
             id = item.Id,
