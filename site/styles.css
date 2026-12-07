@@ -134,3 +134,19 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
  .scenario-metric span,.scenario-provenance{font-size:7px}
  .scenario-events ol{max-height:100px}
 }
+
+.scenario-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.scenario-detail-panel{min-width:0;padding:12px 14px;border:1px solid rgba(174,198,218,.12);background:rgba(4,12,19,.28)}
+.scenario-detail-panel h4{margin:0 0 8px;color:var(--amber);font:8px var(--mono);letter-spacing:.12em}
+.scenario-entity-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:7px 0;border-top:1px solid rgba(174,198,218,.09)}
+.scenario-entity-row strong{font:10px var(--mono);color:#dce7ec}
+.scenario-entity-row span{font:8px var(--mono);color:#8fa2b3;text-align:right}
+.scenario-entity-row small{grid-column:1/-1;font:8px/1.5 var(--mono);color:var(--cyan);overflow-wrap:anywhere}
+@media(max-width:640px){
+ .scenario-detail-grid{grid-template-columns:1fr;gap:6px;margin-top:6px}
+ .scenario-detail-panel{padding:8px 10px}
+ .scenario-detail-panel h4{font-size:7px;margin-bottom:5px}
+ .scenario-entity-row{padding:5px 0}
+ .scenario-entity-row strong{font-size:8px}
+ .scenario-entity-row span,.scenario-entity-row small{font-size:7px}
+}
