@@ -5,7 +5,7 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Runtime state:** Headless .NET 10 logistics/construction contracts plus an Economy-backed ConstructionTreasury adapter for finite capital, approved project funding, and supplier settlement. Simulation #72 and #73 passed the adapter and deterministic finance fixture; Pages #147 validated the financial projection and Pages #154 validated the final six-station visitor UI.  
+**Runtime state:** Headless .NET 10 logistics/construction contracts plus an Economy-backed ConstructionTreasury adapter for finite capital, approved project funding, and supplier settlement. Simulation #72 and #73 passed the adapter and deterministic finance fixture; Pages #147/#154 validated the financial projection and six-station visitor UI. A follow-on supplier-settlement replay assertion at 0ef94 is awaiting Pages #155/#156.  
 **Pages state:** Five-screen kiosk with six conceptual stations, including Treasury & Project Finance, and a source-derived financial panel alongside topology, unrealized-design, construction-yard, and mine-road projections. Pages #147 validated the financial projection; Pages #154 validated and uploaded the final six-station visitor UI; deployment remains gated.
 
 ## 01 — What should a visitor encounter?
