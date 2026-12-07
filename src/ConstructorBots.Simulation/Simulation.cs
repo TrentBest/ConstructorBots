@@ -262,7 +262,8 @@ public sealed record DesignFootprintConflict(string FirstElementId, string Secon
 internal sealed record DesignPlanDocument(
     string Schema,
     DesignElement[] Elements,
-    DesignConnection[] Connections);
+    DesignConnection[] Connections,
+    long Revision = 0);
 
 /// <summary>
 /// An owner-authored spatial plan. It records intent independently of current
@@ -274,6 +275,7 @@ public sealed class DesignPlan
     public const string CurrentSchema = "constructorbots.design-plan.v1";
     private readonly SortedDictionary<string, DesignElement> _elements = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, DesignConnection> _connections = new(StringComparer.Ordinal);
+    public long Revision { get; private set; }
 
     public IReadOnlyCollection<DesignElement> Elements => _elements.Values;
     public IReadOnlyCollection<DesignConnection> Connections => _connections.Values;
@@ -283,6 +285,7 @@ public sealed class DesignPlan
         var normalized = Validate(element);
         if (!_elements.TryAdd(element.Id, normalized))
             throw new InvalidOperationException($"Duplicate design element {element.Id}.");
+        AdvanceRevision();
     }
 
     public void Revise(DesignElement element)
@@ -298,6 +301,7 @@ public sealed class DesignPlan
                 throw new InvalidOperationException($"Revision would remove connected port {connection.ToPortId} from {element.Id}.");
         }
         _elements[element.Id] = normalized;
+        AdvanceRevision();
     }
 
     public bool Remove(string elementId)
@@ -307,10 +311,16 @@ public sealed class DesignPlan
             .Where(item => item.FromElementId == elementId || item.ToElementId == elementId)
             .Select(item => item.Id).ToArray())
             _connections.Remove(connectionId);
+        AdvanceRevision();
         return true;
     }
 
-    public bool Disconnect(string connectionId) => _connections.Remove(connectionId);
+    public bool Disconnect(string connectionId)
+    {
+        if (!_connections.Remove(connectionId)) return false;
+        AdvanceRevision();
+        return true;
+    }
 
     private static DesignElement Validate(DesignElement element)
     {
@@ -340,6 +350,7 @@ public sealed class DesignPlan
             throw new InvalidOperationException("A design connection must join two distinct ports.");
         if (!_connections.TryAdd(connection.Id, connection))
             throw new InvalidOperationException($"Duplicate design connection {connection.Id}.");
+        AdvanceRevision();
     }
 
     public IReadOnlyList<DesignFootprintConflict> FindFootprintConflicts()
@@ -360,8 +371,10 @@ public sealed class DesignPlan
         return conflicts;
     }
 
+    private void AdvanceRevision() => Revision = checked(Revision + 1);
+
     public string ToJson() => JsonSerializer.Serialize(
-        new DesignPlanDocument(CurrentSchema, _elements.Values.ToArray(), _connections.Values.ToArray()),
+        new DesignPlanDocument(CurrentSchema, _elements.Values.ToArray(), _connections.Values.ToArray(), Revision),
         new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
     public static DesignPlan FromJson(string json)
@@ -373,6 +386,7 @@ public sealed class DesignPlan
         var plan = new DesignPlan();
         foreach (var element in document.Elements) plan.Place(element);
         foreach (var connection in document.Connections) plan.Connect(connection);
+        plan.Revision = document.Revision;
         return plan;
     }
 
