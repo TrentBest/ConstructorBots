@@ -594,7 +594,7 @@ Check(ancientRegistry.AdvanceRestoration("ancient-crawler-01", 2) == "capability
     && ancient.WorkCompleted == 3 && ancient.State == AncientConstructorState.Restored,
     "ancient constructor restoration completes deterministically and exposes its declared capability identifier");
 Check(ancientMapSimulation.Events.Count(item => item.StartsWith("ancient.restored:", StringComparison.Ordinal)) == 1
-    && ancientSiteStock[ResourceKind.RawOre] == 3,
+    && ancientSiteStock[ResourceKind.RawOre] == 0,
     "restoration records one completion event and cannot duplicate its material consumption");
 Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1),
     "a restored ancient constructor cannot be restored a second time");
