@@ -22,13 +22,14 @@ The broader RTS progression includes customizable constructors, distributed jobs
 
 ## 02 — Distinct responsibilities
 
-- ConstructorBots owns logistics, construction, vehicle customization, simulation state, and game rules.
+- ConstructorBots owns logistics, construction, vehicle customization, physical inventory, simulation state, and game rules.
+- Economy owns reusable fictional currency, treasury balances, journal-backed operation receipts/idempotency, and project-finance vocabulary. ConstructorBots consumes it through the ConstructionTreasury adapter; game authorization and physical fulfilment remain local.
 - FSM_COS owns capability composition.
 - FSM_Execution remains general workflow execution authority; it is not the game simulation.
 - StoryBuilder owns shared narrative continuity, not game mechanics.
 - Rendering, input, audio, networking, and persistence are hosts/adapters unless later contracts prove otherwise.
 
-No package or runtime dependency is accepted by analogy or branding.
+Dependencies require an owner-directed domain need and a tested source-level consumer. Economy is the explicit financial-domain dependency: it is pinned as a development-branch Git submodule at an exact commit. No NuGet release is assumed. Dynamic market matching, durable finance, and multiplayer remain unimplemented.
 
 ## 03 — Owner-established game systems
 
@@ -76,7 +77,7 @@ Scenario values (energy, capacity, recipe quantities, bridge work/cost) belong i
 
 ## 05 — Broader game issues
 
-- [#2 — Planetary economy and symmetric offensive/defensive multiplayer](https://github.com/TrentBest/ConstructorBots/issues/2): finite starting capital, supply/demand market, persistent base, immutable engagement snapshots, symmetric resolution.
+- [#2 — Planetary economy and symmetric offensive/defensive multiplayer](https://github.com/TrentBest/ConstructorBots/issues/2): the first finite-capital/treasury slice now consumes Economy; dynamic supply/demand market, persistent base, immutable engagement snapshots, and symmetric resolution remain future work. Integration tracking: [#16](https://github.com/TrentBest/ConstructorBots/issues/16) and [Economy #37](https://github.com/TrentBest/TheSingularityWorkshop.Economy/issues/37).
 - [#3 — Ancient constructors and special items](https://github.com/TrentBest/ConstructorBots/issues/3): map-specific lost-age machines, restoration projects, modular host-compatible effects, StoryBuilder lore coordination.
 - [#4 — Multi-modal freight](https://github.com/TrentBest/ConstructorBots/issues/4): roads/lanes, rail grades, shipping/shipyards, hydrogen-powered air freight and interchanges.
 
