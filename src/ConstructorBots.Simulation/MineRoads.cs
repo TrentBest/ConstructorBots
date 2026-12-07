@@ -38,6 +38,7 @@ public sealed class MineRoadLane
     public int TravelTicksOneWay => Surface == RoadSurface.Dirt ? 4 : 2;
     public string? AssignedVehicleId { get; internal set; }
     public int UpgradeWorkCompleted { get; internal set; }
+    public int UpgradeWorkRequired { get; internal set; }
     public bool IsUpgrading { get; internal set; }
 }
 
@@ -120,6 +121,18 @@ public sealed class MineRoadSystem
         _simulation.RecordConstructionEvent($"road.vehicle.assigned:{laneId}:{vehicleId}");
     }
 
+    public void ReleaseVehicle(string laneId)
+    {
+        var lane = LaneById(laneId);
+        if (lane.AssignedVehicleId is null) return;
+        var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
+        if (vehicle.NodeId != lane.MineNodeId || vehicle.CargoCount != 0)
+            throw new InvalidOperationException("A lane vehicle can be released only at the mine endpoint with empty cargo.");
+        var released = lane.AssignedVehicleId;
+        lane.AssignedVehicleId = null;
+        _simulation.RecordConstructionEvent($"road.vehicle.released:{lane.Id}:{released}");
+    }
+
     public MineDeliveryResult DeliverCycle(string laneId)
     {
         var lane = LaneById(laneId);
@@ -157,21 +170,36 @@ public sealed class MineRoadSystem
         return new MineDeliveryResult(lane.Id, vehicle.Id, quantity, travelTicks, mine.Stock, receiver.Id);
     }
 
-    public void UpgradeToPavement(string laneId, string materialFacilityId, ResourceKind material, int materialCost, int workRequired)
+    public void BeginPavementUpgrade(string laneId, string materialFacilityId, ResourceKind material, int materialCost, int workRequired)
     {
         var lane = LaneById(laneId);
-        if (lane.Surface == RoadSurface.Pavement) throw new InvalidOperationException($"Lane {laneId} is already paved.");
+        if (lane.Surface == RoadSurface.Pavement || lane.IsUpgrading)
+            throw new InvalidOperationException($"Lane {laneId} cannot begin this upgrade.");
         if (materialCost <= 0 || workRequired <= 0) throw new ArgumentOutOfRangeException(nameof(materialCost));
         if (!_simulation.Facilities.TryGetValue(materialFacilityId, out var stock))
             throw new InvalidOperationException($"Unknown upgrade material facility {materialFacilityId}.");
         if (lane.AssignedVehicleId is not null) throw new InvalidOperationException("A lane must be unassigned before it can be upgraded.");
         stock.Stock.Remove(material, materialCost);
-        lane.UpgradeWorkCompleted = workRequired;
-        lane.Surface = RoadSurface.Pavement;
-        lane.IsUpgrading = false;
-        _simulation.RecordConstructionEvent($"road.upgraded:{lane.Id}:{lane.Surface}:{lane.UpgradeWorkCompleted}/{workRequired}:{material}:{materialCost}");
+        lane.UpgradeWorkCompleted = 0;
+        lane.UpgradeWorkRequired = workRequired;
+        lane.IsUpgrading = true;
+        _simulation.RecordConstructionEvent($"road.upgrade.started:{lane.Id}:{material}:{materialCost}:work={workRequired}");
     }
 
+    public void AdvancePavementUpgrade(string laneId, int workUnits)
+    {
+        var lane = LaneById(laneId);
+        if (!lane.IsUpgrading) throw new InvalidOperationException($"Lane {laneId} has no active upgrade.");
+        if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
+        var completed = Math.Min(lane.UpgradeWorkRequired, checked(lane.UpgradeWorkCompleted + workUnits));
+        lane.UpgradeWorkCompleted = completed;
+        if (completed == lane.UpgradeWorkRequired)
+        {
+            lane.Surface = RoadSurface.Pavement;
+            lane.IsUpgrading = false;
+        }
+        _simulation.RecordConstructionEvent($"road.upgrade.worked:{lane.Id}:{lane.Surface}:{completed}/{lane.UpgradeWorkRequired}");
+    }
     private ResourceMine MineById(string id) => _mines.TryGetValue(id, out var mine)
         ? mine : throw new InvalidOperationException($"Unknown mine {id}.");
     private MineRoadLane LaneById(string id) => _lanes.TryGetValue(id, out var lane)
