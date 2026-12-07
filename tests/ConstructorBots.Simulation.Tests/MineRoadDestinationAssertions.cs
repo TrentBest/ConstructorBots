@@ -113,5 +113,45 @@ internal static class MineRoadDestinationAssertions
         if (!project.AssignedUnitIds.Contains("roadworks-crane", StringComparer.Ordinal)
             || simulation.Facilities["project-mine-site"].Stock[ResourceKind.BridgeKit] != 0)
             throw new InvalidOperationException("FAIL: project-backed paving must retain exact crew and committed material evidence.");
+
+        // Two more lane projects compete for the same finite crane. The first
+        // project to advance reserves it; the other must wait without paving.
+        projectSiteStock.Add(ResourceKind.BridgeKit, 2);
+        var queuedProjectA = construction.CreateProject("queued-road-project-a", "planned-project-road",
+            "project-mine-site",
+            new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 2);
+        var queuedProjectB = construction.CreateProject("queued-road-project-b", "planned-project-road",
+            "project-mine-site",
+            new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 2);
+        roads.ConnectDirtRoad("queued-project-lane-a", mine.Id, "warehouse-facility", receiverThroughputPerCycle: 8);
+        roads.ConnectDirtRoad("queued-project-lane-b", mine.Id, "warehouse-facility", receiverThroughputPerCycle: 8);
+        roads.BeginPavementUpgrade("queued-project-lane-a", construction, queuedProjectA.Id);
+        roads.BeginPavementUpgrade("queued-project-lane-b", construction, queuedProjectB.Id);
+
+        roads.AdvancePavementUpgrade("queued-project-lane-a", construction, 1);
+        roads.AdvancePavementUpgrade("queued-project-lane-b", construction, 1);
+        if (queuedProjectA.State != ConstructionProjectState.InProgress
+            || queuedProjectB.State != ConstructionProjectState.WaitingForEquipment
+            || queuedProjectA.AssignedUnitIds.Count != 1
+            || queuedProjectB.AssignedUnitIds.Count != 0
+            || roads.Lanes["queued-project-lane-a"].Surface != RoadSurface.Dirt
+            || roads.Lanes["queued-project-lane-b"].Surface != RoadSurface.Dirt)
+            throw new InvalidOperationException("FAIL: concurrent lane projects must reserve one finite crane exclusively and keep both partial lanes dirt.");
+
+        roads.AdvancePavementUpgrade("queued-project-lane-a", construction, 1);
+        roads.AdvancePavementUpgrade("queued-project-lane-b", construction, 1);
+        if (queuedProjectA.State != ConstructionProjectState.WorkComplete
+            || queuedProjectB.State != ConstructionProjectState.InProgress
+            || !queuedProjectB.AssignedUnitIds.Contains("roadworks-crane", StringComparer.Ordinal)
+            || roads.Lanes["queued-project-lane-a"].Surface != RoadSurface.Pavement
+            || roads.Lanes["queued-project-lane-b"].Surface != RoadSurface.Dirt)
+            throw new InvalidOperationException("FAIL: completing one lane project must release the finite crane to the waiting project without prematurely paving it.");
+
+        roads.AdvancePavementUpgrade("queued-project-lane-b", construction, 1);
+        if (queuedProjectB.State != ConstructionProjectState.WorkComplete
+            || roads.Lanes["queued-project-lane-b"].Surface != RoadSurface.Pavement)
+            throw new InvalidOperationException("FAIL: the waiting lane must pave only after its own project reaches WorkComplete.");
     }
 }
