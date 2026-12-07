@@ -68,7 +68,9 @@ function loadScenarioProjection() {
       }
 
       const warehouse = report.facilities.find((facility) => facility.id === "warehouse");
-      const alloy = warehouse?.inventory?.RefinedAlloy ?? 0;\n      const plannedRoute = report.plannedRoute ?? [];\n      const plannedSegments = new Set(plannedRoute);
+      const alloy = warehouse?.inventory?.RefinedAlloy ?? 0;
+      const plannedRoute = report.plannedRoute ?? [];
+      const plannedSegments = new Set(plannedRoute);
       const metrics = [
         { label: "WAREHOUSE / REFINED ALLOY", value: String(alloy) },
         { label: "RECORDED EVENTS", value: String(report.eventCount) },
@@ -173,7 +175,8 @@ function loadScenarioProjection() {
         line.setAttribute("y2", String(to.y));
         line.setAttribute("data-layer", String(track.layer));
         line.classList.add("scenario-track-line");
-        if (track.requiresBridge) line.classList.add("is-bridge", track.isOpen ? "is-open" : "is-closed");\n        if (plannedSegments.has(track.id)) line.classList.add("is-planned");
+        if (track.requiresBridge) line.classList.add("is-bridge", track.isOpen ? "is-open" : "is-closed");
+        if (plannedSegments.has(track.id)) line.classList.add("is-planned");
         const lineTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
         lineTitle.textContent = track.id + " · layer " + track.layer + (track.requiresBridge ? " · bridge " + track.bridgeWorkCompleted + "/" + track.bridgeWorkRequired : "");
         line.append(lineTitle);
@@ -193,7 +196,13 @@ function loadScenarioProjection() {
         label.textContent = node.id;
         map.append(label);
       });
-      root.append(map);\n\n      const routeSummary = document.createElement("p");\n      routeSummary.className = "scenario-route-summary";\n      const plannedEnergy = report.tracks.filter((track) => plannedSegments.has(track.id)).reduce((total, track) => total + track.energyCost, 0);\n      routeSummary.textContent = "LOWEST-ENERGY OPEN ROUTE · " + (plannedRoute.length ? plannedRoute.join(" → ") : "NO ROUTE") + " · " + plannedEnergy + " ENERGY";\n      root.append(routeSummary);
+      root.append(map);
+
+      const routeSummary = document.createElement("p");
+      routeSummary.className = "scenario-route-summary";
+      const plannedEnergy = report.tracks.filter((track) => plannedSegments.has(track.id)).reduce((total, track) => total + track.energyCost, 0);
+      routeSummary.textContent = "LOWEST-ENERGY OPEN ROUTE · " + (plannedRoute.length ? plannedRoute.join(" → ") : "NO ROUTE") + " · " + plannedEnergy + " ENERGY";
+      root.append(routeSummary);
 
       const topology = document.createElement("details");
       topology.className = "scenario-events";
