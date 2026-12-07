@@ -1,0 +1,77 @@
+using ConstructorBots.Simulation;
+
+internal static class CorridorDesignAssertions
+{
+    public static void Run()
+    {
+        var world = new WorldSnapshotReference("world-01", "basin-west", "snapshot-42",
+            "world-local-z-up", "game-unit", "sea-level-datum", 1, 42);
+        var authored = new List<CorridorWaypoint>
+        {
+            new(0, 0, 0), new(10, 2, 1), new(20, 8, 2)
+        };
+        var corridor = new CorridorAlignment("mine-access-alignment", CorridorMode.Road,
+            "mine-access-port", "warehouse-access-port", world, authored);
+        authored[1] = new CorridorWaypoint(999, 999, 999);
+        if (corridor.Waypoints[1] != new CorridorWaypoint(10, 2, 1)
+            || corridor.Revision != 1 || corridor.World.SnapshotId != "snapshot-42")
+            throw new InvalidOperationException("FAIL: corridor intent must defensively preserve ordered waypoints and exact world snapshot identity.");
+
+        var revised = corridor.Revise(1,
+        [
+            new CorridorWaypoint(0, 0, 0),
+            new CorridorWaypoint(10, 4, 1),
+            new CorridorWaypoint(20, 8, 2)
+        ]);
+        if (revised.Revision != 2 || corridor.Revision != 1
+            || revised.Waypoints[1] != new CorridorWaypoint(10, 4, 1)
+            || revised.World != world)
+            throw new InvalidOperationException("FAIL: revising a corridor must create a new immutable revision without mutating prior design intent or its world binding.");
+
+        var refreshedWorld = new WorldSnapshotReference("world-01", "basin-west", "snapshot-43",
+            "world-local-z-up", "game-unit", "sea-level-datum", 1, 43);
+        var resurveyed = revised.Revise(2, revised.Waypoints, refreshedWorld);
+        if (resurveyed.Revision != 3 || resurveyed.World.SnapshotId != "snapshot-43"
+            || resurveyed.World.Revision != 43)
+            throw new InvalidOperationException("FAIL: an explicit re-survey must bind the next design revision to the new world snapshot.");
+
+        try
+        {
+            revised.Revise(1, revised.Waypoints);
+            throw new InvalidOperationException("FAIL: stale corridor revisions must not overwrite newer design intent.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("Stale corridor revision", StringComparison.Ordinal))
+        {
+        }
+
+        try
+        {
+            _ = new CorridorAlignment("bad-corridor", CorridorMode.Road, "same-port", "same-port",
+                world, [new CorridorWaypoint(0, 0, 0), new CorridorWaypoint(1, 0, 0)]);
+            throw new InvalidOperationException("FAIL: corridor endpoints must be distinct.");
+        }
+        catch (ArgumentException)
+        {
+        }
+
+        try
+        {
+            _ = new CorridorAlignment("bad-points", CorridorMode.Rail, "a", "b",
+                world, [new CorridorWaypoint(0, 0, 0), new CorridorWaypoint(0, 0, 0)]);
+            throw new InvalidOperationException("FAIL: adjacent duplicate waypoints must be rejected.");
+        }
+        catch (ArgumentException)
+        {
+        }
+
+        try
+        {
+            _ = new WorldSnapshotReference("world-01", "basin-west", "snapshot-42",
+                "world-local", "game-unit", "datum", 0, 42);
+            throw new InvalidOperationException("FAIL: world coordinate conventions must declare a valid positive vertical axis.");
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+        }
+    }
+}
