@@ -75,6 +75,17 @@ Simulation run [#24](https://github.com/TrentBest/ConstructorBots/actions/runs/4
 
 Scenario values (energy, capacity, recipe quantities, bridge work/cost) belong in fixtures, not universal balance constants.
 
+## Shared cargo handoff vocabulary
+
+The simulation now has a mode-neutral physical cargo contract:
+- CargoManifest represents an immutable batch of one or more typed resources with positive quantities.
+- CargoEndpoint identifies a mine, facility, or vehicle endpoint.
+- CargoTransferReceipt records one completed handoff and its carrier, source, destination, and manifest.
+- Facility/vehicle batch loading and unloading validate the entire manifest before changing inventory. Existing single-resource calls remain supported as wrappers.
+- MineRoadSystem uses the same receipt contract for mine extraction onto the hauler and unloading into the named receiver.
+
+This is a shared description of cargo and handoff evidence, not a universal transport engine. It does not implement shipment orders, intermodal interchange, traffic scheduling, cargo ownership/legal title, or rail/ship/air movement. The receipts are physical evidence and remain distinct from Economy's financial operation receipts. Simulation #82 is queued at exact source 6aa7cb5edb465d42a3aaef7ebad7bf0b3b4a50ce; the new behavior is source-implemented and test-authored pending CI.
+
 ## 05 — Broader game issues
 
 - [#2 — Planetary economy and symmetric offensive/defensive multiplayer](https://github.com/TrentBest/ConstructorBots/issues/2): the first finite-capital/treasury slice now consumes Economy; dynamic supply/demand market, persistent base, immutable engagement snapshots, and symmetric resolution remain future work. Integration tracking: [#16](https://github.com/TrentBest/ConstructorBots/issues/16) and [Economy #37](https://github.com/TrentBest/TheSingularityWorkshop.Economy/issues/37).
