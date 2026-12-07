@@ -264,7 +264,8 @@ function loadScenarioProjection() {
         const access = document.createElement("span");
         access.className = "scenario-world-access";
         access.textContent = world.accessMode.toUpperCase() + " · " + world.availability.toUpperCase()
-          + (world.isActive ? " · ACTIVE" : " · PAUSED");
+          + (world.isActive ? " · ACTIVE" : " · INACTIVE")
+          + " · " + (world.accessEvidence || "NO ACCESS EVIDENCE").toUpperCase();
         const inventory = document.createElement("small");
         const items = Object.entries(world.retainedInventory ?? {});
         inventory.textContent = items.length
