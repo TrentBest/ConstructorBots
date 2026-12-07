@@ -5,7 +5,7 @@
 **Narrative coordinator:** StoryBuilder
 **Destination:** `constructorbots-execution`
 
-This document records the owner's direction for persistent multi-map play, map-specific ancient constructors, recoverable ancient wonders, and the continuing war between two factions. It is a design authority for future implementation planning, not evidence that these systems exist today.
+This document records the owner's direction and design contracts for persistent multi-map play, map-specific ancient constructors, recoverable ancient wonders, and the continuing war between two factions. Its current-truth sections distinguish verified implementation slices from future work.
 
 ## 1. The long war is still happening
 
@@ -117,7 +117,7 @@ The owner still needs to decide map catalogue scale, map unlock rules, optional 
 No runtime dependency on StoryBuilder is implied.
 
 
-## 7. Current implementation boundary — map sessions
+## 10. Current implementation boundary — map sessions
 
 `WorldMapCatalog` in `src/ConstructorBots.Simulation/WorldMaps.cs` is the first executable map-session boundary. It registers stable map IDs with independent `Simulation` instances, distinguishes starting/progression/optional-purchase access modes, records explicit progression or externally verified entitlement evidence, and selects one active map. Gameplay commands submitted through `RunActive` or the map-addressed `RunMap` API are routed only to the active map; an explicitly addressed inactive map is rejected before its simulation is exposed. Switching maps changes the selected simulation without replacing the inactive map's in-memory object, so its current assets and inventory remain available when selected again.
 
