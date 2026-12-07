@@ -315,7 +315,7 @@ Check(project.State == ConstructionProjectState.InProgress && project.WorkComple
 
 var competingProject = construction.CreateProject("z-competing-project", "planned-foundry", "site-stock",
     new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
-    new Dictionary<ResourceKind, int>(), WorkRequired: 1);
+    new Dictionary<ResourceKind, int>(), workRequired: 1);
 construction.Advance("z-competing-project", 1);
 Check(competingProject.State == ConstructionProjectState.WaitingForEquipment && competingProject.AssignedUnitIds.Count == 0,
     "a second project cannot double-book cranes already assigned to an unfinished project");
