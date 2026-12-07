@@ -122,7 +122,7 @@
       "source": "src/ConstructorBots.Simulation/CargoContracts.cs, Simulation.cs, and MineRoads.cs"
     },
     {
-      "claim": "The deterministic scenario report and visitor projection expose the physical handoff ledger for both the mine-to-warehouse scenario and mine-road service fixture. Dedicated Simulation #83 is pending at exact source b51a41749597b5afefc28cffdf8d415559df43; Pages #178 is pending for the updated visitor experience. These are not yet CI-verified.",
+      "claim": "The deterministic scenario report and visitor projection expose the physical handoff ledger for both the mine-to-warehouse scenario and mine-road service fixture. Dedicated Simulation #85 is queued at exact source cda0d774eafe3c28b700ad39144b5037def810ff; matching Pages artifact validation is pending for the updated visitor experience. These are not yet CI-verified.",
       "classification": "source-checked",
       "source": "tests/ConstructorBots.Simulation.Tests/Program.cs and site/app.js"
     },
