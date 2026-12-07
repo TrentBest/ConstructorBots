@@ -338,7 +338,7 @@ if (args.Length > 0)
                 pavement = new { maximumGrossWeight = dirtLane.PavedSpecification.MaximumGrossWeight, maximumPayloadWeight = dirtLane.PavedSpecification.MaximumPayloadWeight, travelTicksOneWay = dirtLane.PavedSpecification.TravelTicksOneWay }
             },
             deliveries = new[] { dirtDelivery, pavedDelivery, secondPavedDelivery, thirdPavedDelivery, finalPavedDelivery }
-                .Select(item => new { item.LaneId, item.VehicleId, item.Delivered, item.TravelTicks, item.RemainingMineStock, item.TransferPointId }),
+                .Select(item => new { laneId = item.LaneId, vehicleId = item.VehicleId, delivered = item.Delivered, travelTicks = item.TravelTicks, remainingMineStock = item.RemainingMineStock, transferPointId = item.TransferPointId }),
             transferInventory = mineRoadSimulation.Facilities["mine-transfer"].Stock.Items
                 .ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
             vehicle = new
