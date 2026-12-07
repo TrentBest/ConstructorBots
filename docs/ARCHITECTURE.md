@@ -214,3 +214,8 @@ The remaining logistics gaps are an in-place pallet-to-warehouse upgrade lifecyc
 - Completion changes the existing facility kind and destination kind in place, preserving their IDs, node, and inventory while switching access to paved-only and applying the new capacity.
 
 The transition is atomic at completion from the simulation's perspective: the destination is not exposed as a warehouse before work reaches its requirement. This remains a narrow domain lifecycle and does not yet reuse the general `ConstructionSystem` project/crew machinery. Exact-source evidence: Simulation [#125](https://github.com/TrentBest/ConstructorBots/actions/runs/47933888378) and Pages [#245](https://github.com/TrentBest/ConstructorBots/actions/runs/47933889465), both at `003aae7dfb6f37cf14358ed58e6222ed639bd287`; Pages uploaded an artifact and skipped deployment.
+
+
+## 18 — Mine level is operational capacity
+
+A paved lane is infrastructure, but it is not productive capacity until an eligible service vehicle is assigned. `MineRoadLane.IsOperational` is derived from completed pavement, the absence of an active lane upgrade, and an assigned vehicle. `MineRoadSystem.GetMineLevel` and `GetQualifyingLaneIds` count only those operational lanes; neither mine level nor lane count is manually assigned. A second paved lane without its own hauler does not increase the mine level. The deterministic scenario now uses two distinct haulers to prove level two, and the Pages scenario projection carries the operational flag for every lane. This is still a fixture-level service-lane rule: it does not yet prove terrain-valid geometry, concurrent traffic, or a constructed lane project.
