@@ -66,6 +66,8 @@ public sealed class MineRoadLane
     public int UpgradeWorkCompleted { get; internal set; }
     public int UpgradeWorkRequired { get; internal set; }
     public bool IsUpgrading { get; internal set; }
+    /// <summary>A paved lane with an assigned, eligible service vehicle contributes to mine level.</summary>
+    public bool IsOperational => Surface == RoadSurface.Pavement && !IsUpgrading && AssignedVehicleId is not null;
     public MineDeliveryTrip? ActiveTrip { get; internal set; }
 }
 
@@ -180,7 +182,7 @@ public sealed class MineRoadSystem
     {
         _ = MineById(mineId);
         return _lanes.Values.Count(lane => StringComparer.Ordinal.Equals(lane.MineId, mineId)
-            && lane.Surface == RoadSurface.Pavement && !lane.IsUpgrading);
+            && lane.IsOperational);
     }
 
     /// <summary>Returns the stable IDs of the completed paved lanes contributing to a mine's level.</summary>
@@ -189,7 +191,7 @@ public sealed class MineRoadSystem
         _ = MineById(mineId);
         return _lanes.Values
             .Where(lane => StringComparer.Ordinal.Equals(lane.MineId, mineId)
-                && lane.Surface == RoadSurface.Pavement && !lane.IsUpgrading)
+                && lane.IsOperational)
             .Select(lane => lane.Id)
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToArray();
