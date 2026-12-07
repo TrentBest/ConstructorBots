@@ -146,6 +146,11 @@ jobs:
           assert [item["travelTicks"] for item in mine_roads["deliveries"]] == [8, 4, 4, 4, 4]
           assert mine_roads["transferInventory"]["RawOre"] == 100
           assert mine_roads["vehicle"]["nodeId"] == "mine-road-head"
+          lane_events = mine_roads["events"]
+          assert any(event.startswith("road.trip.started:mine-access:") for event in lane_events)
+          assert any(event.startswith("road.trip.returning:mine-access:") for event in lane_events)
+          assert any(event.startswith("road.trip.completed:mine-access:") for event in lane_events)
+          assert any(event.startswith("road.vehicle.arrived:mine-access:") for event in lane_events)
           print("PASS: mine-road projection proves zero-cost dirt access, finite extraction, paved load/speed upgrade, and exact transfer accounting.")
           warehouse = next(item for item in report["facilities"] if item["id"] == "warehouse")
           assert warehouse["inventory"]["RefinedAlloy"] == 2
