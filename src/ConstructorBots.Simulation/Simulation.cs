@@ -5,7 +5,7 @@ namespace ConstructorBots.Simulation;
 [Flags]
 public enum VehicleTool { None = 0, MiningDrill = 1, CargoHandling = 2 }
 
-public enum FacilityKind { Mine, ResourceDump, FreightInterchange, Refinery, Warehouse }
+public enum FacilityKind { Mine, ResourceDump, FreightInterchange, Refinery, Pallet, Warehouse }
 public enum VehicleRole { Miner, Transfer, Freight, General }
 public enum ResourceKind { RawOre, RefinedAlloy, BridgeKit }
 
