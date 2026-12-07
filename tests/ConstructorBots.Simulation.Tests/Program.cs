@@ -69,6 +69,27 @@ static Simulation RunScenario()
     return game;
 }
 
+static (Simulation Simulation, MineRoadSystem Roads, ResourceMine Mine, Facility Receiver, Vehicle Vehicle)
+    CreateMineRoadProbe(string vehicleId, int cargoCapacity, int receiverThroughput, int extractionRate, int emptyWeight)
+{
+    var game = new Simulation();
+    game.Tracks.AddNode(new TrackNode("probe-mine", 0, 0));
+    game.Tracks.AddNode(new TrackNode("probe-transfer", 1, 0));
+    var receiver = new Facility("probe-receiver", "probe-transfer", FacilityKind.ResourceDump, new Inventory());
+    game.AddFacility(receiver);
+    var vehicle = new Vehicle(vehicleId, VehicleRole.Miner, "probe-mine", 20, cargoCapacity,
+        VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+    game.AddVehicle(vehicle);
+    var roads = new MineRoadSystem(game,
+        new RoadClassSpecification(RoadSurface.Dirt, 12, 8, 4),
+        new RoadClassSpecification(RoadSurface.Pavement, 48, 36, 2));
+    var mine = roads.RegisterMine("probe-resource", "probe-mine", ResourceKind.RawOre, stock: 20, extractionPerCycle: extractionRate);
+    roads.ConnectDirtRoad("probe-lane", mine.Id, receiver.Id, receiverThroughput);
+    roads.RegisterVehicleProfile(vehicleId, new RoadVehicleProfile(emptyWeight, 1));
+    roads.AssignVehicle("probe-lane", vehicleId);
+    return (game, roads, mine, receiver, vehicle);
+}
+
 var invalidPlacement = new Simulation();
 Throws<InvalidOperationException>(() => invalidPlacement.AddVehicle(new Vehicle("orphan", VehicleRole.General, "missing-node", 4, 1)), "vehicles must start at registered track nodes");
 var knownNodeNetwork = new TrackNetwork();
@@ -279,7 +300,30 @@ Check(secondPavedDelivery.Delivered == 30 && thirdPavedDelivery.Delivered == 30 
     && ironMine.Stock == 0 && transferStock[ResourceKind.RawOre] == 100,
     "finite mine stock is depleted exactly and the final delivery is clamped to remaining material");
 
-Console.WriteLine("PASS: 62 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+
+var overweightProbe = CreateMineRoadProbe("overweight-hauler", cargoCapacity: 20, receiverThroughput: 20, extractionRate: 10, emptyWeight: 13);
+Throws<InvalidOperationException>(() => overweightProbe.Roads.DeliverCycle("probe-lane"),
+    "a vehicle whose empty mass exceeds the dirt-road gross limit is rejected");
+Check(overweightProbe.Mine.Stock == 20 && overweightProbe.Receiver.Stock[ResourceKind.RawOre] == 0
+    && overweightProbe.Vehicle.NodeId == "probe-mine",
+    "rejected overweight transport leaves mine, receiver, and vehicle state unchanged");
+var cargoLimitedProbe = CreateMineRoadProbe("small-hauler", cargoCapacity: 3, receiverThroughput: 20, extractionRate: 10, emptyWeight: 4);
+var cargoLimitedDelivery = cargoLimitedProbe.Roads.DeliverCycle("probe-lane");
+Check(cargoLimitedDelivery.Delivered == 3 && cargoLimitedProbe.Mine.Stock == 17,
+    "vehicle cargo capacity independently limits delivered mine output");
+var receiverLimitedProbe = CreateMineRoadProbe("receiver-limited-hauler", cargoCapacity: 20, receiverThroughput: 2, extractionRate: 10, emptyWeight: 4);
+var receiverLimitedDelivery = receiverLimitedProbe.Roads.DeliverCycle("probe-lane");
+Check(receiverLimitedDelivery.Delivered == 2 && receiverLimitedProbe.Receiver.Stock[ResourceKind.RawOre] == 2,
+    "transfer-point throughput independently limits delivered mine output");
+var overflowProbe = CreateMineRoadProbe("overflow-hauler", cargoCapacity: 20, receiverThroughput: 20, extractionRate: 10, emptyWeight: 4);
+overflowProbe.Receiver.Stock.Add(ResourceKind.RawOre, int.MaxValue);
+Throws<OverflowException>(() => overflowProbe.Roads.DeliverCycle("probe-lane"),
+    "receiver inventory overflow rejects delivery before extraction");
+Check(overflowProbe.Mine.Stock == 20 && overflowProbe.Vehicle.CargoCount == 0
+    && overflowProbe.Vehicle.NodeId == "probe-mine",
+    "failed receiver credit leaves mine stock, vehicle cargo, and position unchanged");
+
+Console.WriteLine("PASS: 68 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
