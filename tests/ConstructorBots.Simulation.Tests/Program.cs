@@ -233,9 +233,11 @@ mineRoadSimulation.AddFacility(new Facility("road-upgrade-stock", "transfer-poin
 mineRoadSimulation.Facilities["road-upgrade-stock"].Stock.Add(ResourceKind.BridgeKit, 3);
 mineRoadSimulation.AddVehicle(new Vehicle("mine-hauler", VehicleRole.Miner, "mine-road-head", 20, 40,
     VehicleTool.MiningDrill | VehicleTool.CargoHandling));
-var mineRoads = new MineRoadSystem(mineRoadSimulation);
+var mineRoads = new MineRoadSystem(mineRoadSimulation,
+    new RoadClassSpecification(RoadSurface.Dirt, maximumGrossWeight: 12, maximumPayloadWeight: 8, travelTicksOneWay: 4),
+    new RoadClassSpecification(RoadSurface.Pavement, maximumGrossWeight: 48, maximumPayloadWeight: 36, travelTicksOneWay: 2));
 var ironMine = mineRoads.RegisterMine("iron-mine", "mine-road-head", ResourceKind.RawOre, stock: 100, extractionPerCycle: 30);
-var dirtLane = mineRoads.ConnectDirtRoad("mine-access", "iron-mine", "mine-transfer");
+var dirtLane = mineRoads.ConnectDirtRoad("mine-access", "iron-mine", "mine-transfer", receiverThroughputPerCycle: 50);
 Check(dirtLane.Surface == RoadSurface.Dirt && dirtLane.UpgradeWorkCompleted == 0
     && mineRoadSimulation.Tracks.Segments.Count == 0
     && mineRoadSimulation.Events.Any(item => item.Contains("construction-cost=0:work=0", StringComparison.Ordinal)),
@@ -276,7 +278,7 @@ Check(secondPavedDelivery.Delivered == 30 && finalPavedDelivery.Delivered == 2
     && ironMine.Stock == 0 && transferStock[ResourceKind.RawOre] == 100,
     "finite mine stock is depleted exactly and the final delivery is clamped to remaining material");
 
-Console.WriteLine("PASS: 65 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
+Console.WriteLine("PASS: 62 design-persistence, factory-manufacturing, physical-delivery, construction-manifest, material-gating, resumable-project, safe-revision, selective-removal, source-derived-design-projection, retained-alternative-layouts, planned-connectivity, footprint-conflict, logistics, inventory, energy, route-planning, tool-eligibility, bridge, spatial-topology, placement, atomicity, and full-replay assertions.");
 
 if (args.Length > 0)
 {
