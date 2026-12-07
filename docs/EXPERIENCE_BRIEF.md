@@ -129,4 +129,11 @@ A first headless implementation slice now exists in `src/ConstructorBots.Simulat
 
 The new executable assertions are in `tests/ConstructorBots.Simulation.Tests/Program.cs`. Exact-head Simulation run [#92](https://github.com/TrentBest/ConstructorBots/actions/runs/47761328454) passed at `a845988c33b3b6fdda2ece8bcc1b703bb28ba194` (.NET 10, 0 warnings/errors). Pages run [#202](https://github.com/TrentBest/ConstructorBots/actions/runs/47761328837) passed the static experience and deterministic scenario, then uploaded the `github-pages` artifact at the same exact source. Deployment was skipped.
 
-**Still not implemented:** durable map save/restore, map switching and inactive-world pause, map catalog/unlock/purchase entitlements, faction-war simulation, ancient-wonder effect resolution, cross-map capability rules beyond registry map identity, and a playable discovery/restoration experience. See [Persistent Worlds and Ancient Wonders](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md).
+**Still not implemented:** durable map save/restore, process-restart persistence, a general simulation clock and offline pause/resume, faction-war simulation, ancient-wonder effect resolution, cross-map capability rules beyond registry map identity, and a playable discovery/restoration experience. The initial in-memory map catalog, map switching, progression access, and externally verified purchase-entitlement gates are now implemented and tested. See [Persistent Worlds and Ancient Wonders](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md).
+
+
+## Map-session implementation update — 2026-12-07
+
+WorldMapCatalog now owns stable map identities and independent in-memory Simulation instances. It distinguishes starting, progression-gated, and optional-purchase maps; records explicit progression or externally verified entitlement evidence; and exposes RunActive / RunMap command boundaries that reject commands addressed to inactive maps. Switching maps retains each map's in-process simulation object and assets. This is not durable persistence across process restarts and does not yet implement a general world clock or offline pause/resume.
+
+Simulation #97 and Pages #209 passed at exact source 9f1ba48683f9a5b7e41217be8ac078fdf6a323cf. Simulation completed the .NET 10 build and assertion harness; Pages reran the harness, validated the map-session source/test gates, and uploaded the artifact. Deployment was skipped. See [Persistent Worlds and Ancient Wonders](PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md) for the authoritative design and implementation boundary.
