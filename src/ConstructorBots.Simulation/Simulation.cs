@@ -99,6 +99,7 @@ public sealed class TrackNetwork
     private readonly Dictionary<string, TrackSegment> _segments = new(StringComparer.Ordinal);
     public IReadOnlyCollection<TrackNode> Nodes => _nodes.Values;
     public IReadOnlyCollection<TrackSegment> Segments => _segments.Values;
+    public bool ContainsNode(string nodeId) => _nodes.ContainsKey(nodeId);
 
     public void AddNode(TrackNode node)
     {
@@ -140,6 +141,8 @@ public sealed class TrackNetwork
 
     public IReadOnlyList<TrackSegment> ResolveRoute(string startNode, IReadOnlyList<string> segmentIds)
     {
+        if (!_nodes.ContainsKey(startNode)) throw new InvalidOperationException($"Unknown route start node {startNode}.");
+        if (segmentIds.Count == 0) throw new InvalidOperationException("A movement route must contain at least one segment.");
         var current = startNode;
         var resolved = new List<TrackSegment>();
         foreach (var id in segmentIds)
@@ -183,12 +186,14 @@ public sealed class Simulation
 
     public void AddFacility(Facility facility)
     {
+        if (!Tracks.ContainsNode(facility.NodeId)) throw new InvalidOperationException($"Facility {facility.Id} references unknown track node {facility.NodeId}.");
         if (!_facilities.TryAdd(facility.Id, facility)) throw new InvalidOperationException($"Duplicate facility {facility.Id}.");
         _events.Add($"facility.added:{facility.Id}:{facility.Kind}");
     }
 
     public void AddVehicle(Vehicle vehicle)
     {
+        if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
         _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}");
     }
