@@ -53,7 +53,7 @@ CargoManifest is an immutable, positive-quantity, multi-resource batch. CargoEnd
 
 These receipts are deliberately narrower than a shipment order or journey: they do not reserve a route, schedule a carrier, establish legal ownership, model an interchange between transport modes, or imply delivery to a final destination. They are not Economy ledger receipts. Road, rail, shipping, and air implementations can reuse the manifest and handoff vocabulary while retaining independent movement, eligibility, throughput, and facility rules.
 
-The new implementation and deterministic regression harness are present in CargoContracts.cs, Simulation.cs, MineRoads.cs, and tests/ConstructorBots.Simulation.Tests/Program.cs. Dedicated Simulation #82 is queued at exact source 6aa7cb5edb465d42a3aaef7ebad7bf0b3b4a50ce; until it passes, classify the behavior as source-implemented/test-authored, not CI-verified.
+The new implementation and deterministic regression harness are present in CargoContracts.cs, Simulation.cs, MineRoads.cs, and tests/ConstructorBots.Simulation.Tests/Program.cs. Dedicated Simulation #83 is pending at exact source b51a41749597b5afefc28cffdf8d415559df43; until it passes, classify the behavior as source-implemented/test-authored, not CI-verified.
 
 ## 05 — Neighboring systems
 
