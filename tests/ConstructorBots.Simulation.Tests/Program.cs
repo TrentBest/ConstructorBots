@@ -108,14 +108,14 @@ Check(blocked.Facilities["mine"].Stock[ResourceKind.RawOre] == mineStockBeforeFa
 
 blocked.Facilities["yard"].Stock.Add(ResourceKind.BridgeKit, 2);
 blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: 1);
-Throws<InvalidOperationException>(() => blocked.Move("delivery-01", ["upper-crossing"]), "partially built bridge remains closed");
+Throws<InvalidOperationException>(() => blocked.Move("bridge-01", ["upper-crossing"]), "partially built bridge remains closed");
 blocked.Facilities["yard"].Stock.Add(ResourceKind.BridgeKit, 2);
 var bridgeStockBeforeOverflow = blocked.Facilities["yard"].Stock[ResourceKind.BridgeKit];
 Throws<OverflowException>(() => blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: int.MaxValue), "bridge progress overflow is rejected before material consumption");
 Check(blocked.Facilities["yard"].Stock[ResourceKind.BridgeKit] == bridgeStockBeforeOverflow, "failed bridge work leaves materials untouched");
 blocked.BuildBridge("upper-crossing", "yard", ResourceKind.BridgeKit, materialCost: 2, workUnits: 1);
 Check(blocked.Tracks.Segments.Single(s => s.Id == "upper-crossing").IsOpen, "bridge opens only after required work");
-blocked.Move("delivery-01", ["upper-crossing"]);
+blocked.Move("bridge-01", ["upper-crossing"]);
 Check(blocked.Vehicles["bridge-01"].NodeId == "upper-east", "vehicle can use completed elevated crossing");
 
 Check(RunScenario().Events.SequenceEqual(RunScenario().Events), "complete scenario replay produces identical event trace");
