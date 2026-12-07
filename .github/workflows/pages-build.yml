@@ -116,6 +116,16 @@ jobs:
           report = json.loads(Path("_site/scenario.json").read_text(encoding="utf-8"))
           assert report["schema"] == "constructorbots.scenario-report.v1"
           assert report["status"] == "completed"
+          financial = report["financial"]
+          assert financial["classification"] == "fictional-currency-process-local-ledger"
+          assert financial["initialCapital"] == 500
+          assert financial["treasury"]["balance"] == 300
+          assert financial["project"]["approvedBudget"] == 200
+          assert financial["project"]["allocated"] == 200
+          assert financial["project"]["balance"] == 125
+          assert financial["project"]["supplierPaid"] == 75
+          assert financial["ledgerEntryCount"] == 5
+          assert len(financial["operationReceipts"]) == 3
           assert report["scenarioId"] == "mine-to-warehouse"
           assert report["sourceSha"]
           assert report["eventCount"] == len(report["events"])
