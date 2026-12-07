@@ -1,6 +1,6 @@
 # ConstructorBots Architecture
 
-**Status:** Initial headless logistics runtime implemented · domain and movement rules remain provisional  
+**Status:** Headless logistics runtime with coordinate/layer-aware track topology implemented · movement rules remain provisional  
 **Authority:** ConstructorBots owns the simulation and its domain contracts.
 
 ## 01 — What
@@ -60,15 +60,15 @@ Add a dependency only when an actual source-level consumer and tests establish t
 
 The source-backed implementation is in `src/ConstructorBots.Simulation/Simulation.cs`:
 
-- `TrackNetwork` stores named undirected segments and resolves an ordered segment path from a vehicle's current node. Unknown, disconnected, or closed segments reject the route.
-- `TrackSegment` has fixture-defined energy cost. A segment can require bridge work and remains closed until its work threshold is met. This is a logical gate, not yet spatial crossing geometry or elevation/clearance simulation.
+- `TrackNetwork` stores registered `TrackNode` records with integer X/Y coordinates and discrete vertical layers. `TrackSegment` records two endpoint IDs and a layer; both endpoints must be registered on that layer. Ordered route resolution rejects unknown, disconnected, empty, or closed paths.
+- Interior geometric crossings on the same layer are rejected. A crossing between layers is allowed only when the upper segment declares bridge construction. The upper segment remains closed until its material/work threshold is met. This is a deliberately small straight-edge geometry contract, not terrain, ramp, clearance, support, collision, or traffic simulation.
 - `Vehicle` carries role metadata, an explicit tool bitset, node, battery capacity/current energy, cargo capacity, and typed cargo. Mining requires a mining-drill tool; loading/unloading requires cargo-handling capability. Roles are not yet a full chassis/loadout compatibility system.
 - `Facility` owns typed inventory. Loading/unloading require co-location and preserve quantities. Inventory/capacity checks are performed before mutation to avoid partial transfers.
 - `Simulation` applies extraction, movement, loading/unloading, recipe conversion, and bridge work synchronously in caller-supplied order. Accepted transitions append stable human-readable events.
 - `Recipe` and scenario quantities are supplied by the caller. No universal balance constants are embedded in the engine.
 - Bridge work computes its next progress before consuming materials, preventing arithmetic failure from consuming stock without advancing construction.
 
-The executable harness is `tests/ConstructorBots.Simulation.Tests/Program.cs`. It runs without third-party test packages and exercises the full mine-to-warehouse event trace, vehicle tool eligibility, capacity/inventory/energy failures, bridge gating, and repeatable full-scenario replay.
+The executable harness is `tests/ConstructorBots.Simulation.Tests/Program.cs`. It runs without third-party test packages and exercises the full mine-to-warehouse event trace, vehicle tool eligibility, registered-node placement, spatial topology, same-layer crossing rejection, bridge-required upper crossings, capacity/inventory/energy failures, bridge gating, failure atomicity, and repeatable full-scenario replay. The current candidate reports 25 assertions; exact-head CI is pending.
 
 ## 07 — Conceptual data flow
 
@@ -102,7 +102,7 @@ This is a conceptual domain flow. The current implementation covers a subset of 
 
 ## 08 — Explicitly unimplemented contracts
 
-- Spatial node coordinates, vertical layers, crossing geometry, clearance, and support rules.
+- Terrain, curved/graded track geometry, ramps, junction geometry, clearance, structural support, and full collision/occupancy rules.
 - Route finding, route assignment, junction policy, occupancy, collision, blocking, deadlock, and traffic scheduling.
 - Chassis/module slots, full loadout compatibility, tool upgrades, and role-specific movement constraints.
 - Battery depletion over time, charging facilities, and recharge logistics.
@@ -117,7 +117,7 @@ Do not hide these rules in renderer code or scenario-specific magic numbers.
 ## 09 — Roadmap from the current slice
 
 1. Extend vehicle capabilities and loadout compatibility behind tests.
-2. Define spatial layers and crossing geometry; distinguish a logical bridge-gated segment from a physically valid overpass.
+2. Extend the initial integer-coordinate/layer crossing contract with ramps, terrain/grade, junction geometry, and traffic/occupancy rules.
 3. Introduce scenario serialization/projection so Pages can display source-derived simulation state.
 4. Define explicit logistics orders and deterministic step/traffic semantics.
 5. Add transport modes, economy, persistence, and strategic engagements in bounded issues.
