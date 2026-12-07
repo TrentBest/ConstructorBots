@@ -158,6 +158,8 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scenario-receipt{display:flex;flex-direction:column;gap:2px;padding:5px 0}
 .scenario-receipt code{color:#c5d4dc;font:7px/1.4 var(--mono);overflow-wrap:anywhere}
 .scenario-receipt span{color:var(--cyan);font:8px var(--mono)}
+.scenario-cargo-panel{grid-column:1/-1}
+.scenario-cargo-panel .scenario-receipt small{color:#8fa6b5;font:7px/1.5 var(--mono);overflow-wrap:anywhere}
 @media(max-width:640px){
  .scenario-detail-grid{grid-template-columns:1fr;gap:6px;margin-top:6px}
  .scenario-detail-panel{padding:8px 10px}
