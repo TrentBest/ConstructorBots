@@ -544,6 +544,15 @@ if (args.Length > 0)
         sourceSha = Environment.GetEnvironmentVariable("SOURCE_SHA"),
         nodes = simulation.Tracks.Nodes.OrderBy(item => item.Id).Select(item => new { id = item.Id, x = item.X, y = item.Y, layer = item.Layer }),
         plannedRoute = simulation.Tracks.FindRoute("mine", "warehouse"),
+        cargoTransfers = simulation.CargoTransfers.Select(item => new
+        {
+            id = item.Id,
+            source = new { kind = item.Source.Kind.ToString(), id = item.Source.Id },
+            destination = new { kind = item.Destination.Kind.ToString(), id = item.Destination.Id },
+            carrierId = item.CarrierId,
+            totalQuantity = item.Manifest.TotalQuantity,
+            manifest = item.Manifest.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
+        }),
         designPlan = new
         {
             schema = DesignPlan.CurrentSchema,
@@ -620,6 +629,15 @@ if (args.Length > 0)
                 .Select(item => new { laneId = item.LaneId, vehicleId = item.VehicleId, delivered = item.Delivered, travelTicks = item.TravelTicks, remainingMineStock = item.RemainingMineStock, transferPointId = item.TransferPointId }),
             transferInventory = mineRoadSimulation.Facilities["mine-transfer"].Stock.Items
                 .ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+            cargoTransfers = mineRoadSimulation.CargoTransfers.Select(item => new
+            {
+                id = item.Id,
+                source = new { kind = item.Source.Kind.ToString(), id = item.Source.Id },
+                destination = new { kind = item.Destination.Kind.ToString(), id = item.Destination.Id },
+                carrierId = item.CarrierId,
+                totalQuantity = item.Manifest.TotalQuantity,
+                manifest = item.Manifest.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
+            }),
             vehicle = new
             {
                 id = mineRoadSimulation.Vehicles["mine-hauler"].Id,
