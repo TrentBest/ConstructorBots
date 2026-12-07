@@ -245,6 +245,22 @@ if (args.Length > 0)
             connections = simulation.Design.Connections.OrderBy(item => item.Id).Select(item => new { id = item.Id, fromElementId = item.FromElementId, fromPortId = item.FromPortId, toElementId = item.ToElementId, toPortId = item.ToPortId }),
             footprintConflicts = simulation.Design.FindFootprintConflicts().Select(item => new { firstElementId = item.FirstElementId, secondElementId = item.SecondElementId })
         },
+        construction = new
+        {
+            factories = construction.Factories.Values.OrderBy(item => item.Id).Select(item => new { id = item.Id, nodeId = item.NodeId }),
+            units = construction.Units.Values.OrderBy(item => item.VehicleId).Select(item => new { vehicleId = item.VehicleId, kind = item.Kind.ToString(), nodeId = constructionSimulation.Vehicles[item.VehicleId].NodeId }),
+            projects = construction.Projects.Values.OrderBy(item => item.Id).Select(item => new
+            {
+                id = item.Id,
+                designElementId = item.DesignElementId,
+                siteFacilityId = item.SiteFacilityId,
+                state = item.State.ToString(),
+                workRequired = item.WorkRequired,
+                workCompleted = item.WorkCompleted,
+                requiredUnits = item.RequiredUnits.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+                requiredMaterials = item.RequiredMaterials.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value)
+            })
+        },
         tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
         facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
         {
