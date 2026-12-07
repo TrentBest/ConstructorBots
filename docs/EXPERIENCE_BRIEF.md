@@ -5,8 +5,8 @@
 **Owner:** ConstructorBots  
 **Narrative coordinator:** StoryBuilder  
 **Repository visibility:** Public  
-**Runtime state:** Headless .NET 10 logistics/construction contracts plus an Economy-backed ConstructionTreasury adapter for finite capital, approved project funding, and supplier settlement; exact-head integration verification pending  
-**Pages state:** Five-screen kiosk now includes a sixth Treasury & Project Finance station and a planned source-derived financial panel alongside topology, unrealized-design, construction-yard, and mine-road projections; exact-head artifact validation pending; publication remains gated
+**Runtime state:** Headless .NET 10 logistics/construction contracts plus an Economy-backed ConstructionTreasury adapter for finite capital, approved project funding, and supplier settlement. Simulation #72 passed the adapter tests; Pages #147 validated the deterministic financial projection; Simulation #73 and final visitor UI Pages #154 are in progress.  
+**Pages state:** Five-screen kiosk now includes a sixth Treasury & Project Finance station and a source-derived financial panel alongside topology, unrealized-design, construction-yard, and mine-road projections. Pages #147 uploaded the financial projection artifact; Pages #154 is validating the final six-station visitor UI; publication remains gated.
 
 ## 01 — What should a visitor encounter?
 
