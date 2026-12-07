@@ -1,6 +1,6 @@
 # Economy integration contract
 
-**Status:** First source-level consumer implemented · financial projection passed Pages #147 · dedicated Simulation #73 and final visitor UI Pages #154 in progress · process-local fictional treasury only  
+**Status:** First source-level consumer implemented · Simulation #73 passed · six-station financial visitor artifact Pages #154 passed · process-local fictional treasury only  
 **Owner:** ConstructorBots owns the game simulation; [TheSingularityWorkshop.Economy](https://github.com/TrentBest/TheSingularityWorkshop.Economy) owns reusable financial-domain primitives.
 
 ## What / why
