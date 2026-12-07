@@ -554,7 +554,52 @@ Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
 Check(warehouseBeforeFinancialSettlement == physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy],
     "financial funding and supplier settlement do not mint or teleport physical inventory");
 
-Console.WriteLine("PASS: deterministic logistics/construction assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
+
+var ancientMapSimulation = new Simulation();
+ancientMapSimulation.Tracks.AddNode(new TrackNode("ancient-site", 0, 0));
+var ancientSiteStock = new Inventory();
+ancientSiteStock.Add(ResourceKind.RawOre, 5);
+ancientMapSimulation.AddFacility(new Facility("ancient-restoration-yard", "ancient-site", FacilityKind.Warehouse, ancientSiteStock));
+var ancientRegistry = new AncientConstructorRegistry(ancientMapSimulation, "map:ashen-basin");
+var ancient = ancientRegistry.Register(new AncientConstructorDefinition(
+    "ancient-crawler-01", "map:ashen-basin", "faction:unresolved", "lineage:basalt-crawlers",
+    "ancient-restoration-yard", "ancient-site", "capability:basalt-survey-array",
+    new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 4 }, workRequired: 3));
+Check(ancient.State == AncientConstructorState.Dormant && ancientRegistry.Constructors.Count == 1,
+    "ancient constructors register as dormant, map-owned entities with explicit faction, lineage, site, and restoration contract");
+Check(ancientRegistry.Discover("ancient-crawler-01")
+    && !ancientRegistry.Discover("ancient-crawler-01")
+    && ancient.State == AncientConstructorState.Discovered,
+    "ancient discovery is map-local and idempotent");
+Throws<InvalidOperationException>(() => new AncientConstructorRegistry(ancientMapSimulation, "map:other-world")
+    .Register(new AncientConstructorDefinition(
+        "foreign-ancient", "map:ashen-basin", "faction:unresolved", "lineage:basalt-crawlers",
+        "ancient-restoration-yard", "ancient-site", "capability:foreign",
+        new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 }, workRequired: 1)),
+    "a map-specific ancient constructor cannot be registered in another map's registry");
+var ancientStockBeforeRejectedRestore = ancientSiteStock[ResourceKind.RawOre];
+Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1),
+    "restoration fails closed when the map-local site lacks its full material manifest");
+Check(ancientSiteStock[ResourceKind.RawOre] == ancientStockBeforeRejectedRestore
+    && ancient.WorkCompleted == 0 && !ancient.MaterialsCommitted
+    && ancient.State == AncientConstructorState.Discovered,
+    "failed ancient restoration preserves all materials, work, and discovery state");
+ancientSiteStock.Add(ResourceKind.RawOre, 2);
+Check(ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1) == string.Empty
+    && ancient.WorkCompleted == 1 && ancient.MaterialsCommitted
+    && ancientSiteStock[ResourceKind.RawOre] == 3
+    && ancient.State == AncientConstructorState.Restoring,
+    "restoration commits its explicit material manifest once and retains partial work");
+Check(ancientRegistry.AdvanceRestoration("ancient-crawler-01", 2) == "capability:basalt-survey-array"
+    && ancient.WorkCompleted == 3 && ancient.State == AncientConstructorState.Restored,
+    "ancient constructor restoration completes deterministically and exposes its declared capability identifier");
+Check(ancientMapSimulation.Events.Count(item => item.StartsWith("ancient.restored:", StringComparison.Ordinal)) == 1
+    && ancientSiteStock[ResourceKind.RawOre] == 3,
+    "restoration records one completion event and cannot duplicate its material consumption");
+Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("ancient-crawler-01", 1),
+    "a restored ancient constructor cannot be restored a second time");
+
+Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoration assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
 
 if (args.Length > 0)
 {
