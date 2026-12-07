@@ -523,7 +523,9 @@ if (args.Length > 0)
             {
                 new { operationId = capitalReceipt.OperationId, kind = capitalReceipt.Kind.ToString(), amount = capitalReceipt.Amount.Value, replay = capitalReceipt.IsReplay },
                 new { operationId = fundingReceipt.OperationId, kind = fundingReceipt.Kind.ToString(), amount = fundingReceipt.Amount.Value, replay = fundingReceipt.IsReplay },
-                new { operationId = paymentReceipt.OperationId, kind = paymentReceipt.Kind.ToString(), amount = paymentReceipt.Amount.Value, replay = paymentReceipt.IsReplay }
+                new { operationId = fundingReplay.OperationId, kind = fundingReplay.Kind.ToString(), amount = fundingReplay.Amount.Value, replay = fundingReplay.IsReplay },
+                new { operationId = paymentReceipt.OperationId, kind = paymentReceipt.Kind.ToString(), amount = paymentReceipt.Amount.Value, replay = paymentReceipt.IsReplay },
+                new { operationId = paymentReplay.OperationId, kind = paymentReplay.Kind.ToString(), amount = paymentReplay.Amount.Value, replay = paymentReplay.IsReplay }
             },
             ledgerEntryCount = constructionTreasury.GetEntries(constructionTreasury.TreasuryAccount.Id).Count
                 + constructionTreasury.GetEntries(projectAccount.Id).Count
