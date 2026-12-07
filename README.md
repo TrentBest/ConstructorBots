@@ -123,3 +123,8 @@ The 100,000+ bot population is an architectural target, not a current benchmark 
 ## Independent world-map sessions
 
 The development branch now includes an initial `WorldMapCatalog` contract for stable map identities, independent in-memory simulations, active-map-only command routing (`RunActive`/`RunMap`), progression-gated access, and optional-purchase entitlement recording. Switching maps retains their in-process state. Simulation #97 and Pages #209 passed at exact source `9f1ba48683f9a5b7e41217be8ac078fdf6a323cf`; Pages uploaded the validated artifact and skipped deployment. Durable save/load, process-restart persistence, a simulation clock, and payment processing are not implemented yet. See [Persistent Worlds and Ancient Wonders](docs/PERSISTENT_WORLDS_AND_ANCIENT_WONDERS.md) and the [implementation matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md) for the exact boundary.
+
+
+## Typed logistics destinations
+
+The development branch now distinguishes pallet and warehouse destination contracts. Pallets accept dirt or paved access; warehouses require paved access. Each destination declares a finite aggregate storage capacity, and capacity preflight is non-mutating. These contracts are registered against typed facilities and covered by executable assertions. They are not yet wired into mine-lane delivery, pallet-to-warehouse upgrades, onward depot/shipyard/spaceport routing, or the Pages projection. See [Architecture](docs/ARCHITECTURE.md), the [implementation matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md), and [issue #18](https://github.com/TrentBest/ConstructorBots/issues/18).
