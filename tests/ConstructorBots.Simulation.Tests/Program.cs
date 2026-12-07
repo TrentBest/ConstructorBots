@@ -396,6 +396,8 @@ var constructionCurrency = new SimulatedCurrency(
     SimulatedCurrencyId.New(), "Construction Credit", "CC", 2);
 var constructionTreasury = new ConstructionTreasury(
     constructionCurrency, Guid.NewGuid(), EconomyEntityId.New());
+var physicalProbe = CreateScenario();
+var warehouseBeforeFinancialSettlement = physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy];
 var capitalProject = new CapitalProject(
     CapitalProjectId.New(), EconomyEntityId.New(),
     "North Ridge Foundry", "Fund the first foundry construction package.", DateTimeOffset.UnixEpoch);
@@ -407,6 +409,8 @@ var projectBudget = ProjectBudgetBaseline.Propose(
     .Approve(DateTimeOffset.UnixEpoch, Guid.NewGuid());
 var projectAccount = constructionTreasury.RegisterProject(
     capitalProject, projectBudget, Guid.NewGuid());
+Check(projectAccount.Currency.Id == constructionCurrency.Id,
+    "construction project accounts use the scenario's exact Economy currency identity");
 var supplierAccount = constructionTreasury.RegisterPayee(Guid.NewGuid(), EconomyEntityId.New());
 var capitalOperation = Guid.NewGuid();
 constructionTreasury.Capitalize(
@@ -449,8 +453,6 @@ Throws<InvalidOperationException>(() => constructionTreasury.PaySupplier(
     Guid.NewGuid(), capitalProject.Id, supplierAccount.Id,
     new SimulatedAmount(1m, mismatchedCurrency.Id), DateTimeOffset.UnixEpoch),
     "the Economy ledger rejects a currency mismatch at the financial boundary");
-var physicalProbe = CreateScenario();
-var warehouseBeforeFinancialSettlement = physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy];
 Check(warehouseBeforeFinancialSettlement == physicalProbe.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy],
     "financial funding and supplier settlement do not mint or teleport physical inventory");
 
