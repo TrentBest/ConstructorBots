@@ -161,6 +161,17 @@ internal static class CorridorVisualFixtureAssertions
             || !Segments.Any(segment => segment.Surface == RoadSurface.Pavement))
             throw new InvalidOperationException("FAIL: visual fixture must include all owner-defined state samples and dirt/pavement distinctions.");
 
+        var expectedColors = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["PlannedUnapproved"] = "red-translucent",
+            ["ApprovedRequirementsUnavailable"] = "orange-translucent",
+            ["UnderConstruction"] = "green-translucent",
+            ["Built"] = "solid-surface"
+        };
+        if (Segments.Any(segment => !expectedColors.TryGetValue(segment.ConstructionState, out var color)
+            || segment.StateColor != color))
+            throw new InvalidOperationException("FAIL: owner-defined visual-state colors must remain bound to their exact state labels.");
+
         var (simulation, intersection) = CreateJunctionFixture();
         if (intersection.NodeId != "yard-junction"
             || simulation.Tracks.Segments.Count(segment => segment.A == intersection.NodeId || segment.B == intersection.NodeId) != 4
@@ -170,6 +181,12 @@ internal static class CorridorVisualFixtureAssertions
             || simulation.Vehicles["yard-hauler-a"].NodeId != "yard-junction"
             || simulation.Vehicles["yard-hauler-b"].NodeId != "north-gate")
             throw new InvalidOperationException("FAIL: visual fixture must expose deterministic junction occupancy and a queued opposing vehicle.");
+
+        var replay = CreateJunctionFixture();
+        if (!simulation.Events.SequenceEqual(replay.Simulation.Events)
+            || !intersection.Reservations.Select(item => item.ToString()).SequenceEqual(
+                replay.Intersection.Reservations.Select(item => item.ToString())))
+            throw new InvalidOperationException("FAIL: the same visual fixture must reproduce identical junction occupancy and reservation history.");
 
         if (new[] { "engineering", "industrial" }.Distinct(StringComparer.Ordinal).Count() != 2)
             throw new InvalidOperationException("FAIL: visual comparison treatments must remain distinct while sharing one fixture identity.");
