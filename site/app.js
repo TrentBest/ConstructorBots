@@ -361,6 +361,58 @@ function loadScenarioProjection() {
       corridorPanel.append(corridorNote);
       root.append(corridorPanel);
 
+      const layoutMove = report.layoutReconfiguration;
+      if (!layoutMove || layoutMove.schema !== "constructorbots.layout-reconfiguration-projection.v1"
+          || layoutMove.fixture !== "deterministic-time-only-layout-move"
+          || layoutMove.evidenceKind !== "deterministic-simulation-fixture"
+          || layoutMove.costModel !== "Work only; no materials, factory stock, or crew are consumed."
+          || layoutMove.stages?.length !== 3
+          || layoutMove.stages[0].state.state !== "Planned"
+          || layoutMove.stages[1].state.state !== "InProgress"
+          || layoutMove.stages[2].state.state !== "Complete") {
+        throw new Error("Layout reconfiguration projection is missing or incorrectly classified");
+      }
+      const layoutPanel = document.createElement("section");
+      layoutPanel.className = "scenario-detail-panel scenario-layout-reconfiguration-panel";
+      const layoutHeading = document.createElement("h4");
+      layoutHeading.textContent = "WORKSITE RECONFIGURATION · TIME-ONLY MOVE";
+      layoutPanel.append(layoutHeading);
+      const layoutStatus = document.createElement("p");
+      layoutStatus.className = "scenario-corridor-status";
+      layoutStatus.textContent = "DETERMINISTIC FIXTURE · DESIGN INTENT ONLY · NO MATERIALS OR CREW CONSUMED";
+      layoutPanel.append(layoutStatus);
+      const layoutIdentity = document.createElement("p");
+      layoutIdentity.className = "scenario-corridor-identity";
+      layoutIdentity.textContent = layoutMove.elementId + " · " + layoutMove.archetypeId
+        + " · " + layoutMove.footprint.width + " × " + layoutMove.footprint.height
+        + " · " + layoutMove.projectId;
+      layoutPanel.append(layoutIdentity);
+      const layoutStages = document.createElement("ol");
+      layoutStages.className = "scenario-dispatch-stages";
+      const layoutStageNames = {
+        planned: "01 / ORIGINAL FOOTPRINT",
+        "partial-work": "02 / DISMANTLE + REBUILD WORK",
+        completed: "03 / NEW LAYOUT APPLIED"
+      };
+      layoutMove.stages.forEach((stage) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = layoutStageNames[stage.id] || stage.id.toUpperCase();
+        const detail = document.createElement("span");
+        detail.textContent = "POSITION " + stage.state.x + "," + stage.state.y
+          + " · WORK " + stage.state.workCompleted + "/" + stage.state.workRequired
+          + " · " + stage.state.state;
+        item.append(title, detail);
+        layoutStages.append(item);
+      });
+      layoutPanel.append(layoutStages);
+      const layoutBoundary = document.createElement("p");
+      layoutBoundary.className = "scenario-finance-note";
+      layoutBoundary.textContent = layoutMove.scope.toUpperCase()
+        + " · SOURCE-SNAPSHOT CHECKS PREVENT STALE MOVES FROM OVERWRITING NEWER DESIGN.";
+      layoutPanel.append(layoutBoundary);
+      root.append(layoutPanel);
+
       const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
       const minX = Math.min(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x));
       const maxX = Math.max(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x + element.width));
