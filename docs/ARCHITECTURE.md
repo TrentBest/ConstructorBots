@@ -273,3 +273,10 @@ The inspected Physics development foundations include immutable cell-centred `Te
 Before every advance, the system compares the current element with the captured source snapshot. An intervening edit to that element rejects the stale project without advancing its work. Unrelated plan edits do not invalidate the move. A completed move does not discard footprint overlaps; the existing conflict query remains the authority for showing competing layout intent.
 
 **Boundary:** the current contract moves authored `DesignElement` records only. It does not yet relocate operational `Facility` or `ConstructionFactory` objects, retarget `MineRoadLane` endpoints, or revise a `CorridorAlignment` under a work project. Those require separate operational reconfiguration contracts that preserve inventory, vehicle position, lane occupancy, and snapshot provenance. Do not describe this design-plan slice as a physically moved warehouse or factory.
+
+
+## Mine-road finite-fleet contention and evidence projection
+
+MineRoadDestinationAssertions.Run now exposes a read-only projection from the same fixture that asserts two approved paving projects compete for one manufactured crane. The scenario report serializes three observed checkpoints: exclusive reservation with project B waiting; project A completion and crane reassignment to B; and independent completion of B. The Pages workflow validates project states, exact crew ownership, and both lane surfaces at every checkpoint before the Fleet Dispatch exhibit renders the record.
+
+The important domain boundary is that ConstructionSystem owns exclusive machine reservation, work progression, and crew release, while MineRoadSystem owns each bound lane's surface transition. A lane remains dirt until its own project reaches WorkComplete. This evidence proves deterministic reservation/reuse and project-bound paving; it is not an autonomous dispatcher, traffic scheduler, real-time telemetry stream, or specialized machine productivity model.
