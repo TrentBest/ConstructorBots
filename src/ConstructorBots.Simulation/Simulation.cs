@@ -104,9 +104,23 @@ public sealed class TrackNetwork
 {
     private readonly Dictionary<string, TrackNode> _nodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TrackSegment> _segments = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _controlledJunctionNodes = new(StringComparer.Ordinal);
     public IReadOnlyCollection<TrackNode> Nodes => _nodes.Values;
     public IReadOnlyCollection<TrackSegment> Segments => _segments.Values;
     public bool ContainsNode(string nodeId) => _nodes.ContainsKey(nodeId);
+
+    internal void RegisterControlledJunction(string nodeId)
+    {
+        if (!_nodes.TryGetValue(nodeId, out var node)) throw new InvalidOperationException($"Unknown controlled junction node {nodeId}.");
+        if (node.Layer != 0) throw new InvalidOperationException("At-grade intersections must be registered on surface layer zero.");
+        var degree = _segments.Values.Count(segment => segment.A == nodeId || segment.B == nodeId);
+        if (degree < 3) throw new InvalidOperationException($"Controlled junction {nodeId} needs at least three connected approach segments.");
+        if (!_controlledJunctionNodes.Add(nodeId)) throw new InvalidOperationException($"Junction node {nodeId} is already controlled.");
+    }
+
+    private bool IsUnregisteredMultiApproachNode(string nodeId) =>
+        !_controlledJunctionNodes.Contains(nodeId)
+        && _segments.Values.Count(segment => segment.A == nodeId || segment.B == nodeId) >= 3;
 
     public void AddNode(TrackNode node)
     {
@@ -158,6 +172,7 @@ public sealed class TrackNetwork
     {
         if (!_nodes.ContainsKey(startNode)) throw new InvalidOperationException($"Unknown route start node {startNode}.");
         if (!_nodes.ContainsKey(destinationNode)) throw new InvalidOperationException($"Unknown route destination node {destinationNode}.");
+        if (IsUnregisteredMultiApproachNode(startNode)) throw new InvalidOperationException($"Route start {startNode} is an unregistered multi-approach junction.");
         if (startNode == destinationNode) return Array.Empty<string>();
 
         var distances = new Dictionary<string, int>(StringComparer.Ordinal) { [startNode] = 0 };
@@ -181,6 +196,7 @@ public sealed class TrackNetwork
                 .OrderBy(item => item.Id, StringComparer.Ordinal))
             {
                 var next = segment.Other(current.Node);
+                if (IsUnregisteredMultiApproachNode(next)) continue;
                 var candidate = checked(current.Cost + segment.EnergyCost);
                 if (distances.TryGetValue(next, out var known) && candidate >= known) continue;
                 if (distances.TryGetValue(next, out known)) frontier.Remove((known, next));
@@ -209,6 +225,7 @@ public sealed class TrackNetwork
     {
         if (!_nodes.ContainsKey(startNode)) throw new InvalidOperationException($"Unknown route start node {startNode}.");
         if (segmentIds.Count == 0) throw new InvalidOperationException("A movement route must contain at least one segment.");
+        if (IsUnregisteredMultiApproachNode(startNode)) throw new InvalidOperationException($"Movement start {startNode} is an unregistered multi-approach junction.");
         var current = startNode;
         var resolved = new List<TrackSegment>();
         foreach (var id in segmentIds)
@@ -216,6 +233,7 @@ public sealed class TrackNetwork
             if (!_segments.TryGetValue(id, out var segment)) throw new InvalidOperationException($"Unknown track segment {id}.");
             if (!segment.IsOpen) throw new InvalidOperationException($"Track segment {id} is closed pending bridge completion.");
             current = segment.Other(current);
+            if (IsUnregisteredMultiApproachNode(current)) throw new InvalidOperationException($"Movement enters unregistered multi-approach junction {current}.");
             resolved.Add(segment);
         }
         return resolved;
