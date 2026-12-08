@@ -690,11 +690,14 @@ if (args.Length > 0)
             new CorridorWaypoint(6, 2, 1)
         ]);
 
+    var layoutReconfiguration = LayoutReconfigurationAssertions.CreateProjection();
+
     var report = new
     {
         schema = "constructorbots.scenario-report.v1",
         scenarioId = "mine-to-warehouse",
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
+        layoutReconfiguration,
         corridor = new
         {
             schema = "constructorbots.corridor-design-projection.v1",
