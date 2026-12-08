@@ -510,6 +510,7 @@ public sealed partial class Simulation
     public void Extract(string vehicleId, string mineId, ResourceKind resource, int quantity)
     {
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleNotInLiftTransit(vehicleId);
         var mine = FacilityAt(mineId, FacilityKind.Mine);
         RequireTool(vehicle, VehicleTool.MiningDrill);
         RequireCoLocated(vehicle, mine);
@@ -522,6 +523,7 @@ public sealed partial class Simulation
         var vehicle = VehicleById(vehicleId);
         if (_intersectionReservationByVehicle.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} has a pending intersection passage and cannot take another movement command.");
+        EnsureVehicleNotInLiftTransit(vehicleId);
         if (_intersections.Values.Any(intersection => intersection.NodeId == vehicle.NodeId))
             throw new InvalidOperationException($"Vehicle {vehicleId} is inside a controlled intersection; only its active reservation may clear it.");
         var route = Tracks.ResolveRoute(vehicle.NodeId, segmentIds);
@@ -546,6 +548,7 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleNotInLiftTransit(vehicleId);
         EnsureFacilityAvailable(facilityId);
         var facility = FacilityById(facilityId);
         RequireTool(vehicle, VehicleTool.CargoHandling);
@@ -579,6 +582,7 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleNotInLiftTransit(vehicleId);
         EnsureFacilityAvailable(facilityId);
         var facility = FacilityById(facilityId);
         RequireTool(vehicle, VehicleTool.CargoHandling);
