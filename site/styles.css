@@ -258,3 +258,7 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 /* Time-only reconfiguration exhibit: source footprint remains until work completes. */
 .scenario-layout-reconfiguration-panel{grid-column:1/-1;border-color:rgba(95,221,220,.28);background:linear-gradient(115deg,rgba(15,49,54,.2),rgba(4,12,19,.42))}
 .scenario-layout-reconfiguration-panel .scenario-dispatch-stages li:last-child{border-color:rgba(95,221,220,.42);background:rgba(95,221,220,.045)}
+
+/* Time-only mine-road receiver rebuild exhibit. */
+.scenario-road-reconfiguration-panel{grid-column:1/-1;border-color:rgba(240,182,107,.28);background:linear-gradient(115deg,rgba(54,39,25,.18),rgba(4,12,19,.42))}
+.scenario-road-reconfiguration-panel .scenario-dispatch-stages li:last-child{border-color:rgba(240,182,107,.42);background:rgba(240,182,107,.045)}
