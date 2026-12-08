@@ -103,6 +103,10 @@ jobs:
           grep -q 'liftBridgeOperations' tests/ConstructorBots.Simulation.Tests/Program.cs
           grep -q 'LiftBridgeOperationsAssertions' tests/ConstructorBots.Simulation.Tests/LiftBridgeOperationsAssertions.cs
           grep -q 'LiftBridgeCrossing' src/ConstructorBots.Simulation/LiftBridgeOperations.cs
+          grep -q 'crossingStrategy' tests/ConstructorBots.Simulation.Tests/Program.cs
+          grep -q 'CrossingStrategyDecisionAssertions' tests/ConstructorBots.Simulation.Tests/CrossingStrategyDecisionAssertions.cs
+          grep -q 'CrossingStrategyDecision' src/ConstructorBots.Simulation/CrossingStrategyDecision.cs
+          grep -q 'scenario-crossing-strategy-panel' site/app.js
           grep -q 'scenario-corridor-alignment' _site/app.js
           grep -q 'scenario-corridor-alignment' _site/styles.css
           grep -q 'id="field-manual"' _site/index.html
