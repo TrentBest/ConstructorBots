@@ -2,6 +2,8 @@ using ConstructorBots.Simulation;
 
 internal static class MineRoadDestinationAssertions
 {
+    public static object? Projection { get; private set; }
+
     public static void Run()
     {
         var simulation = new Simulation();
@@ -153,6 +155,16 @@ internal static class MineRoadDestinationAssertions
             || roads.Lanes["queued-project-lane-b"].Surface != RoadSurface.Dirt)
             throw new InvalidOperationException("FAIL: concurrent lane projects must reserve one finite crane exclusively and keep both partial lanes dirt.");
 
+        var exclusiveReservation = new
+        {
+            projectAState = queuedProjectA.State.ToString(),
+            projectAAssignedUnitIds = queuedProjectA.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+            projectBState = queuedProjectB.State.ToString(),
+            projectBAssignedUnitIds = queuedProjectB.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+            laneASurface = roads.Lanes["queued-project-lane-a"].Surface.ToString(),
+            laneBSurface = roads.Lanes["queued-project-lane-b"].Surface.ToString()
+        };
+
         roads.AdvancePavementUpgrade("queued-project-lane-a", construction, 1);
         roads.AdvancePavementUpgrade("queued-project-lane-b", construction, 1);
         if (queuedProjectA.State != ConstructionProjectState.WorkComplete
@@ -162,9 +174,49 @@ internal static class MineRoadDestinationAssertions
             || roads.Lanes["queued-project-lane-b"].Surface != RoadSurface.Dirt)
             throw new InvalidOperationException("FAIL: completing one lane project must release the finite crane to the waiting project without prematurely paving it.");
 
+        var craneReleasedAndReassigned = new
+        {
+            projectAState = queuedProjectA.State.ToString(),
+            projectAAssignedUnitIds = queuedProjectA.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+            projectBState = queuedProjectB.State.ToString(),
+            projectBAssignedUnitIds = queuedProjectB.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+            laneASurface = roads.Lanes["queued-project-lane-a"].Surface.ToString(),
+            laneBSurface = roads.Lanes["queued-project-lane-b"].Surface.ToString()
+        };
+
         roads.AdvancePavementUpgrade("queued-project-lane-b", construction, 1);
         if (queuedProjectB.State != ConstructionProjectState.WorkComplete
             || roads.Lanes["queued-project-lane-b"].Surface != RoadSurface.Pavement)
             throw new InvalidOperationException("FAIL: the waiting lane must pave only after its own project reaches WorkComplete.");
+
+        Projection = new
+        {
+            schema = "constructorbots.mine-road-fleet-contention.v1",
+            fixture = "deterministic-mine-road-contention-test",
+            evidenceKind = "deterministic-simulation-fixture",
+            sharedUnitId = "roadworks-crane",
+            projectAId = queuedProjectA.Id,
+            projectBId = queuedProjectB.Id,
+            laneAId = "queued-project-lane-a",
+            laneBId = "queued-project-lane-b",
+            stages = new[]
+            {
+                new { id = "exclusive-reservation", state = exclusiveReservation },
+                new { id = "release-and-reassign", state = craneReleasedAndReassigned },
+                new
+                {
+                    id = "independent-completion",
+                    state = new
+                    {
+                        projectAState = queuedProjectA.State.ToString(),
+                        projectAAssignedUnitIds = queuedProjectA.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+                        projectBState = queuedProjectB.State.ToString(),
+                        projectBAssignedUnitIds = queuedProjectB.AssignedUnitIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+                        laneASurface = roads.Lanes["queued-project-lane-a"].Surface.ToString(),
+                        laneBSurface = roads.Lanes["queued-project-lane-b"].Surface.ToString()
+                    }
+                }
+            }
+        };
     }
 }
