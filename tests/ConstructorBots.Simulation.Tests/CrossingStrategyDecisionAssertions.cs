@@ -28,10 +28,14 @@ public static class CrossingStrategyDecisionAssertions
         var assessment = CrossingStrategyDecision.Assess(costs, evidence);
         return new
         {
-            assessment.Schema,
-            assessment.FixtureId,
-            assessment.CurrencyUnitId,
-            options = new[] { assessment.LiftBridge, assessment.PermanentRaisedRebuild },
+            schema = assessment.Schema,
+            fixtureId = assessment.FixtureId,
+            currencyUnitId = assessment.CurrencyUnitId,
+            options = new[]
+            {
+                new { strategy = assessment.LiftBridge.Strategy.ToString(), capitalCost = assessment.LiftBridge.CapitalCost, available = assessment.LiftBridge.Available, availabilityReason = assessment.LiftBridge.AvailabilityReason },
+                new { strategy = assessment.PermanentRaisedRebuild.Strategy.ToString(), capitalCost = assessment.PermanentRaisedRebuild.CapitalCost, available = assessment.PermanentRaisedRebuild.Available, availabilityReason = assessment.PermanentRaisedRebuild.AvailabilityReason }
+            },
             comparison = new
             {
                 lowerCapitalOption = assessment.LiftBridge.Strategy.ToString(),
