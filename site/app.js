@@ -464,6 +464,66 @@ function loadScenarioProjection() {
       roadMovePanel.append(roadMoveBoundary);
       root.append(roadMovePanel);
 
+      const operationalMove = report.operationalRelocation;
+      if (!operationalMove || operationalMove.schema !== "constructorbots.operational-relocation-projection.v1"
+          || operationalMove.fixture !== "deterministic-time-only-facility-and-factory-relocation"
+          || operationalMove.evidenceKind !== "deterministic-simulation-fixture"
+          || operationalMove.costModel !== "Work only; no materials, inventory, factory stock, or crew are consumed."
+          || operationalMove.facility?.stages?.length !== 3
+          || operationalMove.factory?.stages?.length !== 2
+          || operationalMove.connectedRoadLane?.endpointReboundWithFacility !== true) {
+        throw new Error("Operational asset relocation projection is missing or incorrectly classified");
+      }
+      const operationalPanel = document.createElement("section");
+      operationalPanel.className = "scenario-detail-panel scenario-operational-relocation-panel";
+      const operationalHeading = document.createElement("h4");
+      operationalHeading.textContent = "INDUSTRIAL SITE RELOCATION · PALLET + FOUNDRY";
+      operationalPanel.append(operationalHeading);
+      const operationalStatus = document.createElement("p");
+      operationalStatus.className = "scenario-corridor-status";
+      operationalStatus.textContent = "WORK ONLY · INVENTORY STAYS WITH THE ASSET · VEHICLES ARE NOT TELEPORTED";
+      operationalPanel.append(operationalStatus);
+      const operationalIdentity = document.createElement("p");
+      operationalIdentity.className = "scenario-corridor-identity";
+      operationalIdentity.textContent = "FACILITY " + operationalMove.facility.id.toUpperCase()
+        + " · FACTORY " + operationalMove.factory.id.toUpperCase()
+        + " · CONNECTED LANE " + operationalMove.connectedRoadLane.id;
+      operationalPanel.append(operationalIdentity);
+      const operationalStages = document.createElement("div");
+      operationalStages.className = "scenario-operational-relocation-stages";
+      [
+        { title: "PALLET / FACILITY", stages: operationalMove.facility.stages },
+        { title: "CONSTRUCTION FOUNDRY", stages: operationalMove.factory.stages }
+      ].forEach((group) => {
+        const groupBlock = document.createElement("div");
+        const groupTitle = document.createElement("strong");
+        groupTitle.textContent = group.title;
+        groupBlock.append(groupTitle);
+        const list = document.createElement("ol");
+        list.className = "scenario-dispatch-stages";
+        group.stages.forEach((stage) => {
+          const item = document.createElement("li");
+          const title = document.createElement("strong");
+          title.textContent = stage.id.toUpperCase().replaceAll("-", " ");
+          const detail = document.createElement("span");
+          detail.textContent = "NODE " + stage.state.nodeId
+            + ("destinationNodeId" in stage.state ? " · ROAD NODE " + stage.state.destinationNodeId : "")
+            + " · WORK " + stage.state.workCompleted + "/" + stage.state.workRequired
+            + " · " + stage.state.state;
+          item.append(title, detail);
+          list.append(item);
+        });
+        groupBlock.append(list);
+        operationalStages.append(groupBlock);
+      });
+      operationalPanel.append(operationalStages);
+      const operationalBoundary = document.createElement("p");
+      operationalBoundary.className = "scenario-finance-note";
+      operationalBoundary.textContent = operationalMove.costModel.toUpperCase()
+        + " · " + operationalMove.boundary.toUpperCase();
+      operationalPanel.append(operationalBoundary);
+      root.append(operationalPanel);
+
       const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
       const minX = Math.min(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x));
       const maxX = Math.max(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x + element.width));
