@@ -91,7 +91,11 @@ public static class CrossingStrategyDecision
         ArgumentNullException.ThrowIfNull(costs);
         ArgumentNullException.ThrowIfNull(evidence);
 
-        var liftAvailable = !string.IsNullOrWhiteSpace(evidence.WaterwayEvidenceId)
+        // Until the Physics adapter contract is implemented, a caller-supplied
+        // PhysicsSnapshot label is not sufficient provenance to authorize a choice.
+        var evidenceScopeSupported = evidence.Scope == CrossingEvidenceScope.ScenarioFixture;
+        var liftAvailable = evidenceScopeSupported
+            && !string.IsNullOrWhiteSpace(evidence.WaterwayEvidenceId)
             && evidence.WaterwayRouteVerified;
         var raisedAvailable = liftAvailable
             && !string.IsNullOrWhiteSpace(evidence.ClearanceEvidenceId)
@@ -115,9 +119,9 @@ public static class CrossingStrategyDecision
                 raisedAvailable,
                 raisedAvailable ? "Verified shipping-clearance evidence is present."
                     : "Unavailable: verified waterway-route and shipping-clearance evidence are required."),
-            evidence.Scope == CrossingEvidenceScope.ScenarioFixture
+            evidenceScopeSupported
                 ? "Synthetic scenario evidence only; not a Physics measurement or real-world clearance claim."
-                : "Physics snapshot evidence is identified by its producer; consumers must still validate schema, revision, frame, and coverage.");
+                : "Unavailable: PhysicsSnapshot evidence is not accepted until a versioned producer adapter validates identity, revision, coordinate frame, and coverage.");
     }
 
     public static CrossingStrategyOption Select(
