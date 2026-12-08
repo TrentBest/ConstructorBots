@@ -846,6 +846,7 @@ if (args.Length > 0)
             },
             events = mineRoadSimulation.Events
         },
+        mineRoadContention = MineRoadDestinationAssertions.Projection,
         tracks = simulation.Tracks.Segments.OrderBy(item => item.Id).Select(item => new { id = item.Id, from = item.A, to = item.B, layer = item.Layer, energyCost = item.EnergyCost, requiresBridge = item.RequiresBridge, bridgeWorkCompleted = item.BridgeWorkCompleted, bridgeWorkRequired = item.BridgeWorkRequired, isOpen = item.IsOpen }),
         facilities = simulation.Facilities.Values.OrderBy(item => item.Id).Select(item => new
         {
