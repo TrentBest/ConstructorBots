@@ -432,7 +432,9 @@ function loadScenarioProjection() {
           || visualFixture.nodes?.length !== 5 || visualFixture.segments?.length !== 4
           || visualFixture.comparison?.treatments?.length !== 2
           || visualFixture.junction?.kind !== "AtGrade"
-          || visualFixture.vehicleOccupancy?.included !== false) {
+          || visualFixture.vehicleOccupancy?.included !== true
+          || visualFixture.vehicleOccupancy?.occupant?.status !== "Occupied"
+          || visualFixture.vehicleOccupancy?.waiting?.length !== 1) {
         throw new Error("Corridor visual contract fixture is missing or incorrectly classified");
       }
       const visualPanel = document.createElement("section");
@@ -444,6 +446,12 @@ function loadScenarioProjection() {
       visualNote.className = "scenario-finance-note";
       visualNote.textContent = "ONE TOPOLOGY · FOUR OWNER-DEFINED STATE SAMPLES · NO PHYSICAL DIMENSIONS OR TERRAIN VERDICT";
       visualPanel.append(visualNote);
+      const occupancyNote = document.createElement("p");
+      occupancyNote.className = "scenario-corridor-status";
+      occupancyNote.textContent = "JUNCTION OCCUPIED · " + visualFixture.vehicleOccupancy.occupant.vehicleId
+        + " · " + visualFixture.vehicleOccupancy.occupant.remainingTicks + " TICKS REMAINING"
+        + " · QUEUED: " + visualFixture.vehicleOccupancy.waiting.map(item => item.vehicleId).join(", ");
+      visualPanel.append(occupancyNote);
       const stateList = document.createElement("ol");
       stateList.className = "scenario-corridor-visual-states";
       visualFixture.segments.forEach((segment) => {
