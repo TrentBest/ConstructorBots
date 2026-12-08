@@ -53,6 +53,44 @@ public static class LiftBridgeOperationsAssertions
         return game.Events.Where(item => item.StartsWith("lift-bridge.", StringComparison.Ordinal)).ToArray();
     }
 
+    public static object CreateProjection()
+    {
+        var game = CreateScenario();
+        var bridge = game.LiftBridges["river-lift"];
+        game.RequestBridgeTransit(bridge.Id, "first");
+        game.AdvanceTrafficTick();
+        game.RequestLiftBridgeVesselPassage(bridge.Id);
+        game.RequestBridgeTransit(bridge.Id, "second");
+        game.RequestBridgeTransit(bridge.Id, "third");
+        game.AdvanceTrafficTick();
+        return new
+        {
+            schema = "constructorbots.lift-bridge-operations.v1",
+            fixture = "synthetic-gameplay-span-drain",
+            bridgeId = bridge.Id,
+            segmentId = bridge.SegmentId,
+            state = bridge.State.ToString(),
+            traversalTicks = bridge.TraversalTicks,
+            occupant = bridge.Occupant is null ? null : new
+            {
+                bridge.Occupant.VehicleId,
+                bridge.Occupant.Status,
+                bridge.Occupant.RemainingTicks
+            },
+            queued = bridge.Reservations.Where(item => item.Status == BridgeTransitStatus.Queued)
+                .Select(item => new { item.Id, item.VehicleId, item.OriginNodeId, item.DestinationNodeId }),
+            events = game.Events.Where(item => item.StartsWith("lift-bridge.", StringComparison.Ordinal)),
+            evidenceBoundary = new
+            {
+                waterway = "synthetic gameplay fixture; not Physics waterway evidence",
+                vesselNavigability = "not evaluated",
+                structuralCapacity = "not evaluated",
+                raisedRebuildAlternative = "not implemented",
+                scenarioCostComparison = "not implemented"
+            }
+        };
+    }
+
     public static void Run()
     {
         var game = CreateScenario();
