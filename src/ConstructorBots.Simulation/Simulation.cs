@@ -534,6 +534,7 @@ public sealed class Simulation
     {
         ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
+        EnsureFacilityAvailable(facilityId);
         var facility = FacilityById(facilityId);
         RequireTool(vehicle, VehicleTool.CargoHandling);
         RequireCoLocated(vehicle, facility);
@@ -588,6 +589,7 @@ public sealed class Simulation
         if (!segment.RequiresBridge) throw new InvalidOperationException($"Track segment {segmentId} does not require a bridge.");
         if (segment.IsOpen) throw new InvalidOperationException($"Bridge on {segmentId} is already complete.");
         EnsureFacilityAvailable(materialFacilityId);
+        EnsureFacilityAvailable(materialFacilityId);
         var stock = FacilityById(materialFacilityId);
         var completed = Math.Min(segment.BridgeWorkRequired, checked(segment.BridgeWorkCompleted + workUnits));
         stock.Stock.Remove(material, materialCost);
@@ -601,6 +603,7 @@ public sealed class Simulation
         ? vehicle : throw new InvalidOperationException($"Unknown vehicle {id}.");
     private Facility FacilityAt(string id, FacilityKind kind)
     {
+        EnsureFacilityAvailable(id);
         EnsureFacilityAvailable(id);
         var facility = FacilityById(id);
         if (facility.Kind != kind) throw new InvalidOperationException($"Facility {id} is {facility.Kind}, expected {kind}.");
