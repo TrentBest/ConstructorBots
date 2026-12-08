@@ -82,6 +82,16 @@ public static class CrossingStrategyDecisionAssertions
         var unavailable = CrossingStrategyDecision.Assess(costs, unknownRoute);
         Check(!unavailable.LiftBridge.Available && !unavailable.PermanentRaisedRebuild.Available,
             "unknown waterway route evidence makes both strategies unavailable");
+
+        var unadaptedPhysicsLabel = new CrossingEvidence(
+            "physics:waterway-01", CrossingEvidenceScope.PhysicsSnapshot,
+            WaterwayRouteVerified: true,
+            ClearanceEvidenceId: "physics:clearance-01", ShippingClearanceVerified: true);
+        var physicsNotYetAdapted = CrossingStrategyDecision.Assess(costs, unadaptedPhysicsLabel);
+        Check(!physicsNotYetAdapted.LiftBridge.Available
+            && !physicsNotYetAdapted.PermanentRaisedRebuild.Available
+            && physicsNotYetAdapted.EvidenceBoundary.Contains("not accepted", StringComparison.Ordinal),
+            "a caller-supplied PhysicsSnapshot label cannot bypass the missing versioned producer adapter");
         Throws<ArgumentException>(
             () => new CrossingStrategyCostFixture("bad-costs", "scenario-credit", 300, 120),
             "fixture ordering cannot silently reverse the owner-defined capital tradeoff");
