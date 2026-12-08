@@ -486,6 +486,8 @@ public sealed partial class Simulation
         var vehicle = VehicleById(vehicleId);
         if (_intersectionReservationByVehicle.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} has a pending intersection passage and cannot take another movement command.");
+        if (_intersections.Values.Any(intersection => intersection.NodeId == vehicle.NodeId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} is inside a controlled intersection; only its active reservation may clear it.");
         var route = Tracks.ResolveRoute(vehicle.NodeId, segmentIds);
         var destination = vehicle.NodeId;
         foreach (var segment in route)
