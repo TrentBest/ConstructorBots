@@ -59,8 +59,11 @@ internal static class LayoutReconfigurationAssertions
         staleSimulation.Design.Revise(new DesignElement("yard", "construction.yard", 1, 0, 3, 3, ["road"]));
         Throws<InvalidOperationException>(() => staleSystem.Advance(stale.Id, 1),
             "a move cannot overwrite an intervening edit to its captured source element");
-        if (stale.WorkCompleted != 0 || stale.State != LayoutReconfigurationState.Planned)
-            throw new InvalidOperationException("A stale relocation attempt must leave its work state unchanged.");
+        if (stale.WorkCompleted != 0 || stale.State != LayoutReconfigurationState.Stale)
+            throw new InvalidOperationException("A stale relocation attempt must become terminal without consuming work.");
+        var retry = staleSystem.BeginRelocation("retry-move", "yard", 12, 10, 2);
+        if (retry.State != LayoutReconfigurationState.Planned)
+            throw new InvalidOperationException("A stale project must release its element so a corrected move can be planned.");
     }
 
 
