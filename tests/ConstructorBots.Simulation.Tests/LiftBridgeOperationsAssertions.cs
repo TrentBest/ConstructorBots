@@ -86,7 +86,7 @@ public static class LiftBridgeOperationsAssertions
                 vesselNavigability = "not evaluated",
                 structuralCapacity = "not evaluated",
                 raisedRebuildAlternative = "not implemented",
-                scenarioCostComparison = "not implemented"
+                scenarioCostComparison = "decision-only named synthetic fixture is implemented; not universal balance or physical evidence"
             }
         };
     }
