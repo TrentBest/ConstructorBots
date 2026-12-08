@@ -218,3 +218,10 @@ The manual is source-linked and labels current implementation, partial foundatio
 The Field Manual now explains the first layout reconfiguration contract. Any authored design element can be moved through an explicit work project. The source footprint remains in place while work is partial; the new coordinates apply only at completion. The move consumes declared work and no material manifest. A stale source edit blocks the project, and overlapping footprints remain visible for the player to inspect.
 
 This is not yet an operational relocation animation or live site move. Pallet/warehouse/factory archetypes can be represented as authored layout elements, but the corresponding operational Facility or ConstructionFactory, mine-road endpoint, and corridor records are not yet moved by this slice. The visitor experience states this boundary instead of suggesting that inventory or vehicles teleport.
+
+
+## Fleet Dispatch — finite crew, two independent lanes
+
+The deterministic Pages scenario now includes a separate mine-road contention exhibit generated from the same assertions that exercise project-backed paving. Two approved lane projects require the same single manufactured crane. The exhibit records three checkpoints: project A reserves the crane while project B waits and both lanes remain dirt; A completes, releases the crane, and B receives it while only lane A becomes paved; B then completes and only then does lane B become paved. The exhibit is explicitly labeled as a deterministic test record, not live dispatch telemetry.
+
+This is a narrow proof of exclusive equipment reservation, release/reuse, and project-bound surface transitions. It does not imply autonomous dispatch policy, a traffic scheduler, concurrent vehicle movement, specialized machine productivity, or live multiplayer state. The original Construction Yard foundry-versus-crane snapshot remains a distinct fixture and is not conflated with this mine-road two-lane sequence.
