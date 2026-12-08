@@ -188,3 +188,8 @@ This is deliberately the first design-intent slice—not yet physical relocation
 
 
 Latest Fleet Dispatch increment: Simulation [#156](https://github.com/TrentBest/ConstructorBots/actions/runs/47955878497) passed the .NET 10 build and deterministic domain assertions at exact source `0886dac60c9391d40f70655243046223170adf1e`. Pages [#307](https://github.com/TrentBest/ConstructorBots/actions/runs/47956113986) validated the three mine-road contention checkpoints, generated the source-derived projection, and uploaded the `github-pages` artifact at exact source `1772086abb55ebfe68650ff3fff202e99d49b48e` (artifact digest `sha256:c8dcca5c5889cdf1e8983a1d7d8a9735d4b662094be4069dc07bdcb980ad9bf3`). The publication gate and deploy jobs were skipped; no live Pages deployment is claimed.
+
+
+### Mine-road endpoint rebuilding
+
+`MineRoadSystem.BeginReconfiguration/AdvanceReconfiguration` now applies the same work-only principle to an operational mine-road service lane's receiver endpoint. The lane must be idle, unassigned, and free of an active trip. It is unavailable while work proceeds; the original transfer point remains active through partial work, and the new facility/destination binding is applied only at completion. A registered pallet or warehouse can be selected as the new typed destination. No materials, factory stock, or crew are consumed. This is endpoint rebuilding, not geometric road construction, terrain validation, or traffic scheduling.
