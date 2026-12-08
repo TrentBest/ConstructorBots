@@ -301,3 +301,21 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scenario-intersection-reservation small{color:var(--muted);font:7px/1.5 var(--mono);overflow-wrap:anywhere}
 .scenario-intersection-trace{margin:12px 0;color:#c5d2d9;font:7px/1.9 var(--mono);overflow-wrap:anywhere}
 @media(max-width:640px){.scenario-intersection-metrics{grid-template-columns:1fr}.scenario-intersection-reservations{grid-template-columns:1fr}}
+
+
+/* Source-backed road visual contract fixture; these are state-key swatches, not rendered road geometry. */
+.scenario-corridor-visual-panel { border-color: rgba(255,255,255,.16); }
+.scenario-corridor-visual-states { display: grid; gap: .55rem; list-style: none; margin: 1rem 0; padding: 0; }
+.scenario-corridor-visual-states li { align-items: center; display: grid; gap: .8rem; grid-template-columns: 2.5rem minmax(0,1fr); }
+.scenario-corridor-visual-states li > span:last-child { display: grid; gap: .2rem; min-width: 0; }
+.scenario-corridor-visual-states strong { font-size: .76rem; letter-spacing: .04em; overflow-wrap: anywhere; }
+.scenario-corridor-visual-states small, .scenario-corridor-treatments small { color: var(--muted, #9aa8b7); font-size: .66rem; letter-spacing: .07em; line-height: 1.5; }
+.scenario-corridor-state-swatch { border: 1px solid rgba(255,255,255,.3); border-radius: 2px; height: .55rem; }
+.scenario-corridor-state-swatch[data-token="red-translucent"] { background: rgba(238,74,74,.42); border-color: #e94f58; }
+.scenario-corridor-state-swatch[data-token="orange-translucent"] { background: rgba(240,151,58,.42); border-color: #e99a3d; }
+.scenario-corridor-state-swatch[data-token="green-translucent"] { background: rgba(70,190,125,.42); border-color: #49bf80; }
+.scenario-corridor-state-swatch[data-token="solid-surface"] { background: #aeb9c5; border-color: #d5dce4; }
+.scenario-corridor-treatments { display: grid; gap: .55rem; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 1rem 0; }
+.scenario-corridor-treatments > div { border: 1px solid rgba(255,255,255,.14); border-radius: .45rem; display: grid; gap: .35rem; min-width: 0; padding: .8rem; }
+.scenario-corridor-treatments strong { font-size: .75rem; }
+@media (max-width: 560px) { .scenario-corridor-treatments { grid-template-columns: 1fr; } }
