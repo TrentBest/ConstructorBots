@@ -47,6 +47,21 @@ public sealed record WorldSnapshotReference
 public readonly record struct CorridorWaypoint(long X, long Y, long Z);
 
 /// <summary>
+/// One ordered design-only span between adjacent corridor waypoints. Identity is scoped
+/// to a specific corridor revision so later edits cannot silently inherit old evaluation
+/// evidence. Indices are zero-based; no physical length, grade, or buildability is implied.
+/// </summary>
+public sealed record CorridorDesignSegment(
+    string Id,
+    string CorridorId,
+    long CorridorRevision,
+    int Ordinal,
+    int StartWaypointIndex,
+    int EndWaypointIndex,
+    CorridorWaypoint Start,
+    CorridorWaypoint End);
+
+/// <summary>
 /// Immutable, ordered player intent for a road or rail corridor. Revisions preserve the
 /// exact world snapshot identity. This type does not sample terrain, estimate earthworks,
 /// validate crossings, or make the alignment traversable.
@@ -54,6 +69,7 @@ public readonly record struct CorridorWaypoint(long X, long Y, long Z);
 public sealed class CorridorAlignment
 {
     private readonly CorridorWaypoint[] _waypoints;
+    private readonly CorridorDesignSegment[] _segments;
 
     public CorridorAlignment(string id, CorridorMode mode, string startPortId, string endPortId,
         WorldSnapshotReference world, IEnumerable<CorridorWaypoint> waypoints)
@@ -83,6 +99,11 @@ public sealed class CorridorAlignment
         World = world;
         _waypoints = points;
         Revision = revision;
+        _segments = Enumerable.Range(0, points.Length - 1)
+            .Select(index => new CorridorDesignSegment(
+                $"{id}:r{revision}:segment:{index + 1:D4}",
+                id, revision, index + 1, index, index + 1, points[index], points[index + 1]))
+            .ToArray();
     }
 
     public string Id { get; }
@@ -92,6 +113,8 @@ public sealed class CorridorAlignment
     public WorldSnapshotReference World { get; }
     public long Revision { get; }
     public IReadOnlyList<CorridorWaypoint> Waypoints => Array.AsReadOnly(_waypoints.ToArray());
+    /// <summary>Ordered adjacent-waypoint spans, identified within this immutable design revision.</summary>
+    public IReadOnlyList<CorridorDesignSegment> Segments => Array.AsReadOnly(_segments.ToArray());
 
     /// <summary>Creates a new design revision only when the caller supplies the current revision.</summary>
     public CorridorAlignment Revise(long expectedRevision, IEnumerable<CorridorWaypoint> waypoints,
