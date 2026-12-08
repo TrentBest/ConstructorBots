@@ -91,7 +91,7 @@ static (Simulation Simulation, MineRoadSystem Roads, ResourceMine Mine, Facility
     return (game, roads, mine, receiver, vehicle);
 }
 
-static string[] RunIntersectionTrace()
+static (string[] Events, string[] Reservations, string? Occupant) RunIntersectionReplay()
 {
     var game = new Simulation();
     game.Tracks.AddNode(new TrackNode("west", 0, 1));
@@ -113,7 +113,7 @@ static string[] RunIntersectionTrace()
     game.RequestIntersectionPassage("yard-crossing", "approach-b-1", "north-junction", "junction-south");
     game.RequestIntersectionPassage("yard-crossing", "approach-b-2", "north-junction", "junction-south");
     for (var tick = 0; tick < 10; tick++) game.AdvanceTrafficTick();
-    return game.Events.ToArray();
+    return (game.Events.ToArray(), intersection.Reservations.Select(item => item.ToString()!).ToArray(), intersection.Occupant?.Id);
 }
 
 static object CreateAtGradeTrafficProjection()
@@ -1026,9 +1026,12 @@ if (args.Length > 0)
         "the next B vehicle follows B's FIFO queue after A clears");
     Throws<InvalidOperationException>(() => intersectionSimulation.CancelIntersectionPassage("yard-crossing", b2.Id),
         "an occupied reservation cannot be cancelled");
+    var replayedIntersection = RunIntersectionReplay();
     Check(intersectionSimulation.Events.Any(item => item.StartsWith("intersection.cleared:", StringComparison.Ordinal))
-        && intersectionSimulation.Events.SequenceEqual(RunIntersectionTrace()),
-        "replaying the same intersection requests and ticks reproduces the identical event trace");
+        && intersectionSimulation.Events.SequenceEqual(replayedIntersection.Events)
+        && intersection.Reservations.Select(item => item.ToString()!).SequenceEqual(replayedIntersection.Reservations)
+        && intersection.Occupant?.Id == replayedIntersection.Occupant,
+        "replay reproduces identical grants, reservation/queue states, occupancy, and event trace");
 
     var skipSimulation = new Simulation();
     skipSimulation.Tracks.AddNode(new TrackNode("skip-a", 0, 1));
