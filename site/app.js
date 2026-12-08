@@ -285,7 +285,9 @@ function loadScenarioProjection() {
           || corridor.fixture !== "deterministic-corridor-design-test"
           || corridor.evaluation !== "NotEvaluated"
           || corridor.constructionState !== "DesignIntentOnly"
-          || !corridor.world || !Array.isArray(corridor.waypoints) || corridor.waypoints.length < 2) {
+          || corridor.segmentSemantics !== "Adjacent waypoint spans in design coordinates only; no physical length, grade, or terrain evaluation."
+          || !corridor.world || !Array.isArray(corridor.waypoints) || corridor.waypoints.length < 2
+          || !Array.isArray(corridor.segments) || corridor.segments.length !== corridor.waypoints.length - 1) {
         throw new Error("Corridor design projection is missing, unsupported, or incorrectly classified");
       }
       const corridorPanel = document.createElement("section");
@@ -331,6 +333,28 @@ function loadScenarioProjection() {
         corridorWaypoints.append(item);
       });
       corridorPanel.append(corridorWaypoints);
+      const segmentHeading = document.createElement("h5");
+      segmentHeading.textContent = "ORDERED DESIGN SEGMENTS · " + corridor.segments.length;
+      corridorPanel.append(segmentHeading);
+      const segmentList = document.createElement("ol");
+      segmentList.className = "scenario-corridor-waypoints";
+      corridor.segments.forEach((segment, index) => {
+        if (segment.corridorId !== corridor.id || segment.corridorRevision !== corridor.revision
+            || segment.ordinal !== index + 1
+            || segment.startWaypointIndex !== index
+            || segment.endWaypointIndex !== index + 1) {
+          throw new Error("Corridor segment identity or adjacency does not match its source revision");
+        }
+        const item = document.createElement("li");
+        item.textContent = segment.id + " · P" + (segment.startWaypointIndex + 1)
+          + " → P" + (segment.endWaypointIndex + 1);
+        segmentList.append(item);
+      });
+      corridorPanel.append(segmentList);
+      const segmentNote = document.createElement("p");
+      segmentNote.className = "scenario-finance-note";
+      segmentNote.textContent = corridor.segmentSemantics.toUpperCase();
+      corridorPanel.append(segmentNote);
       const corridorNote = document.createElement("p");
       corridorNote.className = "scenario-finance-note";
       corridorNote.textContent = "DETERMINISTIC DESIGN FIXTURE · INTEGER GAMEPLAY COORDINATES · NO IMPLIED METRE CONVERSION · PHYSICS MEASUREMENTS PENDING";
