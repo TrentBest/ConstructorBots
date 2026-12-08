@@ -254,3 +254,7 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scenario-dispatch-stages span{display:block;color:#d0dce2;font:7px/1.8 var(--mono);overflow-wrap:anywhere}
 .scenario-dispatch-boundary{margin:8px 0 0;color:#ffbd78;font:7px/1.7 var(--mono)}
 @media(max-width:640px){.scenario-dispatch-stages{grid-template-columns:1fr}}
+
+/* Time-only reconfiguration exhibit: source footprint remains until work completes. */
+.scenario-layout-reconfiguration-panel{grid-column:1/-1;border-color:rgba(95,221,220,.28);background:linear-gradient(115deg,rgba(15,49,54,.2),rgba(4,12,19,.42))}
+.scenario-layout-reconfiguration-panel .scenario-dispatch-stages li:last-child{border-color:rgba(95,221,220,.42);background:rgba(95,221,220,.045)}
