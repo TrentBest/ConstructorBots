@@ -477,6 +477,49 @@ function loadScenarioProjection() {
       bridgePanel.append(bridgeEvents);
       root.append(bridgePanel);
 
+      const crossingStrategy = report.crossingStrategy;
+      if (!crossingStrategy || crossingStrategy.schema !== "constructorbots.crossing-strategy-assessment.v1"
+          || crossingStrategy.fixtureId !== "yard-river-crossing-costs.v1"
+          || crossingStrategy.currencyUnitId !== "scenario-credit"
+          || crossingStrategy.options?.length !== 2
+          || crossingStrategy.options[0]?.strategy !== "LiftBridge"
+          || crossingStrategy.options[1]?.strategy !== "PermanentRaisedRebuild") {
+        throw new Error("Crossing strategy assessment is missing or incorrectly classified");
+      }
+      const strategyPanel = document.createElement("section");
+      strategyPanel.className = "scenario-detail-panel scenario-crossing-strategy-panel";
+      const strategyHeading = document.createElement("h4");
+      strategyHeading.textContent = "CROSSING DESIGN · CAPITAL VS CONTINUITY";
+      strategyPanel.append(strategyHeading);
+      const strategyIntro = document.createElement("p");
+      strategyIntro.className = "scenario-finance-note";
+      strategyIntro.textContent = crossingStrategy.fixtureId.toUpperCase()
+        + " · NAMED SCENARIO COSTS · " + crossingStrategy.currencyUnitId.toUpperCase();
+      strategyPanel.append(strategyIntro);
+      crossingStrategy.options.forEach(option => {
+        const row = document.createElement("div");
+        row.className = "scenario-crossing-option";
+        const title = document.createElement("strong");
+        title.textContent = option.strategy === "LiftBridge"
+          ? "01 · LIFT BRIDGE / LOWER CAPITAL"
+          : "02 · PERMANENT RAISED REBUILD / HIGHER CAPITAL";
+        row.append(title);
+        const cost = document.createElement("p");
+        cost.textContent = option.capitalCost + " " + crossingStrategy.currencyUnitId
+          + " · " + (option.available ? "AVAILABLE IN FIXTURE" : "UNAVAILABLE");
+        row.append(cost);
+        const reason = document.createElement("p");
+        reason.textContent = option.availabilityReason;
+        row.append(reason);
+        strategyPanel.append(row);
+      });
+      const strategyBoundary = document.createElement("p");
+      strategyBoundary.className = "scenario-lift-bridge-boundary";
+      strategyBoundary.textContent = crossingStrategy.evidenceBoundary
+        + " DECISION ONLY · NO CONSTRUCTION / INVENTORY / WORK / TREASURY MUTATION.";
+      strategyPanel.append(strategyBoundary);
+      root.append(strategyPanel);
+
 
       const visualFixture = report.corridorVisualFixture;
       if (!visualFixture || visualFixture.schema !== "constructorbots.corridor-visual-fixture.v1"
