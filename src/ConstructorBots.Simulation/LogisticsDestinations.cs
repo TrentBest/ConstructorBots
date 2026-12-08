@@ -85,6 +85,16 @@ public sealed class LogisticsDestinationRegistry
         return upgraded;
     }
 
+    internal void RelocateFacility(string facilityId, string newNodeId)
+    {
+        foreach (var existing in _destinations.Values
+            .Where(item => StringComparer.Ordinal.Equals(item.FacilityId, facilityId)).ToArray())
+        {
+            _destinations[existing.Id] = new LogisticsDestination(existing.Id, existing.FacilityId,
+                newNodeId, existing.Kind, existing.MinimumRoadSurface, existing.StorageCapacity);
+        }
+    }
+
     private LogisticsDestination Register(string id, string facilityId, LogisticsDestinationKind kind,
         RoadSurface minimumRoadSurface, FacilityKind expectedFacilityKind, int storageCapacity)
     {
