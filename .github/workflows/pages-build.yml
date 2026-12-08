@@ -112,6 +112,9 @@ jobs:
           grep -q 'RECONFIGURE THE WORKSITE' _site/index.html
           grep -q 'LayoutReconfigurationSystem' src/ConstructorBots.Simulation/LayoutReconfiguration.cs
           grep -q 'LayoutReconfigurationAssertions' tests/ConstructorBots.Simulation.Tests/LayoutReconfigurationAssertions.cs
+          grep -q 'MineRoadReconfigurationAssertions' tests/ConstructorBots.Simulation.Tests/MineRoadReconfigurationAssertions.cs
+          grep -q 'MineRoadReconfigurationProject' src/ConstructorBots.Simulation/MineRoads.cs
+          grep -q 'MINE-ROAD REBUILD' _site/app.js
           grep -q 'constructorbots.world-map-projection.v1' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
           grep -q 'WorldMapCatalog' src/ConstructorBots.Simulation/WorldMaps.cs
           grep -q 'WorldMapCatalogAssertions' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
@@ -151,6 +154,19 @@ jobs:
           assert [(stage["state"]["workCompleted"], stage["state"]["workRequired"]) for stage in layout["stages"]] == [(0, 5), (2, 5), (5, 5)]
           assert "operational facilities" in layout["scope"]
           assert len(layout["otherElements"]) == 2
+          road_move = report["mineRoadReconfiguration"]
+          assert road_move["schema"] == "constructorbots.mine-road-reconfiguration-projection.v1"
+          assert road_move["fixture"] == "deterministic-time-only-mine-road-endpoint-rebuild"
+          assert road_move["evidenceKind"] == "deterministic-simulation-fixture"
+          assert road_move["costModel"] == "Work only; no materials, factory stock, or crew are consumed."
+          assert road_move["laneId"] == "fixture-lane"
+          assert road_move["sourceTransferPointId"] == "old-dump"
+          assert road_move["targetTransferPointId"] == "new-pallet"
+          assert road_move["targetDestinationId"] == "fixture-pallet-destination"
+          assert [stage["state"]["state"] for stage in road_move["stages"]] == ["Planned", "InProgress", "Complete"]
+          assert [stage["state"]["transferPointId"] for stage in road_move["stages"]] == ["old-dump", "old-dump", "new-pallet"]
+          assert [(stage["state"]["workCompleted"], stage["state"]["workRequired"]) for stage in road_move["stages"]] == [(0, 4), (2, 4), (4, 4)]
+          assert "no road geometry" in road_move["boundary"].lower()
           financial = report["financial"]
           assert financial["classification"] == "fictional-currency-process-local-ledger"
           assert financial["initialCapital"] == 500
