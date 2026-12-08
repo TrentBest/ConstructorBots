@@ -220,6 +220,20 @@ invalidUpper.AddNode(new TrackNode("c", 5, -5, 1));
 invalidUpper.AddNode(new TrackNode("d", 5, 5, 1));
 invalidUpper.Add(new TrackSegment("ground", "a", "b", 1));
 Throws<InvalidOperationException>(() => invalidUpper.Add(new TrackSegment("unbridged-upper", "c", "d", 1, layer: 1)), "upper-layer geometric crossings require bridge construction");
+
+var unregisteredJunction = new TrackNetwork();
+unregisteredJunction.AddNode(new TrackNode("west", 0, 1));
+unregisteredJunction.AddNode(new TrackNode("junction", 1, 1));
+unregisteredJunction.AddNode(new TrackNode("east", 2, 1));
+unregisteredJunction.AddNode(new TrackNode("north", 1, 0));
+unregisteredJunction.AddNode(new TrackNode("south", 1, 2));
+unregisteredJunction.Add(new TrackSegment("west-in", "west", "junction", 1));
+unregisteredJunction.Add(new TrackSegment("east-out", "junction", "east", 1));
+unregisteredJunction.Add(new TrackSegment("north-in", "north", "junction", 1));
+unregisteredJunction.Add(new TrackSegment("south-out", "junction", "south", 1));
+Throws<InvalidOperationException>(() => unregisteredJunction.FindRoute("west", "east"),
+    "route planning cannot traverse an unregistered multi-approach junction");
+
 Check(simulation.Facilities["warehouse"].Stock[ResourceKind.RefinedAlloy] == 2, "complete mine-to-warehouse chain");
 Check(simulation.Facilities["refinery"].Stock[ResourceKind.RawOre] == 0, "refinery consumes recipe input");
 Check(simulation.Vehicles["miner-01"].Energy == 6, "movement consumes fixture-defined battery energy");
@@ -969,6 +983,8 @@ if (args.Length > 0)
     intersectionSimulation.AddVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
     var intersection = intersectionSimulation.RegisterAtGradeIntersection("yard-crossing", "junction",
         ["west-junction"], ["north-junction"], traversalTicks: 2);
+    Check(intersectionSimulation.Tracks.FindRoute("west", "east").SequenceEqual(["west-junction", "junction-east"]),
+        "an explicitly registered junction remains routable in the graph while movement still requires a reservation");
     var a1 = intersectionSimulation.RequestIntersectionPassage("yard-crossing", "approach-a-1", "west-junction", "junction-east");
     var a2 = intersectionSimulation.RequestIntersectionPassage("yard-crossing", "approach-a-2", "west-junction", "junction-east");
     var b1 = intersectionSimulation.RequestIntersectionPassage("yard-crossing", "approach-b-1", "north-junction", "junction-south");
