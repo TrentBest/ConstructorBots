@@ -174,3 +174,8 @@ The deterministic scenario report now constructs a real CorridorAlignment and pr
 ## Physics corridor integration gate
 
 The next world-building step is governed by [the Physics corridor integration contract](docs/PHYSICS_CORRIDOR_INTEGRATION_CONTRACT.md). Physics owns authoritative, versioned terrain measurements and explicit supported/out-of-bounds/unsupported outcomes; ConstructorBots consumes that evidence without duplicating Physics calculations. Until the producer contract is stable, corridor evaluation remains unimplemented and the Execution Yard correctly labels its alignment as design intent only.
+
+
+## Living field manual
+
+The Pages experience includes a source-linked [Field Manual](site/index.html) that explains the implemented construction, factory/facility, mine-road, world-map, ancient-constructor, and corridor-design domains. Its surface/elevated/underground selector makes the intended player choice visible while distinguishing implemented discrete-layer and bridge foundations from terrain-backed elevation and underground systems that remain future work. See [the experience brief](docs/EXPERIENCE_BRIEF.md) for the scope boundary.
