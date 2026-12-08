@@ -17,6 +17,18 @@ internal static class CorridorDesignAssertions
             || corridor.Revision != 1 || corridor.World.SnapshotId != "snapshot-42")
             throw new InvalidOperationException("FAIL: corridor intent must defensively preserve ordered waypoints and exact world snapshot identity.");
 
+        var initialSegments = corridor.Segments;
+        if (initialSegments.Count != 2
+            || initialSegments[0].Id != "mine-access-alignment:r1:segment:0001"
+            || initialSegments[0].Ordinal != 1
+            || initialSegments[0].StartWaypointIndex != 0
+            || initialSegments[0].EndWaypointIndex != 1
+            || initialSegments[0].Start != new CorridorWaypoint(0, 0, 0)
+            || initialSegments[0].End != new CorridorWaypoint(10, 2, 1)
+            || initialSegments[1].StartWaypointIndex != 1
+            || initialSegments[1].EndWaypointIndex != 2)
+            throw new InvalidOperationException("FAIL: corridor segments must preserve deterministic ordered adjacency and revision-scoped identity without inventing physical measurements.");
+
         var revised = corridor.Revise(1,
         [
             new CorridorWaypoint(0, 0, 0),
@@ -25,7 +37,11 @@ internal static class CorridorDesignAssertions
         ]);
         if (revised.Revision != 2 || corridor.Revision != 1
             || revised.Waypoints[1] != new CorridorWaypoint(10, 4, 1)
-            || revised.World != world)
+            || revised.World != world
+            || revised.Segments.Count != 2
+            || revised.Segments[0].Id != "mine-access-alignment:r2:segment:0001"
+            || revised.Segments[0].Id == initialSegments[0].Id
+            || revised.Segments[0].End != new CorridorWaypoint(10, 4, 1))
             throw new InvalidOperationException("FAIL: revising a corridor must create a new immutable revision without mutating prior design intent or its world binding.");
 
         var refreshedWorld = new WorldSnapshotReference("world-01", "basin-west", "snapshot-43",
