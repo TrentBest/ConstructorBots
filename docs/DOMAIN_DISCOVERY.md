@@ -253,6 +253,12 @@ The owner also requests visual proofs to compare the repository's road interpret
 CreatorNetwork's inspected development documentation provides a loopback-only recorded-media asset endpoint and host-neutral upload/verified-download client, with a separate explicit publication action. Its creator-studio boundary leaves editing, encoding, thumbnails, and transcoding to authoring/media tools or providers. No procedural geometry, mesh generation, material authoring, or renderer capture capability was evidenced. A discovery request was left on [CreatorNetwork #7](https://github.com/TrentBest/TheSingularityWorkshop.CreatorNetwork/issues/7); its existing pause on feature expansion is respected. Captures must not be uploaded or published without creator review and confirmation.
 
 
+## Crossing strategy assessment — executable decision slice
+
+The pure `CrossingStrategyDecision` policy compares a lower-capital lift bridge with a higher-capital permanent raised rebuild using the named `yard-river-crossing-costs.v1` fixture (120 versus 300 `scenario-credit`). A verified waterway-route evidence item is required for either option; the raised rebuild additionally requires explicit verified shipping-clearance evidence. Missing evidence makes the corresponding option unavailable. Assessment and selection do not consume materials, work, treasury, or mutate track topology; a future construction transaction must revalidate and commit atomically.
+
+The executable assertions cover the cost ordering, named fixture identity/unit, missing-clearance rejection, unknown-route rejection, and selection behavior. The Pages report projects both alternatives and their availability reasons. These are synthetic fixture inputs, not universal balance constants or Physics measurements. Actual raised-rebuild construction, vessel-time proof of uninterrupted passage, and a versioned Physics evidence adapter remain outstanding.
+
 ## Lift-bridge operations — first executable traffic slice
 
 The first operational crossing contract is implemented in src/ConstructorBots.Simulation/LiftBridgeOperations.cs:
