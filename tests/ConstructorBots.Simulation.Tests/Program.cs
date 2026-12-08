@@ -914,7 +914,7 @@ if (args.Length > 0)
         && intersectionSimulation.Vehicles["approach-b-1"].Energy == 20,
         "A receives the first grant and B cannot enter the occupied conflict zone");
     intersectionSimulation.AdvanceTrafficTick();
-    Check(intersection.Occupant?.Id == a1.Id && intersection.Occupant.RemainingTicks == 1,
+    Check(intersection.Occupant?.Id == a1.Id && intersection.Occupant?.RemainingTicks == 1,
         "multi-tick traversal retains exclusive occupancy until its final tick");
     intersectionSimulation.AdvanceTrafficTick();
     Check(intersection.Reservations.Single(item => item.Id == a1.Id).Status == IntersectionReservationStatus.Cleared
@@ -940,6 +940,50 @@ if (args.Length > 0)
     Check(intersectionSimulation.Events.Any(item => item.StartsWith("intersection.cleared:", StringComparison.Ordinal))
         && intersectionSimulation.Events.SequenceEqual(intersectionSimulation.Events.ToArray()),
         "intersection progression emits an ordered deterministic event trace");
+
+    var skipSimulation = new Simulation();
+    skipSimulation.Tracks.AddNode(new TrackNode("skip-a", 0, 1));
+    skipSimulation.Tracks.AddNode(new TrackNode("skip-junction", 1, 1));
+    skipSimulation.Tracks.AddNode(new TrackNode("skip-b", 1, 0));
+    skipSimulation.Tracks.AddNode(new TrackNode("skip-out", 2, 1));
+    skipSimulation.Tracks.AddNode(new TrackNode("skip-south", 1, 2));
+    skipSimulation.Tracks.Add(new TrackSegment("skip-a-in", "skip-a", "skip-junction", 1));
+    skipSimulation.Tracks.Add(new TrackSegment("skip-b-in", "skip-b", "skip-junction", 1));
+    skipSimulation.Tracks.Add(new TrackSegment("skip-a-out", "skip-junction", "skip-out", 1));
+    skipSimulation.Tracks.Add(new TrackSegment("skip-b-out", "skip-junction", "skip-south", 1));
+    skipSimulation.AddVehicle(new Vehicle("skip-b-vehicle", VehicleRole.General, "skip-b", 8, 1));
+    skipSimulation.RegisterAtGradeIntersection("skip-junction-control", "skip-junction", ["skip-a-in"], ["skip-b-in"]);
+    var skipReservation = skipSimulation.RequestIntersectionPassage("skip-junction-control", "skip-b-vehicle", "skip-b-in", "skip-b-out");
+    skipSimulation.AdvanceTrafficTick();
+    Check(skipSimulation.Intersections["skip-junction-control"].Occupant?.Id == skipReservation.Id,
+        "an empty preferred A queue is skipped so waiting B traffic cannot deadlock");
+
+    var cancelSimulation = new Simulation();
+    cancelSimulation.Tracks.AddNode(new TrackNode("cancel-a", 0, 1));
+    cancelSimulation.Tracks.AddNode(new TrackNode("cancel-junction", 1, 1));
+    cancelSimulation.Tracks.AddNode(new TrackNode("cancel-b", 1, 0));
+    cancelSimulation.Tracks.AddNode(new TrackNode("cancel-east", 2, 1));
+    cancelSimulation.Tracks.AddNode(new TrackNode("cancel-south", 1, 2));
+    cancelSimulation.Tracks.Add(new TrackSegment("cancel-a-in", "cancel-a", "cancel-junction", 1));
+    cancelSimulation.Tracks.Add(new TrackSegment("cancel-b-in", "cancel-b", "cancel-junction", 1));
+    cancelSimulation.Tracks.Add(new TrackSegment("cancel-a-out", "cancel-junction", "cancel-east", 1));
+    cancelSimulation.Tracks.Add(new TrackSegment("cancel-b-out", "cancel-junction", "cancel-south", 1));
+    cancelSimulation.AddVehicle(new Vehicle("cancel-vehicle", VehicleRole.General, "cancel-a", 8, 1));
+    cancelSimulation.RegisterAtGradeIntersection("cancel-control", "cancel-junction", ["cancel-a-in"], ["cancel-b-in"]);
+    var cancelledReservation = cancelSimulation.RequestIntersectionPassage("cancel-control", "cancel-vehicle", "cancel-a-in", "cancel-a-out");
+    var cancelled = cancelSimulation.CancelIntersectionPassage("cancel-control", cancelledReservation.Id);
+    Check(cancelled.Status == IntersectionReservationStatus.Cancelled,
+        "a queued reservation can be cancelled without entering the conflict zone");
+    Throws<InvalidOperationException>(() => cancelSimulation.CancelIntersectionPassage("cancel-control", cancelledReservation.Id),
+        "a stale cancelled reservation cannot be cancelled twice");
+    var replacementReservation = cancelSimulation.RequestIntersectionPassage("cancel-control", "cancel-vehicle", "cancel-a-in", "cancel-a-out");
+    Check(replacementReservation.Id != cancelledReservation.Id,
+        "cancelling a queued request releases the vehicle for a fresh deterministic reservation");
+    Throws<InvalidOperationException>(() => cancelSimulation.RequestIntersectionPassage("cancel-control", "cancel-vehicle", "cancel-a-in", "cancel-a-out"),
+        "duplicate pending requests for one vehicle are rejected");
+    cancelSimulation.AdvanceTrafficTick();
+    Check(cancelSimulation.Intersections["cancel-control"].Occupant?.Id == replacementReservation.Id,
+        "a replacement reservation remains eligible after stale queue entries are skipped");
 
     var outputPath = Path.GetFullPath(args[1]);
     Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
