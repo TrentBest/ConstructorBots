@@ -666,6 +666,7 @@ CorridorDesignAssertions.Run();
 LogisticsDestinationAssertions.Run();
 MineRoadDestinationAssertions.Run();
 PalletWarehouseUpgradeAssertions.Run();
+LayoutReconfigurationAssertions.Run();
 
 WorldMapCatalogAssertions.Run();
 
