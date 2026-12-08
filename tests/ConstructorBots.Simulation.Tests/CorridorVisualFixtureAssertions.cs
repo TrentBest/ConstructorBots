@@ -28,8 +28,33 @@ internal static class CorridorVisualFixtureAssertions
             RoadSurface.Pavement, "Built", "solid-surface")
     ];
 
-    public static object CreateProjection() => new
+    private static (Simulation Simulation, AtGradeIntersection Intersection) CreateJunctionFixture()
     {
+        var simulation = new Simulation();
+        foreach (var node in Nodes)
+            simulation.Tracks.AddNode(new TrackNode(node.Id, node.X, node.Y, node.Layer));
+        foreach (var segment in Segments)
+            simulation.Tracks.Add(new TrackSegment(segment.Id, segment.StartNodeId, segment.EndNodeId, energyCost: 1));
+
+        simulation.AddVehicle(new Vehicle("yard-hauler-a", VehicleRole.General, "west-gate", 20, 2));
+        simulation.AddVehicle(new Vehicle("yard-hauler-b", VehicleRole.General, "north-gate", 20, 2));
+        var intersection = simulation.RegisterAtGradeIntersection(
+            "yard-junction-control", "yard-junction",
+            ["yard-west-planned"], ["yard-north-building"], traversalTicks: 2);
+        simulation.RequestIntersectionPassage(intersection.Id, "yard-hauler-a",
+            "yard-west-planned", "yard-east-approved");
+        simulation.RequestIntersectionPassage(intersection.Id, "yard-hauler-b",
+            "yard-north-building", "yard-south-built");
+        simulation.AdvanceTrafficTick();
+        return (simulation, intersection);
+    }
+
+    public static object CreateProjection()
+    {
+        var (simulation, intersection) = CreateJunctionFixture();
+        var occupant = intersection.Occupant;
+        return new
+        {
         schema = "constructorbots.corridor-visual-fixture.v1",
         fixture = "execution-yard-four-state-road-review",
         evidenceKind = "owner-authored-deterministic-visual-contract-fixture",
@@ -61,8 +86,33 @@ internal static class CorridorVisualFixtureAssertions
         },
         vehicleOccupancy = new
         {
-            included = false,
-            reason = "This static road-design fixture does not bind vehicles to road-segment positions; traffic occupancy remains a separate executable intersection projection."
+            included = true,
+            scope = "Registered at-grade conflict-zone occupancy and queued passage requests; not continuous positions along road spans.",
+            occupant = occupant is null ? null : new
+            {
+                reservationId = occupant.Id,
+                vehicleId = occupant.VehicleId,
+                direction = occupant.Direction.ToString(),
+                status = occupant.Status.ToString(),
+                nodeId = simulation.Vehicles[occupant.VehicleId].NodeId,
+                remainingTicks = occupant.RemainingTicks
+            },
+            waiting = intersection.Reservations
+                .Where(item => item.Status == IntersectionReservationStatus.Requested)
+                .Select(item => new
+                {
+                    reservationId = item.Id,
+                    vehicleId = item.VehicleId,
+                    direction = item.Direction.ToString(),
+                    incomingSegmentId = item.IncomingSegmentId,
+                    outgoingSegmentId = item.OutgoingSegmentId,
+                    status = item.Status.ToString()
+                }),
+            vehicles = new[]
+            {
+                new { id = "yard-hauler-a", nodeId = simulation.Vehicles["yard-hauler-a"].NodeId },
+                new { id = "yard-hauler-b", nodeId = simulation.Vehicles["yard-hauler-b"].NodeId }
+            }
         },
         comparison = new
         {
@@ -84,8 +134,9 @@ internal static class CorridorVisualFixtureAssertions
             clearance = "Not evaluated",
             materialProperties = "Not supplied"
         },
-        boundary = "A deterministic semantic visual fixture, not a Physics survey, buildability verdict, operational road network, or playable world."
-    };
+        boundary = "A deterministic semantic visual fixture with one tick-stepped at-grade occupancy snapshot, not a Physics survey, buildability verdict, complete road network, or playable world."
+        };
+    }
 
     public static void Run()
     {
@@ -110,17 +161,15 @@ internal static class CorridorVisualFixtureAssertions
             || !Segments.Any(segment => segment.Surface == RoadSurface.Pavement))
             throw new InvalidOperationException("FAIL: visual fixture must include all owner-defined state samples and dirt/pavement distinctions.");
 
-        var simulation = new Simulation();
-        foreach (var node in Nodes) simulation.Tracks.AddNode(new TrackNode(node.Id, node.X, node.Y, node.Layer));
-        foreach (var segment in Segments)
-            simulation.Tracks.Add(new TrackSegment(segment.Id, segment.StartNodeId, segment.EndNodeId, energyCost: 1));
-
-        var intersection = simulation.RegisterAtGradeIntersection(
-            "yard-junction-control", "yard-junction",
-            ["yard-west-planned"], ["yard-north-building"], traversalTicks: 2);
+        var (simulation, intersection) = CreateJunctionFixture();
         if (intersection.NodeId != "yard-junction"
-            || simulation.Tracks.Segments.Count(segment => segment.A == intersection.NodeId || segment.B == intersection.NodeId) != 4)
-            throw new InvalidOperationException("FAIL: visual fixture junction must be a registered four-approach at-grade intersection.");
+            || simulation.Tracks.Segments.Count(segment => segment.A == intersection.NodeId || segment.B == intersection.NodeId) != 4
+            || intersection.Occupant?.VehicleId != "yard-hauler-a"
+            || intersection.Occupant.Status != IntersectionReservationStatus.Occupied
+            || intersection.Reservations.Count(item => item.Status == IntersectionReservationStatus.Requested) != 1
+            || simulation.Vehicles["yard-hauler-a"].NodeId != "yard-junction"
+            || simulation.Vehicles["yard-hauler-b"].NodeId != "north-gate")
+            throw new InvalidOperationException("FAIL: visual fixture must expose deterministic junction occupancy and a queued opposing vehicle.");
 
         if (new[] { "engineering", "industrial" }.Distinct(StringComparer.Ordinal).Count() != 2)
             throw new InvalidOperationException("FAIL: visual comparison treatments must remain distinct while sharing one fixture identity.");
