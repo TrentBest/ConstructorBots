@@ -283,3 +283,10 @@ The important domain boundary is that ConstructionSystem owns exclusive machine 
 
 
 Latest Fleet Dispatch increment: Simulation [#156](https://github.com/TrentBest/ConstructorBots/actions/runs/47955878497) passed the .NET 10 build and deterministic domain assertions at exact source `0886dac60c9391d40f70655243046223170adf1e`. Pages [#307](https://github.com/TrentBest/ConstructorBots/actions/runs/47956113986) validated the three mine-road contention checkpoints, generated the source-derived projection, and uploaded the `github-pages` artifact at exact source `1772086abb55ebfe68650ff3fff202e99d49b48e` (artifact digest `sha256:c8dcca5c5889cdf1e8983a1d7d8a9735d4b662094be4069dc07bdcb980ad9bf3`). The publication gate and deploy jobs were skipped; no live Pages deployment is claimed.
+
+
+## Time-only mine-road endpoint rebuilding
+
+`MineRoadSystem.BeginReconfiguration/AdvanceReconfiguration` extends the work-only layout rule to the operational mine-road service-lane endpoint. The lane must have no assigned hauler, active trip, or concurrent upgrade/reconfiguration. Beginning the project closes the lane to new assignment and delivery cycles. The old transfer facility/node/destination remain bound through partial work; completion atomically switches the transfer facility, node, and optional registered pallet/warehouse destination. The lane then becomes available for assignment and trips against the new receiver. No materials, factory stock, or crew are consumed.
+
+The project captures the exact source endpoint tuple and marks a project terminally `Stale` if that tuple changes before an advance. It does not move the receiver facility itself, relocate the mine, generate intermediate road geometry, evaluate terrain/grade, schedule traffic, or move a vehicle. Warehouse destinations still enforce their paved-access rule at delivery time; endpoint reconfiguration does not bypass that eligibility contract.
