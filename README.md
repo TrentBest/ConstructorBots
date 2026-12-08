@@ -182,7 +182,7 @@ The Pages experience includes a source-linked [Field Manual](site/index.html) th
 
 ## Time-only layout reconfiguration
 
-`LayoutReconfigurationSystem` adds a work-gated move for any authored `DesignElement`, without a material manifest or factory/crew prerequisite. A project captures the source element and plan revision, preserves the old layout during partial work, and applies the target coordinates only when the declared work completes. If that element is edited while the move is underway, the stale project fails closed instead of overwriting the newer design. Footprint conflicts remain visible after a move.
+`LayoutReconfigurationSystem` adds a work-gated move for any authored `DesignElement`, without a material manifest or factory/crew prerequisite. A project captures the source element and plan revision, preserves the old layout during partial work, and applies the target coordinates only when the declared work completes. If that element is edited while the move is underway, the project becomes terminally stale and fails closed instead of overwriting the newer design; a fresh move can then be planned. Footprint conflicts remain visible after a move.
 
 This is deliberately the first design-intent slice—not yet physical relocation of operational `Facility` or `ConstructionFactory` instances, `MineRoadLane` endpoints, or `CorridorAlignment` geometry. The Field Manual labels that boundary explicitly. The next integration step is to connect time-only reconfiguration to those operational assets without teleporting vehicles, inventory, or road traffic.
 
