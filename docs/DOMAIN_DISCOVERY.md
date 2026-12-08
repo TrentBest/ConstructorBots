@@ -36,7 +36,7 @@ Dependencies require an owner-directed domain need and a tested source-level con
 ### Logistics network
 - Constrained routes connect facilities and transfer points.
 - The current graph planner chooses a minimum-total-energy route through open segments, with deterministic tie-breaking.
-- Vehicles still move only when an explicit route is executed; autonomous dispatch, assignment, and traffic scheduling are not implemented.
+- Vehicles move only through explicit commands or registered junction passage requests; autonomous dispatch/assignment and general network-wide traffic scheduling are not implemented. The bounded at-grade controller governs one registered conflict zone.
 - Mining, local transfer, and freight transport are distinct roles in the owner's example.
 - Resource loads move between vehicles and facilities through explicit handoffs.
 - Refinery processing changes resource form; warehouse inventory makes outputs available for construction.
@@ -50,9 +50,9 @@ Dependencies require an owner-directed domain need and a tested source-level con
 ### Vertical infrastructure
 - The current runtime models registered track nodes with integer X/Y coordinates and discrete vertical layers, plus straight undirected track segments.
 - Segment endpoints must exist and match the segment's declared layer; facilities and vehicles must be placed on registered nodes.
-- Interior crossings on the same layer are rejected. A crossing between layers requires the upper segment to declare a bridge.
-- Bridge materials and work must be supplied before the upper crossing opens.
-- Terrain, ramps, grades, clearance, structural support, junction policy, occupancy, and collision behavior are not implemented.
+- Unshared interior crossings on the same layer are rejected. Explicit shared graph nodes may be registered as controlled at-grade junctions; vehicles must use the reservation-gated tick lifecycle to pass.
+- A crossing between layers requires the upper segment to declare a bridge; bridge materials and work must be supplied before the upper crossing opens.
+- Terrain, ramps, grades, clearance, structural support, general junction geometry, network-wide occupancy, and collision behavior remain unimplemented. Single-conflict-zone junction occupancy is implemented and tested.
 
 ### Construction and strategic progression
 - Constructors build tracks, bridges, facilities, and defenses.
@@ -105,7 +105,7 @@ The site stations and industrial artwork are conceptual visitor aids. The Networ
 
 ## 07 — Next
 
-Extend the initial topology with ramps/terrain and then route planning and traffic rules; Pages now receives a source-derived node/segment topology projection alongside inventories, vehicle states, and event trace. Keep the proof small enough that every material unit and vehicle movement can be inspected.
+Extend the initial topology with ramps/terrain and general network-wide traffic rules; one registered at-grade junction already has a reservation-gated, replayable right-of-way lifecycle. Pages receives source-derived topology and traffic fixtures alongside inventories, vehicle states, and event traces. Keep the proof small enough that every material unit and vehicle movement can be inspected.
 
 
 ## Design first, realization later
