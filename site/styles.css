@@ -265,6 +265,6 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 
 /* Operational site relocation: assets move after work, inventory remains attached. */
 .scenario-operational-relocation-panel{grid-column:1/-1;border-color:rgba(95,221,220,.32);background:linear-gradient(115deg,rgba(15,49,54,.22),rgba(4,12,19,.42))}
-.scenario-operational-relocation-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.scenario-operational-relocation-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .scenario-operational-relocation-stages>div>strong{display:block;margin:4px 0;color:var(--cyan);font:8px var(--mono);letter-spacing:.1em}
 @media(max-width:640px){.scenario-operational-relocation-stages{grid-template-columns:1fr}}
