@@ -10,14 +10,23 @@
 
 `CorridorAlignment` preserves player-authored road/rail intent against an explicit `WorldSnapshotReference`. It does not establish whether the alignment fits the world. ConstructorBots must not infer terrain values, convert coordinate systems implicitly, or treat a visual preview as a survey.
 
-The Physics development branch was inspected at the time of this record. Relevant existing source includes:
+## Physics capability inventory — verified on development
 
-- `Physics/Geology/TerrainHeightField2D.cs`: immutable cell-centred elevation samples; explicit width/height, cell spacing, origin, coordinate-frame ID, vertical datum, linear unit, and positive vertical direction; bilinear `TrySampleElevation`; surface-normal calculation; explicit out-of-grid sampling failure; plane, ramp, bowl, and radial-brush construction.
+The current Physics development branch has a meaningful volumetric 3D foundation. Do not describe the ecosystem as having no 3D, and do not create a duplicate volume/mesh engine downstream.
+
+- `Physics/Geology/TerrainHeightField2D.cs`: immutable cell-centred elevation samples; explicit width/height, cell spacing, origin, coordinate-frame ID, vertical datum, linear unit, and positive vertical direction; bilinear `TrySampleElevation`; surface-normal calculation; explicit out-of-grid sampling failure; plane, ramp, bowl, and radial-brush construction. It is a 2D height field and cannot represent caves, overhangs, or multiple surfaces.
 - `Physics/Geology/GeologicalTerrainRevision2D.cs`: immutable terrain revision identity, parent revision identity, terrain snapshot, and applied geological event; candidate creation and optimistic in-memory revision commit.
 - `Physics/Geology/GeologicalVoxelVolumeRevision3d.cs`: immutable sparse material-volume revision paired with provenance bound to the exact envelope; candidate and optimistic in-memory commit semantics.
 - `Spatial/SparseVoxelVolume3d.cs`: sparse chunked binary solid occupancy with explicit origin, voxel size, chunk size, floor-based negative-coordinate addressing, and occupancy queries. This type alone is not a material catalogue or terrain-surface query.
+- `Spatial/SparseMaterialVoxelVolume3d.cs`: sparse chunked material IDs, per-material occupancy accounting, validated edit batches, deterministic spherical subtraction using voxel-centre inclusion, and affected-surface-chunk invalidation.
+- `Spatial/VoxelSurfaceMesh3d.cs`: immutable mesh output with shared vertices, triangle indices, per-triangle material IDs, and outward normals.
+- `SparseMaterialVoxelVolume3d.ExtractBoundarySurface()`: deterministic exposed block-face mesh; shared occupied faces are omitted, and each exposed voxel face becomes two triangles. This is a discrete block-face surface, not a smoothed continuous isosurface.
+- `SparseMaterialVoxelVolume3d.ExtractBoundarySurfaceIncremental()`: reuses cached per-chunk meshes and invalidates the edited chunk plus face-adjacent chunks. The aggregate mesh is recomposed on each call; this is not a zero-cost partial aggregate update.
+- `Physics/Hydrodynamics/BathymetricShallowWaterBasin2D.cs`: bounded shallow-water solver with a fixed bed, wet/dry behavior, and water-volume accounting. It is not a connected river-network, shipping-route, vessel-draft, or navigation model.
 
-These are useful foundations, but the inspected types do not by themselves establish a single corridor-consumer contract that binds a requested corridor revision to a versioned world snapshot and returns explicit per-query coverage/outcome evidence. The height field is 2D and cannot represent caves, overhangs, or multiple surfaces. Binary occupancy must not be misrepresented as a complete geological/material answer.
+Physics issue [#47 — sparse volumetric sculpture](https://github.com/TrentBest/TheSingularityWorkshop.Physics/issues/47) owns volume edits and derived boundary geometry. Physics issue [#57 — volumetric-first terrain/world building](https://github.com/TrentBest/TheSingularityWorkshop.Physics/issues/57) coordinates geological state, terrain, and consumer integration. New waterway evidence work is tracked in [Physics #71](https://github.com/TrentBest/TheSingularityWorkshop.Physics/issues/71).
+
+These are substantial foundations, not a complete 3D world workbench or complete physical-world query API. The current voxel surface is block-face geometry. The current terrain height field is 2D. Material IDs do not themselves provide material strength, density, excavability, or other physical properties. The fixed-bed basin does not establish waterway identity/connectivity or navigability.
 
 ## Required producer contract before feasibility work
 
@@ -29,11 +38,12 @@ The contract needs to answer:
 2. **Spatial reference:** coordinate-frame identity, horizontal and vertical units, elevation datum, positive vertical direction, origin, resolution/spacing, and supported bounds. No silent reprojection or unit conversion.
 3. **Query coverage:** distinguish complete coverage from partial/no coverage and identify the queried region or segment intervals. A single successful sample must not imply that an entire corridor was evaluated.
 4. **Explicit outcomes:** at minimum distinguish `Supported`, `OutsideBounds`, and `Unsupported`. Invalid input and stale-snapshot rejection must remain distinguishable from a physical negative result.
-5. **Measurement provenance:** state the source representation (height field, material volume, or another declared model), sampling/interpolation method, relevant tolerances, and any limitations. Unsupported geometry must not be converted into zero slope, empty material, or a pass.
+5. **Measurement provenance:** state the source representation (height field, material volume, waterbody geometry, or another declared model), sampling/interpolation method, relevant tolerances, and any limitations. Unsupported geometry must not be converted into zero slope, empty material, or a pass.
 6. **Corridor-relevant results:** provide enough ordered/profile evidence for the consumer to evaluate each corridor segment and its declared mode. Physics owns measured terrain quantities; ConstructorBots owns game-specific grade limits, vehicle/route policy, construction authorization, and project costs.
-7. **Determinism and invalidation:** define repeatability for identical snapshot/query/model inputs, and explain which edits or model-version changes invalidate a result.
+7. **Waterway evidence:** Physics #71 should establish stable waterbody identity/connectivity, bank/shoreline and bed/surface/depth evidence where supported, exact coordinate metadata, revision/provenance, coverage, and explicit unsupported outcomes. ConstructorBots owns vessel definitions/draft rules and whether a given vessel can use the supplied route.
+8. **Determinism and invalidation:** define repeatability for identical snapshot/query/model inputs, and explain which edits or model-version changes invalidate a result.
 
-The producer should expose a small fixture and tests for in-bounds sampling, bounds rejection, unsupported representation, stale revision, partial coverage, and deterministic replay. The API shape should follow the actual Physics types and naming conventions rather than being prescribed from the consumer.
+The producer should expose small fixtures and tests for in-bounds sampling, bounds rejection, unsupported representation, stale revision, partial coverage, and deterministic replay. Waterway fixtures must clearly distinguish authored/synthetic fixture data from measured world data. API shapes should follow actual Physics types and naming conventions rather than being prescribed from the consumer.
 
 ## Consumer acceptance criteria
 
@@ -43,14 +53,16 @@ ConstructorBots will add its adapter only after the producer contract is stable 
 - Reject mismatched world/region/snapshot/revision/frame/unit/datum/axis metadata.
 - Preserve ordered segment identity and coverage; never silently drop unsupported segments.
 - Fail closed when evidence is stale, partial where completeness is required, outside bounds, or unsupported.
-- Keep physical measurement separate from game policy (maximum grade, vehicle eligibility, bridge requirements, material/work estimates, and approval).
+- Keep physical measurement separate from game policy (maximum grade, vehicle eligibility, vessel draft, bridge requirements, material/work estimates, and approval).
 - Make evaluation a distinct state from design intent and from construction authorization.
 - Produce deterministic source-derived report data for the Execution Yard, with each status visibly labeled and traceable to exact evidence.
+
+For the shipping-crossing feature, Physics supplies waterway geometry and supported physical measurements. ConstructorBots decides whether a vessel can pass, which construction alternative to build, how much that option costs in the named scenario, when a lift bridge blocks traffic, and how queued bots resume. Structural load safety and bridge-support feasibility remain unknown unless a validated producer model supplies those facts.
 
 ## Current implementation truth
 
 Implemented in ConstructorBots: immutable player corridor intent, endpoint ports, road/rail mode, ordered waypoints, optimistic design revisions, explicit world snapshot reference, and a deterministic Pages design-intent fixture.
 
-Not implemented: Physics sampling adapter, corridor feasibility, grade/clearance/obstacle evaluation, cut/fill quantities, bridge-support validation, route buildability, or terrain-backed construction estimates.
+Not implemented in ConstructorBots: Physics sampling adapter, corridor feasibility, grade/clearance/obstacle evaluation, cut/fill quantities, bridge-support validation, route buildability, waterway evidence adapter, vessel navigability evaluation, or terrain-backed construction estimates.
 
 This document is an integration gate, not a claim that the cross-repository API already exists.
