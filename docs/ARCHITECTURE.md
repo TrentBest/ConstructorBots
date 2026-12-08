@@ -175,6 +175,12 @@ Physics is authoritative for terrain/material/elevation/solid-volume and water m
 
 CreatorNetwork may publish and deliver finalized cinematic/mesh/media artifacts with provenance and rights declarations after its trust/rights gate is satisfied. It does not author geometry, establish physical correctness, or grant runtime attachment authorization. Rendering/authoring hosts remain presentation and interaction adapters. The 100,000+ bot goal remains a target governed by issue #8; visibility and render cadence must not control authoritative simulation existence or progression.
 
+### Road visual fixture and rendering boundary
+
+`CorridorVisualFixtureAssertions` in the simulation test harness owns a deterministic five-node/four-segment yard fixture for visual review. It preserves stable endpoint identity, a four-approach registered at-grade junction, dirt/pavement examples, and the owner-established red/orange/green/solid state-key samples. The state labels are fixture metadata, not a claim that every road segment has a runtime construction lifecycle. Coordinates are integer design-grid values only; widths, lanes, shoulders, grade, terrain, clearance, and material properties are not supplied. Vehicle occupancy is intentionally excluded from this static geometry fixture and remains represented by the separate executable at-grade traffic projection.
+
+The same fixture revision is the required input for both the restrained engineering and physical industrial treatments. ConstructorBots owns its topology and state labels; Renderer owns observer-facing semantic representation and detail selection; Visualize owns backend manifestation and deterministic capture tests. The local Pages exhibit exposes the source fixture and state key but does not impersonate either renderer output. See [ConstructorBots #24](https://github.com/TrentBest/ConstructorBots/issues/24), [Renderer #40](https://github.com/TrentBest/TheSingularityWorkshop.Renderer/issues/40), and [Visualize #57](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/57).
+
 
 ## 07 — Ancient constructors and world persistence boundary
 
