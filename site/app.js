@@ -586,6 +586,57 @@ function loadScenarioProjection() {
       mineRoadDetails.append(mineRoadSummary, mineRoadList);
       root.append(mineRoadDetails);
 
+      const roadContention = report.mineRoadContention;
+      if (!roadContention || roadContention.schema !== "constructorbots.mine-road-fleet-contention.v1"
+          || roadContention.fixture !== "deterministic-mine-road-contention-test"
+          || roadContention.evidenceKind !== "deterministic-simulation-fixture"
+          || roadContention.stages?.length !== 3) {
+        throw new Error("Mine-road fleet contention projection is missing or incorrectly classified");
+      }
+      const dispatchPanel = document.createElement("section");
+      dispatchPanel.className = "scenario-detail-panel scenario-dispatch-panel";
+      const dispatchHeading = document.createElement("h4");
+      dispatchHeading.textContent = "FLEET DISPATCH · TWO-LANE PAVEMENT PROGRAM";
+      dispatchPanel.append(dispatchHeading);
+      const dispatchStatus = document.createElement("p");
+      dispatchStatus.className = "scenario-dispatch-status";
+      dispatchStatus.textContent = "DETERMINISTIC TEST RECORD · ONE SHARED CRANE · NOT LIVE DISPATCH TELEMETRY";
+      dispatchPanel.append(dispatchStatus);
+      const dispatchIdentity = document.createElement("p");
+      dispatchIdentity.className = "scenario-dispatch-identity";
+      dispatchIdentity.textContent = roadContention.projectAId + " → " + roadContention.laneAId
+        + "  /  " + roadContention.projectBId + " → " + roadContention.laneBId
+        + "  ·  SHARED MACHINE " + roadContention.sharedUnitId;
+      dispatchPanel.append(dispatchIdentity);
+      const dispatchStages = document.createElement("ol");
+      dispatchStages.className = "scenario-dispatch-stages";
+      const stageTitles = {
+        "exclusive-reservation": "01 / RESERVATION",
+        "release-and-reassign": "02 / CREW RELEASE + REASSIGNMENT",
+        "independent-completion": "03 / INDEPENDENT COMPLETION"
+      };
+      roadContention.stages.forEach((stage) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = stageTitles[stage.id] || stage.id.toUpperCase();
+        const state = stage.state;
+        const detail = document.createElement("span");
+        detail.textContent = "PROJECT A · " + state.projectAState + " · " + state.laneASurface
+          + "  /  PROJECT B · " + state.projectBState + " · " + state.laneBSurface
+          + "  /  CRANE OWNER · " + (state.projectAAssignedUnitIds.includes(roadContention.sharedUnitId)
+            ? roadContention.projectAId
+            : state.projectBAssignedUnitIds.includes(roadContention.sharedUnitId)
+              ? roadContention.projectBId : "UNASSIGNED");
+        item.append(title, detail);
+        dispatchStages.append(item);
+      });
+      dispatchPanel.append(dispatchStages);
+      const dispatchBoundary = document.createElement("p");
+      dispatchBoundary.className = "scenario-dispatch-boundary";
+      dispatchBoundary.textContent = "SURFACE TRANSITIONS ARE PROJECT-BOUND: LANE A changes only when A reaches WorkComplete; lane B remains dirt until B independently completes. This fixture demonstrates reservation and reuse, not autonomous dispatch, traffic simulation, or machine productivity.";
+      dispatchPanel.append(dispatchBoundary);
+      root.append(dispatchPanel);
+
       const routeSummary = document.createElement("p");
       routeSummary.className = "scenario-route-summary";
       const plannedEnergy = report.tracks.filter((track) => plannedSegments.has(track.id)).reduce((total, track) => total + track.energyCost, 0);
