@@ -149,6 +149,13 @@
           <p>Players can preserve design intent independently of construction readiness. Plans have revisions, footprints, ports, links, and conflict reporting. Corridors carry explicit world-snapshot metadata and ordered, revision-scoped segments; no terrain feasibility is implied.</p>
           <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/CorridorDesign.cs">OPEN CORRIDOR DESIGN ↗</a>
         </article>
+        <article class="manual-card manual-wide">
+          <span class="manual-kicker">07 / RECONFIGURE THE WORKSITE</span><h3>Dismantle. Rebuild. Reposition.</h3>
+          <p>Layout changes are not permanent penalties or material sinks. The first time-only reconfiguration contract captures a design element, records the work required, leaves the old footprint in place while work is partial, and applies the new position only when the work completes. It accepts any authored archetype—including planned road-side assets, pallets, warehouses, and factories—without inventing a material recipe.</p>
+          <div class="mode-readout"><span>WORK-ONLY DESIGN PROJECT</span><p>PLAN → DISMANTLE / REBUILD WORK → NEW LAYOUT. A stale blueprint edit blocks the job rather than being overwritten. Overlapping footprints remain visible as design conflicts.</p></div>
+          <p class="manual-boundary">CURRENT SLICE: AUTHORED DESIGN ELEMENTS ONLY. OPERATIONAL FACILITY, FACTORY, MINE-ROAD, AND CORRIDOR RELOCATION ARE NOT YET IMPLEMENTED.</p>
+          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/LayoutReconfiguration.cs">OPEN LAYOUT RECONFIGURATION SOURCE ↗</a>
+        </article>
       </div>
       <p class="manual-footnote">FIELD MANUAL STATUS: source-grounded domain guide · deterministic visitor fixtures are evidence snapshots · not a live editor, game client, terrain viewer, or save-game browser.</p>
       <p class="manual-footnote"><a href="#workcells">OPEN THE NETWORK INSPECTOR ↗</a> — expand the source-derived construction-yard, mine-road, world-map, corridor, topology, and event-trace panels to inspect the current fixture instances and their measured state.</p>
