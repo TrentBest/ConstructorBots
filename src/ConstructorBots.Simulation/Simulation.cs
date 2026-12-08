@@ -133,8 +133,8 @@ public sealed class TrackNetwork
         for (var first = 0; first < vectors.Length; first++)
         for (var second = first + 1; second < vectors.Length; second++)
         {
-            var cross = vectors[first].Item1 * vectors[second].Item2 - vectors[first].Item2 * vectors[second].Item1;
-            var dot = vectors[first].Item1 * vectors[second].Item1 + vectors[first].Item2 * vectors[second].Item2;
+            var cross = (Int128)vectors[first].Item1 * vectors[second].Item2 - (Int128)vectors[first].Item2 * vectors[second].Item1;
+            var dot = (Int128)vectors[first].Item1 * vectors[second].Item1 + (Int128)vectors[first].Item2 * vectors[second].Item2;
             if (cross == 0 && dot < 0) return true;
         }
         return false;
