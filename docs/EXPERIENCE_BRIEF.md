@@ -217,7 +217,7 @@ The manual is source-linked and labels current implementation, partial foundatio
 
 The Field Manual now explains the first layout reconfiguration contract. Any authored design element can be moved through an explicit work project. The source footprint remains in place while work is partial; the new coordinates apply only at completion. The move consumes declared work and no material manifest. A stale source edit marks the project terminally stale without consuming work, allowing a corrected move to be planned; overlapping footprints remain visible for the player to inspect.
 
-This is not yet an operational relocation animation or live site move. Pallet/warehouse/factory archetypes can be represented as authored layout elements, but the corresponding operational Facility or ConstructionFactory, mine-road endpoint, and corridor records are not yet moved by this slice. The visitor experience states this boundary instead of suggesting that inventory or vehicles teleport.
+Operational site movement is now implemented separately from authored design moves. The source-derived exhibit shows a pallet facility and construction foundry moving between registered nodes through work-only projects. Facility inventory and factory stock stay attached; connected mine-road receiver nodes update with the facility; factory production and facility operations are blocked during work; vehicles remain at their original nodes. This is deterministic simulation evidence, not a rendered animation or live player save. Mines/deposits and corridor geometry remain out of scope.
 
 
 ## Fleet Dispatch — finite crew, two independent lanes
@@ -236,3 +236,8 @@ Simulation [#47956986414](https://github.com/TrentBest/ConstructorBots/actions/r
 ## Mine-road receiver reconfiguration
 
 The source-derived Network inspector now includes a deterministic three-stage mine-road endpoint rebuild: existing receiver, partial work with the old endpoint retained, and completion with a new registered pallet receiver bound. The operation is work-only; no materials, factory stock, or crew are consumed. Active trips and assigned haulers block the operation. The exhibit explicitly limits the claim to the service-lane endpoint: it is not a rendered road geometry edit, terrain/grade validation, traffic scheduler, or relocation of the receiver facility itself. Simulation [#47957995914](https://github.com/TrentBest/ConstructorBots/actions/runs/47957995914) passed the .NET 10 assertions; Pages [#47958216062](https://github.com/TrentBest/ConstructorBots/actions/runs/47958216062) validated and uploaded artifact `16122810489`. Deployment was skipped.
+
+
+## Operational pallet, warehouse, and factory movement
+
+The Field Manual now distinguishes authored design moves from actual operational asset relocation. A pallet/warehouse facility can move to another registered node while preserving its inventory and typed destination identity; connected mine-road receiver lanes are closed during work and rebound at completion. Construction factories move through the same time-only rule while manufacture is blocked and factory stock remains attached. Vehicles are not teleported. The exhibit is generated from deterministic simulation assertions and clearly labels the work-only cost model and the remaining mine/deposit/corridor-geometry boundary.
