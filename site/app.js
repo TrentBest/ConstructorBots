@@ -31,7 +31,7 @@ const stations = [
   },
   {
     title: "At-grade right-of-way",
-    copy: "Two haul approaches share an explicitly registered junction. Vehicles request reservations; direction A receives the first grant, then direction B after full clearance. Tick-stepped occupancy prevents a conflicting vehicle from entering early.",
+    copy: "Two haul approaches share an explicitly registered surface node. Collinear multi-leg crossings must be registered before route planning can use them; ordinary route forks remain distinct. Vehicles request reservations, A goes first, and B follows only after full tick-stepped clearance.",
     question: "Who owns the conflict zone now, which queue waits next, and has the current vehicle fully cleared?"
   }
 ];
