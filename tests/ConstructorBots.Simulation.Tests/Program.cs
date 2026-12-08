@@ -107,7 +107,7 @@ static (string[] Events, string[] Reservations, string? Occupant) RunIntersectio
     game.AddVehicle(new Vehicle("approach-a-2", VehicleRole.General, "west", 20, 2));
     game.AddVehicle(new Vehicle("approach-b-1", VehicleRole.General, "north", 20, 2));
     game.AddVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
-    game.RegisterAtGradeIntersection("yard-crossing", "junction", ["west-junction"], ["north-junction"], traversalTicks: 2);
+    var intersection = game.RegisterAtGradeIntersection("yard-crossing", "junction", ["west-junction"], ["north-junction"], traversalTicks: 2);
     game.RequestIntersectionPassage("yard-crossing", "approach-a-1", "west-junction", "junction-east");
     game.RequestIntersectionPassage("yard-crossing", "approach-a-2", "west-junction", "junction-east");
     game.RequestIntersectionPassage("yard-crossing", "approach-b-1", "north-junction", "junction-south");
