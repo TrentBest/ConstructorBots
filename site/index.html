@@ -157,6 +157,27 @@
           <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/LayoutReconfiguration.cs">LAYOUT DESIGN RECONFIGURATION ↗</a> · <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/OperationalRelocation.cs">OPERATIONAL SITE RELOCATION ↗</a> · <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/MineRoads.cs">MINE-ROAD RECONFIGURATION ↗</a>
         </article>
       </div>
+      <article class="manual-card manual-wide storage-visual" aria-labelledby="storage-visual-title">
+        <span class="manual-kicker">08 / STORAGE INFRASTRUCTURE · IMPLEMENTED UPGRADE PATH</span>
+        <h3 id="storage-visual-title">From roadside pallet to industrial warehouse</h3>
+        <p>Storage is a progression with operational gates—not a cosmetic skin change. The current simulation proves this pallet-to-warehouse path and its exact deterministic fixture costs.</p>
+        <div class="storage-flow" role="img" aria-label="Mine feeds a pallet over a dirt lane; paving upgrades the lane; a warehouse upgrade consumes refined alloy and work, preserves inventory, and requires paved idle access.">
+          <div class="storage-node"><svg viewBox="0 0 120 76" aria-hidden="true"><path d="M8 61h104M18 61V31l15-13 15 13v30M48 61V23l17-12 17 12v38M82 61V34l15-10 15 10v27" fill="none" stroke="currentColor" stroke-width="3"/><path d="M25 39h8m-8 9h8m24-17h8m-8 9h8m-8 9h8m24-1h8" stroke="currentColor" stroke-width="3"/></svg><b>MINE</b><small>Finite extraction stock</small></div>
+          <span class="storage-arrow">→</span>
+          <div class="storage-node"><svg viewBox="0 0 120 76" aria-hidden="true"><path d="M18 53h84M23 53V29h74v24M17 29l43-19 43 19M31 39h58M31 47h58" fill="none" stroke="currentColor" stroke-width="3"/><path d="M29 53v10m20-10v10m20-10v10m20-10v10" stroke="currentColor" stroke-width="3"/></svg><b>PALLET</b><small>10-unit capacity · dirt access</small></div>
+          <span class="storage-arrow">→</span>
+          <div class="storage-node"><svg viewBox="0 0 120 76" aria-hidden="true"><path d="M10 62h100M17 62V25h86v37M11 25l49-17 49 17M27 35h66v27H27zM39 35v27m21-27v27m21-27v27" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 25h86" stroke="currentColor" stroke-width="4"/></svg><b>WAREHOUSE</b><small>20-unit capacity · paved access</small></div>
+        </div>
+        <div class="upgrade-tree" aria-label="Implemented pallet warehouse upgrade requirements">
+          <div><span class="upgrade-step">GATE 01</span><strong>Pave every serving lane</strong><small>1 BridgeKit · 2 work units in the verified fixture</small></div>
+          <div><span class="upgrade-step">GATE 02</span><strong>Check the stored inventory</strong><small>New capacity must be at least the current total stock; this fixture carries 5 RawOre</small></div>
+          <div><span class="upgrade-step">GATE 03</span><strong>Reserve upgrade materials</strong><small>2 RefinedAlloy consumed from the upgrade-material warehouse</small></div>
+          <div><span class="upgrade-step">GATE 04</span><strong>Complete the work</strong><small>3 work units; deliveries are paused until completion</small></div>
+          <div class="upgrade-result"><span class="upgrade-step">RESULT</span><strong>Same facility. Same inventory. New contract.</strong><small>Warehouse identity, paved-only access, 20 capacity; deliveries resume after completion</small></div>
+        </div>
+        <p class="manual-boundary">UPKEEP BOUNDARY: THE CURRENT DOMAIN MODELS INVENTORY CAPACITY, ACCESS, UPGRADE MATERIALS, WORK, AND DELIVERY PAUSE. RECURRING MAINTENANCE, DETERIORATION, REPAIR BUDGETS, AND PERIODIC UPKEEP COSTS ARE NOT YET IMPLEMENTED. THE FIXTURE VALUES ABOVE ARE A VERIFIED TEST SCENARIO, NOT UNIVERSAL GAME BALANCE.</p>
+        <a href="https://github.com/TrentBest/ConstructorBots/blob/development/tests/ConstructorBots.Simulation.Tests/PalletWarehouseUpgradeAssertions.cs">INSPECT THE UPGRADE ASSERTIONS ↗</a> · <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/MineRoads.cs">INSPECT THE SIMULATION CONTRACT ↗</a>
+      </article>
       <p class="manual-footnote">FIELD MANUAL STATUS: source-grounded domain guide · deterministic visitor fixtures are evidence snapshots · not a live editor, game client, terrain viewer, or save-game browser.</p>
       <p class="manual-footnote"><a href="#workcells">OPEN THE NETWORK INSPECTOR ↗</a> — expand the source-derived construction-yard, mine-road, world-map, corridor, topology, and event-trace panels to inspect the current fixture instances and their measured state.</p>
     </section>
