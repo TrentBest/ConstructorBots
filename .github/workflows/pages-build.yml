@@ -180,6 +180,10 @@ jobs:
           assert [stage["state"]["nodeId"] for stage in operational["facility"]["stages"]] == ["old-yard", "old-yard", "new-yard"]
           assert [stage["state"]["destinationNodeId"] for stage in operational["facility"]["stages"]] == ["old-yard", "old-yard", "new-yard"]
           assert operational["factory"]["id"] == "foundry"
+          assert operational["warehouse"]["id"] == "warehouse"
+          assert operational["warehouse"]["initialStock"] == 11
+          assert [stage["state"]["nodeId"] for stage in operational["warehouse"]["stages"]] == ["old-yard", "old-yard", "new-yard"]
+          assert [stage["state"]["destinationNodeId"] for stage in operational["warehouse"]["stages"]] == ["old-yard", "old-yard", "new-yard"]
           assert operational["factory"]["initialStock"] == 5
           assert [stage["state"]["nodeId"] for stage in operational["factory"]["stages"]] == ["old-yard", "new-yard"]
           assert operational["connectedRoadLane"]["endpointReboundWithFacility"] is True
