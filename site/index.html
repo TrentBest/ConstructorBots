@@ -19,7 +19,9 @@
       <button type="button" data-screen="1" aria-label="Screen 2: Domain" aria-pressed="false">02 <span>DOMAIN</span></button>
       <button type="button" data-screen="2" aria-label="Screen 3: Network" aria-pressed="false">03 <span>NETWORK</span></button>
       <button type="button" data-screen="3" aria-label="Screen 4: Evidence" aria-pressed="false">04 <span>EVIDENCE</span></button>
-      <button type="button" data-screen="4" aria-label="Screen 5: Invitation" aria-pressed="false">05 <span>INVITE</span></button>
+      <button type="button" data-screen="3" aria-label="Screen 4: Field manual" aria-pressed="false">04 <span>FIELD MANUAL</span></button>
+      <button type="button" data-screen="4" aria-label="Screen 5: Evidence" aria-pressed="false">05 <span>EVIDENCE</span></button>
+      <button type="button" data-screen="5" aria-label="Screen 6: Invitation" aria-pressed="false">06 <span>INVITE</span></button>
     </nav>
     <a class="jazz-hands" href="https://trentbest.github.io/StoryBuilder/" aria-label="Return to StoryBuilder">👐 <span>JAZZ HANDS</span></a>
     <a class="top-link replay-link" href="#threshold" aria-label="Replay the Execution introduction">REPLAY INTRO ↺</a>
@@ -102,6 +104,54 @@
         <div class="scenario-snapshot-heading"><span class="eyebrow">SOURCE-DERIVED SCENARIO SNAPSHOT</span><span class="scenario-status">LOADING VERIFIED FIXTURE…</span></div>
         <p>The Pages build runs deterministic logistics, construction, mine-road, Economy-backed treasury, and independent map-session fixtures. Inspect the active world, progression/purchase access states, retained map-local inventories, physical cargo receipts, and financial replays as separate evidence.</p>
       </div>
+    </section>
+
+    <section class="field-manual" id="field-manual" aria-labelledby="manual-title">
+      <div class="section-index">04 <span>FIELD MANUAL / LIVE DOMAIN GUIDE</span></div>
+      <div class="manual-heading">
+        <div><p class="eyebrow">LEARN FROM THE IMPLEMENTATION</p><h2 id="manual-title">The world is a <em>worksite.</em></h2></div>
+        <p class="body-copy">A living operator's manual for what the current domain can prove, what the visitor can inspect, and where the next world-building decisions belong. The panels below describe implemented contracts—not a claim that a playable 3D world already exists.</p>
+      </div>
+      <div class="manual-grid">
+        <article class="manual-card manual-wide">
+          <span class="manual-kicker">01 / CONSTRUCTION CORPS</span><h3>Machines with a job to do</h3>
+          <p>Construction units are manufactured from factory stock, represented as typed units, delivered over the operational network, and exclusively reserved by approved projects. Current unit kinds include construction bots, cranes, and concrete trucks. The simulation proves work progress and explicit facility realization; it does not yet simulate autonomous builder navigation or arbitrary blueprint-to-building realization.</p>
+          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/Construction.cs">OPEN CONSTRUCTION SYSTEM ↗</a>
+        </article>
+        <article class="manual-card">
+          <span class="manual-kicker">02 / FACTORIES &amp; FACILITIES</span><h3>Make, move, transform, store</h3>
+          <p>Factories consume explicit resource recipes to manufacture construction units. Facilities have typed roles and inventories: mine, dump, freight interchange, refinery, pallet, and warehouse. Refineries transform inputs through declared recipes; transfers move physical inventory between facilities and vehicles.</p>
+          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/Simulation.cs">OPEN SIMULATION DOMAIN ↗</a>
+        </article>
+        <article class="manual-card">
+          <span class="manual-kicker">03 / MINES &amp; EXTRACTION</span><h3>Stock is finite. Roads matter.</h3>
+          <p>Mine-road lanes model dirt and pavement specifications, payload and gross-weight limits, one-way travel ticks, assigned service vehicles, extraction cycles, finite stock, receiver throughput, and tick-stepped delivery trips. A paved lane only contributes to mine level when operationally staffed.</p>
+          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/MineRoads.cs">OPEN MINE-ROAD DOMAIN ↗</a>
+        </article>
+        <article class="manual-card">
+          <span class="manual-kicker">04 / WORLDS &amp; ANCIENT MACHINES</span><h3>Distinct maps. Local histories.</h3>
+          <p>WorldMapCatalog holds independent in-process Simulation instances, gates access by starting/progression/optional-purchase policy, and accepts commands only for the active map. Ancient constructors are map-scoped and move from Dormant through discovery and restoration to a capability unlock. Durable world saves and offline simulation are not implemented.</p>
+          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/WorldMaps.cs">OPEN WORLD CATALOG ↗</a> · <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/AncientConstructors.cs">ANCIENT CONSTRUCTORS ↗</a>
+        </article>
+        <article class="manual-card manual-wide">
+          <span class="manual-kicker">05 / TERRAIN &amp; THE PLAYER'S ROUTE</span><h3>Choose how to meet the landscape</h3>
+          <p class="manual-prompt">The intended world-building choice: follow the surface, climb over difficult ground, or eventually tunnel beneath it. Select a route philosophy to inspect the current boundary.</p>
+          <div class="mode-selector" role="group" aria-label="Terrain interaction concept">
+            <button type="button" data-mode="surface" aria-pressed="true">SURFACE</button>
+            <button type="button" data-mode="elevated" aria-pressed="false">ELEVATED</button>
+            <button type="button" data-mode="underground" aria-pressed="false">UNDERGROUND</button>
+          </div>
+          <div class="mode-readout" aria-live="polite"><span id="mode-status">IMPLEMENTED FOUNDATION</span><p id="mode-description">Surface-level track networks and mine-road service lanes are represented in the headless simulation. Current coordinates and layers are discrete design/simulation values, not terrain-following geometry.</p></div>
+          <p class="manual-boundary">PHYSICS OWNS AUTHORITATIVE TERRAIN AND VOLUME. CONSTRUCTORBOTS WILL CONSUME THAT EVIDENCE; IT WILL NOT INVENT HEIGHTS, CUTS, CAVES, OR TUNNELS.</p>
+          <a href="https://github.com/TrentBest/TheSingularityWorkshop.Physics/issues/57">PHYSICS TERRAIN WORK PROGRAM ↗</a> · <a href="https://github.com/TrentBest/ConstructorBots/issues/17">CONSTRUCTORBOTS INTEGRATION GATE ↗</a>
+        </article>
+        <article class="manual-card">
+          <span class="manual-kicker">06 / PLAYER AUTHORITY</span><h3>Design before realization</h3>
+          <p>Players can preserve design intent independently of construction readiness. Plans have revisions, footprints, ports, links, and conflict reporting. Corridors carry explicit world-snapshot metadata and ordered, revision-scoped segments; no terrain feasibility is implied.</p>
+          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/CorridorDesign.cs">OPEN CORRIDOR DESIGN ↗</a>
+        </article>
+      </div>
+      <p class="manual-footnote">FIELD MANUAL STATUS: source-grounded domain guide · deterministic visitor fixtures are evidence snapshots · not a live editor, game client, terrain viewer, or save-game browser.</p>
     </section>
 
     <section class="status-section" id="evidence" aria-labelledby="evidence-title">
