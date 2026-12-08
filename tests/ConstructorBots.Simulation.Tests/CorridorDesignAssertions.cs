@@ -82,6 +82,16 @@ internal static class CorridorDesignAssertions
 
         try
         {
+            _ = new CorridorAlignment("bad-mode", (CorridorMode)99, "a", "b",
+                world, [new CorridorWaypoint(0, 0, 0), new CorridorWaypoint(1, 0, 0)]);
+            throw new InvalidOperationException("FAIL: corridor transport mode must be a declared Road or Rail value.");
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+        }
+
+        try
+        {
             _ = new WorldSnapshotReference("world-01", "basin-west", "snapshot-42",
                 "world-local", "game-unit", "datum", 0, 42);
             throw new InvalidOperationException("FAIL: world coordinate conventions must declare a valid positive vertical axis.");
