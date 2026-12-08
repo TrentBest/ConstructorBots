@@ -99,6 +99,10 @@ jobs:
           grep -q 'scenario-finance-panel' _site/app.js
           grep -q 'scenario-worlds-panel' _site/app.js
           grep -q 'scenario-corridor-panel' _site/app.js
+          grep -q 'scenario-lift-bridge-panel' _site/app.js
+          grep -q 'liftBridgeOperations' tests/ConstructorBots.Simulation.Tests/Program.cs
+          grep -q 'LiftBridgeOperationsAssertions' tests/ConstructorBots.Simulation.Tests/LiftBridgeOperationsAssertions.cs
+          grep -q 'LiftBridgeCrossing' src/ConstructorBots.Simulation/LiftBridgeOperations.cs
           grep -q 'scenario-corridor-alignment' _site/app.js
           grep -q 'scenario-corridor-alignment' _site/styles.css
           grep -q 'id="field-manual"' _site/index.html
