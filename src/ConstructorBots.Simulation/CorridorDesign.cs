@@ -80,6 +80,8 @@ public sealed class CorridorAlignment
     private CorridorAlignment(string id, CorridorMode mode, string startPortId, string endPortId,
         WorldSnapshotReference world, IEnumerable<CorridorWaypoint> waypoints, long revision)
     {
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Corridor mode must be Road or Rail.");
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(startPortId)
             || string.IsNullOrWhiteSpace(endPortId) || startPortId == endPortId)
             throw new ArgumentException("A corridor needs an ID and two distinct endpoint ports.");
