@@ -91,6 +91,53 @@ static (Simulation Simulation, MineRoadSystem Roads, ResourceMine Mine, Facility
     return (game, roads, mine, receiver, vehicle);
 }
 
+static object CreateAtGradeTrafficProjection()
+{
+    var game = new Simulation();
+    game.Tracks.AddNode(new TrackNode("traffic-west", 0, 1));
+    game.Tracks.AddNode(new TrackNode("traffic-junction", 1, 1));
+    game.Tracks.AddNode(new TrackNode("traffic-east", 2, 1));
+    game.Tracks.AddNode(new TrackNode("traffic-north", 1, 0));
+    game.Tracks.AddNode(new TrackNode("traffic-south", 1, 2));
+    game.Tracks.Add(new TrackSegment("traffic-west-in", "traffic-west", "traffic-junction", 2));
+    game.Tracks.Add(new TrackSegment("traffic-east-out", "traffic-junction", "traffic-east", 3));
+    game.Tracks.Add(new TrackSegment("traffic-north-in", "traffic-north", "traffic-junction", 4));
+    game.Tracks.Add(new TrackSegment("traffic-south-out", "traffic-junction", "traffic-south", 5));
+    game.AddVehicle(new Vehicle("traffic-a-01", VehicleRole.General, "traffic-west", 20, 2));
+    game.AddVehicle(new Vehicle("traffic-a-02", VehicleRole.General, "traffic-west", 20, 2));
+    game.AddVehicle(new Vehicle("traffic-b-01", VehicleRole.General, "traffic-north", 20, 2));
+    game.AddVehicle(new Vehicle("traffic-b-02", VehicleRole.General, "traffic-north", 20, 2));
+    var intersection = game.RegisterAtGradeIntersection("industrial-yard-crossing", "traffic-junction",
+        ["traffic-west-in"], ["traffic-north-in"], traversalTicks: 2);
+    game.RequestIntersectionPassage(intersection.Id, "traffic-a-01", "traffic-west-in", "traffic-east-out");
+    game.RequestIntersectionPassage(intersection.Id, "traffic-a-02", "traffic-west-in", "traffic-east-out");
+    game.RequestIntersectionPassage(intersection.Id, "traffic-b-01", "traffic-north-in", "traffic-south-out");
+    game.RequestIntersectionPassage(intersection.Id, "traffic-b-02", "traffic-north-in", "traffic-south-out");
+    for (var tick = 0; tick < 4; tick++) game.AdvanceTrafficTick();
+    return new
+    {
+        schema = "constructorbots.at-grade-traffic-projection.v1",
+        fixture = "deterministic-two-approach-alternation",
+        intersectionId = intersection.Id,
+        nodeId = intersection.NodeId,
+        traversalTicks = intersection.TraversalTicks,
+        occupant = intersection.Occupant?.Id,
+        queuedA = intersection.Reservations.Count(item => item.Direction == IntersectionDirection.A && item.Status == IntersectionReservationStatus.Requested),
+        queuedB = intersection.Reservations.Count(item => item.Direction == IntersectionDirection.B && item.Status == IntersectionReservationStatus.Requested),
+        reservations = intersection.Reservations.Select(item => new
+        {
+            id = item.Id,
+            vehicleId = item.VehicleId,
+            direction = item.Direction.ToString(),
+            incomingSegmentId = item.IncomingSegmentId,
+            outgoingSegmentId = item.OutgoingSegmentId,
+            status = item.Status.ToString(),
+            remainingTicks = item.RemainingTicks
+        }),
+        events = game.Events.Where(item => item.StartsWith("intersection.", StringComparison.Ordinal))
+    };
+}
+
 var invalidPlacement = new Simulation();
 Throws<InvalidOperationException>(() => invalidPlacement.AddVehicle(new Vehicle("orphan", VehicleRole.General, "missing-node", 4, 1)), "vehicles must start at registered track nodes");
 var knownNodeNetwork = new TrackNetwork();
@@ -701,6 +748,7 @@ if (args.Length > 0)
     {
         schema = "constructorbots.scenario-report.v1",
         scenarioId = "mine-to-warehouse",
+        atGradeTraffic = CreateAtGradeTrafficProjection(),
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
