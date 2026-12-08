@@ -101,6 +101,14 @@ jobs:
           grep -q 'scenario-corridor-panel' _site/app.js
           grep -q 'scenario-corridor-alignment' _site/app.js
           grep -q 'scenario-corridor-alignment' _site/styles.css
+          grep -q 'id="field-manual"' _site/index.html
+          grep -q 'FIELD MANUAL / LIVE DOMAIN GUIDE' _site/index.html
+          grep -q 'data-mode="surface"' _site/index.html
+          grep -q 'data-mode="elevated"' _site/index.html
+          grep -q 'data-mode="underground"' _site/index.html
+          grep -q 'const terrainModes' _site/app.js
+          grep -q 'FUTURE / NOT IMPLEMENTED' _site/app.js
+          grep -q 'field-manual' _site/styles.css
           grep -q 'constructorbots.world-map-projection.v1' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
           grep -q 'WorldMapCatalog' src/ConstructorBots.Simulation/WorldMaps.cs
           grep -q 'WorldMapCatalogAssertions' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
