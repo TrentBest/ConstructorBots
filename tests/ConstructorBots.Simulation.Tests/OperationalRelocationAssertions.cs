@@ -111,6 +111,9 @@ internal static class OperationalRelocationAssertions
         var palletStock = new Inventory();
         palletStock.Add(ResourceKind.RawOre, 7);
         simulation.AddFacility(new Facility("pallet", "old-yard", FacilityKind.Pallet, palletStock));
+        var warehouseStock = new Inventory();
+        warehouseStock.Add(ResourceKind.RawOre, 11);
+        simulation.AddFacility(new Facility("warehouse", "old-yard", FacilityKind.Warehouse, warehouseStock));
         var factoryStock = new Inventory();
         factoryStock.Add(ResourceKind.RawOre, 5);
         var construction = new ConstructionSystem(simulation);
@@ -119,8 +122,10 @@ internal static class OperationalRelocationAssertions
             new RoadClassSpecification(RoadSurface.Dirt, 12, 8, 4),
             new RoadClassSpecification(RoadSurface.Pavement, 48, 36, 2));
         roads.Destinations.RegisterPallet("pallet-destination", "pallet", 30);
+        roads.Destinations.RegisterWarehouse("warehouse-destination", "warehouse", 40);
         var mine = roads.RegisterMine("fixture-mine", "mine", ResourceKind.RawOre, 20, 4);
         roads.ConnectDestinationRoad("fixture-lane", mine.Id, "pallet-destination", 8);
+        roads.ConnectDestinationRoad("fixture-warehouse-lane", mine.Id, "warehouse-destination", 8);
 
         var system = new OperationalRelocationSystem(simulation, construction, roads);
         var pallet = system.BeginFacilityRelocation("move-pallet", "pallet", "new-yard", 4);
@@ -132,6 +137,16 @@ internal static class OperationalRelocationAssertions
         palletStages.Add(new { id = "partial-work", state = new { nodeId = simulation.Facilities["pallet"].NodeId, destinationNodeId = roads.Destinations.Get("pallet-destination").NodeId, workCompleted = pallet.WorkCompleted, workRequired = pallet.WorkRequired, state = pallet.State.ToString() } });
         system.Advance(pallet.Id, 2);
         palletStages.Add(new { id = "completed", state = new { nodeId = simulation.Facilities["pallet"].NodeId, destinationNodeId = roads.Destinations.Get("pallet-destination").NodeId, workCompleted = pallet.WorkCompleted, workRequired = pallet.WorkRequired, state = pallet.State.ToString() } });
+
+        var warehouse = system.BeginFacilityRelocation("move-warehouse", "warehouse", "new-yard", 2);
+        var warehouseStages = new List<object>
+        {
+            new { id = "planned", state = new { nodeId = simulation.Facilities["warehouse"].NodeId, destinationNodeId = roads.Destinations.Get("warehouse-destination").NodeId, workCompleted = warehouse.WorkCompleted, workRequired = warehouse.WorkRequired, state = warehouse.State.ToString() } }
+        };
+        system.Advance(warehouse.Id, 1);
+        warehouseStages.Add(new { id = "partial-work", state = new { nodeId = simulation.Facilities["warehouse"].NodeId, destinationNodeId = roads.Destinations.Get("warehouse-destination").NodeId, workCompleted = warehouse.WorkCompleted, workRequired = warehouse.WorkRequired, state = warehouse.State.ToString() } });
+        system.Advance(warehouse.Id, 1);
+        warehouseStages.Add(new { id = "completed", state = new { nodeId = simulation.Facilities["warehouse"].NodeId, destinationNodeId = roads.Destinations.Get("warehouse-destination").NodeId, workCompleted = warehouse.WorkCompleted, workRequired = warehouse.WorkRequired, state = warehouse.State.ToString() } });
 
         var factory = system.BeginFactoryRelocation("move-foundry", "foundry", "new-yard", 3);
         var factoryStages = new List<object>
@@ -148,6 +163,7 @@ internal static class OperationalRelocationAssertions
             evidenceKind = "deterministic-simulation-fixture",
             costModel = "Work only; no materials, inventory, factory stock, or crew are consumed.",
             facility = new { id = "pallet", kind = "Pallet", initialStock = 7, stages = palletStages },
+            warehouse = new { id = "warehouse", kind = "Warehouse", initialStock = 11, stages = warehouseStages },
             factory = new { id = "foundry", initialStock = 5, stages = factoryStages },
             connectedRoadLane = new { id = "fixture-lane", endpointReboundWithFacility = true },
             boundary = "Operational facility/factory node relocation only; vehicles remain at their existing nodes; mines and corridor geometry are not relocated.",
