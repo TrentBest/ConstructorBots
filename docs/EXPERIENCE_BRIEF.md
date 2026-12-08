@@ -200,3 +200,15 @@ The Execution Yard now includes a source-derived World Foundry panel and dashed 
 ## World Foundry corridor — evidence and ownership boundary
 
 The current Pages experience now renders a source-derived, dashed corridor design fixture with ordered waypoints, endpoint ports, revision, and exact world/region/snapshot plus coordinate-frame, unit, datum, and vertical-axis metadata. The visitor state is explicitly **DESIGN INTENT ONLY — TERRAIN NOT EVALUATED — NOT BUILDABLE**. Simulation [#147](https://github.com/TrentBest/ConstructorBots/actions/runs/47942076443) passed the immutable corridor and snapshot-binding regression at exact source `07df69bed7135dad24156c418634f1cde12dba98`; Pages [#284](https://github.com/TrentBest/ConstructorBots/actions/runs/47942799540) passed validation, ran the deterministic scenario projection, and uploaded the artifact at exact source `935daa88eb9ec2c5f6d17442417234fe619ea188`. Deployment was skipped. The Physics corridor integration contract is now documented as an acceptance gate, not an implemented adapter: Physics must provide versioned, spatially explicit, coverage-aware evidence before ConstructorBots can evaluate feasibility. See [Physics corridor integration contract](PHYSICS_CORRIDOR_INTEGRATION_CONTRACT.md).
+
+
+## 05 — Living field manual
+
+The Pages experience now includes a dedicated Field Manual screen that turns implemented source contracts into an operator-facing capability catalogue. It covers construction units and project crew reservations, factory/facility roles and inventory transformation, finite mine stock and service-lane constraints, independent map sessions and ancient-constructor restoration, player-authored design/corridor intent, and the current terrain interaction boundary.
+
+The terrain selector deliberately separates three player-facing route philosophies:
+- **Surface:** existing track network and mine-road foundations; not terrain-following geometry.
+- **Elevated:** existing discrete track layers and bridge-work gating; not grade, clearance, support, or terrain validation.
+- **Underground:** future player-directed volumetric excavation/tunnel gameplay; not implemented in ConstructorBots. Physics owns authoritative terrain/volume capabilities and must supply a stable evidence contract before ConstructorBots consumes them.
+
+The manual is source-linked and labels current implementation, partial foundations, and future work separately. It is an inspectable guide, not a live editor or playable terrain viewer.
