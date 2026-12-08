@@ -1,6 +1,6 @@
 namespace ConstructorBots.Simulation;
 
-public enum LayoutReconfigurationState { Planned, InProgress, Complete }
+public enum LayoutReconfigurationState { Planned, InProgress, Complete, Stale }
 
 /// <summary>
 /// A time-only move of one authored layout element. The immutable source snapshot
@@ -60,7 +60,7 @@ public sealed class LayoutReconfigurationSystem
         if (source.X == targetX && source.Y == targetY)
             throw new InvalidOperationException("A layout relocation must change the element position.");
         if (_projects.Values.Any(item => item.ElementId == elementId
-            && item.State != LayoutReconfigurationState.Complete))
+            && item.State is not LayoutReconfigurationState.Complete and not LayoutReconfigurationState.Stale))
             throw new InvalidOperationException($"Design element {elementId} already has an active layout project.");
 
         var project = new LayoutReconfigurationProject(projectId, source,
@@ -78,11 +78,18 @@ public sealed class LayoutReconfigurationSystem
             throw new InvalidOperationException($"Unknown layout project {projectId}.");
         if (project.State == LayoutReconfigurationState.Complete)
             throw new InvalidOperationException($"Layout project {projectId} is already complete.");
+        if (project.State == LayoutReconfigurationState.Stale)
+            throw new InvalidOperationException($"Layout project {projectId} is stale and cannot advance.");
 
         var current = _simulation.Design.Elements.SingleOrDefault(item => item.Id == project.ElementId);
         if (current is null || !SameElement(current, project.SourceSnapshot))
+        {
+            project.State = LayoutReconfigurationState.Stale;
+            _simulation.RecordConstructionEvent(
+                $"layout.reconfiguration.stale:{project.Id}:{project.ElementId}:source-snapshot-changed");
             throw new InvalidOperationException(
                 $"Design element {project.ElementId} changed after layout project {project.Id} captured its source snapshot.");
+        }
 
         var completed = Math.Min(project.WorkRequired, checked(project.WorkCompleted + workUnits));
         if (completed < project.WorkRequired)
