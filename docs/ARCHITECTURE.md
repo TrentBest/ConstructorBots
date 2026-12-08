@@ -1,6 +1,6 @@
 # ConstructorBots Architecture
 
-**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, explicit facility realization, and approval-gated construction projects implemented; approval milestone verified by Simulation #142 / Pages #271 · broader movement/traffic rules remain provisional  
+**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, explicit facility realization, approval-gated construction projects, and bounded registered-junction right-of-way implemented; Simulation #187 / Pages #360 verify the at-grade traffic slice · general traffic remains provisional  
 **Authority:** ConstructorBots owns the simulation and its domain contracts.
 
 ## 01 — What
@@ -69,10 +69,10 @@ Add a dependency only when an actual source-level consumer and tests establish t
 The source-backed implementation is in `src/ConstructorBots.Simulation/Simulation.cs`:
 
 - `TrackNetwork` stores registered `TrackNode` records with integer X/Y coordinates and discrete vertical layers. `TrackSegment` records two endpoint IDs and a layer; both endpoints must be registered on that layer. `FindRoute` uses a deterministic Dijkstra-style search to choose the lowest sum of fixture-defined energy costs among open segments; equal-cost choices are resolved deterministically by node and segment ordering. Ordered route resolution rejects unknown, disconnected, empty, or closed paths. Vehicle-specific battery sufficiency is checked by `Simulation.Move` when the route is executed.
-- Interior geometric crossings on the same layer are rejected. A crossing between layers is allowed only when the upper segment declares bridge construction. The upper segment remains closed until its material/work threshold is met. This is a deliberately small straight-edge geometry contract, not terrain, ramp, clearance, support, collision, or traffic simulation.
+- Unshared interior geometric crossings on the same layer are rejected; a controlled at-grade junction is traversable only when the route is explicitly split at a registered shared graph node and uses its reservation lifecycle. A crossing between layers is allowed only when the upper segment declares bridge construction. The upper segment remains closed until its material/work threshold is met. This is a deliberately small straight-edge geometry contract, not terrain, ramp, clearance, support, collision, or traffic simulation.
 - `Vehicle` carries role metadata, an explicit tool bitset, node, battery capacity/current energy, cargo capacity, and typed cargo. Mining requires a mining-drill tool; loading/unloading requires cargo-handling capability. Roles are not yet a full chassis/loadout compatibility system.
 - `Facility` owns typed inventory. Loading/unloading require co-location and preserve quantities. Inventory/capacity checks are performed before mutation to avoid partial transfers.
-- `Simulation` applies track-network extraction, movement, loading/unloading, recipe conversion, and bridge work synchronously in caller-supplied order. Accepted transitions append stable human-readable events. `MineRoadSystem` owns a separate `BeginDeliveryCycle` / `AdvanceLane` lifecycle that advances one assigned mine-road trip in discrete ticks. A vehicle may be assigned to at most one mine-road lane at a time; assignment checks the entire registered lane set before committing ownership. Lane occupancy is exclusive per lane, and vehicle ownership is exclusive across lanes. This does not yet model shared road geometry or a global dispatch scheduler.
+- `Simulation` applies ordinary track-network extraction, movement, loading/unloading, recipe conversion, and bridge work synchronously in caller-supplied order. Registered at-grade junction passages use a separate reservation-gated, tick-stepped lifecycle (`RequestIntersectionPassage` / `AdvanceTrafficTick`) that cannot be bypassed by `Simulation.Move`. Accepted transitions append deterministic events. `MineRoadSystem` owns a separate `BeginDeliveryCycle` / `AdvanceLane` lifecycle that advances one assigned mine-road trip in discrete ticks. A vehicle may be assigned to at most one mine-road lane at a time; assignment checks the entire registered lane set before committing ownership. Lane occupancy is exclusive per lane, and vehicle ownership is exclusive across lanes. This does not yet model shared road geometry or a global dispatch scheduler.
 - `ConstructionSystem` separates project work completion from operational realization. `RealizeFacility` requires `WorkComplete`, creates one typed `Facility` at the project's site, and returns the same facility for an exact replay; conflicting output identity is rejected. This is an explicit first realization adapter, not a general archetype compiler or infrastructure realization system.
 - `Recipe` and scenario quantities are supplied by the caller. No universal balance constants are embedded in the engine.
 - Bridge work computes its next progress before consuming materials, preventing arithmetic failure from consuming stock without advancing construction.
@@ -119,8 +119,8 @@ This is a conceptual domain flow. The current implementation covers a subset of 
 
 ## 09 — Explicitly unimplemented contracts
 
-- Terrain, curved/graded track geometry, ramps, junction geometry, clearance, structural support, and full collision/occupancy rules.
-- Autonomous route assignment, junction policy, occupancy, collision, blocking, deadlock, and traffic scheduling.
+- Terrain, curved/graded track geometry, ramps, clearance, structural support, and full collision/occupancy rules; the current junction is a single explicitly registered conflict zone, not general junction geometry.
+- Autonomous route assignment, multi-junction policy, network-wide occupancy, collision, blocking, deadlock, and general traffic scheduling.
 - Chassis/module slots, full loadout compatibility, tool upgrades, and role-specific movement constraints.
 - Battery depletion over time, charging facilities, and recharge logistics.
 - Cargo batch identity, ownership, provenance, and persistent transfer ledger.
@@ -134,7 +134,7 @@ Do not hide these rules in renderer code or scenario-specific magic numbers.
 ## 10 — Roadmap from the current slice
 
 1. Extend vehicle capabilities and loadout compatibility behind tests.
-2. Extend the initial integer-coordinate/layer crossing contract with ramps, terrain/grade, junction geometry, and traffic/occupancy rules.
+2. Extend the initial integer-coordinate/layer crossing contract with ramps, terrain/grade, and validated physical geometry; expand from the current single registered conflict zone to general traffic/occupancy only behind explicit movement and replay tests.
 3. Define explicit logistics orders and deterministic step/traffic semantics.
 5. Add transport modes, economy, persistence, and strategic engagements in bounded issues.
 6. Coordinate map-specific ancient constructors and lore with StoryBuilder without creating a runtime dependency.
