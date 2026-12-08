@@ -62,6 +62,7 @@ public sealed class ConstructionSystem
     private readonly SortedDictionary<string, ConstructionUnit> _units = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, ConstructionProject> _projects = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, Facility> _realizedFacilities = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _relocatingFactories = new(StringComparer.Ordinal);
 
     public ConstructionSystem(Simulation simulation) => _simulation = simulation;
     public IReadOnlyDictionary<string, ConstructionFactory> Factories => _factories;
@@ -81,6 +82,8 @@ public sealed class ConstructionSystem
         int batteryCapacity, int cargoCapacity, IReadOnlyDictionary<ResourceKind, int> materialCost)
     {
         var factory = FactoryById(factoryId);
+        if (_relocatingFactories.Contains(factoryId))
+            throw new InvalidOperationException($"Factory {factoryId} is unavailable while being relocated.");
         if (string.IsNullOrWhiteSpace(vehicleId) || _simulation.Vehicles.ContainsKey(vehicleId) || _units.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Construction unit ID {vehicleId} is unavailable.");
         if (materialCost.Count == 0 || materialCost.Any(item => item.Value <= 0))
@@ -111,6 +114,7 @@ public sealed class ConstructionSystem
         designSnapshot = designSnapshot with { Ports = Array.AsReadOnly(designSnapshot.Ports.ToArray()) };
         _ = _simulation.Facilities.TryGetValue(siteFacilityId, out var site)
             ? site : throw new InvalidOperationException($"Unknown construction site facility {siteFacilityId}.");
+        _simulation.EnsureFacilityAvailable(siteFacilityId);
         if (workRequired <= 0 || requiredUnits.Count == 0 || requiredUnits.Any(item => item.Value <= 0)
             || requiredMaterials.Any(item => item.Value <= 0))
             throw new ArgumentOutOfRangeException(nameof(workRequired), "Project work and all manifest quantities must be positive.");
@@ -144,6 +148,7 @@ public sealed class ConstructionSystem
         }
         if (project.State == ConstructionProjectState.WorkComplete)
             throw new InvalidOperationException($"Construction project {projectId} has completed its work.");
+        _simulation.EnsureFacilityAvailable(project.SiteFacilityId);
         var site = _simulation.Facilities[project.SiteFacilityId];
         var selectedUnitIds = new List<string>();
 
@@ -238,12 +243,40 @@ public sealed class ConstructionSystem
         if (_simulation.Facilities.ContainsKey(facilityId))
             throw new InvalidOperationException($"Facility ID {facilityId} is already in use.");
 
+        _simulation.EnsureFacilityAvailable(project.SiteFacilityId);
         var site = _simulation.Facilities[project.SiteFacilityId];
         var facility = new Facility(facilityId, site.NodeId, kind, initialStock ?? new Inventory());
         _simulation.AddFacility(facility);
         _realizedFacilities.Add(projectId, facility);
         _simulation.RecordConstructionEvent($"construction.project.realized:{projectId}:{project.DesignElementId}:{facility.Id}:{facility.Kind}:{facility.NodeId}");
         return facility;
+    }
+
+    internal void BeginFactoryRelocation(string factoryId)
+    {
+        _ = FactoryById(factoryId);
+        if (!_relocatingFactories.Add(factoryId))
+            throw new InvalidOperationException($"Factory {factoryId} is already being relocated.");
+    }
+
+    internal ConstructionFactory CompleteFactoryRelocation(string factoryId, string targetNodeId)
+    {
+        if (!_relocatingFactories.Contains(factoryId))
+            throw new InvalidOperationException($"Factory {factoryId} has no active relocation.");
+        if (!_simulation.Tracks.ContainsNode(targetNodeId))
+            throw new InvalidOperationException($"Factory relocation target node {targetNodeId} is not registered.");
+        var current = FactoryById(factoryId);
+        var moved = current with { NodeId = targetNodeId };
+        _factories[factoryId] = moved;
+        _relocatingFactories.Remove(factoryId);
+        _simulation.RecordConstructionEvent($"construction.factory.relocated:{factoryId}:{current.NodeId}->{targetNodeId}:stock-preserved");
+        return moved;
+    }
+
+    internal void CancelFactoryRelocation(string factoryId)
+    {
+        if (_relocatingFactories.Remove(factoryId))
+            _simulation.RecordConstructionEvent($"construction.factory.relocation.cancelled:{factoryId}");
     }
 
     public ConstructionFactory FactoryById(string id) => _factories.TryGetValue(id, out var factory)
