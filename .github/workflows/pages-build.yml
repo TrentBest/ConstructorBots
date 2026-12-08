@@ -274,7 +274,15 @@ jobs:
           assert all(item["dimensionStatus"] == "proposal-only" for item in visual["segments"])
           assert visual["junction"]["kind"] == "AtGrade"
           assert visual["junction"]["rightOfWay"] == "Alternating"
-          assert visual["vehicleOccupancy"]["included"] is False
+          occupancy = visual["vehicleOccupancy"]
+          assert occupancy["included"] is True
+          assert occupancy["occupant"]["vehicleId"] == "yard-hauler-a"
+          assert occupancy["occupant"]["status"] == "Occupied"
+          assert occupancy["occupant"]["nodeId"] == "yard-junction"
+          assert len(occupancy["waiting"]) == 1
+          assert occupancy["waiting"][0]["vehicleId"] == "yard-hauler-b"
+          assert occupancy["waiting"][0]["status"] == "Requested"
+          assert {item["id"] for item in occupancy["vehicles"]} == {"yard-hauler-a", "yard-hauler-b"}
           assert [item["id"] for item in visual["comparison"]["treatments"]] == ["engineering", "industrial"]
           assert visual["physicalMeasurements"]["grade"] == "Not evaluated"
           assert "not a Physics survey" in visual["boundary"]
