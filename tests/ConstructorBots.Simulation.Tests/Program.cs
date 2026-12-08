@@ -1059,6 +1059,16 @@ if (args.Length > 0)
     cancelSimulation.Tracks.Add(new TrackSegment("cancel-b-out", "cancel-junction", "cancel-south", 1));
     cancelSimulation.AddVehicle(new Vehicle("cancel-vehicle", VehicleRole.General, "cancel-a", 8, 1));
     cancelSimulation.RegisterAtGradeIntersection("cancel-control", "cancel-junction", ["cancel-a-in"], ["cancel-b-in"]);
+    cancelSimulation.AddVehicle(new Vehicle("underpowered-vehicle", VehicleRole.General, "cancel-a", 1, 1));
+    Throws<InvalidOperationException>(() => cancelSimulation.RequestIntersectionPassage("cancel-control", "underpowered-vehicle", "cancel-a-in", "cancel-a-out"),
+        "insufficient energy rejects a passage before a reservation is created");
+    Check(cancelSimulation.Vehicles["underpowered-vehicle"].NodeId == "cancel-a"
+        && cancelSimulation.Vehicles["underpowered-vehicle"].Energy == 1
+        && cancelSimulation.Intersections.Count == 0,
+        "failed passage preflight leaves vehicle position and energy untouched");
+    Throws<InvalidOperationException>(() => cancelSimulation.CancelIntersectionPassage("cancel-control", "unknown-reservation"),
+        "unknown reservation tokens fail safely");
+
     var cancelledReservation = cancelSimulation.RequestIntersectionPassage("cancel-control", "cancel-vehicle", "cancel-a-in", "cancel-a-out");
     var cancelled = cancelSimulation.CancelIntersectionPassage("cancel-control", cancelledReservation.Id);
     Check(cancelled.Status == IntersectionReservationStatus.Cancelled,
