@@ -143,8 +143,10 @@ public sealed partial class Simulation
             if (segment.RequiresBridge)
                 throw new InvalidOperationException("At-grade approaches cannot be bridge-gated segments.");
         }
+        if (_intersections.ContainsKey(id)) throw new InvalidOperationException($"Duplicate intersection {id}.");
         var intersection = new AtGradeIntersection(id, nodeId, approachASegmentIds, approachBSegmentIds, traversalTicks);
-        if (!_intersections.TryAdd(id, intersection)) throw new InvalidOperationException($"Duplicate intersection {id}.");
+        Tracks.RegisterControlledJunction(nodeId);
+        _intersections.Add(id, intersection);
         _events.Add($"intersection.registered:{id}:{nodeId}:A={string.Join(",", approachASegmentIds.Order(StringComparer.Ordinal))}:B={string.Join(",", approachBSegmentIds.Order(StringComparer.Ordinal))}:ticks={traversalTicks}");
         return intersection;
     }
