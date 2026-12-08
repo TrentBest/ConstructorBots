@@ -493,6 +493,7 @@ function loadScenarioProjection() {
       operationalStages.className = "scenario-operational-relocation-stages";
       [
         { title: "PALLET / FACILITY", stages: operationalMove.facility.stages },
+        { title: "WAREHOUSE / FACILITY", stages: operationalMove.warehouse.stages },
         { title: "CONSTRUCTION FOUNDRY", stages: operationalMove.factory.stages }
       ].forEach((group) => {
         const groupBlock = document.createElement("div");
