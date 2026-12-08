@@ -285,3 +285,19 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .upgrade-result{grid-column:1/-1;border-color:rgba(240,182,107,.45)!important;background:rgba(74,49,23,.18)!important}
 .upgrade-result .upgrade-step{color:var(--amber)}
 @media(max-width:640px){.storage-flow{grid-template-columns:1fr;gap:12px}.storage-arrow{transform:rotate(90deg);justify-self:center}.upgrade-tree{grid-template-columns:1fr}.upgrade-result{grid-column:auto}}
+
+
+/* At-grade right-of-way: deterministic reservation and clearance evidence. */
+.scenario-intersection-panel{grid-column:1/-1;border-color:rgba(95,221,220,.38);background:linear-gradient(120deg,rgba(12,48,53,.28),rgba(4,12,19,.48))}
+.scenario-intersection-intro{margin:8px 0 14px;color:var(--muted);font:8px/1.8 var(--mono);letter-spacing:.08em}
+.scenario-intersection-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.scenario-intersection-metrics>div{padding:12px;border:1px solid rgba(95,221,220,.2);background:rgba(2,9,15,.5)}
+.scenario-intersection-metrics strong{display:block;color:var(--cyan);font:10px/1.5 var(--mono);overflow-wrap:anywhere}
+.scenario-intersection-metrics small{display:block;margin-top:5px;color:var(--muted);font:7px/1.5 var(--mono);letter-spacing:.1em}
+.scenario-intersection-reservations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.scenario-intersection-reservation{display:grid;gap:5px;padding:10px;border:1px solid var(--line);background:rgba(2,9,15,.38)}
+.scenario-intersection-reservation code{color:var(--cyan);font:8px/1.5 var(--mono)}
+.scenario-intersection-reservation strong{color:var(--paper);font:8px/1.5 var(--mono)}
+.scenario-intersection-reservation small{color:var(--muted);font:7px/1.5 var(--mono);overflow-wrap:anywhere}
+.scenario-intersection-trace{margin:12px 0;color:#c5d2d9;font:7px/1.9 var(--mono);overflow-wrap:anywhere}
+@media(max-width:640px){.scenario-intersection-metrics{grid-template-columns:1fr}.scenario-intersection-reservations{grid-template-columns:1fr}}
