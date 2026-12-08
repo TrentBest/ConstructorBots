@@ -19,9 +19,9 @@ internal static class OperationalRelocationAssertions
         var roads = new MineRoadSystem(simulation,
             new RoadClassSpecification(RoadSurface.Dirt, 12, 8, 4),
             new RoadClassSpecification(RoadSurface.Pavement, 48, 36, 2));
-        var mine = roads.RegisterMine("mine-source", "mine", ResourceKind.RawOre, 20, 4);
-        roads.Destinations.RegisterPallet("pallet-destination", "pallet", 30);
-        roads.ConnectDestinationRoad("mine-lane", mine.Id, "pallet-destination", 8);
+        var mine = roads.RegisterMine("mine-source", "mine", ResourceKind.RawOre, stock: 20, extractionPerCycle: 4);
+        roads.Destinations.RegisterPallet("pallet-destination", "pallet", storageCapacity: 30);
+        roads.ConnectDestinationRoad("mine-lane", mine.Id, "pallet-destination", receiverThroughputPerCycle: 8);
         var hauler = new Vehicle("mine-hauler", VehicleRole.Miner, "mine", 20, 5,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         simulation.AddVehicle(hauler);
@@ -38,7 +38,52 @@ internal static class OperationalRelocationAssertions
 
         Throws<InvalidOperationException>(() => roads.AssignVehicle("mine-lane", hauler.Id),
             "connected road lanes cannot accept a hauler during facility relocation");
-        roads.AdvanceReconfiguration("unused-project", 1);
+        Throws<InvalidOperationException>(() => simulation.UnloadCargo(hauler.Id, "pallet",
+            CargoManifest.Single(ResourceKind.RawOre, 1)),
+            "a facility cannot accept cargo while being relocated");
+        relocation.Advance(palletMove.Id, 2);
+        if (palletMove.State != LayoutReconfigurationState.InProgress || palletMove.WorkCompleted != 2
+            || simulation.Facilities["pallet"].NodeId != "old-yard"
+            || roads.Destinations.Get("pallet-destination").NodeId != "old-yard"
+            || lane.TransferNodeId != "old-yard")
+            throw new InvalidOperationException("Partial facility relocation must preserve the facility and connected road endpoint.");
+
+        relocation.Advance(palletMove.Id, 2);
+        if (palletMove.State != LayoutReconfigurationState.Complete
+            || simulation.Facilities["pallet"].NodeId != "new-yard"
+            || roads.Destinations.Get("pallet-destination").NodeId != "new-yard"
+            || lane.TransferNodeId != "new-yard" || lane.IsReconfiguring
+            || palletStock[ResourceKind.RawOre] != 7)
+            throw new InvalidOperationException("Completed facility relocation must preserve inventory and rebind its typed road destination.");
+
+        roads.AssignVehicle("mine-lane", hauler.Id);
+        var trip = roads.BeginDeliveryCycle("mine-lane");
+        if (trip.TransferPointId != "pallet")
+            throw new InvalidOperationException("The relocated pallet remains the mine-road receiver.");
+        Throws<InvalidOperationException>(() => relocation.BeginFacilityRelocation("move-busy-pallet", "pallet", "old-yard", 2),
+            "an active mine-road trip prevents relocation of its receiver");
+        if (simulation.Facilities["pallet"].NodeId != "new-yard" || !simulation.Events.Any(item => item.StartsWith("facility.relocation.cancelled:pallet", StringComparison.Ordinal)))
+            throw new InvalidOperationException("A rejected busy-facility move must release its temporary relocation lock without moving the asset.");
+
+        var factoryMove = relocation.BeginFactoryRelocation("move-foundry", "foundry", "new-yard", 3);
+        Throws<InvalidOperationException>(() => construction.ManufactureUnit("foundry", "blocked-bot",
+            ConstructionUnitKind.ConstructionBot, 10, 2,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 }),
+            "a factory cannot manufacture while being relocated");
+        relocation.Advance(factoryMove.Id, 1);
+        if (construction.FactoryById("foundry").NodeId != "old-yard" || factoryStock[ResourceKind.RawOre] != 5)
+            throw new InvalidOperationException("Partial factory relocation must preserve its original location and stock.");
+        relocation.Advance(factoryMove.Id, 2);
+        if (factoryMove.State != LayoutReconfigurationState.Complete
+            || construction.FactoryById("foundry").NodeId != "new-yard"
+            || factoryStock[ResourceKind.RawOre] != 5)
+            throw new InvalidOperationException("Completed factory relocation must preserve factory stock and update its node.");
+        var manufactured = construction.ManufactureUnit("foundry", "construction-bot-01",
+            ConstructionUnitKind.ConstructionBot, 10, 2,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 });
+        if (manufactured.VehicleId != "construction-bot-01"
+            || simulation.Vehicles[manufactured.VehicleId].NodeId != "new-yard")
+            throw new InvalidOperationException("Factory manufacture after relocation must occur at the new factory node.");
     }
 
     public static object CreateProjection()
