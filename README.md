@@ -210,3 +210,7 @@ These values are fixture values, not universal balance constants. Recurring stor
 
 
 The storage progression plate and upgrade tree are published in the [ConstructorBots Pages experience](https://trentbest.github.io/ConstructorBots/). Pages [#47970365885](https://github.com/TrentBest/ConstructorBots/actions/runs/47970365885) validated the destination manifest, Field Manual, deterministic .NET 10 scenario, artifact, canonical branch pair, and pinned CiAi deployment handoff at exact source `e34fa6d43ea5176d04972eeb9cb2f01cb04a4cfa`; deployment succeeded.
+
+## At-grade intersections — next traffic milestone
+
+Owner direction now favors controlled, at-grade intersections over requiring bridges or tunnels for ordinary same-plane route crossings. The intended first policy is deliberately simple: direction A receives the first turn, then direction B after A's admitted vehicle has fully cleared; turns alternate while both directions are queued, and an empty side must not block the waiting side. See [Issue #22](https://github.com/TrentBest/ConstructorBots/issues/22). This is **planned, not implemented**: `TrackNetwork` still rejects same-layer geometric crossings, and synchronous `Simulation.Move` has no shared conflict-zone occupancy or reservation lifecycle. Do not treat a visual signal or an allowed geometric crossing as traffic safety. Bridge construction remains a separate option for genuinely grade-separated routes.
