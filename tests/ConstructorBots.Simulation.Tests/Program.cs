@@ -91,6 +91,31 @@ static (Simulation Simulation, MineRoadSystem Roads, ResourceMine Mine, Facility
     return (game, roads, mine, receiver, vehicle);
 }
 
+static string[] RunIntersectionTrace()
+{
+    var game = new Simulation();
+    game.Tracks.AddNode(new TrackNode("west", 0, 1));
+    game.Tracks.AddNode(new TrackNode("junction", 1, 1));
+    game.Tracks.AddNode(new TrackNode("east", 2, 1));
+    game.Tracks.AddNode(new TrackNode("north", 1, 0));
+    game.Tracks.AddNode(new TrackNode("south", 1, 2));
+    game.Tracks.Add(new TrackSegment("west-junction", "west", "junction", 2));
+    game.Tracks.Add(new TrackSegment("junction-east", "junction", "east", 3));
+    game.Tracks.Add(new TrackSegment("north-junction", "north", "junction", 4));
+    game.Tracks.Add(new TrackSegment("junction-south", "junction", "south", 5));
+    game.AddVehicle(new Vehicle("approach-a-1", VehicleRole.General, "west", 20, 2));
+    game.AddVehicle(new Vehicle("approach-a-2", VehicleRole.General, "west", 20, 2));
+    game.AddVehicle(new Vehicle("approach-b-1", VehicleRole.General, "north", 20, 2));
+    game.AddVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
+    game.RegisterAtGradeIntersection("yard-crossing", "junction", ["west-junction"], ["north-junction"], traversalTicks: 2);
+    game.RequestIntersectionPassage("yard-crossing", "approach-a-1", "west-junction", "junction-east");
+    game.RequestIntersectionPassage("yard-crossing", "approach-a-2", "west-junction", "junction-east");
+    game.RequestIntersectionPassage("yard-crossing", "approach-b-1", "north-junction", "junction-south");
+    game.RequestIntersectionPassage("yard-crossing", "approach-b-2", "north-junction", "junction-south");
+    for (var tick = 0; tick < 10; tick++) game.AdvanceTrafficTick();
+    return game.Events.ToArray();
+}
+
 static object CreateAtGradeTrafficProjection()
 {
     var game = new Simulation();
@@ -986,8 +1011,8 @@ if (args.Length > 0)
     Throws<InvalidOperationException>(() => intersectionSimulation.CancelIntersectionPassage("yard-crossing", b2.Id),
         "an occupied reservation cannot be cancelled");
     Check(intersectionSimulation.Events.Any(item => item.StartsWith("intersection.cleared:", StringComparison.Ordinal))
-        && intersectionSimulation.Events.SequenceEqual(intersectionSimulation.Events.ToArray()),
-        "intersection progression emits an ordered deterministic event trace");
+        && intersectionSimulation.Events.SequenceEqual(RunIntersectionTrace()),
+        "replaying the same intersection requests and ticks reproduces the identical event trace");
 
     var skipSimulation = new Simulation();
     skipSimulation.Tracks.AddNode(new TrackNode("skip-a", 0, 1));
