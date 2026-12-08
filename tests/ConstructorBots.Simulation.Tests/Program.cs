@@ -668,6 +668,7 @@ MineRoadDestinationAssertions.Run();
 PalletWarehouseUpgradeAssertions.Run();
 LayoutReconfigurationAssertions.Run();
 MineRoadReconfigurationAssertions.Run();
+OperationalRelocationAssertions.Run();
 
 WorldMapCatalogAssertions.Run();
 
@@ -693,6 +694,7 @@ if (args.Length > 0)
 
     var layoutReconfiguration = LayoutReconfigurationAssertions.CreateProjection();
     var mineRoadReconfiguration = MineRoadReconfigurationAssertions.CreateProjection();
+    var operationalRelocation = OperationalRelocationAssertions.CreateProjection();
 
     var report = new
     {
@@ -701,6 +703,7 @@ if (args.Length > 0)
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
+        operationalRelocation,
         corridor = new
         {
             schema = "constructorbots.corridor-design-projection.v1",
