@@ -529,6 +529,44 @@ public sealed class MineRoadSystem
         return trip;
     }
 
+    /// <summary>
+    /// Advances every active mine-road service lane on one deterministic shared tick stream.
+    /// Each logical tick advances each lane that was active at that tick exactly once, in
+    /// ordinal lane-ID order. This coordinates independent lane trips; it is not a traffic,
+    /// collision, or aggregate receiver-capacity scheduler.
+    /// </summary>
+    public IReadOnlyList<MineDeliveryResult> AdvanceAllLanes(int ticks)
+    {
+        if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+
+        var started = _lanes.Values
+            .Where(lane => lane.ActiveTrip is not null)
+            .Select(lane => (LaneId: lane.Id, Trip: lane.ActiveTrip!))
+            .ToArray();
+        if (started.Length == 0)
+            return Array.Empty<MineDeliveryResult>();
+
+        for (var tick = 0; tick < ticks; tick++)
+        {
+            var activeLaneIds = _lanes.Values
+                .Where(lane => lane.ActiveTrip is not null)
+                .Select(lane => lane.Id)
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .ToArray();
+
+            foreach (var laneId in activeLaneIds)
+                AdvanceLane(laneId, 1);
+        }
+
+        return started
+            .Where(item => item.Trip.Stage == MineDeliveryStage.Completed)
+            .OrderBy(item => item.LaneId, StringComparer.Ordinal)
+            .Select(item => new MineDeliveryResult(item.Trip.LaneId, item.Trip.VehicleId,
+                item.Trip.Delivered, item.Trip.TravelTicks, item.Trip.RemainingMineStock,
+                item.Trip.TransferPointId))
+            .ToArray();
+    }
+
     public void AdvanceLane(string laneId, int ticks)
     {
         if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
