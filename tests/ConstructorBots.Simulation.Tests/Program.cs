@@ -163,6 +163,8 @@ static object CreateAtGradeTrafficProjection()
     };
 }
 
+CorridorVisualFixtureAssertions.Run();
+
 var invalidPlacement = new Simulation();
 Throws<InvalidOperationException>(() => invalidPlacement.AddVehicle(new Vehicle("orphan", VehicleRole.General, "missing-node", 4, 1)), "vehicles must start at registered track nodes");
 var knownNodeNetwork = new TrackNetwork();
@@ -782,12 +784,14 @@ if (args.Length > 0)
     var layoutReconfiguration = LayoutReconfigurationAssertions.CreateProjection();
     var mineRoadReconfiguration = MineRoadReconfigurationAssertions.CreateProjection();
     var operationalRelocation = OperationalRelocationAssertions.CreateProjection();
+    var corridorVisualFixture = CorridorVisualFixtureAssertions.CreateProjection();
 
     var report = new
     {
         schema = "constructorbots.scenario-report.v1",
         scenarioId = "mine-to-warehouse",
         atGradeTraffic = CreateAtGradeTrafficProjection(),
+        corridorVisualFixture,
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
