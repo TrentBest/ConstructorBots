@@ -715,6 +715,18 @@ if (args.Length > 0)
                 revision = corridor.World.Revision
             },
             waypoints = corridor.Waypoints.Select(point => new { x = point.X, y = point.Y, z = point.Z }),
+            segments = corridor.Segments.Select(segment => new
+            {
+                id = segment.Id,
+                corridorId = segment.CorridorId,
+                corridorRevision = segment.CorridorRevision,
+                ordinal = segment.Ordinal,
+                startWaypointIndex = segment.StartWaypointIndex,
+                endWaypointIndex = segment.EndWaypointIndex,
+                start = new { x = segment.Start.X, y = segment.Start.Y, z = segment.Start.Z },
+                end = new { x = segment.End.X, y = segment.End.Y, z = segment.End.Z }
+            }),
+            segmentSemantics = "Adjacent waypoint spans in design coordinates only; no physical length, grade, or terrain evaluation.",
             evaluation = "NotEvaluated",
             constructionState = "DesignIntentOnly"
         },
