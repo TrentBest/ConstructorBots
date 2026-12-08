@@ -100,6 +100,7 @@ public sealed class LogisticsDestinationRegistry
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Destination ID is required.", nameof(id));
         if (storageCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(storageCapacity));
+        _simulation.EnsureFacilityAvailable(facilityId);
         if (!_simulation.Facilities.TryGetValue(facilityId, out var facility))
             throw new InvalidOperationException($"Unknown destination facility {facilityId}.");
         if (facility.Kind != expectedFacilityKind)
