@@ -179,3 +179,9 @@ The next world-building step is governed by [the Physics corridor integration co
 ## Living field manual
 
 The Pages experience includes a source-linked [Field Manual](site/index.html) that explains the implemented construction, factory/facility, mine-road, world-map, ancient-constructor, and corridor-design domains. Its surface/elevated/underground selector makes the intended player choice visible while distinguishing implemented discrete-layer and bridge foundations from terrain-backed elevation and underground systems that remain future work. See [the experience brief](docs/EXPERIENCE_BRIEF.md) for the scope boundary.
+
+## Time-only layout reconfiguration
+
+`LayoutReconfigurationSystem` adds a work-gated move for any authored `DesignElement`, without a material manifest or factory/crew prerequisite. A project captures the source element and plan revision, preserves the old layout during partial work, and applies the target coordinates only when the declared work completes. If that element is edited while the move is underway, the stale project fails closed instead of overwriting the newer design. Footprint conflicts remain visible after a move.
+
+This is deliberately the first design-intent slice—not yet physical relocation of operational `Facility` or `ConstructionFactory` instances, `MineRoadLane` endpoints, or `CorridorAlignment` geometry. The Field Manual labels that boundary explicitly. The next integration step is to connect time-only reconfiguration to those operational assets without teleporting vehicles, inventory, or road traffic.
