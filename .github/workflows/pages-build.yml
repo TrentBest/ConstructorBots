@@ -114,6 +114,9 @@ jobs:
           grep -q 'LayoutReconfigurationAssertions' tests/ConstructorBots.Simulation.Tests/LayoutReconfigurationAssertions.cs
           grep -q 'MineRoadReconfigurationAssertions' tests/ConstructorBots.Simulation.Tests/MineRoadReconfigurationAssertions.cs
           grep -q 'MineRoadReconfigurationProject' src/ConstructorBots.Simulation/MineRoads.cs
+          grep -q 'OperationalRelocationSystem' src/ConstructorBots.Simulation/OperationalRelocation.cs
+          grep -q 'OperationalRelocationAssertions' tests/ConstructorBots.Simulation.Tests/OperationalRelocationAssertions.cs
+          grep -q 'INDUSTRIAL SITE RELOCATION' _site/app.js
           grep -q 'MINE-ROAD REBUILD' _site/app.js
           grep -q 'constructorbots.world-map-projection.v1' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
           grep -q 'WorldMapCatalog' src/ConstructorBots.Simulation/WorldMaps.cs
@@ -167,6 +170,20 @@ jobs:
           assert [stage["state"]["transferPointId"] for stage in road_move["stages"]] == ["old-dump", "old-dump", "new-pallet"]
           assert [(stage["state"]["workCompleted"], stage["state"]["workRequired"]) for stage in road_move["stages"]] == [(0, 4), (2, 4), (4, 4)]
           assert "no road geometry" in road_move["boundary"].lower()
+          operational = report["operationalRelocation"]
+          assert operational["schema"] == "constructorbots.operational-relocation-projection.v1"
+          assert operational["fixture"] == "deterministic-time-only-facility-and-factory-relocation"
+          assert operational["evidenceKind"] == "deterministic-simulation-fixture"
+          assert operational["costModel"] == "Work only; no materials, inventory, factory stock, or crew are consumed."
+          assert operational["facility"]["id"] == "pallet"
+          assert operational["facility"]["initialStock"] == 7
+          assert [stage["state"]["nodeId"] for stage in operational["facility"]["stages"]] == ["old-yard", "old-yard", "new-yard"]
+          assert [stage["state"]["destinationNodeId"] for stage in operational["facility"]["stages"]] == ["old-yard", "old-yard", "new-yard"]
+          assert operational["factory"]["id"] == "foundry"
+          assert operational["factory"]["initialStock"] == 5
+          assert [stage["state"]["nodeId"] for stage in operational["factory"]["stages"]] == ["old-yard", "new-yard"]
+          assert operational["connectedRoadLane"]["endpointReboundWithFacility"] is True
+          assert "vehicles remain at their existing nodes" in operational["boundary"].lower()
           financial = report["financial"]
           assert financial["classification"] == "fictional-currency-process-local-ledger"
           assert financial["initialCapital"] == 500
