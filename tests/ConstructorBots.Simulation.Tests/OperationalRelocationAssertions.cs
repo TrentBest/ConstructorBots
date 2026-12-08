@@ -11,6 +11,9 @@ internal static class OperationalRelocationAssertions
         var palletStock = new Inventory();
         palletStock.Add(ResourceKind.RawOre, 7);
         simulation.AddFacility(new Facility("pallet", "old-yard", FacilityKind.Pallet, palletStock));
+        var warehouseStock = new Inventory();
+        warehouseStock.Add(ResourceKind.RawOre, 11);
+        simulation.AddFacility(new Facility("warehouse", "old-yard", FacilityKind.Warehouse, warehouseStock));
         var factoryStock = new Inventory();
         factoryStock.Add(ResourceKind.RawOre, 5);
         var construction = new ConstructionSystem(simulation);
@@ -21,7 +24,9 @@ internal static class OperationalRelocationAssertions
             new RoadClassSpecification(RoadSurface.Pavement, 48, 36, 2));
         var mine = roads.RegisterMine("mine-source", "mine", ResourceKind.RawOre, stock: 20, extractionPerCycle: 4);
         roads.Destinations.RegisterPallet("pallet-destination", "pallet", storageCapacity: 30);
+        roads.Destinations.RegisterWarehouse("warehouse-destination", "warehouse", storageCapacity: 40);
         roads.ConnectDestinationRoad("mine-lane", mine.Id, "pallet-destination", receiverThroughputPerCycle: 8);
+        roads.ConnectDestinationRoad("warehouse-lane", mine.Id, "warehouse-destination", receiverThroughputPerCycle: 8);
         var hauler = new Vehicle("mine-hauler", VehicleRole.Miner, "mine", 20, 5,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         simulation.AddVehicle(hauler);
@@ -64,6 +69,17 @@ internal static class OperationalRelocationAssertions
             "an active mine-road trip prevents relocation of its receiver");
         if (simulation.Facilities["pallet"].NodeId != "new-yard" || !simulation.Events.Any(item => item.StartsWith("facility.relocation.cancelled:pallet", StringComparison.Ordinal)))
             throw new InvalidOperationException("A rejected busy-facility move must release its temporary relocation lock without moving the asset.");
+
+        var warehouseMove = relocation.BeginFacilityRelocation("move-warehouse", "warehouse", "new-yard", 2);
+        var warehouseLane = roads.Lanes["warehouse-lane"];
+        if (!warehouseLane.IsReconfiguring || simulation.Facilities["warehouse"].NodeId != "old-yard")
+            throw new InvalidOperationException("Warehouse relocation must close its own connected road lane during work.");
+        relocation.Advance(warehouseMove.Id, 2);
+        if (simulation.Facilities["warehouse"].NodeId != "new-yard"
+            || roads.Destinations.Get("warehouse-destination").NodeId != "new-yard"
+            || warehouseLane.TransferNodeId != "new-yard" || warehouseLane.IsReconfiguring
+            || warehouseStock[ResourceKind.RawOre] != 11)
+            throw new InvalidOperationException("Warehouse relocation must preserve inventory and rebind its paved-access destination and lane endpoint.");
 
         var factoryMove = relocation.BeginFactoryRelocation("move-foundry", "foundry", "new-yard", 3);
         Throws<InvalidOperationException>(() => construction.ManufactureUnit("foundry", "blocked-bot",
