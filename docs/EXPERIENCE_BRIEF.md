@@ -241,3 +241,6 @@ The source-derived Network inspector now includes a deterministic three-stage mi
 ## Operational pallet, warehouse, and factory movement
 
 The Field Manual now distinguishes authored design moves from actual operational asset relocation. A pallet/warehouse facility can move to another registered node while preserving its inventory and typed destination identity; connected mine-road receiver lanes are closed during work and rebound at completion. Construction factories move through the same time-only rule while manufacture is blocked and factory stock remains attached. Vehicles are not teleported. The exhibit is generated from deterministic simulation assertions and clearly labels the work-only cost model and the remaining mine/deposit/corridor-geometry boundary.
+
+
+Operational relocation verification: Simulation [#47959610515](https://github.com/TrentBest/ConstructorBots/actions/runs/47959610515) passed the .NET 10 assertions at exact source `d5141e6c561d5675210f67cae6c98f0598e36498`; Pages [#47959959874](https://github.com/TrentBest/ConstructorBots/actions/runs/47959959874) validated the Field Manual and source-derived pallet/foundry relocation stages and uploaded artifact `16122287894` (SHA-256 `d5a83da3c8147dd93cf9d1795c2395ebe766d93d3695c8b96bc015ec131e4bf9`). Deployment was skipped.
