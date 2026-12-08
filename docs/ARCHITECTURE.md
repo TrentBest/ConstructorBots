@@ -264,3 +264,12 @@ The Execution Yard renders the alignment as a distinct dashed overlay and expose
 ## Physics corridor evidence integration gate
 
 The inspected Physics development foundations include immutable cell-centred `TerrainHeightField2D` snapshots with explicit coordinate frame, datum, unit, spacing, sampling, and normal calculation; immutable geological height-field revisions; provenance-bound sparse geological volume revisions; and sparse binary solid occupancy. These are reusable foundations, not yet a single consumer-ready corridor-evaluation contract. See [Physics corridor integration contract](PHYSICS_CORRIDOR_INTEGRATION_CONTRACT.md) for the required versioned snapshot identity, spatial metadata, coverage, explicit outcomes, measurement provenance, and invalidation semantics. ConstructorBots will not add a guessed Physics dependency or treat unsupported/partial evidence as a passing evaluation.
+
+
+## Time-only layout reconfiguration
+
+`LayoutReconfigurationSystem` treats repositioning as a deterministic work project rather than an instantaneous edit or a material purchase. `BeginRelocation` captures the selected `DesignElement`, its ports/footprint/archetype, and the plan revision observed at project creation, then records a target coordinate and explicit work requirement. `Advance` retains the source footprint throughout partial work and applies the new coordinates only at completion. The plan revision advances once at completion. No inventory, construction-factory stock, or crew is consumed; the caller-supplied work amount is the only project cost in this slice.
+
+Before every advance, the system compares the current element with the captured source snapshot. An intervening edit to that element rejects the stale project without advancing its work. Unrelated plan edits do not invalidate the move. A completed move does not discard footprint overlaps; the existing conflict query remains the authority for showing competing layout intent.
+
+**Boundary:** the current contract moves authored `DesignElement` records only. It does not yet relocate operational `Facility` or `ConstructionFactory` objects, retarget `MineRoadLane` endpoints, or revise a `CorridorAlignment` under a work project. Those require separate operational reconfiguration contracts that preserve inventory, vehicle position, lane occupancy, and snapshot provenance. Do not describe this design-plan slice as a physically moved warehouse or factory.
