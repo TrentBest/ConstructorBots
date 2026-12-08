@@ -400,6 +400,7 @@ public sealed class Simulation
     private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
     private readonly List<string> _events = new();
     private readonly List<CargoTransferReceipt> _cargoTransfers = new();
+    private readonly HashSet<string> _relocatingFacilities = new(StringComparer.Ordinal);
     public TrackNetwork Tracks { get; } = new();
     public DesignPlan Design { get; } = new();
     public IReadOnlyDictionary<string, Facility> Facilities => _facilities;
@@ -416,6 +417,7 @@ public sealed class Simulation
 
     internal Facility ChangeFacilityKind(string facilityId, FacilityKind expectedKind, FacilityKind newKind)
     {
+        EnsureFacilityAvailable(facilityId);
         var facility = FacilityById(facilityId);
         if (facility.Kind != expectedKind)
             throw new InvalidOperationException($"Facility {facilityId} is {facility.Kind}, expected {expectedKind}.");
@@ -423,6 +425,43 @@ public sealed class Simulation
         _facilities[facilityId] = upgraded;
         _events.Add($"facility.kind.changed:{facilityId}:{expectedKind}->{newKind}");
         return upgraded;
+    }
+
+    internal void BeginFacilityRelocation(string facilityId)
+    {
+        var facility = FacilityById(facilityId);
+        if (facility.Kind == FacilityKind.Mine)
+            throw new InvalidOperationException("Mine relocation requires a separate extraction-site and deposit relocation contract.");
+        if (!_relocatingFacilities.Add(facilityId))
+            throw new InvalidOperationException($"Facility {facilityId} is already being relocated.");
+    }
+
+    internal Facility CompleteFacilityRelocation(string facilityId, string targetNodeId)
+    {
+        if (!_relocatingFacilities.Contains(facilityId))
+            throw new InvalidOperationException($"Facility {facilityId} has no active relocation.");
+        if (!Tracks.ContainsNode(targetNodeId))
+            throw new InvalidOperationException($"Facility relocation target node {targetNodeId} is not registered.");
+        var current = FacilityById(facilityId);
+        var moved = current with { NodeId = targetNodeId };
+        _facilities[facilityId] = moved;
+        _relocatingFacilities.Remove(facilityId);
+        _events.Add($"facility.relocated:{facilityId}:{current.NodeId}->{targetNodeId}:inventory-preserved");
+        return moved;
+    }
+
+    internal void CancelFacilityRelocation(string facilityId)
+    {
+        if (_relocatingFacilities.Remove(facilityId))
+            _events.Add($"facility.relocation.cancelled:{facilityId}");
+    }
+
+    internal bool IsFacilityRelocating(string facilityId) => _relocatingFacilities.Contains(facilityId);
+
+    internal void EnsureFacilityAvailable(string facilityId)
+    {
+        if (_relocatingFacilities.Contains(facilityId))
+            throw new InvalidOperationException($"Facility {facilityId} is unavailable while being relocated.");
     }
 
     public void AddVehicle(Vehicle vehicle)
@@ -462,6 +501,7 @@ public sealed class Simulation
     {
         ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
+        EnsureFacilityAvailable(facilityId);
         var facility = FacilityById(facilityId);
         RequireTool(vehicle, VehicleTool.CargoHandling);
         RequireCoLocated(vehicle, facility);
@@ -530,6 +570,7 @@ public sealed class Simulation
     public void Refine(string refineryId, Recipe recipe, int batches = 1)
     {
         if (batches <= 0) throw new ArgumentOutOfRangeException(nameof(batches));
+        EnsureFacilityAvailable(refineryId);
         var refinery = FacilityAt(refineryId, FacilityKind.Refinery);
         var input = checked(recipe.InputQuantity * batches);
         var output = checked(recipe.OutputQuantity * batches);
@@ -546,6 +587,7 @@ public sealed class Simulation
             ?? throw new InvalidOperationException($"Unknown track segment {segmentId}.");
         if (!segment.RequiresBridge) throw new InvalidOperationException($"Track segment {segmentId} does not require a bridge.");
         if (segment.IsOpen) throw new InvalidOperationException($"Bridge on {segmentId} is already complete.");
+        EnsureFacilityAvailable(materialFacilityId);
         var stock = FacilityById(materialFacilityId);
         var completed = Math.Min(segment.BridgeWorkRequired, checked(segment.BridgeWorkCompleted + workUnits));
         stock.Stock.Remove(material, materialCost);
@@ -559,6 +601,7 @@ public sealed class Simulation
         ? vehicle : throw new InvalidOperationException($"Unknown vehicle {id}.");
     private Facility FacilityAt(string id, FacilityKind kind)
     {
+        EnsureFacilityAvailable(id);
         var facility = FacilityById(id);
         if (facility.Kind != kind) throw new InvalidOperationException($"Facility {id} is {facility.Kind}, expected {kind}.");
         return facility;
