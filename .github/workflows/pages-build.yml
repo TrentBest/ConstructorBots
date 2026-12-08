@@ -138,6 +138,19 @@ jobs:
           report = json.loads(Path("_site/scenario.json").read_text(encoding="utf-8"))
           assert report["schema"] == "constructorbots.scenario-report.v1"
           assert report["status"] == "completed"
+          layout = report["layoutReconfiguration"]
+          assert layout["schema"] == "constructorbots.layout-reconfiguration-projection.v1"
+          assert layout["fixture"] == "deterministic-time-only-layout-move"
+          assert layout["evidenceKind"] == "deterministic-simulation-fixture"
+          assert layout["costModel"] == "Work only; no materials, factory stock, or crew are consumed."
+          assert layout["elementId"] == "yard-pallet"
+          assert layout["archetypeId"] == "logistics.pallet"
+          assert layout["target"] == {"x": 5, "y": 6}
+          assert [stage["state"]["state"] for stage in layout["stages"]] == ["Planned", "InProgress", "Complete"]
+          assert [(stage["state"]["x"], stage["state"]["y"]) for stage in layout["stages"]] == [(1, 2), (1, 2), (5, 6)]
+          assert [(stage["state"]["workCompleted"], stage["state"]["workRequired"]) for stage in layout["stages"]] == [(0, 5), (2, 5), (5, 5)]
+          assert "operational facilities" in layout["scope"]
+          assert len(layout["otherElements"]) == 2
           financial = report["financial"]
           assert financial["classification"] == "fictional-currency-process-local-ledger"
           assert financial["initialCapital"] == 500
