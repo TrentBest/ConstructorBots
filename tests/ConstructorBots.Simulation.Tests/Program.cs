@@ -880,6 +880,67 @@ if (args.Length > 0)
         events = simulation.Events
     };
 
+    var intersectionSimulation = new Simulation();
+    intersectionSimulation.Tracks.AddNode(new TrackNode("west", 0, 1));
+    intersectionSimulation.Tracks.AddNode(new TrackNode("junction", 1, 1));
+    intersectionSimulation.Tracks.AddNode(new TrackNode("east", 2, 1));
+    intersectionSimulation.Tracks.AddNode(new TrackNode("north", 1, 0));
+    intersectionSimulation.Tracks.AddNode(new TrackNode("south", 1, 2));
+    intersectionSimulation.Tracks.Add(new TrackSegment("west-junction", "west", "junction", 2));
+    intersectionSimulation.Tracks.Add(new TrackSegment("junction-east", "junction", "east", 3));
+    intersectionSimulation.Tracks.Add(new TrackSegment("north-junction", "north", "junction", 4));
+    intersectionSimulation.Tracks.Add(new TrackSegment("junction-south", "junction", "south", 5));
+    intersectionSimulation.AddVehicle(new Vehicle("approach-a-1", VehicleRole.General, "west", 20, 2));
+    intersectionSimulation.AddVehicle(new Vehicle("approach-a-2", VehicleRole.General, "west", 20, 2));
+    intersectionSimulation.AddVehicle(new Vehicle("approach-b-1", VehicleRole.General, "north", 20, 2));
+    intersectionSimulation.AddVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
+    var intersection = intersectionSimulation.RegisterAtGradeIntersection("yard-crossing", "junction",
+        ["west-junction"], ["north-junction"], traversalTicks: 2);
+    var a1 = intersectionSimulation.RequestIntersectionPassage("yard-crossing", "approach-a-1", "west-junction", "junction-east");
+    var a2 = intersectionSimulation.RequestIntersectionPassage("yard-crossing", "approach-a-2", "west-junction", "junction-east");
+    var b1 = intersectionSimulation.RequestIntersectionPassage("yard-crossing", "approach-b-1", "north-junction", "junction-south");
+    var b2 = intersectionSimulation.RequestIntersectionPassage("yard-crossing", "approach-b-2", "north-junction", "junction-south");
+    Check(a1.Direction == IntersectionDirection.A && b1.Direction == IntersectionDirection.B,
+        "explicit approach groups assign stable A/B direction identities");
+    Throws<InvalidOperationException>(() => intersectionSimulation.Move("approach-a-1", ["west-junction", "junction-east"]),
+        "atomic movement cannot bypass a registered intersection conflict zone");
+    Check(intersectionSimulation.Vehicles["approach-a-1"].NodeId == "west"
+        && intersectionSimulation.Vehicles["approach-a-1"].Energy == 20,
+        "a blocked atomic route changes neither vehicle position nor energy");
+    intersectionSimulation.AdvanceTrafficTick();
+    Check(intersection.Occupant?.Id == a1.Id
+        && intersectionSimulation.Vehicles["approach-a-1"].NodeId == "junction"
+        && intersectionSimulation.Vehicles["approach-b-1"].NodeId == "north"
+        && intersectionSimulation.Vehicles["approach-b-1"].Energy == 20,
+        "A receives the first grant and B cannot enter the occupied conflict zone");
+    intersectionSimulation.AdvanceTrafficTick();
+    Check(intersection.Occupant?.Id == a1.Id && intersection.Occupant.RemainingTicks == 1,
+        "multi-tick traversal retains exclusive occupancy until its final tick");
+    intersectionSimulation.AdvanceTrafficTick();
+    Check(intersection.Reservations.Single(item => item.Id == a1.Id).Status == IntersectionReservationStatus.Cleared
+        && intersectionSimulation.Vehicles["approach-a-1"].NodeId == "east",
+        "A clears onto its outgoing segment only after the full traversal duration");
+    intersectionSimulation.AdvanceTrafficTick();
+    Check(intersection.Occupant?.Id == b1.Id,
+        "B receives the next grant after A clears, despite A's second vehicle waiting");
+    intersectionSimulation.AdvanceTrafficTick();
+    intersectionSimulation.AdvanceTrafficTick();
+    Check(intersection.Reservations.Single(item => item.Id == b1.Id).Status == IntersectionReservationStatus.Cleared,
+        "B's reservation clears after its own full traversal");
+    intersectionSimulation.AdvanceTrafficTick();
+    Check(intersection.Occupant?.Id == a2.Id,
+        "A receives the following grant, preserving alternating right-of-way and FIFO within A");
+    intersectionSimulation.AdvanceTrafficTick();
+    intersectionSimulation.AdvanceTrafficTick();
+    intersectionSimulation.AdvanceTrafficTick();
+    Check(intersection.Occupant?.Id == b2.Id,
+        "the next B vehicle follows B's FIFO queue after A clears");
+    Throws<InvalidOperationException>(() => intersectionSimulation.CancelIntersectionPassage("yard-crossing", b2.Id),
+        "an occupied reservation cannot be cancelled");
+    Check(intersectionSimulation.Events.Any(item => item.StartsWith("intersection.cleared:", StringComparison.Ordinal))
+        && intersectionSimulation.Events.SequenceEqual(intersectionSimulation.Events.ToArray()),
+        "intersection progression emits an ordered deterministic event trace");
+
     var outputPath = Path.GetFullPath(args[1]);
     Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
     File.WriteAllText(outputPath, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
