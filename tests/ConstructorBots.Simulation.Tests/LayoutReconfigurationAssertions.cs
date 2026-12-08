@@ -63,6 +63,66 @@ internal static class LayoutReconfigurationAssertions
             throw new InvalidOperationException("A stale relocation attempt must leave its work state unchanged.");
     }
 
+
+    public static object CreateProjection()
+    {
+        var simulation = new Simulation();
+        simulation.Design.Place(new DesignElement("yard-pallet", "logistics.pallet", 1, 2, 2, 2, ["access", "storage"]));
+        simulation.Design.Place(new DesignElement("yard-warehouse", "logistics.warehouse", 9, 2, 4, 3, ["road", "freight"]));
+        simulation.Design.Place(new DesignElement("yard-foundry", "construction.factory", 16, 2, 5, 4, ["materials", "units"]));
+        var system = new LayoutReconfigurationSystem(simulation);
+        var project = system.BeginRelocation("reconfigure-pallet", "yard-pallet", 5, 6, workRequired: 5);
+        var planned = new
+        {
+            x = project.SourceSnapshot.X,
+            y = project.SourceSnapshot.Y,
+            workCompleted = project.WorkCompleted,
+            workRequired = project.WorkRequired,
+            state = project.State.ToString()
+        };
+        system.Advance(project.Id, 2);
+        var partial = new
+        {
+            x = simulation.Design.Elements.Single(item => item.Id == "yard-pallet").X,
+            y = simulation.Design.Elements.Single(item => item.Id == "yard-pallet").Y,
+            workCompleted = project.WorkCompleted,
+            workRequired = project.WorkRequired,
+            state = project.State.ToString()
+        };
+        system.Advance(project.Id, 3);
+        var completed = new
+        {
+            x = simulation.Design.Elements.Single(item => item.Id == "yard-pallet").X,
+            y = simulation.Design.Elements.Single(item => item.Id == "yard-pallet").Y,
+            workCompleted = project.WorkCompleted,
+            workRequired = project.WorkRequired,
+            state = project.State.ToString()
+        };
+        return new
+        {
+            schema = "constructorbots.layout-reconfiguration-projection.v1",
+            fixture = "deterministic-time-only-layout-move",
+            evidenceKind = "deterministic-simulation-fixture",
+            scope = "Authored design elements only; operational facilities, factories, roads, and corridor alignments are not relocated.",
+            costModel = "Work only; no materials, factory stock, or crew are consumed.",
+            projectId = project.Id,
+            elementId = project.ElementId,
+            archetypeId = project.SourceSnapshot.ArchetypeId,
+            footprint = new { width = project.SourceSnapshot.Width, height = project.SourceSnapshot.Height },
+            ports = project.SourceSnapshot.Ports,
+            target = new { x = project.TargetX, y = project.TargetY },
+            stages = new[]
+            {
+                new { id = "planned", state = planned },
+                new { id = "partial-work", state = partial },
+                new { id = "completed", state = completed }
+            },
+            otherElements = simulation.Design.Elements.Where(item => item.Id != project.ElementId)
+                .OrderBy(item => item.Id).Select(item => new { id = item.Id, archetypeId = item.ArchetypeId, x = item.X, y = item.Y }),
+            events = simulation.Events
+        };
+    }
+
     private static void Throws<T>(Action action, string message) where T : Exception
     {
         try { action(); }
