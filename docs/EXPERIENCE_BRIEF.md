@@ -215,7 +215,7 @@ The manual is source-linked and labels current implementation, partial foundatio
 
 ## Time-only worksite reconfiguration
 
-The Field Manual now explains the first layout reconfiguration contract. Any authored design element can be moved through an explicit work project. The source footprint remains in place while work is partial; the new coordinates apply only at completion. The move consumes declared work and no material manifest. A stale source edit blocks the project, and overlapping footprints remain visible for the player to inspect.
+The Field Manual now explains the first layout reconfiguration contract. Any authored design element can be moved through an explicit work project. The source footprint remains in place while work is partial; the new coordinates apply only at completion. The move consumes declared work and no material manifest. A stale source edit marks the project terminally stale without consuming work, allowing a corrected move to be planned; overlapping footprints remain visible for the player to inspect.
 
 This is not yet an operational relocation animation or live site move. Pallet/warehouse/factory archetypes can be represented as authored layout elements, but the corresponding operational Facility or ConstructionFactory, mine-road endpoint, and corridor records are not yet moved by this slice. The visitor experience states this boundary instead of suggesting that inventory or vehicles teleport.
 
