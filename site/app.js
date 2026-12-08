@@ -424,6 +424,64 @@ function loadScenarioProjection() {
       corridorPanel.append(corridorNote);
       root.append(corridorPanel);
 
+      const visualFixture = report.corridorVisualFixture;
+      if (!visualFixture || visualFixture.schema !== "constructorbots.corridor-visual-fixture.v1"
+          || visualFixture.fixture !== "execution-yard-four-state-road-review"
+          || visualFixture.evidenceKind !== "owner-authored-deterministic-visual-contract-fixture"
+          || visualFixture.topologyRevision !== 1
+          || visualFixture.nodes?.length !== 5 || visualFixture.segments?.length !== 4
+          || visualFixture.comparison?.treatments?.length !== 2
+          || visualFixture.junction?.kind !== "AtGrade"
+          || visualFixture.vehicleOccupancy?.included !== false) {
+        throw new Error("Corridor visual contract fixture is missing or incorrectly classified");
+      }
+      const visualPanel = document.createElement("section");
+      visualPanel.className = "scenario-detail-panel scenario-corridor-visual-panel";
+      const visualHeading = document.createElement("h4");
+      visualHeading.textContent = "ROAD DESIGN REVIEW · SHARED SOURCE FIXTURE";
+      visualPanel.append(visualHeading);
+      const visualNote = document.createElement("p");
+      visualNote.className = "scenario-finance-note";
+      visualNote.textContent = "ONE TOPOLOGY · FOUR OWNER-DEFINED STATE SAMPLES · NO PHYSICAL DIMENSIONS OR TERRAIN VERDICT";
+      visualPanel.append(visualNote);
+      const stateList = document.createElement("ol");
+      stateList.className = "scenario-corridor-visual-states";
+      visualFixture.segments.forEach((segment) => {
+        const item = document.createElement("li");
+        const swatch = document.createElement("span");
+        swatch.className = "scenario-corridor-state-swatch";
+        swatch.dataset.state = segment.constructionState;
+        swatch.dataset.token = segment.visualTreatmentToken;
+        const detail = document.createElement("span");
+        const identity = document.createElement("strong");
+        identity.textContent = segment.id;
+        const meta = document.createElement("small");
+        meta.textContent = segment.roadClass + " · " + segment.constructionState
+          + " · " + segment.startNodeId + " → " + segment.endNodeId;
+        detail.append(identity, meta);
+        item.append(swatch, detail);
+        stateList.append(item);
+      });
+      visualPanel.append(stateList);
+      const treatmentList = document.createElement("div");
+      treatmentList.className = "scenario-corridor-treatments";
+      visualFixture.comparison.treatments.forEach((treatment) => {
+        const item = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = treatment.label;
+        const status = document.createElement("small");
+        status.textContent = "RENDER COMPARISON PENDING · SAME FIXTURE REVISION";
+        item.append(name, status);
+        treatmentList.append(item);
+      });
+      visualPanel.append(treatmentList);
+      const visualBoundary = document.createElement("p");
+      visualBoundary.className = "scenario-finance-note";
+      visualBoundary.textContent = visualFixture.boundary
+        + " Renderer owns observer-facing semantics; Visualize owns backend manifestation and deterministic captures.";
+      visualPanel.append(visualBoundary);
+      root.append(visualPanel);
+
       const layoutMove = report.layoutReconfiguration;
       if (!layoutMove || layoutMove.schema !== "constructorbots.layout-reconfiguration-projection.v1"
           || layoutMove.fixture !== "deterministic-time-only-layout-move"
