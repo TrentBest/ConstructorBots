@@ -792,6 +792,7 @@ if (args.Length > 0)
         schema = "constructorbots.scenario-report.v1",
         scenarioId = "mine-to-warehouse",
         atGradeTraffic = CreateAtGradeTrafficProjection(),
+        liftBridgeOperations = ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.CreateProjection(),
         corridorVisualFixture,
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
