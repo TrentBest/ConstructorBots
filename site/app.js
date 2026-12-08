@@ -28,6 +28,11 @@ const stations = [
     title: "Treasury & project finance",
     copy: "Economy owns fictional currency, treasury balances, and journal-backed receipts. ConstructorBots applies game policy to an approved project budget; a supplier transfer is financial settlement, not proof that material has arrived.",
     question: "How much capital is available, what has been allocated, and which physical deliveries still have to happen?"
+  },
+  {
+    title: "At-grade right-of-way",
+    copy: "Two haul approaches share an explicitly registered junction. Vehicles request reservations; direction A receives the first grant, then direction B after full clearance. Tick-stepped occupancy prevents a conflicting vehicle from entering early.",
+    question: "Who owns the conflict zone now, which queue waits next, and has the current vehicle fully cleared?"
   }
 ];
 
@@ -36,6 +41,7 @@ const number = document.querySelector("#detail-number");
 const title = document.querySelector("#detail-title");
 const copy = document.querySelector("#detail-copy");
 const question = document.querySelector("#detail-question");
+const conceptTag = document.querySelector("#concept-tag");
 const previous = document.querySelector("#previous-stage");
 const next = document.querySelector("#next-stage");
 const buttons = [...document.querySelectorAll(".station")];
@@ -48,6 +54,7 @@ function showStation(index) {
   title.textContent = item.title;
   copy.textContent = item.copy;
   question.textContent = item.question;
+  conceptTag.textContent = current === 6 ? "IMPLEMENTED / DETERMINISTIC FIXTURE" : "CONCEPTUAL";
   previous.disabled = current === 0;
   next.disabled = current === stations.length - 1;
   next.textContent = current === stations.length - 1 ? "END OF MODEL" : "NEXT STATION →";
@@ -236,6 +243,62 @@ function loadScenarioProjection() {
       cargoPanel.append(cargoNote);
       detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel);
       root.append(detailGrid);
+
+      const traffic = report.atGradeTraffic;
+      if (!traffic || traffic.schema !== "constructorbots.at-grade-traffic-projection.v1"
+          || traffic.fixture !== "deterministic-two-approach-alternation") {
+        throw new Error("At-grade traffic projection is missing or has an unsupported shape");
+      }
+      const trafficPanel = document.createElement("section");
+      trafficPanel.className = "scenario-detail-panel scenario-intersection-panel";
+      const trafficHeading = document.createElement("h4");
+      trafficHeading.textContent = "AT-GRADE RIGHT-OF-WAY · " + traffic.intersectionId.toUpperCase();
+      trafficPanel.append(trafficHeading);
+      const trafficIntro = document.createElement("p");
+      trafficIntro.className = "scenario-intersection-intro";
+      trafficIntro.textContent = "REGISTERED JUNCTION / " + traffic.nodeId
+        + " · SINGLE EXCLUSIVE CONFLICT ZONE · " + traffic.traversalTicks + " CLEARANCE TICKS";
+      trafficPanel.append(trafficIntro);
+      const trafficMetrics = document.createElement("div");
+      trafficMetrics.className = "scenario-intersection-metrics";
+      [
+        ["OCCUPANT", traffic.occupant ?? "CLEAR"],
+        ["A / WAITING", String(traffic.queuedA)],
+        ["B / WAITING", String(traffic.queuedB)]
+      ].forEach(([label, value]) => {
+        const metric = document.createElement("div");
+        const valueNode = document.createElement("strong");
+        valueNode.textContent = value;
+        const labelNode = document.createElement("small");
+        labelNode.textContent = label;
+        metric.append(valueNode, labelNode);
+        trafficMetrics.append(metric);
+      });
+      trafficPanel.append(trafficMetrics);
+      const reservationList = document.createElement("div");
+      reservationList.className = "scenario-intersection-reservations";
+      traffic.reservations.forEach((reservation) => {
+        const row = document.createElement("div");
+        row.className = "scenario-intersection-reservation";
+        const identity = document.createElement("code");
+        identity.textContent = reservation.direction + " · " + reservation.vehicleId;
+        const state = document.createElement("strong");
+        state.textContent = reservation.status + (reservation.remainingTicks > 0 ? " · " + reservation.remainingTicks + " TICKS" : "");
+        const route = document.createElement("small");
+        route.textContent = reservation.incomingSegmentId + " → " + reservation.outgoingSegmentId;
+        row.append(identity, state, route);
+        reservationList.append(row);
+      });
+      trafficPanel.append(reservationList);
+      const trafficTrace = document.createElement("p");
+      trafficTrace.className = "scenario-intersection-trace";
+      trafficTrace.textContent = "EVENT TRACE / " + traffic.events.map(event => event.replace("intersection.", "")).join("  ·  ");
+      trafficPanel.append(trafficTrace);
+      const trafficNote = document.createElement("p");
+      trafficNote.className = "scenario-finance-note";
+      trafficNote.textContent = "SOURCE-DERIVED DETERMINISTIC FIXTURE · A THEN B AFTER CLEARANCE · EMPTY QUEUES SKIPPED · NOT A LIVE TRAFFIC MONITOR";
+      trafficPanel.append(trafficNote);
+      root.append(trafficPanel);
 
       const worldProjection = report.worldMaps;
       if (!worldProjection || worldProjection.schema !== "constructorbots.world-map-projection.v1"
