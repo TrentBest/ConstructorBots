@@ -337,6 +337,13 @@ Reservation state and ordered events expose requested, granted, occupied, cleare
 This is one exclusive conflict zone per registered junction. It is not a turn-conflict matrix, network-wide traffic scheduler, arbitrary collision detector, lane-changing model, autonomous dispatcher, multiplayer traffic system, or terrain-aware corridor implementation. Mine-road shared ticks remain a separate abstract logistics coordinator; they are not geometric road occupancy.
 
 
+## Crossing strategy decision policy
+
+`CrossingStrategyDecision.Assess` compares two owner-defined options against a named, versioned scenario cost fixture. The current deterministic fixture uses `yard-river-crossing-costs.v1` and `scenario-credit` values of 120 for a lift bridge and 300 for a permanent raised rebuild. These are scenario inputs, not universal balance constants or real currency prices. A verified waterway-route evidence item is required before either option is selectable; the raised-rebuild option additionally requires an explicit verified shipping-clearance evidence item. Missing evidence leaves the option unavailable. `Select` returns the assessed option but does not consume materials, construction work, treasury, or mutate topology; a future construction transaction must independently revalidate and commit atomically.
+
+The executable assertions cover the lower-capital tradeoff, missing-clearance rejection, unknown-route rejection, fixture identity/unit preservation, and deterministic assessment. The current clearance proof is explicitly a synthetic scenario fixture, not a Physics measurement. A Physics snapshot adapter, actual raised-rebuild construction, and proof of uninterrupted vessel-time crossing remain outstanding.
+
+
 ## Lift-bridge operations and span occupancy
 
 LiftBridgeCrossing is a simulation-owned operational controller bound to one completed bridge-gated TrackSegment. Its states are LoweredOpenToTraffic, DrainingTraffic, RaisedOpenToVessel, and LoweringToTraffic. Vehicle passage requests are recorded with stable IDs and endpoint identities. One vehicle occupies the span at a time; a vessel request stops admission, allows the current occupant to finish its declared traversal ticks, then raises the bridge. New requests remain queued at their endpoint. After vessel completion, a lowering tick returns the bridge to traffic-open and queued vehicles are admitted FIFO.
