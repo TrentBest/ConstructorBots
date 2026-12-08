@@ -394,7 +394,7 @@ public sealed class DesignPlan
         ? element : throw new InvalidOperationException($"Unknown design element {id}.");
 }
 
-public sealed class Simulation
+public sealed partial class Simulation
 {
     private readonly Dictionary<string, Facility> _facilities = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
@@ -484,11 +484,18 @@ public sealed class Simulation
     public void Move(string vehicleId, IReadOnlyList<string> segmentIds)
     {
         var vehicle = VehicleById(vehicleId);
+        if (_intersectionReservationByVehicle.ContainsKey(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} has a pending intersection passage and cannot take another movement command.");
         var route = Tracks.ResolveRoute(vehicle.NodeId, segmentIds);
+        var destination = vehicle.NodeId;
+        foreach (var segment in route)
+        {
+            destination = segment.Other(destination);
+            if (_intersections.Values.Any(intersection => intersection.NodeId == destination))
+                throw new InvalidOperationException($"Route enters controlled intersection node {destination}; use RequestIntersectionPassage and AdvanceTrafficTick.");
+        }
         var cost = route.Sum(segment => segment.EnergyCost);
         if (vehicle.Energy < cost) throw new InvalidOperationException($"Vehicle {vehicleId} needs {cost} energy but has {vehicle.Energy}.");
-        var destination = vehicle.NodeId;
-        foreach (var segment in route) destination = segment.Other(destination);
         vehicle.Energy -= cost;
         vehicle.NodeId = destination;
         _events.Add($"vehicle.moved:{vehicleId}:{string.Join(",", segmentIds)}:{destination}:energy={vehicle.Energy}");
