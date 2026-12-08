@@ -270,6 +270,12 @@ jobs:
           assert {item["constructionState"] for item in visual["segments"]} == {
               "PlannedUnapproved", "ApprovedRequirementsUnavailable", "UnderConstruction", "Built"
           }
+          assert {(item["constructionState"], item["visualTreatmentToken"]) for item in visual["segments"]} == {
+              ("PlannedUnapproved", "red-translucent"),
+              ("ApprovedRequirementsUnavailable", "orange-translucent"),
+              ("UnderConstruction", "green-translucent"),
+              ("Built", "solid-surface")
+          }
           assert {item["roadClass"] for item in visual["segments"]} == {"Dirt", "Pavement"}
           assert all(item["dimensionStatus"] == "proposal-only" for item in visual["segments"])
           assert visual["junction"]["kind"] == "AtGrade"
