@@ -199,3 +199,10 @@ This is intentionally narrower than physical relocation. It establishes the time
 
 
 The time-only layout move and its planned/partial/completed source projection passed Simulation [#47956986414](https://github.com/TrentBest/ConstructorBots/actions/runs/47956986414) at exact source `54d79df85f4c25d0e211c84d740b925f785a65d0`; Pages [#47956987249](https://github.com/TrentBest/ConstructorBots/actions/runs/47956987249) validated and uploaded the visitor artifact. Deployment was skipped.
+
+
+## Mine-road endpoint rebuilding — time-only operational slice
+
+An idle mine-road lane can now be retargeted to another transfer facility through a deterministic work project. The lane must be unassigned and have no active trip; once work begins, new assignment and delivery are blocked. Partial work leaves the old receiver bound. Completion changes the transfer facility, node, and optional typed destination together. Registered pallet/warehouse destinations retain their own access/capacity contracts, so a road moved to a warehouse does not bypass the warehouse's paved-access requirement. The operation consumes work only—no materials, factory stock, or crew—and records planned, partial, complete, and stale events.
+
+This does not move the pallet/warehouse/factory facility itself or the mine, and it does not represent road geometry, intermediate positions, terrain, grade, or concurrent traffic. Simulation and Pages evidence are pending for this follow-on increment.
