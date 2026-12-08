@@ -413,6 +413,57 @@ function loadScenarioProjection() {
       layoutPanel.append(layoutBoundary);
       root.append(layoutPanel);
 
+      const roadMove = report.mineRoadReconfiguration;
+      if (!roadMove || roadMove.schema !== "constructorbots.mine-road-reconfiguration-projection.v1"
+          || roadMove.fixture !== "deterministic-time-only-mine-road-endpoint-rebuild"
+          || roadMove.evidenceKind !== "deterministic-simulation-fixture"
+          || roadMove.costModel !== "Work only; no materials, factory stock, or crew are consumed."
+          || roadMove.stages?.length !== 3
+          || roadMove.stages[0].state.state !== "Planned"
+          || roadMove.stages[1].state.state !== "InProgress"
+          || roadMove.stages[2].state.state !== "Complete") {
+        throw new Error("Mine-road reconfiguration projection is missing or incorrectly classified");
+      }
+      const roadMovePanel = document.createElement("section");
+      roadMovePanel.className = "scenario-detail-panel scenario-road-reconfiguration-panel";
+      const roadMoveHeading = document.createElement("h4");
+      roadMoveHeading.textContent = "MINE-ROAD REBUILD · RECEIVER RECONFIGURATION";
+      roadMovePanel.append(roadMoveHeading);
+      const roadMoveStatus = document.createElement("p");
+      roadMoveStatus.className = "scenario-corridor-status";
+      roadMoveStatus.textContent = "TIME ONLY · LANE CLOSED DURING WORK · NO MATERIALS OR CREW CONSUMED";
+      roadMovePanel.append(roadMoveStatus);
+      const roadMoveIdentity = document.createElement("p");
+      roadMoveIdentity.className = "scenario-corridor-identity";
+      roadMoveIdentity.textContent = roadMove.laneId + " · " + roadMove.sourceTransferPointId
+        + " → " + roadMove.targetTransferPointId + " · DESTINATION " + roadMove.targetDestinationId;
+      roadMovePanel.append(roadMoveIdentity);
+      const roadMoveStages = document.createElement("ol");
+      roadMoveStages.className = "scenario-dispatch-stages";
+      const roadMoveNames = {
+        planned: "01 / EXISTING RECEIVER",
+        "partial-work": "02 / REBUILD IN PROGRESS",
+        completed: "03 / NEW RECEIVER CONNECTED"
+      };
+      roadMove.stages.forEach((stage) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = roadMoveNames[stage.id] || stage.id.toUpperCase();
+        const detail = document.createElement("span");
+        detail.textContent = stage.state.transferPointId + " @ " + stage.state.transferNodeId
+          + " · WORK " + stage.state.workCompleted + "/" + stage.state.workRequired
+          + " · " + stage.state.state;
+        item.append(title, detail);
+        roadMoveStages.append(item);
+      });
+      roadMovePanel.append(roadMoveStages);
+      const roadMoveBoundary = document.createElement("p");
+      roadMoveBoundary.className = "scenario-finance-note";
+      roadMoveBoundary.textContent = roadMove.boundary.toUpperCase()
+        + " · ACTIVE TRIPS AND ASSIGNED HAULERS BLOCK RECONFIGURATION.";
+      roadMovePanel.append(roadMoveBoundary);
+      root.append(roadMovePanel);
+
       const nodeById = new Map(report.nodes.map((node) => [node.id, node]));
       const minX = Math.min(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x));
       const maxX = Math.max(...report.nodes.map((node) => node.x), ...designElements.map((element) => element.x + element.width));
