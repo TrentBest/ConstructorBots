@@ -424,6 +424,60 @@ function loadScenarioProjection() {
       corridorPanel.append(corridorNote);
       root.append(corridorPanel);
 
+      const liftBridge = report.liftBridgeOperations;
+      if (!liftBridge || liftBridge.schema !== "constructorbots.lift-bridge-operations.v1"
+          || liftBridge.fixture !== "synthetic-gameplay-span-drain"
+          || liftBridge.state !== "DrainingTraffic"
+          || !liftBridge.occupant || !Array.isArray(liftBridge.queued)
+          || liftBridge.queued.length !== 2 || !liftBridge.evidenceBoundary) {
+        throw new Error("Lift-bridge operations projection is missing, unsupported, or incorrectly classified");
+      }
+      const bridgePanel = document.createElement("section");
+      bridgePanel.className = "scenario-detail-panel scenario-lift-bridge-panel";
+      const bridgeHeading = document.createElement("h4");
+      bridgeHeading.textContent = "RIVER CROSSING · LIFT-BRIDGE OPERATIONS / FIXTURE";
+      bridgePanel.append(bridgeHeading);
+      const bridgeStatus = document.createElement("p");
+      bridgeStatus.className = "scenario-lift-bridge-status";
+      bridgeStatus.textContent = "DRAINING TRAFFIC · NEW SPAN ENTRY CLOSED · VESSEL PASSAGE PENDING";
+      bridgePanel.append(bridgeStatus);
+      const bridgeSummary = document.createElement("p");
+      bridgeSummary.className = "scenario-lift-bridge-summary";
+      bridgeSummary.textContent = liftBridge.bridgeId + " · " + liftBridge.segmentId
+        + " · OCCUPANT " + liftBridge.occupant.vehicleId
+        + " · " + liftBridge.occupant.remainingTicks + " TICK(S) TO CLEAR";
+      bridgePanel.append(bridgeSummary);
+      const bridgeQueue = document.createElement("div");
+      bridgeQueue.className = "scenario-lift-bridge-queue";
+      const queueTitle = document.createElement("strong");
+      queueTitle.textContent = "SAFE HOLDING QUEUE / FIFO";
+      bridgeQueue.append(queueTitle);
+      liftBridge.queued.forEach((item, index) => {
+        const row = document.createElement("p");
+        row.textContent = String(index + 1).padStart(2, "0") + " · " + item.vehicleId
+          + " · HOLD " + item.originNodeId + " → " + item.destinationNodeId;
+        bridgeQueue.append(row);
+      });
+      bridgePanel.append(bridgeQueue);
+      const bridgeBoundary = document.createElement("p");
+      bridgeBoundary.className = "scenario-lift-bridge-boundary";
+      bridgeBoundary.textContent = "SYNTHETIC GAMEPLAY FIXTURE · NO PHYSICS WATERWAY / NAVIGABILITY / STRUCTURAL CLEARANCE CLAIM · RAISED-REBUILD OPTION NOT YET IMPLEMENTED";
+      bridgePanel.append(bridgeBoundary);
+      const bridgeEvents = document.createElement("details");
+      const bridgeEventsSummary = document.createElement("summary");
+      bridgeEventsSummary.textContent = "INSPECT DETERMINISTIC EVENT TRACE";
+      bridgeEvents.append(bridgeEventsSummary);
+      const bridgeEventList = document.createElement("ol");
+      liftBridge.events.forEach(event => {
+        const item = document.createElement("li");
+        item.textContent = event;
+        bridgeEventList.append(item);
+      });
+      bridgeEvents.append(bridgeEventList);
+      bridgePanel.append(bridgeEvents);
+      root.append(bridgePanel);
+
+
       const visualFixture = report.corridorVisualFixture;
       if (!visualFixture || visualFixture.schema !== "constructorbots.corridor-visual-fixture.v1"
           || visualFixture.fixture !== "execution-yard-four-state-road-review"
