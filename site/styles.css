@@ -268,3 +268,20 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scenario-operational-relocation-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .scenario-operational-relocation-stages>div>strong{display:block;margin:4px 0;color:var(--cyan);font:8px var(--mono);letter-spacing:.1em}
 @media(max-width:640px){.scenario-operational-relocation-stages{grid-template-columns:1fr}}
+
+
+/* Storage progression plate: SVG facility silhouettes + evidence-backed upgrade gates. */
+.storage-visual{grid-column:1/-1;border-color:rgba(95,221,220,.3);background:linear-gradient(135deg,rgba(12,40,48,.28),rgba(4,12,19,.48))}
+.storage-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(8px,2vw,24px);margin:26px 0;padding:22px;border:1px solid var(--line);background:rgba(2,9,15,.42)}
+.storage-node{display:grid;justify-items:center;gap:8px;text-align:center;color:var(--cyan)}
+.storage-node svg{width:min(100%,150px);height:auto;max-height:100px;filter:drop-shadow(0 0 12px rgba(95,221,220,.18))}
+.storage-node b{font:11px var(--mono);letter-spacing:.14em;color:var(--paper)}
+.storage-node small,.upgrade-tree small{font:10px/1.55 var(--mono);color:var(--muted)}
+.storage-arrow{font:26px var(--mono);color:var(--amber)}
+.upgrade-tree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;counter-reset:upgrade}
+.upgrade-tree>div{position:relative;min-height:112px;padding:16px;border:1px solid var(--line);background:rgba(2,9,15,.34)}
+.upgrade-tree strong{display:block;margin:8px 0;color:var(--paper);font:600 13px/1.4 var(--sans)}
+.upgrade-step{font:9px var(--mono);letter-spacing:.14em;color:var(--cyan)}
+.upgrade-result{grid-column:1/-1;border-color:rgba(240,182,107,.45)!important;background:rgba(74,49,23,.18)!important}
+.upgrade-result .upgrade-step{color:var(--amber)}
+@media(max-width:640px){.storage-flow{grid-template-columns:1fr;gap:12px}.storage-arrow{transform:rotate(90deg);justify-self:center}.upgrade-tree{grid-template-columns:1fr}.upgrade-result{grid-column:auto}}
