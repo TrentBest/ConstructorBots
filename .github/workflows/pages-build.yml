@@ -163,6 +163,39 @@ jobs:
               {"x": 4, "y": 2, "z": 0},
               {"x": 6, "y": 2, "z": 1}
           ]
+          assert corridor["segments"] == [
+              {
+                  "id": "corridor:mine-to-freight-yard:r1:segment:0001",
+                  "corridorId": "corridor:mine-to-freight-yard",
+                  "corridorRevision": 1,
+                  "ordinal": 1,
+                  "startWaypointIndex": 0,
+                  "endWaypointIndex": 1,
+                  "start": {"x": 0, "y": 0, "z": 0},
+                  "end": {"x": 2, "y": 1, "z": 0}
+              },
+              {
+                  "id": "corridor:mine-to-freight-yard:r1:segment:0002",
+                  "corridorId": "corridor:mine-to-freight-yard",
+                  "corridorRevision": 1,
+                  "ordinal": 2,
+                  "startWaypointIndex": 1,
+                  "endWaypointIndex": 2,
+                  "start": {"x": 2, "y": 1, "z": 0},
+                  "end": {"x": 4, "y": 2, "z": 0}
+              },
+              {
+                  "id": "corridor:mine-to-freight-yard:r1:segment:0003",
+                  "corridorId": "corridor:mine-to-freight-yard",
+                  "corridorRevision": 1,
+                  "ordinal": 3,
+                  "startWaypointIndex": 2,
+                  "endWaypointIndex": 3,
+                  "start": {"x": 4, "y": 2, "z": 0},
+                  "end": {"x": 6, "y": 2, "z": 1}
+              }
+          ]
+          assert corridor["segmentSemantics"] == "Adjacent waypoint spans in design coordinates only; no physical length, grade, or terrain evaluation."
           assert corridor["evaluation"] == "NotEvaluated"
           assert corridor["constructionState"] == "DesignIntentOnly"
           print("PASS: World Foundry corridor is source-derived, revisioned, snapshot-pinned, and explicitly not terrain-validated.")
