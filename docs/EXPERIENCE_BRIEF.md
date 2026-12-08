@@ -228,3 +228,6 @@ This is a narrow proof of exclusive equipment reservation, release/reuse, and pr
 
 
 Latest Fleet Dispatch increment: Simulation [#156](https://github.com/TrentBest/ConstructorBots/actions/runs/47955878497) passed the .NET 10 build and deterministic domain assertions at exact source `0886dac60c9391d40f70655243046223170adf1e`. Pages [#307](https://github.com/TrentBest/ConstructorBots/actions/runs/47956113986) validated the three mine-road contention checkpoints, generated the source-derived projection, and uploaded the `github-pages` artifact at exact source `1772086abb55ebfe68650ff3fff202e99d49b48e` (artifact digest `sha256:c8dcca5c5889cdf1e8983a1d7d8a9735d4b662094be4069dc07bdcb980ad9bf3`). The publication gate and deploy jobs were skipped; no live Pages deployment is claimed.
+
+
+Simulation [#47956986414](https://github.com/TrentBest/ConstructorBots/actions/runs/47956986414) passed the work-only reconfiguration assertions at exact source `54d79df85f4c25d0e211c84d740b925f785a65d0`. Pages [#47956987249](https://github.com/TrentBest/ConstructorBots/actions/runs/47956987249) validated the planned / partial / completed exhibit and uploaded artifact `16121079704`; deployment was skipped.
