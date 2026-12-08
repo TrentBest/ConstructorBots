@@ -227,6 +227,10 @@ A controlled at-grade junction is represented by an explicitly registered shared
 
 The incoming segment's energy is charged on entry to the conflict node; the outgoing segment's energy is charged only when the vehicle clears to its exit node. A waiting or denied vehicle does not move or spend energy. A vehicle with a pending reservation cannot issue another atomic movement command. `Simulation.Move` also rejects a route that enters a registered conflict node, and rejects direct movement starting from that node, so a caller cannot bypass the staged passage lifecycle.
 
+
+
+Route safety is also enforced at graph level: a node with three or more incident track segments is treated as a multi-approach junction. Until it is explicitly registered as controlled, `TrackNetwork.FindRoute` will not route through it and `ResolveRoute` will reject movement into it. Registration is limited to a surface-layer-zero node with at least three connected segments. Once registered, the graph may plan through the junction, but `Simulation.Move` still cannot execute across it atomically; the reservation/tick API is required.
+
 The initial model is deliberately one exclusive conflict zone per registered junction. It does not provide turn-specific conflict matrices, collision detection outside registered junctions, arbitrary-network traffic scheduling, lane changing, automatic route dispatch, multiplayer synchronization, or live world traffic. Same-plane junction topology must be authored explicitly; grade-separated routes remain a separate bridge contract. This is simulation behavior backed by deterministic fixtures, not a claim of a playable world.
 
 The executable harness covers A-first admission, exclusive occupancy, multi-tick clearance, B-then-A alternation, FIFO progression, empty-queue skipping, blocked atomic movement, safe cancellation/stale cancellation rejection, duplicate pending-request rejection, and the source-derived Pages traffic projection. The visitor's right-of-way station renders the deterministic reservation/event fixture and labels it as a fixture rather than live telemetry.
