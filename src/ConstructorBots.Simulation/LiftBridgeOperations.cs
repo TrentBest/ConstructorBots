@@ -142,6 +142,8 @@ public sealed partial class Simulation
         if (_liftBridges.ContainsKey(id)) throw new InvalidOperationException($"Duplicate lift bridge {id}.");
         var segment = Tracks.Segments.SingleOrDefault(item => item.Id == segmentId)
             ?? throw new InvalidOperationException($"Unknown lift-bridge segment {segmentId}.");
+        if (_liftBridges.Values.Any(item => item.SegmentId == segmentId))
+            throw new InvalidOperationException($"Track segment {segmentId} already has a lift-bridge controller.");
         if (!segment.RequiresBridge || !segment.IsOpen)
             throw new InvalidOperationException("A lift bridge requires a completed bridge-gated track segment.");
         var bridge = new LiftBridgeCrossing(id, segment.Id, segment.A, segment.B, traversalTicks);
