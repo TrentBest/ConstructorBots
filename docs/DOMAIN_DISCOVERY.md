@@ -251,3 +251,19 @@ The owner has established two alternatives for a shipping corridor crossing an e
 The owner also requests visual proofs to compare the repository's road interpretation with the intended appearance. [ConstructorBots #24](https://github.com/TrentBest/ConstructorBots/issues/24) defines a source-backed comparison workflow using identical geometry/state in at least two art-direction treatments, semantic parity assertions, deterministic captures, and proposal-only labels for dimensions not supplied by simulation or Physics. [Visualize #57](https://github.com/TrentBest/TheSingularityWorkshop.Visualize/issues/57) owns the backend rendering/capture test work; Renderer owns observer-facing semantics and LOD. ConstructorBots remains authoritative for road topology, road class, construction state, and vehicle/junction state.
 
 CreatorNetwork's inspected development documentation provides a loopback-only recorded-media asset endpoint and host-neutral upload/verified-download client, with a separate explicit publication action. Its creator-studio boundary leaves editing, encoding, thumbnails, and transcoding to authoring/media tools or providers. No procedural geometry, mesh generation, material authoring, or renderer capture capability was evidenced. A discovery request was left on [CreatorNetwork #7](https://github.com/TrentBest/TheSingularityWorkshop.CreatorNetwork/issues/7); its existing pause on feature expansion is respected. Captures must not be uploaded or published without creator review and confirmation.
+
+
+## Lift-bridge operations — first executable traffic slice
+
+The first operational crossing contract is implemented in src/ConstructorBots.Simulation/LiftBridgeOperations.cs:
+
+- A controller may attach only to a completed bridge-gated track segment, and one segment cannot be registered twice.
+- Vehicle transit is endpoint-to-endpoint with a fixture-declared logical traversal duration. The controller records the vehicle's origin and destination while keeping it at the safe holding node until clearance.
+- A vessel request transitions the bridge from lowered/open to traffic into draining. No new span admission occurs during draining. The committed occupant completes its remaining ticks before the bridge raises.
+- Vehicles arriving while draining, raised, or lowering remain queued. After vessel passage completes and the lowering tick finishes, queued vehicles are admitted FIFO.
+- Energy is charged exactly once on clearance. Waiting vehicles do not move, spend energy, or mutate cargo. Pending bridge transit blocks ordinary movement and cargo operations.
+- Queued requests may be cancelled; an occupied span may not. Duplicate vessel requests during an active cycle and duplicate controller registration are rejected.
+
+LiftBridgeOperationsAssertions exercises multi-tick span drain, raised-state blocking, endpoint holding, FIFO release, command bypass rejection, cancellation, insufficient-energy preflight, and deterministic replay. The Pages scenario report emits constructorbots.lift-bridge-operations.v1, and the Execution experience presents the occupant, safe holding queue, state, and event trace.
+
+Still not implemented: Physics waterway evidence consumption, connected river topology, vessel draft/navigability, measured clearance, structural safety, the raised-rebuild option, named scenario cost comparison, cancellation/failure during vessel passage, and a full shipping simulation. The exhibit is a synthetic gameplay fixture and explicitly labels these gaps. See ConstructorBots #23 and Physics #71.
