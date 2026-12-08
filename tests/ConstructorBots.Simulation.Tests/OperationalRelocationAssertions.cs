@@ -58,8 +58,9 @@ internal static class OperationalRelocationAssertions
             || simulation.Facilities["pallet"].NodeId != "new-yard"
             || roads.Destinations.Get("pallet-destination").NodeId != "new-yard"
             || lane.TransferNodeId != "new-yard" || lane.IsReconfiguring
-            || palletStock[ResourceKind.RawOre] != 7)
-            throw new InvalidOperationException("Completed facility relocation must preserve inventory and rebind its typed road destination.");
+            || palletStock[ResourceKind.RawOre] != 7
+            || simulation.Vehicles[hauler.Id].NodeId != "mine")
+            throw new InvalidOperationException("Completed facility relocation must preserve inventory, keep vehicles in place, and rebind its typed road destination.");
 
         roads.AssignVehicle("mine-lane", hauler.Id);
         var trip = roads.BeginDeliveryCycle("mine-lane");
@@ -78,8 +79,9 @@ internal static class OperationalRelocationAssertions
         if (simulation.Facilities["warehouse"].NodeId != "new-yard"
             || roads.Destinations.Get("warehouse-destination").NodeId != "new-yard"
             || warehouseLane.TransferNodeId != "new-yard" || warehouseLane.IsReconfiguring
-            || warehouseStock[ResourceKind.RawOre] != 11)
-            throw new InvalidOperationException("Warehouse relocation must preserve inventory and rebind its paved-access destination and lane endpoint.");
+            || warehouseStock[ResourceKind.RawOre] != 11
+            || simulation.Vehicles[hauler.Id].NodeId != "mine")
+            throw new InvalidOperationException("Warehouse relocation must preserve inventory, keep vehicles in place, and rebind its paved-access destination and lane endpoint.");
 
         var factoryMove = relocation.BeginFactoryRelocation("move-foundry", "foundry", "new-yard", 3);
         Throws<InvalidOperationException>(() => construction.ManufactureUnit("foundry", "blocked-bot",
@@ -98,8 +100,10 @@ internal static class OperationalRelocationAssertions
             ConstructionUnitKind.ConstructionBot, 10, 2,
             new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 });
         if (manufactured.VehicleId != "construction-bot-01"
-            || simulation.Vehicles[manufactured.VehicleId].NodeId != "new-yard")
-            throw new InvalidOperationException("Factory manufacture after relocation must occur at the new factory node.");
+            || simulation.Vehicles[manufactured.VehicleId].NodeId != "new-yard"
+            || simulation.Vehicles[hauler.Id].NodeId != "mine"
+            || !simulation.Events.Any(item => item.Contains("materials=none", StringComparison.Ordinal)))
+            throw new InvalidOperationException("Factory manufacture after relocation must occur at the new factory node while existing vehicles remain in place and relocation consumes no materials.");
     }
 
     public static object CreateProjection()
