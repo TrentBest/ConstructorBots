@@ -1064,7 +1064,7 @@ if (args.Length > 0)
         "insufficient energy rejects a passage before a reservation is created");
     Check(cancelSimulation.Vehicles["underpowered-vehicle"].NodeId == "cancel-a"
         && cancelSimulation.Vehicles["underpowered-vehicle"].Energy == 1
-        && cancelSimulation.Intersections.Count == 0,
+        && cancelSimulation.Intersections["cancel-control"].Reservations.Count == 0,
         "failed passage preflight leaves vehicle position and energy untouched");
     Throws<InvalidOperationException>(() => cancelSimulation.CancelIntersectionPassage("cancel-control", "unknown-reservation"),
         "unknown reservation tokens fail safely");
