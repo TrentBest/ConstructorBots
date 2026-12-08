@@ -231,3 +231,8 @@ Latest Fleet Dispatch increment: Simulation [#156](https://github.com/TrentBest/
 
 
 Simulation [#47956986414](https://github.com/TrentBest/ConstructorBots/actions/runs/47956986414) passed the work-only reconfiguration assertions at exact source `54d79df85f4c25d0e211c84d740b925f785a65d0`. Pages [#47956987249](https://github.com/TrentBest/ConstructorBots/actions/runs/47956987249) validated the planned / partial / completed exhibit and uploaded artifact `16121079704`; deployment was skipped.
+
+
+## Mine-road receiver reconfiguration
+
+The source-derived Network inspector now includes a deterministic three-stage mine-road endpoint rebuild: existing receiver, partial work with the old endpoint retained, and completion with a new registered pallet receiver bound. The operation is work-only; no materials, factory stock, or crew are consumed. Active trips and assigned haulers block the operation. The exhibit explicitly limits the claim to the service-lane endpoint: it is not a rendered road geometry edit, terrain/grade validation, traffic scheduler, or relocation of the receiver facility itself.
