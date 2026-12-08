@@ -616,7 +616,6 @@ public sealed partial class Simulation
     public void Refine(string refineryId, Recipe recipe, int batches = 1)
     {
         if (batches <= 0) throw new ArgumentOutOfRangeException(nameof(batches));
-        EnsureFacilityAvailable(refineryId);
         var refinery = FacilityAt(refineryId, FacilityKind.Refinery);
         var input = checked(recipe.InputQuantity * batches);
         var output = checked(recipe.OutputQuantity * batches);
@@ -634,7 +633,6 @@ public sealed partial class Simulation
         if (!segment.RequiresBridge) throw new InvalidOperationException($"Track segment {segmentId} does not require a bridge.");
         if (segment.IsOpen) throw new InvalidOperationException($"Bridge on {segmentId} is already complete.");
         EnsureFacilityAvailable(materialFacilityId);
-        EnsureFacilityAvailable(materialFacilityId);
         var stock = FacilityById(materialFacilityId);
         var completed = Math.Min(segment.BridgeWorkRequired, checked(segment.BridgeWorkCompleted + workUnits));
         stock.Stock.Remove(material, materialCost);
@@ -648,7 +646,6 @@ public sealed partial class Simulation
         ? vehicle : throw new InvalidOperationException($"Unknown vehicle {id}.");
     private Facility FacilityAt(string id, FacilityKind kind)
     {
-        EnsureFacilityAvailable(id);
         EnsureFacilityAvailable(id);
         var facility = FacilityById(id);
         if (facility.Kind != kind) throw new InvalidOperationException($"Facility {id} is {facility.Kind}, expected {kind}.");
