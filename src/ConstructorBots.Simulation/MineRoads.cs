@@ -286,6 +286,8 @@ public sealed class MineRoadSystem
         ResourceKind material, int materialCost, int workRequired, int warehouseStorageCapacity)
     {
         var destination = _destinations.Get(destinationId);
+        _simulation.EnsureFacilityAvailable(destination.FacilityId);
+        _simulation.EnsureFacilityAvailable(materialFacilityId);
         if (destination.Kind != LogisticsDestinationKind.Pallet)
             throw new InvalidOperationException($"Destination {destinationId} is not a pallet.");
         if (_warehouseUpgrades.ContainsKey(destinationId))
@@ -295,7 +297,7 @@ public sealed class MineRoadSystem
         var servingLanes = _lanes.Values.Where(lane => lane.DestinationId == destinationId).ToArray();
         if (servingLanes.Length == 0)
             throw new InvalidOperationException($"Pallet {destinationId} needs at least one connected service lane before upgrade.");
-        if (servingLanes.Any(lane => lane.Surface != RoadSurface.Pavement || lane.IsUpgrading || lane.ActiveTrip is not null))
+        if (servingLanes.Any(lane => lane.Surface != RoadSurface.Pavement || lane.IsUpgrading || lane.IsReconfiguring || lane.ActiveTrip is not null))
             throw new InvalidOperationException($"Every lane serving pallet {destinationId} must be paved and idle before warehouse upgrade.");
         var facility = _simulation.Facilities[destination.FacilityId];
         var currentTotal = facility.Stock.Items.Values.Aggregate(0, (total, value) => checked(total + value));
@@ -591,7 +593,7 @@ public sealed class MineRoadSystem
     public void BeginPavementUpgrade(string laneId, string materialFacilityId, ResourceKind material, int materialCost, int workRequired)
     {
         var lane = LaneById(laneId);
-        if (lane.Surface == RoadSurface.Pavement || lane.IsUpgrading)
+        if (lane.Surface == RoadSurface.Pavement || lane.IsUpgrading || lane.IsReconfiguring)
             throw new InvalidOperationException($"Lane {laneId} cannot begin this upgrade.");
         if (materialCost <= 0 || workRequired <= 0) throw new ArgumentOutOfRangeException(nameof(materialCost));
         if (!_simulation.Facilities.TryGetValue(materialFacilityId, out var stock))
@@ -630,7 +632,7 @@ public sealed class MineRoadSystem
         var lane = LaneById(laneId);
         if (lane.Surface == RoadSurface.Pavement || lane.IsUpgrading)
             throw new InvalidOperationException($"Lane {laneId} cannot begin this upgrade.");
-        if (lane.AssignedVehicleId is not null || lane.ActiveTrip is not null)
+        if (lane.AssignedVehicleId is not null || lane.ActiveTrip is not null || lane.IsReconfiguring)
             throw new InvalidOperationException("A lane must be unassigned and idle before it can be upgraded.");
         if (lane.ConstructionProjectId is not null
             || _lanes.Values.Any(other => other.ConstructionProjectId == projectId))
