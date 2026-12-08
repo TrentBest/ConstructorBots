@@ -1,38 +1,39 @@
 # CiAi Adoption Status
 
-**Status: not yet integrated as a ConstructorBots pipeline consumer.**
-
-ConstructorBots currently owns and executes its validation through repository-local GitHub Actions workflows:
-
-- `.github/workflows/simulation.yml` builds the .NET 10 simulation and runs deterministic domain assertions.
-- `.github/workflows/pages-build.yml` validates the static Execution experience, runs the deterministic scenario projection, and packages the Pages artifact. Its deployment path is separately gated by explicit workflow input.
-
-These workflows are authoritative for their respective build and artifact operations. Their successful completion is evidence that the native workflows ran; it is **not** evidence that CiAi planned, dispatched, evaluated, or deployed them.
+**Status: partial, explicit integration.** ConstructorBots delegates the final GitHub Pages deployment to a CiAi-owned reusable workflow pinned to immutable source commit `1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf`. The simulation build, deterministic assertions, static experience validation, source-derived scenario projection, and Pages artifact packaging remain repository-owned GitHub Actions jobs.
 
 ## Current integration boundary
 
-- No CiAi package/runtime dependency is declared by ConstructorBots.
-- No ConstructorBots workflow currently invokes a CiAi observer or consumes a CiAi-generated plan.
+- `.github/workflows/pages-build.yml` calls `TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/deploy-pages.yml@1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf` for the final Pages deployment.
+- The reusable workflow delegates to the pinned GitHub `actions/deploy-pages` action. This is a real CiAi-owned deployment handoff, not merely a local job with a CiAi label.
+- The build and validation workflow is still authored and executed by ConstructorBots. CiAi does not currently generate its plan, dispatch the simulation, or independently evaluate its exact-run evidence.
 - No CiAi exact-run evidence packet is currently produced for ConstructorBots.
-- No CiAi Pages capability currently generates or validates the ConstructorBots Pages workflow as a consumer.
-- StoryBuilder coordination is a separate narrative/experience handoff; it is not CiAi orchestration.
+- No CiAi `WithPages()` capability currently generates or validates the ConstructorBots build workflow as a consumer. The reusable deploy workflow is narrower than the planned reusable Pages capability tracked by CiAi issue [#91](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/91).
+- StoryBuilder coordination is a separate narrative/experience handoff; it is not CI orchestration.
 
-## Correct adoption sequence
+## Execution and publication contract
 
-1. **Keep native execution authoritative.** Do not replace the simulation or Pages build with a second executor.
-2. **Add a separate read-only exact-run observer lane.** It must bind the exact ConstructorBots repository, full source SHA, workflow path, event/ref, run ID and attempt, required job identity, and evidence artifacts. Pin the CiAi observer to a full immutable CiAi commit SHA.
+1. ConstructorBots remains authoritative for simulation behavior, deterministic domain assertions, source-derived projections, and artifact validation.
+2. The Pages workflow checks out the exact candidate SHA, runs the same .NET 10 deterministic harness, and packages the validated artifact.
+3. The final deployment is delegated to the CiAi reusable workflow at the immutable SHA above. Do not replace this with an unpinned branch reference.
+4. The canonical branch pair remains exactly `development` and `master`; the publication gate checks this before deployment.
+5. The owner has authorized autonomous GitHub Pages deployment from `development` after successful validation. The workflow may publish the validated artifact without another per-deployment approval. This authorization is limited to this repository's Pages surface.
+6. This does not authorize NuGet/package publication, releases, merges, `master` promotion or mutation, branch deletion, credentials/secrets changes, or other repositories' deployments.
+
+## Next CiAi adoption steps
+
+1. **Keep native execution authoritative.** Do not create a second simulation executor or weaken the repository's domain assertions.
+2. **Add a separate read-only exact-run observer lane.** It must bind the exact repository, full source SHA, workflow path, event/ref, run ID and attempt, required job identity, and evidence artifacts. Pin the observer to a full immutable CiAi commit SHA.
 3. **Fail closed.** Missing, ambiguous, non-terminal, incomplete, unsuccessful, untrusted, or mismatched workflow evidence must not be reported as green or become actionable repair input.
-4. **Retain provenance.** Store machine-readable and human-readable evidence with the exact source and provider identities. The observer receives read-only permissions and cannot merge, publish, release, deploy, or mutate branches.
-5. **Run in shadow mode.** Compare CiAi's evidence verdict with the native workflow outcome on the same exact source revision before claiming adoption.
-6. **Adopt CiAi Pages only after the reusable capability exists.** CiAi issue [#91](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/91) tracks the reusable Pages declaration, deterministic plan expansion, workflow adapter, validation, authorization boundary, and provider evidence. The proposed `WithPages()` API is illustrative until implemented and tested. Keep the current native Pages workflow authoritative until shadow parity and an explicitly approved migration.
+4. **Retain provenance.** Store machine-readable and human-readable evidence with exact source and provider identities. The observer receives read-only permissions and cannot merge, publish, release, deploy, or mutate branches.
+5. **Run in shadow mode.** Compare CiAi's evidence verdict with the native workflow outcome on the same exact source revision before claiming full pipeline adoption.
+6. **Adopt the broader CiAi Pages capability only after it exists.** Issue [#91](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/91) tracks reusable Pages declaration, deterministic plan expansion, workflow adapter, validation, authorization boundary, and provider evidence. The proposed `WithPages()` API remains illustrative until implemented and tested.
 7. **Coordinate external Experience evidence support.** CiAi issue [#70](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/70) tracks generalization of the exact-run observer for external Experience repositories; issue [#51](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/51) defines the minimal read-only evidence adoption lane.
 
-## Ownership and safety
+## Ownership
 
-- ConstructorBots owns simulation, logistics, construction, project state, and its domain assertions.
-- CiAi owns pipeline planning, policy/evidence evaluation, and controlled orchestration when an explicit consumer integration is implemented.
-- GitHub Actions remains the bounded execution host; GitHub is authoritative for run, job, artifact, and deployment observations.
+- ConstructorBots owns simulation, logistics, construction, project state, and domain assertions.
+- CiAi owns reusable pipeline capabilities, policy/evidence evaluation, and controlled orchestration when an explicit consumer integration exists.
+- GitHub Actions is the bounded execution host; GitHub is authoritative for run, job, artifact, and deployment observations.
 - StoryBuilder owns shared narrative continuity and cross-experience coordination, not simulation truth or CI orchestration.
 - Physics remains authoritative for terrain/world measurements used by corridor feasibility.
-
-No automatic merge, release, NuGet publication, deployment, canonical-branch mutation, or branch deletion is authorized by this document or by a successful validation result.
