@@ -109,6 +109,9 @@ jobs:
           grep -q 'const terrainModes' _site/app.js
           grep -q 'FUTURE / NOT IMPLEMENTED' _site/app.js
           grep -q 'field-manual' _site/styles.css
+          grep -q 'RECONFIGURE THE WORKSITE' _site/index.html
+          grep -q 'LayoutReconfigurationSystem' src/ConstructorBots.Simulation/LayoutReconfiguration.cs
+          grep -q 'LayoutReconfigurationAssertions' tests/ConstructorBots.Simulation.Tests/LayoutReconfigurationAssertions.cs
           grep -q 'constructorbots.world-map-projection.v1' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
           grep -q 'WorldMapCatalog' src/ConstructorBots.Simulation/WorldMaps.cs
           grep -q 'WorldMapCatalogAssertions' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
