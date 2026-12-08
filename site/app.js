@@ -660,7 +660,7 @@ buttons.forEach((button) => {
 previous.addEventListener("click", () => showStation(current - 1));
 next.addEventListener("click", () => showStation(current + 1));
 
-const screens = ["threshold", "orientation", "workcells", "evidence", "invitation"]
+const screens = ["threshold", "orientation", "workcells", "field-manual", "evidence", "invitation"]
   .map((id) => document.getElementById(id));
 const screenButtons = [...document.querySelectorAll(".screen-nav [data-screen]")];
 let activeScreen = 0;
@@ -720,3 +720,33 @@ showStation(0);
 showScreen(0);
 loadBuildProvenance();
 loadScenarioProjection();
+
+
+const terrainModes = {
+  surface: {
+    status: "IMPLEMENTED FOUNDATION",
+    description: "Surface-level track networks and mine-road service lanes are represented in the headless simulation. Current coordinates and layers are discrete design/simulation values, not terrain-following geometry."
+  },
+  elevated: {
+    status: "PARTIAL SPATIAL FOUNDATION",
+    description: "Track nodes carry discrete vertical layers, geometric crossings are checked, and an upper crossing can require bridge work before the segment opens. There is no elevation sampling, grade limit, clearance, support, or terrain-following bridge validation."
+  },
+  underground: {
+    status: "FUTURE / NOT IMPLEMENTED",
+    description: "The player-directed vision is to excavate and route through volumetric terrain, including tunnels and caves. Physics has separate sparse-voxel foundations, but ConstructorBots has no terrain-backed excavation, tunnel geometry, underground routing, or cave safety contract yet."
+  }
+};
+const modeButtons = [...document.querySelectorAll("[data-mode]")];
+function showTerrainMode(mode) {
+  const item = terrainModes[mode];
+  if (!item) return;
+  document.querySelector("#mode-status").textContent = item.status;
+  document.querySelector("#mode-description").textContent = item.description;
+  modeButtons.forEach(button => {
+    const active = button.dataset.mode === mode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+modeButtons.forEach(button => button.addEventListener("click", () => showTerrainMode(button.dataset.mode)));
+showTerrainMode("surface");
