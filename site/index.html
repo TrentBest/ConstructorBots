@@ -151,10 +151,10 @@
         </article>
         <article class="manual-card manual-wide">
           <span class="manual-kicker">07 / RECONFIGURE THE WORKSITE</span><h3>Dismantle. Rebuild. Reposition.</h3>
-          <p>Layout changes are not permanent penalties or material sinks. The first time-only reconfiguration contract captures a design element, records the work required, leaves the old footprint in place while work is partial, and applies the new position only when the work completes. It accepts any authored archetype—including planned road-side assets, pallets, warehouses, and factories—without inventing a material recipe.</p>
-          <div class="mode-readout"><span>WORK-ONLY DESIGN PROJECT</span><p>PLAN → DISMANTLE / REBUILD WORK → NEW LAYOUT. A stale blueprint edit blocks the job rather than being overwritten. Overlapping footprints remain visible as design conflicts.</p></div>
-          <p class="manual-boundary">CURRENT SLICE: AUTHORED DESIGN ELEMENTS ONLY. OPERATIONAL FACILITY, FACTORY, MINE-ROAD, AND CORRIDOR RELOCATION ARE NOT YET IMPLEMENTED.</p>
-          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/LayoutReconfiguration.cs">OPEN LAYOUT RECONFIGURATION SOURCE ↗</a>
+          <p>Layout changes are not permanent penalties or material sinks. Authored design elements move through work-only projects: the old footprint remains during partial work and the new position applies only at completion. Mine-road service lanes can also be rebuilt toward a different transfer facility, including a registered pallet or warehouse. The old receiver stays bound until the road work completes; active trips and assigned haulers block reconfiguration.</p>
+          <div class="mode-readout"><span>WORK-ONLY RECONFIGURATION</span><p>PLAN → DISMANTLE / REBUILD WORK → NEW LAYOUT. No materials, factory stock, or crew are consumed. Stale design snapshots fail closed; footprint conflicts remain visible.</p></div>
+          <p class="manual-boundary">CURRENT SLICE: AUTHORED DESIGN ELEMENT MOVES + MINE-ROAD RECEIVER ENDPOINT REBUILDS. PHYSICAL RELOCATION OF THE FACILITY / FACTORY ITSELF AND CORRIDOR GEOMETRY REBUILD ARE NOT YET IMPLEMENTED.</p>
+          <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/LayoutReconfiguration.cs">LAYOUT DESIGN RECONFIGURATION ↗</a> · <a href="https://github.com/TrentBest/ConstructorBots/blob/development/src/ConstructorBots.Simulation/MineRoads.cs">MINE-ROAD RECONFIGURATION ↗</a>
         </article>
       </div>
       <p class="manual-footnote">FIELD MANUAL STATUS: source-grounded domain guide · deterministic visitor fixtures are evidence snapshots · not a live editor, game client, terrain viewer, or save-game browser.</p>
