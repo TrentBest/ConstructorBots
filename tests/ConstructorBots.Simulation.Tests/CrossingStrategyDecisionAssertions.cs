@@ -24,7 +24,7 @@ public static class CrossingStrategyDecisionAssertions
         var evidence = new CrossingEvidence(
             "fixture:shipping-corridor-01", CrossingEvidenceScope.ScenarioFixture,
             WaterwayRouteVerified: true,
-            "fixture:shipping-envelope-01", ShippingClearanceVerified: true);
+            ClearanceEvidenceId: "fixture:shipping-envelope-01", ShippingClearanceVerified: true);
         var assessment = CrossingStrategyDecision.Assess(costs, evidence);
         return new
         {
