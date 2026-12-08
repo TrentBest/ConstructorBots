@@ -118,9 +118,27 @@ public sealed class TrackNetwork
         if (!_controlledJunctionNodes.Add(nodeId)) throw new InvalidOperationException($"Junction node {nodeId} is already controlled.");
     }
 
-    private bool IsUnregisteredMultiApproachNode(string nodeId) =>
-        !_controlledJunctionNodes.Contains(nodeId)
-        && _segments.Values.Count(segment => segment.A == nodeId || segment.B == nodeId) >= 3;
+    private bool IsUnregisteredMultiApproachNode(string nodeId)
+    {
+        if (_controlledJunctionNodes.Contains(nodeId) || !_nodes.TryGetValue(nodeId, out var node)) return false;
+        var vectors = _segments.Values
+            .Where(segment => segment.A == nodeId || segment.B == nodeId)
+            .Select(segment =>
+            {
+                var other = _nodes[segment.Other(nodeId)];
+                return ((long)other.X - node.X, (long)other.Y - node.Y);
+            })
+            .ToArray();
+        if (vectors.Length < 3) return false;
+        for (var first = 0; first < vectors.Length; first++)
+        for (var second = first + 1; second < vectors.Length; second++)
+        {
+            var cross = vectors[first].Item1 * vectors[second].Item2 - vectors[first].Item2 * vectors[second].Item1;
+            var dot = vectors[first].Item1 * vectors[second].Item1 + vectors[first].Item2 * vectors[second].Item2;
+            if (cross == 0 && dot < 0) return true;
+        }
+        return false;
+    }
 
     public void AddNode(TrackNode node)
     {
