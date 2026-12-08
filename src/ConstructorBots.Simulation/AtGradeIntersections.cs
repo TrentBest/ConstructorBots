@@ -158,6 +158,8 @@ public sealed partial class Simulation
             throw new InvalidOperationException($"Unknown intersection {intersectionId}.");
         if (_intersectionReservationByVehicle.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} already has a pending intersection passage.");
+        if (_liftBridgeReservationByVehicle.ContainsKey(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} already has a pending lift-bridge transit.");
         var vehicle = VehicleById(vehicleId);
         var incoming = Tracks.Segments.SingleOrDefault(item => item.Id == incomingSegmentId)
             ?? throw new InvalidOperationException($"Unknown incoming segment {incomingSegmentId}.");
@@ -218,5 +220,6 @@ public sealed partial class Simulation
             _events.Add($"intersection.granted:{granted.Id}:{granted.Direction}");
             _events.Add($"intersection.occupied:{granted.Id}:{enteringVehicle.Id}:{intersection.NodeId}:ticks={intersection.TraversalTicks}");
         }
+        AdvanceLiftBridgeTrafficTick();
     }
 }
