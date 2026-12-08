@@ -761,6 +761,7 @@ MineRoadReconfigurationAssertions.Run();
 OperationalRelocationAssertions.Run();
 
 WorldMapCatalogAssertions.Run();
+CrossingStrategyDecisionAssertions.Run();
 
 Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoration and world-map assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
 
@@ -793,6 +794,7 @@ if (args.Length > 0)
         scenarioId = "mine-to-warehouse",
         atGradeTraffic = CreateAtGradeTrafficProjection(),
         liftBridgeOperations = ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.CreateProjection(),
+        crossingStrategy = CrossingStrategyDecisionAssertions.CreateProjection(),
         corridorVisualFixture,
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
