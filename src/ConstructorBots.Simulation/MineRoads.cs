@@ -410,6 +410,37 @@ public sealed class MineRoadSystem
             $"road.reconfiguration.completed:{project.Id}:{lane.Id}:{project.SourceTransferPointId}->{lane.TransferPointId}:work={completed}:materials=none");
     }
 
+    internal IReadOnlyList<string> PrepareFacilityRelocation(string facilityId)
+    {
+        var affected = _lanes.Values.Where(lane => StringComparer.Ordinal.Equals(lane.TransferPointId, facilityId)).ToArray();
+        if (affected.Any(lane => lane.IsUpgrading || lane.IsReconfiguring || lane.ActiveTrip is not null
+            || lane.AssignedVehicleId is not null))
+            throw new InvalidOperationException($"Facility {facilityId} cannot move while a connected mine-road lane is assigned, active, upgrading, or reconfiguring.");
+        var destinationIds = _destinations.Destinations.Values
+            .Where(destination => StringComparer.Ordinal.Equals(destination.FacilityId, facilityId))
+            .Select(destination => destination.Id).ToHashSet(StringComparer.Ordinal);
+        if (_warehouseUpgrades.Values.Any(upgrade => destinationIds.Contains(upgrade.DestinationId) && !upgrade.IsComplete))
+            throw new InvalidOperationException($"Facility {facilityId} cannot move during a pallet/warehouse upgrade.");
+        foreach (var lane in affected) lane.IsReconfiguring = true;
+        return affected.Select(lane => lane.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+    }
+
+    internal void CompleteFacilityRelocation(string facilityId, string newNodeId)
+    {
+        _destinations.RelocateFacility(facilityId, newNodeId);
+        foreach (var lane in _lanes.Values.Where(item => StringComparer.Ordinal.Equals(item.TransferPointId, facilityId)))
+        {
+            lane.TransferNodeId = newNodeId;
+            lane.IsReconfiguring = false;
+        }
+    }
+
+    internal void CancelFacilityRelocation(string facilityId)
+    {
+        foreach (var lane in _lanes.Values.Where(item => StringComparer.Ordinal.Equals(item.TransferPointId, facilityId)))
+            lane.IsReconfiguring = false;
+    }
+
     public void RegisterVehicleProfile(string vehicleId, RoadVehicleProfile profile)
     {
         if (!_simulation.Vehicles.ContainsKey(vehicleId)) throw new InvalidOperationException($"Unknown vehicle {vehicleId}.");
