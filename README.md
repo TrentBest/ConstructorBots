@@ -248,3 +248,10 @@ Road appearance is being moved toward an owner-reviewable visual contract. [Issu
 
 
 **Next infrastructure proof:** Owner-directed road/corridor visual comparison and waterway-crossing gameplay are tracked separately in [issue #24](https://github.com/TrentBest/ConstructorBots/issues/24) and [issue #23](https://github.com/TrentBest/ConstructorBots/issues/23). The road exhibit requires source-derived state, identical topology across two visual treatments, provenance, and explicit labeling of proposal-only dimensions. Lift-bridge and permanent-raised-rebuild behavior is planned, not yet claimed as implemented. Physics owns water/terrain evidence; Renderer/Visualize own the semantic/rendering split; StoryBuilder owns narrative continuity.
+
+
+## Lift-bridge traffic operations — implemented fixture slice
+
+The headless simulation now models an already-constructed lift-bridge span with explicit lowered, draining, raised, and lowering states. A vessel request closes new span admission, lets the committed occupant clear, then raises the span. Vehicles arriving during the interruption remain at a safe endpoint in FIFO order and resume only after the bridge has lowered. Movement energy is charged once on clearance; queued vehicles do not move or mutate cargo. Ordinary movement and cargo commands cannot bypass a pending bridge transit.
+
+This is a deterministic gameplay fixture, not a river or vessel-physics implementation. It does not establish waterway connectivity, depth, navigability, vessel clearance, structural capacity, or the permanent raised-rebuild alternative. Physics owns the waterway evidence contract (Physics #71); ConstructorBots owns bridge operations and traffic policy (ConstructorBots #23).
