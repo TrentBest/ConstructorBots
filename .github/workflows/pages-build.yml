@@ -260,6 +260,25 @@ jobs:
           assert corridor["evaluation"] == "NotEvaluated"
           assert corridor["constructionState"] == "DesignIntentOnly"
           print("PASS: World Foundry corridor is source-derived, revisioned, snapshot-pinned, and explicitly not terrain-validated.")
+          visual = report["corridorVisualFixture"]
+          assert visual["schema"] == "constructorbots.corridor-visual-fixture.v1"
+          assert visual["fixture"] == "execution-yard-four-state-road-review"
+          assert visual["evidenceKind"] == "owner-authored-deterministic-visual-contract-fixture"
+          assert visual["topologyRevision"] == 1
+          assert len(visual["nodes"]) == 5
+          assert len(visual["segments"]) == 4
+          assert {item["constructionState"] for item in visual["segments"]} == {
+              "PlannedUnapproved", "ApprovedRequirementsUnavailable", "UnderConstruction", "Built"
+          }
+          assert {item["roadClass"] for item in visual["segments"]} == {"Dirt", "Pavement"}
+          assert all(item["dimensionStatus"] == "proposal-only" for item in visual["segments"])
+          assert visual["junction"]["kind"] == "AtGrade"
+          assert visual["junction"]["rightOfWay"] == "Alternating"
+          assert visual["vehicleOccupancy"]["included"] is False
+          assert [item["id"] for item in visual["comparison"]["treatments"]] == ["engineering", "industrial"]
+          assert visual["physicalMeasurements"]["grade"] == "Not evaluated"
+          assert "not a Physics survey" in visual["boundary"]
+          print("PASS: road visual contract fixture preserves one topology, four owner-defined state samples, dirt/pavement, and explicit non-measurement boundaries.")
           world_maps = report["worldMaps"]
           assert world_maps["schema"] == "constructorbots.world-map-projection.v1"
           assert world_maps["fixture"] == "deterministic-map-session-test"
