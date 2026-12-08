@@ -50,10 +50,10 @@ public sealed class MineRoadLane
 
     public string Id { get; }
     public string MineId { get; }
-    public string TransferPointId { get; }
+    public string TransferPointId { get; internal set; }
     public string MineNodeId { get; }
-    public string TransferNodeId { get; }
-    public string? DestinationId { get; }
+    public string TransferNodeId { get; internal set; }
+    public string? DestinationId { get; internal set; }
     public RoadSurface Surface { get; internal set; }
     public RoadClassSpecification DirtSpecification { get; }
     public RoadClassSpecification PavedSpecification { get; }
@@ -66,10 +66,11 @@ public sealed class MineRoadLane
     public int UpgradeWorkCompleted { get; internal set; }
     public int UpgradeWorkRequired { get; internal set; }
     public bool IsUpgrading { get; internal set; }
+    public bool IsReconfiguring { get; internal set; }
     /// <summary>The construction project currently responsible for this lane's pavement upgrade, when project-backed.</summary>
     public string? ConstructionProjectId { get; internal set; }
     /// <summary>A paved lane with an assigned, eligible service vehicle contributes to mine level.</summary>
-    public bool IsOperational => Surface == RoadSurface.Pavement && !IsUpgrading && AssignedVehicleId is not null;
+    public bool IsOperational => Surface == RoadSurface.Pavement && !IsUpgrading && !IsReconfiguring && AssignedVehicleId is not null;
     public MineDeliveryTrip? ActiveTrip { get; internal set; }
 }
 
@@ -125,6 +126,38 @@ public sealed class MineDeliveryTrip
 public sealed record MineDeliveryResult(string LaneId, string VehicleId, int Delivered,
     int TravelTicks, int RemainingMineStock, string TransferPointId);
 
+public enum MineRoadReconfigurationState { Planned, InProgress, Complete, Stale }
+
+/// <summary>A work-only endpoint rebuild for an idle mine-road service lane.</summary>
+public sealed class MineRoadReconfigurationProject
+{
+    internal MineRoadReconfigurationProject(string id, MineRoadLane lane,
+        string targetTransferPointId, string targetTransferNodeId, string? targetDestinationId, int workRequired)
+    {
+        Id = id;
+        LaneId = lane.Id;
+        SourceTransferPointId = lane.TransferPointId;
+        SourceTransferNodeId = lane.TransferNodeId;
+        SourceDestinationId = lane.DestinationId;
+        TargetTransferPointId = targetTransferPointId;
+        TargetTransferNodeId = targetTransferNodeId;
+        TargetDestinationId = targetDestinationId;
+        WorkRequired = workRequired;
+    }
+
+    public string Id { get; }
+    public string LaneId { get; }
+    public string SourceTransferPointId { get; }
+    public string SourceTransferNodeId { get; }
+    public string? SourceDestinationId { get; }
+    public string TargetTransferPointId { get; }
+    public string TargetTransferNodeId { get; }
+    public string? TargetDestinationId { get; }
+    public int WorkRequired { get; }
+    public int WorkCompleted { get; internal set; }
+    public MineRoadReconfigurationState State { get; internal set; } = MineRoadReconfigurationState.Planned;
+}
+
 /// <summary>In-place pallet-to-warehouse construction lifecycle for one typed destination.</summary>
 public sealed class PalletWarehouseUpgrade
 {
@@ -160,6 +193,7 @@ public sealed class MineRoadSystem
     private readonly SortedDictionary<string, ResourceMine> _mines = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, MineRoadLane> _lanes = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, PalletWarehouseUpgrade> _warehouseUpgrades = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, MineRoadReconfigurationProject> _reconfigurations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RoadVehicleProfile> _profiles = new(StringComparer.Ordinal);
 
     private readonly RoadClassSpecification _dirt;
@@ -177,6 +211,7 @@ public sealed class MineRoadSystem
     public IReadOnlyDictionary<string, ResourceMine> Mines => _mines;
     public IReadOnlyDictionary<string, MineRoadLane> Lanes => _lanes;
     public IReadOnlyDictionary<string, PalletWarehouseUpgrade> WarehouseUpgrades => _warehouseUpgrades;
+    public IReadOnlyDictionary<string, MineRoadReconfigurationProject> Reconfigurations => _reconfigurations;
     public LogisticsDestinationRegistry Destinations => _destinations;
 
     /// <summary>Counts completed paved lanes; a mine level is derived, never assigned.</summary>
@@ -294,6 +329,87 @@ public sealed class MineRoadSystem
         _simulation.RecordConstructionEvent($"logistics.warehouse-upgrade.worked:{destinationId}:{upgrade.WorkCompleted}/{upgrade.WorkRequired}:complete={upgrade.IsComplete}");
     }
 
+    /// <summary>
+    /// Starts a work-only rebuild of an idle lane's transfer endpoint. The new endpoint
+    /// is applied only at completion; no materials, factory stock, or crew are consumed.
+    /// </summary>
+    public MineRoadReconfigurationProject BeginReconfiguration(string projectId, string laneId,
+        string targetTransferPointId, int workRequired)
+    {
+        if (string.IsNullOrWhiteSpace(projectId) || _reconfigurations.ContainsKey(projectId))
+            throw new InvalidOperationException($"Road reconfiguration project ID {projectId} is unavailable.");
+        if (workRequired <= 0) throw new ArgumentOutOfRangeException(nameof(workRequired));
+        var lane = LaneById(laneId);
+        if (_reconfigurations.Values.Any(item => item.LaneId == laneId
+            && item.State is not MineRoadReconfigurationState.Complete and not MineRoadReconfigurationState.Stale))
+            throw new InvalidOperationException($"Lane {laneId} already has an active reconfiguration.");
+        if (lane.IsUpgrading || lane.IsReconfiguring || lane.ActiveTrip is not null || lane.AssignedVehicleId is not null)
+            throw new InvalidOperationException($"Lane {laneId} must be idle and have no assigned vehicle before reconfiguration.");
+
+        if (!_simulation.Facilities.TryGetValue(targetTransferPointId, out var target))
+            throw new InvalidOperationException($"Unknown transfer point {targetTransferPointId}.");
+        if (!_simulation.Tracks.ContainsNode(target.NodeId))
+            throw new InvalidOperationException($"Transfer point {targetTransferPointId} has no registered network node.");
+        if (target.NodeId == lane.MineNodeId)
+            throw new InvalidOperationException("A mine road must connect distinct endpoints.");
+        if (StringComparer.Ordinal.Equals(targetTransferPointId, lane.TransferPointId))
+            throw new InvalidOperationException("A road reconfiguration must change the transfer endpoint.");
+
+        var targetDestination = _destinations.Destinations.Values
+            .SingleOrDefault(item => StringComparer.Ordinal.Equals(item.FacilityId, targetTransferPointId));
+        if (target.Kind is FacilityKind.Pallet or FacilityKind.Warehouse && targetDestination is null)
+            throw new InvalidOperationException($"Logistics facility {targetTransferPointId} must be registered as a pallet or warehouse destination before road connection.");
+
+        var project = new MineRoadReconfigurationProject(projectId, lane, targetTransferPointId,
+            target.NodeId, targetDestination?.Id, workRequired);
+        _reconfigurations.Add(project.Id, project);
+        lane.IsReconfiguring = true;
+        _simulation.RecordConstructionEvent(
+            $"road.reconfiguration.planned:{project.Id}:{lane.Id}:{lane.TransferPointId}->{targetTransferPointId}:work={workRequired}:materials=none");
+        return project;
+    }
+
+    /// <summary>Advances the lane endpoint rebuild; the new receiver is bound only at completion.</summary>
+    public void AdvanceReconfiguration(string projectId, int workUnits)
+    {
+        if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
+        if (!_reconfigurations.TryGetValue(projectId, out var project))
+            throw new InvalidOperationException($"Unknown road reconfiguration project {projectId}.");
+        if (project.State == MineRoadReconfigurationState.Complete)
+            throw new InvalidOperationException($"Road reconfiguration {projectId} is already complete.");
+        if (project.State == MineRoadReconfigurationState.Stale)
+            throw new InvalidOperationException($"Road reconfiguration {projectId} is stale and cannot advance.");
+
+        var lane = LaneById(project.LaneId);
+        if (!StringComparer.Ordinal.Equals(lane.TransferPointId, project.SourceTransferPointId)
+            || !StringComparer.Ordinal.Equals(lane.TransferNodeId, project.SourceTransferNodeId)
+            || !StringComparer.Ordinal.Equals(lane.DestinationId, project.SourceDestinationId))
+        {
+            project.State = MineRoadReconfigurationState.Stale;
+            lane.IsReconfiguring = false;
+            _simulation.RecordConstructionEvent($"road.reconfiguration.stale:{project.Id}:{lane.Id}:source-endpoint-changed");
+            throw new InvalidOperationException($"Lane {lane.Id} changed after reconfiguration {project.Id} captured its source endpoint.");
+        }
+
+        var completed = Math.Min(project.WorkRequired, checked(project.WorkCompleted + workUnits));
+        if (completed < project.WorkRequired)
+        {
+            project.WorkCompleted = completed;
+            project.State = MineRoadReconfigurationState.InProgress;
+            _simulation.RecordConstructionEvent($"road.reconfiguration.worked:{project.Id}:{completed}/{project.WorkRequired}:InProgress");
+            return;
+        }
+
+        lane.TransferPointId = project.TargetTransferPointId;
+        lane.TransferNodeId = project.TargetTransferNodeId;
+        lane.DestinationId = project.TargetDestinationId;
+        lane.IsReconfiguring = false;
+        project.WorkCompleted = completed;
+        project.State = MineRoadReconfigurationState.Complete;
+        _simulation.RecordConstructionEvent(
+            $"road.reconfiguration.completed:{project.Id}:{lane.Id}:{project.SourceTransferPointId}->{lane.TransferPointId}:work={completed}:materials=none");
+    }
+
     public void RegisterVehicleProfile(string vehicleId, RoadVehicleProfile profile)
     {
         if (!_simulation.Vehicles.ContainsKey(vehicleId)) throw new InvalidOperationException($"Unknown vehicle {vehicleId}.");
@@ -303,7 +419,7 @@ public sealed class MineRoadSystem
     public void AssignVehicle(string laneId, string vehicleId)
     {
         var lane = LaneById(laneId);
-        if (lane.IsUpgrading) throw new InvalidOperationException($"Lane {laneId} is unavailable during upgrade.");
+        if (lane.IsUpgrading || lane.IsReconfiguring) throw new InvalidOperationException($"Lane {laneId} is unavailable during upgrade or reconfiguration.");
         if (lane.AssignedVehicleId is not null) throw new InvalidOperationException($"Lane {laneId} already has an assigned vehicle.");
         if (_lanes.Values.Any(existing => existing.AssignedVehicleId == vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} is already assigned to a mine-road lane.");
@@ -330,7 +446,7 @@ public sealed class MineRoadSystem
     {
         var lane = LaneById(laneId);
         if (lane.AssignedVehicleId is null) throw new InvalidOperationException($"Lane {laneId} has no assigned vehicle.");
-        if (lane.IsUpgrading || lane.ActiveTrip is not null) throw new InvalidOperationException($"Lane {laneId} is unavailable.");
+        if (lane.IsUpgrading || lane.IsReconfiguring || lane.ActiveTrip is not null) throw new InvalidOperationException($"Lane {laneId} is unavailable.");
         if (lane.DestinationId is { } activeDestinationId
             && _warehouseUpgrades.TryGetValue(activeDestinationId, out var activeUpgrade)
             && !activeUpgrade.IsComplete)
