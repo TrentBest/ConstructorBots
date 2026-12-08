@@ -200,3 +200,10 @@ Latest Fleet Dispatch increment: Simulation [#156](https://github.com/TrentBest/
 ### Operational site relocation
 
 `OperationalRelocationSystem` coordinates time-only moves for pallets, warehouses, other non-mine facilities, and construction factories. A facility stays at its source node while work is partial; connected mine-road lanes are unavailable during the move, and their receiver node plus any typed logistics destination are rebound at completion. Facility inventory and factory stock are preserved. Factories cannot manufacture during their move. Vehicles are never moved with the asset. Mines/deposits and corridor geometry are excluded because they need their own geology and spatial evidence contracts.
+
+
+### Storage progression and warehouse upgrades
+
+The current typed storage progression is pallet → warehouse. A pallet destination permits dirt access; a warehouse requires paved access. The deterministic upgrade fixture starts with 5 RawOre in a pallet whose registered capacity is 10, paves its serving lane using 1 BridgeKit and 2 work units, then upgrades the pallet using 2 RefinedAlloy and 3 work units to a 20-unit warehouse. Upgrade admission rejects an unpaved or active serving lane and rejects a target capacity below current stock before consuming materials. Deliveries pause while the warehouse upgrade is active; completion preserves facility identity and inventory, changes the typed destination/access contract, and permits the paved lane to resume deliveries.
+
+These values are fixture values, not universal balance constants. Recurring storage upkeep, deterioration, repairs, and periodic maintenance costs are not implemented. The Pages Field Manual now includes an original SVG storage progression plate and a step-by-step upgrade tree that identifies this boundary.
