@@ -79,6 +79,52 @@ internal static class RoadCorridorBuildPlanAssertions
         ]), "road technology specifications cannot be applied to rail corridors");
     }
 
+    public static object CreateProjection()
+    {
+        var world = new WorldSnapshotReference("world:road-plan-fixture", "region:industrial-yard",
+            "snapshot:owner-authored-fixture", "game-local-z-up", "gameplay-unit", "local-zero", 1, 1);
+        var corridor = new CorridorAlignment("corridor:technology-progression", CorridorMode.Road,
+            "mine-port", "warehouse-port", world,
+            [
+                new CorridorWaypoint(0, 0, 0),
+                new CorridorWaypoint(10, 0, 0),
+                new CorridorWaypoint(20, 0, 1),
+                new CorridorWaypoint(30, 0, -2)
+            ]);
+        var plan = new RoadCorridorBuildPlan(corridor,
+        [
+            new RoadSegmentBuildSpecification(corridor.Segments[0].Id, corridor.Revision,
+                RoadTechnology.Dirt, 1, RoadVerticalPlacement.AtGrade, 0, 1m, "scenario-credit"),
+            new RoadSegmentBuildSpecification(corridor.Segments[1].Id, corridor.Revision,
+                RoadTechnology.Asphalt, 2, RoadVerticalPlacement.Overpass, 1, 10m, "scenario-credit"),
+            new RoadSegmentBuildSpecification(corridor.Segments[2].Id, corridor.Revision,
+                RoadTechnology.MagLev, 2, RoadVerticalPlacement.Underground, 2, 100m, "scenario-credit")
+        ]);
+        return new
+        {
+            schema = "constructorbots.road-corridor-build-plan.v1",
+            fixture = "owner-authored-road-technology-layer-and-quote-example",
+            evidenceKind = "deterministic-simulation-fixture",
+            corridorId = plan.CorridorId,
+            corridorRevision = plan.CorridorRevision,
+            costUnitId = plan.CostUnitId,
+            totalQuotedCost = plan.TotalQuotedCost,
+            quoteBoundary = "Illustrative per-segment scenario quotes only; no distance-derived cell count, universal price, material availability, or treasury settlement.",
+            segments = plan.Segments.Select(item => new
+            {
+                segmentId = item.SegmentId,
+                technology = item.Technology.ToString(),
+                laneCount = item.LaneCount,
+                placement = item.Placement.ToString(),
+                verticalLevel = item.VerticalLevel,
+                quotedCost = item.QuotedCost,
+                costUnitId = item.CostUnitId
+            }),
+            constructionState = "DesignIntentOnly",
+            physicalFeasibility = "NotEvaluated"
+        };
+    }
+
     private static void Throws<T>(Action action, string message) where T : Exception
     {
         try { action(); }
