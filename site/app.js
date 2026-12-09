@@ -1148,6 +1148,52 @@ function loadScenarioProjection() {
       worldAcquisitionPanel.append(worldAcquisitionBoundary);
       root.append(worldAcquisitionPanel);
 
+      const tripPlanning = report.resourceSourceTripPlanning;
+      if (!tripPlanning || tripPlanning.schema !== "constructorbots.resource-source-trip-plan.v1"
+          || tripPlanning.fixture !== "two-segment-quarry-outbound-feasibility"
+          || tripPlanning.evidenceKind !== "deterministic-simulation-fixture"
+          || !Array.isArray(tripPlanning.cases) || tripPlanning.cases.length !== 4
+          || tripPlanning.worldUnchanged !== true) {
+        throw new Error("Resource source trip-planning projection is missing or has an unsupported shape");
+      }
+      const tripPanel = document.createElement("section");
+      tripPanel.className = "scenario-detail-panel scenario-mobility-panel";
+      tripPanel.id = "scenario-resource-trip-planning-panel";
+      const tripHeading = document.createElement("h4");
+      tripHeading.textContent = "SOURCE DISPATCH / OUTBOUND ROUTE FEASIBILITY";
+      tripPanel.append(tripHeading);
+      const tripStatus = document.createElement("p");
+      tripStatus.className = "scenario-dispatch-status";
+      tripStatus.textContent = "DETERMINISTIC ROUTE-PLANNING FIXTURE · READ-ONLY · NOT LIVE DISPATCH";
+      tripPanel.append(tripStatus);
+      const tripRoute = document.createElement("p");
+      tripRoute.className = "scenario-dispatch-identity";
+      tripRoute.textContent = tripPlanning.sourceId + " @ " + tripPlanning.sourceNode
+        + " · ROUTE " + tripPlanning.cases[0].segmentIds.join(" → ")
+        + " · OUTBOUND ENERGY " + tripPlanning.routeEnergy;
+      tripPanel.append(tripRoute);
+      const tripCases = document.createElement("ol");
+      tripCases.className = "scenario-dispatch-stages";
+      tripPlanning.cases.forEach((item) => {
+        const row = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = item.id.toUpperCase() + " · " + (item.IsFeasible ? "FEASIBLE" : "BLOCKED");
+        const detail = document.createElement("span");
+        detail.textContent = "ENERGY " + item.EnergyAvailable + "/" + item.EnergyRequired
+          + " · TOOL " + (item.HasRequiredTools ? "READY" : "MISSING")
+          + " · CARGO SPACE " + item.FreeCargoCapacity
+          + " · SOURCE STOCK " + item.SourceRemainingStock;
+        row.append(title, detail);
+        tripCases.append(row);
+      });
+      tripPanel.append(tripCases);
+      const tripBoundary = document.createElement("p");
+      tripBoundary.className = "scenario-dispatch-boundary";
+      tripBoundary.textContent = tripPlanning.boundary + " · WORLD MUTATION " + (tripPlanning.worldUnchanged ? "NONE" : "DETECTED");
+      tripPanel.append(tripBoundary);
+      root.append(tripPanel);
+
+
       const roadPlan = report.roadCorridorBuildPlan;
       if (!roadPlan || roadPlan.schema !== "constructorbots.road-corridor-build-plan.v1"
           || roadPlan.fixture !== "owner-authored-road-technology-layer-and-quote-example"
