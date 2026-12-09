@@ -792,6 +792,8 @@ if (args.Length > 0)
     var corridorVisualFixture = CorridorVisualFixtureAssertions.CreateProjection();
     var roadCorridorBuildPlan = RoadCorridorBuildPlanAssertions.CreateProjection();
 
+    ResourceDeliveryOrderAssertions.Run();
+
     var report = new
     {
         schema = "constructorbots.scenario-report.v1",
@@ -806,6 +808,7 @@ if (args.Length > 0)
         worldResourceAcquisition = ResourceAcquisitionAssertions.CreateWorldProjection(),
         resourceSourceTripPlanning = ResourceAcquisitionAssertions.CreateTripPlanningProjection(),
         resourceDeliveryPlanning = ResourceDeliveryPlanningAssertions.CreateProjection(),
+        resourceDeliveryOrder = ResourceDeliveryOrderAssertions.Projection,
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
@@ -1106,7 +1109,6 @@ if (args.Length > 0)
         "a replacement reservation remains eligible after stale queue entries are skipped");
 
     ResourceAcquisitionAssertions.Run();
-    ResourceDeliveryOrderAssertions.Run();
 
     var outputPath = Path.GetFullPath(args[1]);
     Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
