@@ -54,6 +54,6 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 
 ## What this means in practice
 
-The project is **closer to a simulation-systems MVP than to a playable game MVP**. The graph-based delivery executor now handles complete controlled-junction passages, but it is not yet the mine-road-to-construction player loop. The shortest route is to connect the receiver manifest to an approved construction project, then expose those decisions through an interactive, visually grounded experience.
+The project is **closer to a simulation-systems MVP than to a playable game MVP**. The graph-based delivery executor now handles complete controlled-junction passages and supplies approved construction projects; a verified vertical slice completes crane-gated mine-road paving and a subsequent ore delivery. The next gap is to expose those decisions through an interactive, visually grounded experience.
 
 The larger RTS direction remains the north star. It should not be allowed to delay a small, honest first release—or be smuggled into the MVP by presenting roadmap concepts as working features.
