@@ -58,4 +58,20 @@ internal static class VehicleMobilityAssertions
         {
         }
     }
+
+    public static object CreateProjection() => new
+    {
+        schema = "constructorbots.vehicle-mobility-projection.v1",
+        fixture = "owner-defined-dirt-large-wheel-compatibility",
+        evidenceKind = "deterministic-simulation-fixture",
+        road = new { id = "mobility-lane", technology = "Dirt", requiredInterface = "Wheels", acceptedSizes = new[] { "Large" } },
+        cases = new[]
+        {
+            new { vehicleId = "medium-wheel-miner", interfaceKind = "Wheels", size = "Medium", outcome = "Rejected", laneMutation = false, assignmentEvent = false },
+            new { vehicleId = "large-wheel-miner", interfaceKind = "Wheels", size = "Large", outcome = "Accepted", laneMutation = true, assignmentEvent = true },
+            new { vehicleId = "maglev-large-probe", interfaceKind = "Maglev", size = "Large", outcome = "AcceptedByConfiguredMaglevRequirement", laneMutation = false, assignmentEvent = false }
+        },
+        boundary = "Dirt Large Wheels is the owner-defined rule demonstrated here. Asphalt and mag-lev road matrices remain scenario-configured; this fixture does not measure physical clearance or represent a live rendered world."
+    };
+
 }
