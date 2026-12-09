@@ -244,6 +244,7 @@ internal static class ResourceAcquisitionAssertions
                 plan.RequiresIntersectionPassage,
                 plan.IsFeasible
             }).ToArray(),
+            controlledIntersection = CreateControlledIntersectionProjection(),
             worldUnchanged = simulation.Vehicles["yard-harvester"].NodeId == "yard-gate"
                 && simulation.Vehicles["yard-harvester"].Energy == 8
                 && source.RemainingStock == 12,
