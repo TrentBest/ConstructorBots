@@ -445,6 +445,7 @@ public sealed class MineRoadSystem
 
     public void RegisterVehicleProfile(string vehicleId, RoadVehicleProfile profile)
     {
+        ArgumentNullException.ThrowIfNull(profile);
         if (!_simulation.Vehicles.ContainsKey(vehicleId)) throw new InvalidOperationException($"Unknown vehicle {vehicleId}.");
         if (!_profiles.TryAdd(vehicleId, profile)) throw new InvalidOperationException($"Vehicle profile already exists for {vehicleId}.");
     }
