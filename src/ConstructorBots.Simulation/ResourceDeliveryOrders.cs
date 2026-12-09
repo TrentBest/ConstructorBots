@@ -98,6 +98,13 @@ public sealed partial class Simulation
         if (plan.RequiresIntersectionPassage || plan.UnstagedIntersectionNodeIds.Count > 0)
             throw new InvalidOperationException("This first order executor requires a circuit without controlled-intersection passages.");
 
+        if (_resourceAcquisitionJobs.TryGetValue(vehicleId, out var priorAcquisition))
+        {
+            if (!priorAcquisition.IsComplete)
+                throw new InvalidOperationException($"Vehicle {vehicleId} already has an active resource acquisition job.");
+            _resourceAcquisitionJobs.Remove(vehicleId);
+        }
+
         var order = new ResourceDeliveryOrder(orderId, vehicleId, sourceId,
             destinationFacilityId, _resourceSources[sourceId].Source.Profile.Resource, quantity, plan);
         _resourceDeliveryOrders.Add(orderId, order);
