@@ -168,3 +168,8 @@ The executable harness covers A-first admission, exclusive occupancy, multi-tick
 ## Verification addendum — lift-bridge cancellation recovery
 
 Simulation [#222](https://github.com/TrentBest/ConstructorBots/actions/runs/48192252256) passed the .NET 10 build and executable domain assertions at exact source `2d6e52983edbf30b9daadc1e8f33a9415c451e8d`. The cancellation regression now proves: (1) a queued cancellation releases the vehicle's pending-transit lock, (2) a replacement reservation can be created, (3) the cancelled queue tombstone is skipped, and (4) the next live FIFO reservation is admitted only after the replacement transit clears. Pages [#408](https://github.com/TrentBest/ConstructorBots/actions/runs/48192252716) passed canonical branch-pair validation, assembled the authoritative source-derived projection, uploaded artifact `16231034281`, and completed deployment at the same revision. This evidence does not extend the simulation into vessel physics, waterway connectivity, clearance, structural capacity, or raised-rebuild construction.
+
+
+## Mine-road profile boundary hardening
+
+`MineRoadSystem.RegisterVehicleProfile` now rejects a null `RoadVehicleProfile` immediately with `ArgumentNullException`, before mutating the vehicle-profile registry. The deterministic `MineRoadDestinationAssertions.Run` harness exercises the rejection and then registers the valid profile, proving that the failed call does not poison the subsequent registration path. This is API-boundary validation only; it does not change lane capacity, vehicle eligibility, or road/lane semantics. Exact-source Simulation and Pages verification is pending for this increment.
