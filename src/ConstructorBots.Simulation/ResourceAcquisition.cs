@@ -144,15 +144,31 @@ public sealed class ResourceAcquisitionJob
     {
         if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
         var capturedThisAdvance = 0;
-        for (var tick = 0; tick < ticks && !IsComplete; tick++)
+        var remainingTicks = ticks;
+
+        // A prior capture may have completed its work cycle but failed destination
+        // preflight. Retry that same completed cycle before consuming more work.
+        if (WorkTicksIntoCycle >= Source.Profile.CaptureRate.WorkTicksPerCycle)
+        {
+            var pendingCapture = Source.CaptureInto(Destination);
+            TotalCaptured = checked(TotalCaptured + pendingCapture);
+            capturedThisAdvance = checked(capturedThisAdvance + pendingCapture);
+            WorkTicksIntoCycle = 0;
+            if (IsComplete) return capturedThisAdvance;
+        }
+
+        for (var tick = 0; tick < remainingTicks && !IsComplete; tick++)
         {
             WorkTicksIntoCycle++;
             if (WorkTicksIntoCycle < Source.Profile.CaptureRate.WorkTicksPerCycle) continue;
 
+            // CaptureInto preflights destination inventory before mutating either side.
+            // If it throws, the completed work-cycle marker remains at the threshold;
+            // the next Advance retries this capture without requiring another work tick.
             var captured = Source.CaptureInto(Destination);
-            WorkTicksIntoCycle = 0;
             TotalCaptured = checked(TotalCaptured + captured);
             capturedThisAdvance = checked(capturedThisAdvance + captured);
+            WorkTicksIntoCycle = 0;
         }
         return capturedThisAdvance;
     }
