@@ -1312,7 +1312,7 @@ function loadScenarioProjection() {
       circuitPanel.append(actionList);
       const handoffBoundary = document.createElement("p");
       handoffBoundary.className = "scenario-dispatch-boundary";
-      handoffBoundary.textContent = "COMMAND-SHAPED PLAN ONLY · MOVE CHUNKS EXCLUDE CONFLICT ZONES; PASSAGE PAIRS USE THE EXISTING RESERVATION/TICK PROTOCOL · NO RESERVATIONS REQUESTED";
+      handoffBoundary.textContent = "COMMAND-SHAPED PLAN ONLY · MOVE CHUNKS EXCLUDE CONFLICT ZONES; PASSAGE PAIRS USE THE EXISTING RESERVATION/TICK PROTOCOL · UNSTAGED CIRCUITS ARE INFEASIBLE · NO RESERVATIONS REQUESTED";
       circuitPanel.append(handoffBoundary);
       const circuitCases = document.createElement("p");
       circuitCases.className = "scenario-dispatch-boundary";
