@@ -50,7 +50,7 @@ internal static class ConstructionDeliveryOrderAssertions
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
         var project = construction.CreateProject("project-road-paving", "project-road-design", "project-site",
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
-            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 2 }, workRequired: 3);
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 2, [ResourceKind.RawOre] = 1 }, workRequired: 3);
         var roads = new MineRoadSystem(simulation,
             new RoadClassSpecification(RoadSurface.Dirt, 30, 20, 1),
             new RoadClassSpecification(RoadSurface.Pavement, 60, 40, 1));
@@ -62,6 +62,11 @@ internal static class ConstructionDeliveryOrderAssertions
             new ResourceCaptureRate(unitsPerWorkCycle: 2, workTicksPerCycle: 1));
         var source = new ResourceSource(sourceProfile, initialStock: 5);
         simulation.RegisterResourceSource(source, "project-source");
+        var rawOreProfile = new ResourceAcquisitionProfile("project-ore-deposit", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill,
+            new ResourceCaptureRate(unitsPerWorkCycle: 1, workTicksPerCycle: 1));
+        var rawOreSource = new ResourceSource(rawOreProfile, initialStock: 3);
+        simulation.RegisterResourceSource(rawOreSource, "project-source");
         var hauler = new Vehicle("project-hauler", VehicleRole.Transfer, "project-yard",
             batteryCapacity: 30, cargoCapacity: 5,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
@@ -70,6 +75,10 @@ internal static class ConstructionDeliveryOrderAssertions
             batteryCapacity: 30, cargoCapacity: 5,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         simulation.AddVehicle(competingHauler);
+        var rawOreHauler = new Vehicle("project-raw-ore-hauler", VehicleRole.Transfer, "project-yard",
+            batteryCapacity: 30, cargoCapacity: 5,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        simulation.AddVehicle(rawOreHauler);
 
         Throws<InvalidOperationException>(() => simulation.CreateConstructionDeliveryOrder(
             "unapproved-order", hauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
@@ -99,6 +108,13 @@ internal static class ConstructionDeliveryOrderAssertions
         Check(secondProjectOrder.Status == ResourceDeliveryOrderStatus.Accepted
             && secondProjectOrder.ConstructionProjectId == secondProject.Id,
             "one project's inbound reservation must not consume another project's distinct material manifest at the same site");
+        var rawOreOrder = simulation.CreateConstructionDeliveryOrder(
+            "project-raw-ore-order", rawOreHauler.Id, rawOreSource.Profile.SourceId,
+            construction, project.Id, quantity: 1);
+        Check(rawOreOrder.Status == ResourceDeliveryOrderStatus.Accepted
+            && rawOreOrder.ConstructionProjectId == project.Id
+            && rawOreOrder.Resource == ResourceKind.RawOre,
+            "a second resource kind in the same project manifest must be supplied by its own bound order");
 
         var order = accepted;
         for (var operation = 1; operation <= 20 && order.Status != ResourceDeliveryOrderStatus.Completed; operation++)
@@ -117,11 +133,27 @@ internal static class ConstructionDeliveryOrderAssertions
             "the exact project manifest must arrive through finite source acquisition and a typed physical handoff");
 
         roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 1);
+        Check(project.State == ConstructionProjectState.WaitingForMaterials
+            && project.WorkCompleted == 0
+            && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Dirt
+            && !project.MaterialsCommitted,
+            "a partial material manifest must block construction without committing any resources or work");
+
+        var rawOreDelivery = rawOreOrder;
+        for (var operation = 1; operation <= 20 && rawOreDelivery.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+            rawOreDelivery = simulation.AdvanceResourceDeliveryOrder(
+                "project-raw-ore-order", $"project-raw-ore-op-{operation}");
+        Check(rawOreDelivery.Status == ResourceDeliveryOrderStatus.Completed
+            && simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.RawOre] == 1
+            && rawOreSource.RemainingStock == 2,
+            "the remaining resource-kind order must complete the approved project's exact material manifest");
+
+        roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 1);
         Check(project.State == ConstructionProjectState.InProgress
             && project.WorkCompleted == 1
             && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Dirt
             && project.MaterialsCommitted,
-            "partial approved project work must commit delivered material while preserving dirt access");
+            "only a complete multi-resource manifest may be committed for partial project work");
         roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 2);
         Check(project.State == ConstructionProjectState.WorkComplete
             && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Pavement
@@ -170,6 +202,14 @@ internal static class ConstructionDeliveryOrderAssertions
             deliveredMaterial = simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.BridgeKit],
             mineDeliveryQuantity = delivery.Delivered,
             sourceRemaining = source.RemainingStock,
+            rawOreSourceRemaining = rawOreSource.RemainingStock,
+            materialManifest = new
+            {
+                bridgeKit = project.RequiredMaterials[ResourceKind.BridgeKit],
+                rawOre = project.RequiredMaterials[ResourceKind.RawOre],
+                committed = project.MaterialsCommitted
+            },
+            secondProjectState = secondProject.State.ToString(),
             yardRawOre = yard.Stock[ResourceKind.RawOre],
             projectCrew = project.AssignedUnitIds.ToArray()
         };
