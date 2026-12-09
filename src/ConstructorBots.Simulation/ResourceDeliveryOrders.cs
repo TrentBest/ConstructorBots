@@ -158,9 +158,12 @@ public sealed partial class Simulation
         if (order.PendingIntersectionId != action.IntersectionId)
             throw new InvalidOperationException($"Order {order.OrderId} has a pending reservation for a different intersection.");
 
-        var intersection = Intersections[order.PendingIntersectionId];
-        var current = intersection.Reservations.SingleOrDefault(item => item.Id == order.PendingReservationId)
-            ?? throw new InvalidOperationException($"Order {order.OrderId} lost reservation {order.PendingReservationId}.");
+        var pendingIntersectionId = order.PendingIntersectionId
+            ?? throw new InvalidOperationException($"Order {order.OrderId} has a reservation without an intersection ID.");
+        var pendingReservationId = order.PendingReservationId;
+        var intersection = Intersections[pendingIntersectionId];
+        var current = intersection.Reservations.SingleOrDefault(item => item.Id == pendingReservationId)
+            ?? throw new InvalidOperationException($"Order {order.OrderId} lost reservation {pendingReservationId}.");
 
         if (current.Status == IntersectionReservationStatus.Cancelled)
         {
