@@ -1,6 +1,6 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction, atomic mode-neutral cargo handoffs, tick-stepped mine-road service, Economy-backed project finance, explicit construction approval, and bounded registered-junction right-of-way implemented  
+**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction, atomic mode-neutral cargo handoffs, tick-stepped mine-road service, Economy-backed project finance, explicit construction approval, bounded registered-junction right-of-way, and a sequential non-junction delivery-order executor implemented  
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
@@ -359,7 +359,7 @@ Implementation must reuse existing track/design, construction, finite-fleet, car
 
 The graph logistics planner now has a second, read-only planning contract alongside outbound-only `PlanResourceSourceTrip`: `Simulation.PlanResourceDeliveryTrip(vehicleId, sourceId, destinationFacilityId)`. It resolves a deterministic three-leg circuit—vehicle start to source, source to a non-mine receiver, and receiver back to the original start node. The returned `ResourceDeliveryTripPlan` reports each ordered segment list, per-leg and total energy, current battery, source stock, vehicle cargo headroom, receiver inventory headroom, planned delivery quantity, tool compatibility, and whether any leg touches a registered controlled junction.
 
-The planned quantity is the minimum of available source stock, free cargo, aggregate receiver capacity, and remaining integer headroom for the source resource. Circuit energy includes the return leg, preventing an outbound-only battery check from being mistaken for a complete trip. The planner does not mutate the world or reserve traffic. It is not yet a dispatched order or a movement/acquisition/delivery executor; those operations must continue to use the existing source job, `Move`, controlled-intersection reservation/tick protocol, and cargo handoff receipts.
+The planned quantity is the minimum of available source stock, free cargo, aggregate receiver capacity, and remaining integer headroom for the source resource. Circuit energy includes the return leg, preventing an outbound-only battery check from being mistaken for a complete trip. The planner itself remains read-only. A first sequential order executor now composes it with existing movement, bounded acquisition, and cargo handoff authorities for circuits without controlled intersections; see the delivery-order section below.
 
 
 ### Controlled-junction delivery choreography
@@ -370,7 +370,7 @@ The complete delivery-circuit plan now exposes ordered controlled-junction hando
 
 The complete resource-delivery planner now emits a route-action sequence for all three circuit legs. Normal movement actions are segmented so they cannot enter a controlled junction; the junction itself is represented by one exact incoming/outgoing passage action with its energy requirement and traversal duration. This aligns the plan with the actual Simulation.Move, RequestIntersectionPassage, and AdvanceTrafficTick contracts instead of treating a junction crossing as an ordinary movement segment.
 
-This is still a read-only choreography artifact. It does not dispatch a vehicle, acquire a resource, transfer cargo, reserve traffic, or persist progress. An executor must still compose bounded acquisition, receiver-capacity revalidation, physical cargo receipts, exact reservation progression, and retry-safe recovery without duplicating energy or inventory authority.
+The route-action list remains a read-only choreography artifact. The first order executor consumes ordinary non-junction legs through existing movement, bounded acquisition, and cargo-receipt authorities. It deliberately rejects circuits requiring controlled-junction passage; replay-safe reservation progression, durable recovery, and project integration remain open.
 
 Verification for this increment: Simulation [#48236778402](https://github.com/TrentBest/ConstructorBots/actions/runs/48236778402) passed the deterministic .NET 10 assertions at `02e38ff3b91ffb3dc7a13ca92c13acc31c64a11`. Pages [#48236870926](https://github.com/TrentBest/ConstructorBots/actions/runs/48236870926) passed static validation and generated the route-action projection at `f9b0199781a951649f8bd36d51838ea55b1177fb`; artifact `16253250202` was uploaded. The deployment job was skipped.
 
@@ -378,3 +378,11 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 ## Controlled-junction feasibility correction
 
 The complete-circuit feasibility predicate now includes complete intersection staging. If any leg begins or ends at a controlled conflict node, the plan is infeasible and that leg has no route actions; a route that is otherwise affordable and correctly equipped is not allowed to masquerade as executable. This follows the existing reservation contract, which requires both an incoming approach and outgoing segment. The Pages command-boundary copy exposes the same rule. Planning remains read-only.
+
+## Bounded resource-delivery order execution
+
+The first execution slice now composes `ResourceDeliveryTripPlan` with the existing simulation authorities. `Simulation.CreateResourceDeliveryOrder` accepts a unique in-memory order ID, one vehicle, one finite registered source, one non-mine receiver, one resource kind, an exact quantity, and the vehicle's original node as the return point. `AdvanceResourceDeliveryOrder` executes one operation at a time: outbound movement, one quantity-bounded acquisition advance, delivery movement, atomic receiver unload, and return. `GetResourceDeliveryOrder` exposes an immutable snapshot.
+
+Operation identity is `(OrderId, OperationId)`. Same-key/same-argument replay returns the original snapshot; conflicting acquisition-tick arguments fail. A blocked stage is retained and may be retried with a new operation ID after its precondition changes. The source capture ceiling is enforced by the existing `ResourceAcquisitionJob`; movement remains `Simulation.Move`; receiver credit remains `Simulation.UnloadCargo` with its typed physical receipt. A completed acquisition session is reset when a new order is accepted for the same vehicle.
+
+This is not a general dispatcher: it rejects all controlled-intersection circuits, has no durable or concurrent journal, no cancellation or process-restart recovery, and no ConstructionSystem project integration. The Pages process schematic is a deterministic fixture, not a spatial map or player session. Simulation [#289](https://github.com/TrentBest/ConstructorBots/actions/runs/48248350435) and Pages [#504](https://github.com/TrentBest/ConstructorBots/actions/runs/48248351028) passed at exact source `29f1f5f05f4ceba3de96b90750f1a4088ed8cd3c`; Pages uploaded artifact `16258176300`, and deployment was skipped.
