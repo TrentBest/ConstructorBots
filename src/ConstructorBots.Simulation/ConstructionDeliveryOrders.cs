@@ -41,7 +41,9 @@ public sealed partial class Simulation
         var activeInboundQuantity = _resourceDeliveryOrders.Values
             .Where(order => StringComparer.Ordinal.Equals(order.DestinationFacilityId, project.SiteFacilityId)
                 && order.Resource == resource
-                && order.Status != ResourceDeliveryOrderStatus.Completed)
+                && order.Status != ResourceDeliveryOrderStatus.Completed
+                && (order.ConstructionProjectId is null
+                    || StringComparer.Ordinal.Equals(order.ConstructionProjectId, projectId)))
             .Aggregate(0, (total, order) => checked(total + order.PlannedQuantity));
         var uncommittedRequirement = Math.Max(0,
             checked(requiredQuantity - alreadyAtSite - activeInboundQuantity));
