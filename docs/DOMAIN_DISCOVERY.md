@@ -136,6 +136,39 @@ The initial construction domain is now in `src/ConstructorBots.Simulation/Constr
 The implementation currently reaches `WorkComplete`, not operational realization. It does not yet persist projects across process restart, resolve technology/prerequisite graphs, provide automated factory queues, model specialized chassis/tool/work rates, or turn a completed arbitrary archetype into a concrete operational facility/track entity. Those are explicit next contracts rather than implied features. Simulation run [#42](https://github.com/TrentBest/ConstructorBots/actions/runs/47727951544) passed 53 assertions at exact source `670317e4e0932812addfc8e1743239cb537b5e6f`.
 
 
+
+## Resource-source ontology and industrial progression — design contract
+
+A resource source is classified by **how the world makes it available**, independently of the material identity carried in inventory:
+
+- **Gatherable source:** exposed/accessibly present material collected directly by a worker or gatherer into finite carrying capacity or a named stockpile. It may be finite, renewable, seasonal, or replenishing; gatherable does not mean infinite.
+- **Mineable source:** material contained in a finite geological deposit that requires discovery/survey as applicable, an extraction site, compatible equipment, and an extraction operation. Reserve, composition/grade, and yield are explicit source data; depletion is real.
+- The same material may appear in both forms (exposed ore vs buried ore). Source mode belongs to the source/site, not to `ResourceKind`.
+
+`ResourceKind` describes what the inventory contains, not how it was acquired. The existing `RawOre`, `RefinedAlloy`, and `BridgeKit` values are material identities. A gatherer and a miner may both deliver the same material identity when the source and recipe allow it.
+
+The intended material progression is a **recipe graph**, not an automatic mutation when a mine or gatherer levels up:
+
+| Stage | Domain meaning | Example |
+|---|---|---|
+| Source | Gatherable field or mineable deposit | exposed stone; buried ore |
+| Level 1 — raw | Collected or extracted material enters a carrier/stockpile | gathered timber; raw ore |
+| Level 2 — prepared | Sorting, cleaning, crushing, cutting, drying, concentration | ore concentrate; sawn timber |
+| Level 3 — refined | Standardized industrial material produced by a recipe | alloy; glass; cement |
+| Level 4 — component | Material becomes a usable part | beams; plates; gears |
+| Level 5 — manufactured | Components become configured products or advanced goods | chassis; construction modules; mag-lev components |
+
+Not every material follows every stage. Recipes can branch, combine inputs, create byproducts, and stop at any stage. Each transformation consumes explicit physical inputs and produces explicit outputs. There is no free tier conversion or global inventory.
+
+Keep three levels distinct: (1) source/deposit quality or depth, (2) gathering/extraction facility tier, and (3) material processing stage. Proposed facility tiers progress from basic/manual (Tier 1), mechanized and primary preparation (Tier 2), industrial extraction/preparation (Tier 3), to advanced/deep/precision operations (Tier 4). These are progression roles only; capacities, rates, tools, power, staffing, costs, and prerequisites remain scenario/owner-defined.
+
+**Current implementation boundary:** `ResourceMine` has finite integer stock and a fixture-defined extraction rate; `MineRoadSystem` transports that output using an assigned mining hauler. `Simulation.Extract` currently adds caller-supplied quantities to a mine facility after a co-located MiningDrill check; it does not validate a deposit definition. `Recipe`/`Simulation.Refine` provide a basic single-input/single-output conversion. Gatherable sources, source definitions, deposit composition, generalized facility tiers, and multi-input/output/byproduct recipes are not implemented. Physics-owned geology evidence is not yet connected through a versioned source contract.
+
+**Important existing naming distinction:** `MineRoadSystem.GetMineLevel` currently counts completed paved lanes with assigned eligible vehicles. It is an operational-lane metric, not geological quality, deposit depth, or facility technology tier. Do not build new progression on that ambiguous label without a compatibility/migration decision.
+
+The design proposal and acceptance questions are tracked in [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26). This section is a domain definition proposal, not an implementation claim.
+
+
 ## Mine extraction and dirt-to-pavement progression
 
 The starter mine-road loop is now implemented separately from the original track-based freight chain. A ResourceMine has finite integer stock and a fixture-defined extraction rate. MineRoadSystem.ConnectDirtRoad links it to an explicit transfer facility at zero construction cost/work. A service lane has one assigned vehicle and requires mining and cargo-handling tools plus an explicit road-vehicle mass profile. A vehicle cannot be assigned to multiple service lanes simultaneously; the assignment invariant is enforced across the registered lane set before ownership is recorded. A completed cycle delivers to the named receiver and returns the hauler to the mine endpoint.
