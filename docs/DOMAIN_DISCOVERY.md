@@ -373,3 +373,8 @@ The complete resource-delivery planner now emits a route-action sequence for all
 This is still a read-only choreography artifact. It does not dispatch a vehicle, acquire a resource, transfer cargo, reserve traffic, or persist progress. An executor must still compose bounded acquisition, receiver-capacity revalidation, physical cargo receipts, exact reservation progression, and retry-safe recovery without duplicating energy or inventory authority.
 
 Verification for this increment: Simulation [#48236778402](https://github.com/TrentBest/ConstructorBots/actions/runs/48236778402) passed the deterministic .NET 10 assertions at `02e38ff3b91ffb3dc7a13ca92c13acc31c64a11`. Pages [#48236870926](https://github.com/TrentBest/ConstructorBots/actions/runs/48236870926) passed static validation and generated the route-action projection at `f9b0199781a951649f8bd36d51838ea55b1177fb`; artifact `16253250202` was uploaded. The deployment job was skipped.
+
+
+## Controlled-junction feasibility correction
+
+The complete-circuit feasibility predicate now includes complete intersection staging. If any leg begins or ends at a controlled conflict node, the plan is infeasible and that leg has no route actions; a route that is otherwise affordable and correctly equipped is not allowed to masquerade as executable. This follows the existing reservation contract, which requires both an incoming approach and outgoing segment. The Pages command-boundary copy exposes the same rule. Planning remains read-only.
