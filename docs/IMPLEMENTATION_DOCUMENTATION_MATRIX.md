@@ -173,3 +173,21 @@ Simulation [#222](https://github.com/TrentBest/ConstructorBots/actions/runs/4819
 ## Mine-road profile boundary hardening
 
 `MineRoadSystem.RegisterVehicleProfile` now rejects a null `RoadVehicleProfile` immediately with `ArgumentNullException`, before mutating the vehicle-profile registry. The deterministic `MineRoadDestinationAssertions.Run` harness exercises the rejection and then registers the valid profile, proving that the failed call does not poison the subsequent registration path. This is API-boundary validation only; it does not change lane capacity, vehicle eligibility, or road/lane semantics. Exact-source Simulation and Pages verification is pending for this increment.
+
+
+## Owner direction — foundational industrial network (2026-12-09)
+
+Tracked in [ConstructorBots #25](https://github.com/TrentBest/ConstructorBots/issues/25). This is domain direction and a staged implementation plan, not implemented functionality.
+
+| Domain area | Owner-established contract | Current implementation boundary |
+|---|---|---|
+| Opening mine access | Three starting mining workers; a level-1 mine accepts one active mining lane/worker; player draws routes to separate mines; traversal forms free dirt roads | Existing MineRoadSystem models assigned haul vehicles, finite extraction, and per-lane discrete trips. It does not yet model player-authored route traversal building, starting miner allocation across mines, or the complete four-way capacity distinction |
+| Road technology and mobility | Dirt/off-road → asphalt → mag-lev; wheel or magnet interface; Small/Medium/Large/XL sizing; compatibility is explicit | Current RoadSurface is Dirt/Pavement and RoadVehicleProfile is a weight envelope. Wheel/magnet interfaces, mag-lev, and compatibility matrix are not implemented |
+| Route upgrade and redesign | Whole-route technology upgrade with per-segment costs; scheduled approved construction; 50% material-value owner contribution for route redesign; illustrative owner costs in #25 | Existing project-backed mine-road paving is a narrower lane upgrade. No whole-route multi-technology upgrade, redesign valuation, or contribution settlement is implemented |
+| Layered infrastructure | Asphalt one overpass, mag-lev two; underground depth four; rail one crossover; shipping/flight restrictions | Existing integer track layers, bridge gating, and bounded at-grade intersection controller are narrower primitives; full mode-specific layer/crossing rules are not implemented |
+| Production graph | Buildings as nodes with typed input/output ports; processing recipes; configurable factory outputs; idle when inputs unavailable; dedicated factory output roads/haulers | Existing facilities, inventory, recipes/refining, construction factories, and cargo receipts are not a configurable multi-port production graph or timed production system |
+| Storage and sorting | Pallet/warehouse connection limits; warehouse rail connections; deterministic 10-part priority sorter with capacity-aware redistribution | Existing typed pallet/warehouse destinations and capacity checks are implemented; port-count upgrades, rail integration, and sorter policy are not |
+| Shipping distribution | Docks, explicit loading/unloading, circular port-call routes, max three ships per yard; crossing ship routes allowed without collision simulation | No shipyard/dock/ship service model is implemented |
+| Presentation | Opening three-worker/three-mine decision; later production and distribution progression; idle-factory personality is presentation-only | StoryBuilder handoff requested; exhibits must be source-derived and distinguish verified simulation from roadmap |
+
+The owner examples ($1 dirt, $10 asphalt, $100 mag-lev per cell; $1,000 asphalt overpass and $10,000 mag-lev overpass examples) are not universal constants. Compatibility matrices, throughput, production rates, layer scaling, route redesign valuation/rounding, and sorter redistribution details remain explicit fixture decisions before implementation.
