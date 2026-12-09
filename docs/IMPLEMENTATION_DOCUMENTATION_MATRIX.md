@@ -192,3 +192,10 @@ Tracked in [ConstructorBots #25](https://github.com/TrentBest/ConstructorBots/is
 | Presentation | Opening three-worker/three-mine decision; later production and distribution progression; idle-factory personality is presentation-only | StoryBuilder handoff requested; exhibits must be source-derived and distinguish verified simulation from roadmap |
 
 The owner examples ($1 dirt, $10 asphalt, $100 mag-lev per cell; $1,000 asphalt overpass and $10,000 mag-lev overpass examples) are not universal constants. Compatibility matrices, throughput, production rates, layer scaling, route redesign valuation/rounding, and sorter redistribution details remain explicit fixture decisions before implementation.
+
+
+## Vehicle mobility compatibility exhibit
+
+The mine-road model now supports optional, scenario-authored RoadMobilityRequirement constraints and VehicleMobilityProfile declarations. Assignment and delivery-cycle start both validate interface kind and size before proceeding. The deterministic owner fixture demonstrates that a dirt lane configured for Large Wheels rejects Medium Wheels without changing lane ownership or emitting an assignment event, while admitting Large Wheels.
+
+The Pages scenario report exposes this as vehicleMobility; the visitor panel labels it as a deterministic fixture, not live telemetry. Only the dirt Large-Wheels rule is owner-defined in this exhibit. Asphalt and mag-lev compatibility remain configuration-driven; no universal size matrix, geometric clearance, or Physics measurement is claimed.
