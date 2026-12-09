@@ -137,6 +137,10 @@ jobs:
           grep -q 'CreateControlledIntersectionProjection' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'RegisterAtGradeIntersection' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'constructorbots.resource-source-trip-plan.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
+          grep -q 'scenario-resource-delivery-circuit-panel' _site/app.js
+          grep -q 'ResourceDeliveryPlanningAssertions' tests/ConstructorBots.Simulation.Tests/ResourceDeliveryPlanningAssertions.cs
+          grep -q 'PlanResourceDeliveryTrip' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
+          grep -q 'constructorbots.resource-delivery-circuit.v1' tests/ConstructorBots.Simulation.Tests/ResourceDeliveryPlanningAssertions.cs
           grep -q 'constructorbots.world-resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'RegisterResourceSource' src/ConstructorBots.Simulation/Simulation.cs
           grep -q 'AcquireResource' src/ConstructorBots.Simulation/Simulation.cs
@@ -197,6 +201,23 @@ jobs:
           assert junction["worldUnchanged"] is True
           assert junction["reservationProtocol"] == "RequestIntersectionPassage + AdvanceTrafficTick"
           assert "does not request a reservation" in junction["boundary"]
+
+          delivery = report["resourceDeliveryPlanning"]
+          assert delivery["schema"] == "constructorbots.resource-delivery-circuit.v1"
+          assert delivery["fixture"] == "yard-source-receiver-return-circuit"
+          assert delivery["evidenceKind"] == "deterministic-simulation-fixture"
+          assert [item["id"] for item in delivery["cases"]] == ["complete-circuit", "return-energy-blocked"]
+          complete = delivery["cases"][0]
+          assert complete["outboundSegmentIds"] == ["yard-quarry"]
+          assert complete["deliverySegmentIds"] == ["quarry-depot"]
+          assert complete["returnSegmentIds"] == ["quarry-depot", "yard-quarry"]
+          assert [complete["OutboundEnergyRequired"], complete["DeliveryEnergyRequired"], complete["ReturnEnergyRequired"]] == [2, 3, 5]
+          assert complete["TotalEnergyRequired"] == 10 and complete["EnergyAvailable"] == 12
+          assert complete["PlannedDeliveryQuantity"] == 3 and complete["DestinationFreeCapacity"] == 3
+          assert complete["IsFeasible"] is True
+          assert delivery["cases"][1]["HasCircuitEnergy"] is False
+          assert delivery["cases"][1]["IsFeasible"] is False
+          assert delivery["worldUnchanged"] is True
 
           layout = report["layoutReconfiguration"]
           assert layout["schema"] == "constructorbots.layout-reconfiguration-projection.v1"
