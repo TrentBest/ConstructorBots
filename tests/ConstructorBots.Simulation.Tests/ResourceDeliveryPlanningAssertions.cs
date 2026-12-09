@@ -34,8 +34,16 @@ internal static class ResourceDeliveryPlanningAssertions
             || plan.EnergyAvailable != 12
             || plan.PlannedDeliveryQuantity != 3
             || plan.DestinationFreeCapacity != 3
-            || plan.RequiresIntersectionPassage)
-            throw new InvalidOperationException("A complete delivery plan must expose all three deterministic legs, the total energy budget, and the tightest cargo/source/receiver quantity limit.");
+            || plan.RequiresIntersectionPassage
+            || plan.RouteActions.Count != 3
+            || plan.RouteActions[0].Kind != ResourceDeliveryRouteActionKind.Move
+            || !plan.RouteActions[0].SegmentIds.SequenceEqual(["yard-quarry"])
+            || plan.RouteActions[0].EnergyRequired != 2
+            || plan.RouteActions[1].Kind != ResourceDeliveryRouteActionKind.Move
+            || !plan.RouteActions[1].SegmentIds.SequenceEqual(["quarry-depot"])
+            || plan.RouteActions[2].Kind != ResourceDeliveryRouteActionKind.Move
+            || !plan.RouteActions[2].SegmentIds.SequenceEqual(["quarry-depot", "yard-quarry"]))
+            throw new InvalidOperationException("A complete delivery plan must expose deterministic movement chunks alongside all three legs, energy, and quantity limits.");
 
         if (vehicle.NodeId != "yard" || vehicle.Energy != 12 || vehicle.CargoCount != 0
             || source.RemainingStock != 8 || receiver.Stock.TotalQuantity != 0 || world.Events.Count != 3)
@@ -90,8 +98,17 @@ internal static class ResourceDeliveryPlanningAssertions
             || controlledPlan.IntersectionPassages[1] != new ResourceDeliveryIntersectionPassage(
                 ResourceDeliveryLeg.Delivery, "circuit-junction", "junction", "source-in", "receiver-out", 2)
             || controlledPlan.IntersectionPassages[2] != new ResourceDeliveryIntersectionPassage(
-                ResourceDeliveryLeg.Return, "circuit-junction", "junction", "receiver-out", "home-in", 2))
-            throw new InvalidOperationException("A complete circuit must expose ordered incoming/outgoing junction handoffs for all three legs, including traversal duration.");
+                ResourceDeliveryLeg.Return, "circuit-junction", "junction", "receiver-out", "home-in", 2)
+            || controlledPlan.RouteActions.Count != 3
+            || controlledPlan.RouteActions.Any(action => action.Kind != ResourceDeliveryRouteActionKind.IntersectionPassage
+                || action.TraversalTicks != 2 || action.EnergyRequired <= 0)
+            || !controlledPlan.RouteActions[0].SegmentIds.SequenceEqual(["home-in", "source-in"])
+            || !controlledPlan.RouteActions[1].SegmentIds.SequenceEqual(["source-in", "receiver-out"])
+            || !controlledPlan.RouteActions[2].SegmentIds.SequenceEqual(["receiver-out", "home-in"])
+            || controlledPlan.RouteActions[0].EnergyRequired != 3
+            || controlledPlan.RouteActions[1].EnergyRequired != 4
+            || controlledPlan.RouteActions[2].EnergyRequired != 3)
+            throw new InvalidOperationException("A complete circuit must expose command-shaped movement and reservation-gated passage actions for all three legs.");
         if (controlledVehicle.NodeId != "home" || controlledVehicle.Energy != 20
             || controlled.Intersections["circuit-junction"].Reservations.Count != 0)
             throw new InvalidOperationException("Controlled-junction-aware planning must remain read-only and must not reserve traffic.");
@@ -200,6 +217,16 @@ internal static class ResourceDeliveryPlanningAssertions
                 intersectionPassages = plan.IntersectionPassages,
                 unstagedIntersectionNodeIds = plan.UnstagedIntersectionNodeIds,
                 plan.HasCompleteIntersectionPassagePlan,
+                routeActions = plan.RouteActions.Select(action => new
+                {
+                    leg = action.Leg.ToString(),
+                    kind = action.Kind.ToString(),
+                    action.SegmentIds,
+                    action.EnergyRequired,
+                    action.IntersectionId,
+                    action.JunctionNodeId,
+                    action.TraversalTicks
+                }).ToArray(),
                 plan.IsFeasible
             }).ToArray(),
             junctionHandoffExample = new
@@ -215,6 +242,16 @@ internal static class ResourceDeliveryPlanningAssertions
                     passage.TraversalTicks
                 }).ToArray(),
                 junctionPlan.HasCompleteIntersectionPassagePlan,
+                routeActions = junctionPlan.RouteActions.Select(action => new
+                {
+                    leg = action.Leg.ToString(),
+                    kind = action.Kind.ToString(),
+                    action.SegmentIds,
+                    action.EnergyRequired,
+                    action.IntersectionId,
+                    action.JunctionNodeId,
+                    action.TraversalTicks
+                }).ToArray(),
                 unstagedIntersectionNodeIds = junctionPlan.UnstagedIntersectionNodeIds
             },
             worldUnchanged = world.Vehicles["circuit-hauler"].NodeId == "yard"
@@ -222,7 +259,7 @@ internal static class ResourceDeliveryPlanningAssertions
                 && source.RemainingStock == 8
                 && receiver.Stock.TotalQuantity == 0
                 && world.Intersections.Count == 0,
-            boundary = "Read-only three-leg plan: yard to source, source to receiver, and receiver back to yard. Total energy includes the return leg; quantity is bounded by source stock, vehicle cargo, and receiver capacity. Controlled junctions include ordered incoming/outgoing handoff instructions and traversal ticks; a route starting or ending inside a junction is marked unstaged. No vehicle moved, energy was spent, source was debited, inventory was transferred, or traffic reservation was requested."
+            boundary = "Read-only three-leg plan: yard to source, source to receiver, and receiver back to yard. Total energy includes the return leg; quantity is bounded by source stock, vehicle cargo, and receiver capacity. The plan compiles legs into ordinary movement chunks and exact reservation-gated incoming/outgoing passage actions with energy and traversal ticks; a route starting or ending inside a junction is marked unstaged. No vehicle moved, energy was spent, source was debited, inventory was transferred, or traffic reservation was requested."
         };
     }
 }
