@@ -303,3 +303,10 @@ The opening visitor sequence should begin with a constrained industrial yard rat
 The later progression is a reveal, not a false claim of current functionality: asphalt roads require materials and an approved scheduled construction crew; mag-lev roads require later processed materials and magnet-equipped vehicles; typed building ports connect mines, processors, factories, storage, and transport; shipyards extend distribution across circular port-call routes. Factories visibly idle when starved of inputs, with any staff choreography kept entirely presentation-only. The source-derived experience must label each stage as implemented proof or planned roadmap.
 
 Owner direction and the staged acceptance sequence are recorded in [ConstructorBots #25](https://github.com/TrentBest/ConstructorBots/issues/25). Exact balance and compatibility matrices remain fixture/configuration work; do not turn the illustrative costs into hard-coded universal truths.
+
+
+## Mobility compatibility — first executable rule
+
+The simulation now models vehicle mobility hardware independently from vehicle weight and cargo capacity. A vehicle profile may declare a Wheels or Maglev interface and one of the Small, Medium, Large, or ExtraLarge size tiers. Each road technology may declare its own allowed interface kind and size set; the compatibility check runs before lane assignment and again before a delivery cycle can begin. Rejected assignments leave lane ownership and the event trace unchanged.
+
+The first deterministic regression fixture encodes the owner-established dirt-road rule: Large wheels are required. A Medium-wheel vehicle is rejected; a Large-wheel vehicle is accepted. The Maglev interface and size vocabulary are present, but asphalt and mag-lev compatibility matrices remain scenario-authored and are not presented as universal defaults. This is an executable domain gate, not physical wheel measurement, geometric clearance, or proof of a rendered road surface. The Pages visitor projection has not yet been extended to display this fixture; StoryBuilder has the handoff to stage it as an inspectable mobility checkpoint.
