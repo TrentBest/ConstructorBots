@@ -1,76 +1,60 @@
 # Resource delivery order contract
 
-**Status:** first sequential executor implemented and CI-verified at `ec4bc6e9e58387edb831849e261cb60c3151f0fd`; controlled-junction circuits, cancellation, construction integration, and durable recovery remain unimplemented.
-**Owner:** ConstructorBots owns the order lifecycle and physical logistics policy. Existing simulation subsystems remain authoritative for movement, controlled intersections, finite acquisition, inventory, cargo handoffs, and construction. This document defines the composition boundary; it does not claim that a dispatcher exists.
+**Status:** first sequential executor implemented and CI-verified. Simulation #281 passed at `934e1d1813c7aa65094879608945d6764897dc46`; Pages #496 validated the source-derived order projection and uploaded the artifact at `acc897e035f783b30871d04a7af38dfecb32c365`. Deployment was skipped.
+**Owner:** ConstructorBots owns order lifecycle and physical logistics policy. Existing simulation subsystems remain authoritative for route planning, movement, controlled intersections, finite acquisition, inventory, and cargo handoffs.
 
-## Purpose
+## Purpose and scope
 
-A delivery order composes the read-only ResourceDeliveryTripPlan with existing mutation APIs. The first executable slice turns one accepted plan into a bounded, observable, retry-safe physical delivery and return trip without creating parallel authorities for routes, traffic, inventory, or work. It is an API-level simulation transaction, not yet a player-facing control.
+A delivery order composes the read-only `ResourceDeliveryTripPlan` with existing mutation APIs. The first executable slice turns one accepted plan into a bounded, observable, retry-safe delivery and return trip. It is an API-level simulation transaction, not yet a player-facing control.
 
-The first implementation should remain deliberately narrow: one vehicle, one finite source, one resource kind, one receiver, one planned quantity, and one return node. Multi-vehicle dispatch, simultaneous execution, persistent recovery, and generalized production scheduling are later capabilities.
+The supported slice is deliberately narrow: one vehicle, one finite source, one resource kind, one receiver, one requested quantity, and one return node. It accepts only circuits that do not require a controlled-intersection passage. Multi-vehicle dispatch, simultaneous execution, durable recovery, and generalized production scheduling are not included.
 
-## Immutable order request
+## Accepted order
 
-An accepted order captures:
-- Stable caller-supplied OrderId (nonblank and unique within the simulation session).
-- Vehicle, source, receiver, resource kind, positive planned quantity, and original return node.
-- A plan snapshot identifying route legs, route actions, energy budget, and controlled-junction passages.
-- The vehicle/source/receiver facts used for acceptance, so execution can reject stale assumptions instead of silently substituting a different route or quantity.
+`Simulation.CreateResourceDeliveryOrder(orderId, vehicleId, sourceId, destinationFacilityId, quantity)`:
+- Requires a nonblank, unique order ID within the Simulation instance and a positive quantity.
+- Captures the current `ResourceDeliveryTripPlan`, resource kind, exact requested quantity, and original vehicle node as the return node.
+- Rejects an infeasible plan, a requested quantity above the planner's currently feasible quantity, or any circuit requiring a controlled-intersection passage.
+- Does not reserve source stock, receiver capacity, traffic, or energy. Existing authorities validate live state when each mutation occurs.
 
-Acceptance rejects infeasible plans, all controlled-intersection circuits (including otherwise staged passages), insufficient source stock, insufficient receiver capacity, insufficient cargo capacity, missing tools, and insufficient full-circuit energy. Acceptance is not a reservation. Movement, acquisition, and receiver handoff continue to validate against live state when they execute.
+The order snapshot is exposed by `GetResourceDeliveryOrder`. The order's route plan is retained internally; callers receive an immutable `ResourceDeliveryOrderSnapshot`.
 
 ## Lifecycle
 
-The order has an explicit monotonic state machine:
-1. Accepted — immutable request and plan snapshot recorded.
-2. Outbound — route actions to the source are being executed.
-3. Acquiring — a quantity-bounded source job is active at the source.
-4. Delivering — exact planned manifest is being handed to the receiver.
-5. Returning — the vehicle is executing the planned return leg.
-6. Completed — delivery receipt and return-to-origin are both recorded.
-7. Blocked — progress cannot safely continue; reason and last completed operation are inspectable.
-8. Cancelled — allowed only before the first irreversible physical mutation, unless a later compensation contract is designed.
+The implemented progression is:
 
-Blocked is recoverable: a later AdvanceOrder may retry the same pending operation after its preconditions become true. It must not silently skip an operation or move the order backward. Terminal states are Completed and Cancelled.
+1. **Accepted** — immutable order identity, plan, quantity, and return node recorded.
+2. **Acquiring** — the first advance has executed the outbound move (or confirmed the vehicle is already at the source); the vehicle is at the registered source.
+3. **Delivering** — the bounded acquisition job has captured the exact requested quantity. This phase first moves to the receiver, then performs the physical unload on a later advance.
+4. **Returning** — the receiver has credited the manifest and issued a typed cargo-transfer receipt; the vehicle is returning to its original node.
+5. **Completed** — the delivery receipt exists and the vehicle is back at its original node.
+6. **Blocked** — an `InvalidOperationException` prevents the current stage from progressing; the reason and resume stage are retained.
+
+The public `Outbound` enum value is reserved but is not currently emitted as a snapshot state; outbound movement is the first operation performed while the order is Accepted. Cancellation is not implemented. A depleted source that cannot satisfy the accepted quantity leaves the order Blocked; no partial-delivery policy is inferred.
 
 ## Operation identity and replay
 
-Every AdvanceResourceDeliveryOrder call is keyed by (OrderId, caller-supplied OperationId) and stores its resulting immutable snapshot. Repeating the same operation ID with the same acquisition-tick argument returns the original outcome without repeating the mutation. Reusing the key with a different acquisition-tick argument is a conflict and fails.
+`Simulation.AdvanceResourceDeliveryOrder(orderId, operationId, acquisitionTicks)` performs one stage operation. The journal key is the pair `(OrderId, OperationId)`. The acquisition-tick argument is recorded with the result:
+- Same key and same arguments returns the original immutable snapshot without repeating the operation.
+- Same key with different acquisition-tick arguments fails as a conflict.
+- A blocked result is replayed for the same operation ID. A later retry uses a new operation ID and retries the retained stage.
+- New operation IDs after completion return the completed snapshot without mutating the world.
 
-Implemented operation boundaries are outbound movement, each bounded acquisition advancement, delivery movement, receiver unload, and return movement. The current executor sends each ordinary leg as one Move command and refuses all controlled-intersection circuits. Intersection request/grant/occupancy/clearance replay identities are not yet integrated.
+The journal is in-memory and scoped to one Simulation instance. It is not durable, crash-safe, process-restart capable, or a distributed exactly-once guarantee. Concurrent callers are not serialized by a thread-safe transaction boundary.
 
-The operation journal is in-memory for the initial slice and scoped to one Simulation instance. Do not describe it as durable, crash-safe, or process-restart recovery. A future persistence design must atomically persist world mutation and operation outcome together.
+## Existing authorities and invariants
 
-## Resource and cargo invariants
+- **Route and movement:** the accepted plan's outbound, delivery, and return segment lists are executed through `Simulation.Move`. Each ordinary leg is one movement command; live route openness, position, and energy are revalidated by the movement authority.
+- **Acquisition:** `Simulation.AcquireResource` now accepts a lifetime maximum quantity. The order passes its exact requested quantity to the existing `ResourceAcquisitionJob`; a partial final capture cycle is capped at the remaining order quantity.
+- **Cargo handoff:** the receiver unload uses `Simulation.UnloadCargo` with the exact requested manifest. The existing atomic inventory preflight and typed `CargoTransferReceipt` remain authoritative.
+- **Conservation:** the source reserve is debited only by successful capture; captured units enter vehicle cargo; the receiver is credited only by the successful unload. Replay must not duplicate source debit, movement energy charge, cargo, or receiver credit.
+- **Controlled intersections:** all circuits with controlled-intersection passages are rejected by this first executor. No route may bypass `RequestIntersectionPassage` and `AdvanceTrafficTick`.
+- **Construction:** the order does not consume a construction-project manifest or advance project work. `ConstructionSystem` remains the authority for approvals, materials, crews, equipment, and work.
 
-- The acquisition job maximum is the order's remaining requested quantity, not the vehicle's entire free cargo capacity.
-- Captured quantity never exceeds requested quantity, available source stock, or cargo capacity.
-- A partial final work cycle may complete the requested quantity without requiring a full extra cycle.
-- A blocked capture cycle can be retried without another work tick and without duplicate capture.
-- Delivery quantity equals the amount actually acquired; partial delivery requires an explicit policy. The first MVP should prefer exact requested quantity or fail/block before accepting.
-- Receiver credit and vehicle cargo debit are one atomic handoff. A failed receiver-capacity check changes neither inventory.
-- Across source, vehicle cargo, and receiver, each resource unit exists in exactly one location at every committed boundary. No retry may mint, destroy, or duplicate units.
-- Financial receipts are not physical inventory receipts. Economy balances cannot stand in for cargo.
+## Verified evidence and remaining work
 
-## Route and traffic invariants
+Simulation #281 verifies duplicate order rejection; a complete non-junction outbound/acquisition/delivery/return circuit; exact bounded capture including a partial final cycle; same-operation replay; conflicting arguments; one receiver credit and typed receipt; cargo conservation; and fail-closed rejection of a controlled-junction circuit. Pages #496 runs the deterministic harness, validates the order projection, and uploads a source-derived process schematic for this same fixture. Neither workflow deployed Pages.
 
-- The accepted plan is a snapshot, not authority to bypass current route state.
-- Ordinary movement must use Simulation.Move or a future idempotent wrapper; it may not enter a controlled junction.
-- Controlled junctions must use RequestIntersectionPassage / AdvanceTrafficTick. No direct teleport through a junction and no direct mutation of vehicle position.
-- Each movement step validates current position, exact next segment list, segment openness, and sufficient energy before mutation.
-- Energy is charged once per committed movement step. Replays return the original movement outcome.
-- The first order executor is sequential and single-vehicle. It must not imply network-wide traffic arbitration or simultaneous movement.
+Still required: controlled-junction request/wait/grant/occupancy/clearance as replayable order steps; failure-injection and stale-state tests at every mutation boundary; concurrency policy; cancellation/compensation; approved construction-project integration; and a consequential player-controlled scenario. The current Pages diagram is a deterministic process schematic, not a live player session or a spatial map.
 
-## Construction payoff
-
-The first complete creator-facing scenario should route delivered resource into an already-approved construction project with a real manifest. Project-owned material consumption, crew/equipment reservation, and work progression remain the ConstructionSystem authority. The order may report project state, but it must not duplicate inventory or construction lifecycle. A lane changes operational state only when its owning upgrade contract reaches its actual completion condition.
-
-## Required verification
-
-Verified at the exact candidate revision: duplicate order ID rejection; outbound/acquisition/delivery/return success; bounded partial final capture; same-operation replay; different-argument conflict; exact cargo/receiver conservation; one typed receiver receipt; and fail-closed rejection of a controlled-junction circuit. The Pages harness now emits a deterministic projection of this same order fixture. Remaining tests include depleted-source recovery policy, full receiver/cargo, stale plan mutations, insufficient energy/closed route, failure injection at every commit boundary, concurrent calls, intersection lifecycle, cancellation, and construction-project integration.
-
-## Current implementation boundary
-
-The repository currently has the read-only ResourceDeliveryTripPlan and route-action compiler, finite ResourceAcquisitionJob with a quantity ceiling, direct Simulation.AcquireResource integration that creates the default unbounded job, movement that charges energy without an operation key, controlled-junction reservations, and typed cargo handoff receipts with sequence IDs. Those primitives are useful but do not yet provide order-level replay identity or an executable delivery transaction.
-
-The next implementation step is to add a simulation-scoped order journal and idempotent mutation wrappers at the existing authorities, then implement the sequential order state machine on top. Do not start by adding a second route graph, traffic manager, inventory ledger, or generic autonomous scheduler.
+Do not create a second route graph, traffic manager, inventory ledger, or construction lifecycle to fill these gaps. Extend the existing domain owners and keep every documented claim tied to executable evidence.
