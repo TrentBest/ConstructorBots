@@ -354,3 +354,22 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scenario-lift-bridge-panel details { margin-top: .75rem; }
 .scenario-lift-bridge-panel summary { cursor: pointer; color: #8fcce0; }
 .scenario-lift-bridge-panel ol { max-height: 12rem; overflow: auto; padding-left: 1.5rem; color: #b8c8d5; }
+
+
+.scenario-junction-handoff {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(112, 207, 190, 0.35);
+  background: rgba(20, 52, 55, 0.32);
+}
+
+.scenario-junction-handoff strong {
+  display: block;
+  color: var(--accent, #9ce2d2);
+  letter-spacing: 0.12em;
+  font-size: 0.78rem;
+}
+
+.scenario-junction-handoff p {
+  margin: 0.55rem 0 0;
+}
