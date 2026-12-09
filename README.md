@@ -282,3 +282,6 @@ Exact-revision evidence for outbound source-trip planning: Simulation [#258](htt
 ### Controlled-junction source-trip planning
 
 The source-trip feasibility projection now includes a deterministic three-approach controlled-junction fixture. It proves that the outbound route planner identifies when a route crosses a registered at-grade intersection, while preserving the distinction between route feasibility and traffic execution. The handoff protocol is the existing `RequestIntersectionPassage` / `AdvanceTrafficTick` contract; the fixture deliberately does not request a reservation or move a vehicle. Pages displays this as an explicit execution boundary, not as autonomous dispatch. The evidence is emitted by `ResourceAcquisitionAssertions.CreateControlledIntersectionProjection` and validated by the Pages workflow.
+
+
+Controlled-junction trip-planning verification: Simulation [#260](https://github.com/TrentBest/ConstructorBots/actions/runs/48232240377) passed at `10715706157f7ee99436e900202a563bceb2fb57`. Pages [#464](https://github.com/TrentBest/ConstructorBots/actions/runs/48232278052) passed the deterministic projection, controlled-junction assertions, static exhibit validation, and canonical branch-pair gate, then deployed successfully from `92a6e9d15860ab093a79e2797569874f18684218`. Public experience: https://trentbest.github.io/ConstructorBots/.
