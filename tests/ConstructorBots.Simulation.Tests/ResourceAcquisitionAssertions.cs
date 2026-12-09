@@ -45,6 +45,41 @@ internal static class ResourceAcquisitionAssertions
         if (job.Advance(1) != 0)
             throw new InvalidOperationException("Completed source jobs must not create additional material.");
 
+        var boundedProfile = new ResourceAcquisitionProfile("bounded-quarry", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill, new ResourceCaptureRate(6, 1));
+        var boundedSource = new ResourceSource(boundedProfile, 20);
+        var boundedInventory = new Inventory();
+        var boundedJob = new ResourceAcquisitionJob(
+            boundedSource, boundedInventory, ResourceCollectionTool.MiningDrill, maximumTotalQuantity: 8);
+        if (boundedJob.Advance(2) != 8 || boundedJob.TotalCaptured != 8
+            || boundedJob.RemainingQuantity != 0 || !boundedJob.IsComplete
+            || boundedInventory[ResourceKind.RawOre] != 8 || boundedSource.RemainingStock != 12)
+            throw new InvalidOperationException("A bounded acquisition job must cap a partial final cycle at its exact remaining order quantity.");
+        if (boundedJob.Advance(4) != 0 || boundedJob.TotalCaptured != 8
+            || boundedInventory[ResourceKind.RawOre] != 8 || boundedSource.RemainingStock != 12)
+            throw new InvalidOperationException("Replaying a completed bounded job must not capture beyond its accepted quantity.");
+        Throws<ArgumentOutOfRangeException>(() => new ResourceAcquisitionJob(
+            boundedSource, new Inventory(), ResourceCollectionTool.MiningDrill, maximumTotalQuantity: 0),
+            "a bounded acquisition job must require a positive quantity limit");
+
+        var blockedBoundedSource = new ResourceSource(boundedProfile, 9);
+        var blockedBoundedInventory = new Inventory(capacity: 5);
+        blockedBoundedInventory.Add(ResourceKind.BridgeKit, 1);
+        var blockedBoundedJob = new ResourceAcquisitionJob(
+            blockedBoundedSource, blockedBoundedInventory, ResourceCollectionTool.MiningDrill, maximumTotalQuantity: 5);
+        Throws<InvalidOperationException>(() => blockedBoundedJob.Advance(1),
+            "a bounded capture must preflight the entire capped quantity before source mutation");
+        if (blockedBoundedSource.RemainingStock != 9 || blockedBoundedJob.TotalCaptured != 0
+            || blockedBoundedJob.WorkTicksIntoCycle != 1)
+            throw new InvalidOperationException("A blocked bounded capture must preserve the finite reserve and completed work-cycle marker.");
+        blockedBoundedInventory.Remove(ResourceKind.BridgeKit, 1);
+        if (blockedBoundedJob.Advance(1) != 5 || !blockedBoundedJob.IsComplete
+            || blockedBoundedJob.TotalCaptured != 5 || blockedBoundedSource.RemainingStock != 4
+            || blockedBoundedInventory[ResourceKind.RawOre] != 5)
+            throw new InvalidOperationException("A blocked bounded capture must retry atomically and complete at the exact order limit without an extra work tick.");
+        if (blockedBoundedJob.Advance(1) != 0 || blockedBoundedSource.RemainingStock != 4)
+            throw new InvalidOperationException("A completed bounded capture retry must not debit the source twice.");
+
         Throws<InvalidOperationException>(() => new ResourceAcquisitionJob(
             new ResourceSource(harvest, 10), new Inventory(), ResourceCollectionTool.MiningDrill),
             "a source job must reject an incompatible equipped tool");
