@@ -310,6 +310,7 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 ### Unstaged-junction feasibility gate
 
 A complete delivery circuit is now infeasible whenever any leg begins or terminates inside a controlled intersection. `ResourceDeliveryTripPlan.IsFeasible` includes `HasExecutableIntersectionPassages` (the complete-passage check), and the planner emits no route actions for an unstaged leg. This prevents a positive energy/tool/cargo/stock calculation from being mistaken for an executable trip when the existing traffic protocol cannot reserve a partial junction traversal. The Pages command-boundary label calls out this blocker; no traffic reservation or vehicle execution is introduced.
+
 ## Bounded resource-delivery order execution
 
 The complete-circuit planner now has a first sequential execution counterpart. `Simulation.CreateResourceDeliveryOrder` accepts one vehicle, registered finite source, receiver, resource kind, exact quantity, and original return node. `AdvanceResourceDeliveryOrder` moves through outbound, quantity-bounded acquisition, delivery movement, atomic receiver unload, and return. `GetResourceDeliveryOrder` exposes an immutable snapshot.
