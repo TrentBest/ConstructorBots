@@ -6,7 +6,7 @@ This document defines a deliberately narrow first MVP. It is not a promise that 
 
 ## Execution contract
 
-The first order-level transaction is now implemented and documented in [Resource Delivery Order Contract](RESOURCE_DELIVERY_ORDER_CONTRACT.md). Simulation #279 and Pages #493 validate the exact candidate at `ec4bc6e9e58387edb831849e261cb60c3151f0fd`; the next Pages increment adds the order's source-derived process schematic. This is a single-simulation, in-memory executor for routes without controlled intersections—not a durable or concurrent dispatcher. The MVP remains blocked on junction integration, construction payoff, and player control.
+The first order-level transaction is now implemented and documented in [Resource Delivery Order Contract](RESOURCE_DELIVERY_ORDER_CONTRACT.md). Simulation #281 passed the order assertions at `934e1d1813c7aa65094879608945d6764897dc46`; Pages #496 validated the deterministic harness and order's source-derived process schematic at `acc897e035f783b30871d04a7af38dfecb32c365` and uploaded the artifact. Deployment was skipped. This is a single-simulation, in-memory executor for routes without controlled intersections—not a durable or concurrent dispatcher. The MVP remains blocked on junction integration, construction payoff, and player control.
 
 ## MVP target
 
