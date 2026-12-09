@@ -285,3 +285,13 @@ The source-trip feasibility projection now includes a deterministic three-approa
 
 
 Controlled-junction trip-planning verification: Simulation [#260](https://github.com/TrentBest/ConstructorBots/actions/runs/48232240377) passed at `10715706157f7ee99436e900202a563bceb2fb57`. Pages [#464](https://github.com/TrentBest/ConstructorBots/actions/runs/48232278052) passed the deterministic projection, controlled-junction assertions, static exhibit validation, and canonical branch-pair gate, then deployed successfully from `92a6e9d15860ab093a79e2797569874f18684218`. Public experience: https://trentbest.github.io/ConstructorBots/.
+
+
+
+## Complete resource delivery circuit planning
+
+`Simulation.PlanResourceDeliveryTrip` plans a return-inclusive route from the vehicle's start node to a registered finite source, onward to a non-mine receiver, and back to the original start. It exposes each leg and energy cost, total circuit energy, and the quantity constrained by source stock, vehicle cargo, and receiver inventory capacity. The plan is read-only; it does not dispatch, move, capture, reserve traffic, transfer inventory, or spend energy.
+
+Controlled junctions are now described as ordered through-passage handoffs, with the circuit leg, intersection, incoming segment, outgoing segment, and configured traversal ticks. The same junction can require distinct passages on multiple legs. A route beginning or ending inside a controlled junction is explicitly marked unstaged because the current reservation protocol requires a complete through-passage. The Pages evidence panel visualizes this choreography as a deterministic fixture, not live traffic or autonomous logistics.
+
+The authoritative movement boundary remains `RequestIntersectionPassage` / `AdvanceTrafficTick`. Exact-source Simulation and Pages verification is being recorded for this increment; publication remains separately authorized.
