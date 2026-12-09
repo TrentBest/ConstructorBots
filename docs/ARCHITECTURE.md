@@ -32,6 +32,16 @@ These are architectural responsibilities proposed for the full game, not a claim
 - **Simulation:** deterministic command ordering, state transitions, and event publication.
 - **Projections/hosts:** rendering, UI, input, audio, networking, persistence adapters, and headless evaluation.
 
+
+## Resource source, material identity, and processing
+
+The source classification is separate from the product identity in inventory. Gatherable sources expose material for direct collection; mineable sources hold finite deposits that require extraction equipment and a source-specific operation. Either source may produce the same `ResourceKind`. `ResourceKind` is therefore not a synonym for gatherable/mineable.
+
+Material progression is a recipe graph: raw collection/extraction → preparation/beneficiation → refinement → components → manufactured goods. These are conceptual processing stages, not a mandatory linear chain or automatic mine-level conversion. Facility tiers improve acquisition capability (tools, throughput, work, power, footprint, and prerequisites); recipes change material identity. Keep source/deposit quality, facility tier, and processing stage as independent dimensions.
+
+Current implementation remains narrower: finite `ResourceMine` stock/rate, assigned mine-road extraction/hauling, typed `Inventory`, and a basic `Recipe` conversion. Direct gatherable-source operations, explicit source definitions, Physics-backed deposit composition, generalized facility tiers, and multi-input/output/byproduct recipes remain unimplemented. See [Domain Discovery](DOMAIN_DISCOVERY.md) and [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26).
+
+
 ## 04 — First architecture slice
 
 The first proof is a deterministic, headless mine-to-warehouse logistics chain:
