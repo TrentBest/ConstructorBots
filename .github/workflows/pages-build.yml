@@ -133,6 +133,9 @@ jobs:
           grep -q 'scenario-resource-acquisition-panel' _site/app.js
           grep -q 'scenario-world-resource-acquisition-panel' _site/app.js
           grep -q 'scenario-resource-trip-planning-panel' _site/app.js
+          grep -q 'scenario-junction-handoff' _site/app.js
+          grep -q 'CreateControlledIntersectionProjection' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
+          grep -q 'RegisterAtGradeIntersection' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'constructorbots.resource-source-trip-plan.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'constructorbots.world-resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'RegisterResourceSource' src/ConstructorBots.Simulation/Simulation.cs
@@ -184,6 +187,16 @@ jobs:
           assert trip_planning["cases"][2]["HasRequiredTools"] is False
           assert trip_planning["cases"][3]["HasCargoSpace"] is False
           assert trip_planning["worldUnchanged"] is True
+          junction = trip_planning["controlledIntersection"]
+          assert junction["schema"] == "constructorbots.controlled-intersection-trip-planning.v1"
+          assert junction["fixture"] == "registered-three-approach-quarry-crossing"
+          assert junction["segmentIds"] == ["yard-approach", "quarry-approach"]
+          assert junction["EnergyRequired"] == 3
+          assert junction["RequiresIntersectionPassage"] is True
+          assert junction["IsFeasible"] is True
+          assert junction["worldUnchanged"] is True
+          assert junction["reservationProtocol"] == "RequestIntersectionPassage + AdvanceTrafficTick"
+          assert "does not request a reservation" in junction["boundary"]
 
           layout = report["layoutReconfiguration"]
           assert layout["schema"] == "constructorbots.layout-reconfiguration-projection.v1"
