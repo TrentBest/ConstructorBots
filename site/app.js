@@ -1216,6 +1216,67 @@ function loadScenarioProjection() {
       tripPanel.append(tripBoundary);
       root.append(tripPanel);
 
+      const deliveryCircuit = report.resourceDeliveryPlanning;
+      if (!deliveryCircuit || deliveryCircuit.schema !== "constructorbots.resource-delivery-circuit.v1"
+          || deliveryCircuit.fixture !== "yard-source-receiver-return-circuit"
+          || deliveryCircuit.evidenceKind !== "deterministic-simulation-fixture"
+          || !Array.isArray(deliveryCircuit.cases) || deliveryCircuit.cases.length !== 2
+          || deliveryCircuit.worldUnchanged !== true) {
+        throw new Error("Complete resource delivery circuit projection is missing or has an unsupported shape");
+      }
+      const circuitPanel = document.createElement("section");
+      circuitPanel.className = "scenario-detail-panel scenario-mobility-panel";
+      circuitPanel.id = "scenario-resource-delivery-circuit-panel";
+      const circuitHeading = document.createElement("h4");
+      circuitHeading.textContent = "FULL-CIRCUIT LOGISTICS / SOURCE → RECEIVER → RETURN";
+      circuitPanel.append(circuitHeading);
+      const circuitStatus = document.createElement("p");
+      circuitStatus.className = "scenario-dispatch-status";
+      circuitStatus.textContent = "DETERMINISTIC SIMULATION FIXTURE · READ-ONLY PLAN · NOT AN AUTONOMOUS ORDER";
+      circuitPanel.append(circuitStatus);
+      const feasibleCircuit = deliveryCircuit.cases[0];
+      const circuitIdentity = document.createElement("p");
+      circuitIdentity.className = "scenario-dispatch-identity";
+      circuitIdentity.textContent = deliveryCircuit.startNode.toUpperCase() + " → "
+        + deliveryCircuit.sourceNode.toUpperCase() + " → "
+        + deliveryCircuit.destinationNode.toUpperCase() + " → "
+        + deliveryCircuit.startNode.toUpperCase()
+        + " · PLANNED LOAD " + feasibleCircuit.PlannedDeliveryQuantity
+        + " · TOTAL ENERGY " + feasibleCircuit.TotalEnergyRequired
+        + "/" + feasibleCircuit.EnergyAvailable;
+      circuitPanel.append(circuitIdentity);
+      const circuitLegs = document.createElement("ol");
+      circuitLegs.className = "scenario-dispatch-stages";
+      [
+        { name: "OUTBOUND / YARD → SOURCE", segments: feasibleCircuit.outboundSegmentIds, energy: feasibleCircuit.OutboundEnergyRequired },
+        { name: "DELIVERY / SOURCE → RECEIVER", segments: feasibleCircuit.deliverySegmentIds, energy: feasibleCircuit.DeliveryEnergyRequired },
+        { name: "RETURN / RECEIVER → YARD", segments: feasibleCircuit.returnSegmentIds, energy: feasibleCircuit.ReturnEnergyRequired }
+      ].forEach((leg) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = leg.name;
+        const detail = document.createElement("span");
+        detail.textContent = (leg.segments.length ? leg.segments.join(" → ") : "CO-LOCATED")
+          + " · ENERGY " + leg.energy;
+        item.append(title, detail);
+        circuitLegs.append(item);
+      });
+      circuitPanel.append(circuitLegs);
+      const circuitCases = document.createElement("p");
+      circuitCases.className = "scenario-dispatch-boundary";
+      circuitCases.textContent = deliveryCircuit.cases.map((item) =>
+        item.id.toUpperCase() + ": " + (item.IsFeasible ? "FEASIBLE" : "BLOCKED")
+        + " · ENERGY " + item.EnergyAvailable + "/" + item.TotalEnergyRequired
+        + " · RECEIVER HEADROOM " + item.DestinationFreeCapacity
+        + " · LOAD " + item.PlannedDeliveryQuantity).join(" | ");
+      circuitPanel.append(circuitCases);
+      const circuitBoundary = document.createElement("p");
+      circuitBoundary.className = "scenario-dispatch-boundary";
+      circuitBoundary.textContent = deliveryCircuit.boundary
+        + " · CONTROLLED JUNCTIONS: FLAGGED FOR STAGED RESERVATION · RESERVATION REQUESTED: NO";
+      circuitPanel.append(circuitBoundary);
+      root.append(circuitPanel);
+
 
       const roadPlan = report.roadCorridorBuildPlan;
       if (!roadPlan || roadPlan.schema !== "constructorbots.road-corridor-build-plan.v1"
