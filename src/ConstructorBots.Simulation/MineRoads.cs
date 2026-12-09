@@ -1,10 +1,33 @@
 namespace ConstructorBots.Simulation;
 
 public enum RoadSurface { Dirt, Pavement }
+public enum MobilityInterfaceKind { Wheels, Maglev }
+public enum MobilityInterfaceSize { Small, Medium, Large, ExtraLarge }
+
+/// <summary>Vehicle mobility hardware; size is a declared interface tier, not a physical measurement.</summary>
+public sealed record VehicleMobilityProfile(MobilityInterfaceKind Kind, MobilityInterfaceSize Size);
+
+/// <summary>Scenario-authored compatibility for one road technology. No global size matrix is assumed.</summary>
+public sealed record RoadMobilityRequirement
+{
+    public RoadMobilityRequirement(MobilityInterfaceKind kind, params MobilityInterfaceSize[] allowedSizes)
+    {
+        ArgumentNullException.ThrowIfNull(allowedSizes);
+        if (allowedSizes.Length == 0 || allowedSizes.Distinct().Count() != allowedSizes.Length)
+            throw new ArgumentException("At least one unique compatible mobility size is required.", nameof(allowedSizes));
+        Kind = kind;
+        AllowedSizes = Array.AsReadOnly(allowedSizes.OrderBy(size => size).ToArray());
+    }
+    public MobilityInterfaceKind Kind { get; }
+    public IReadOnlyList<MobilityInterfaceSize> AllowedSizes { get; }
+    public bool Accepts(VehicleMobilityProfile? profile) => profile is not null
+        && profile.Kind == Kind && AllowedSizes.Contains(profile.Size);
+}
 
 public sealed record RoadClassSpecification
 {
-    public RoadClassSpecification(RoadSurface surface, int maximumGrossWeight, int maximumPayloadWeight, int travelTicksOneWay)
+    public RoadClassSpecification(RoadSurface surface, int maximumGrossWeight, int maximumPayloadWeight, int travelTicksOneWay,
+        RoadMobilityRequirement? mobilityRequirement = null)
     {
         if (maximumGrossWeight <= 0 || maximumPayloadWeight <= 0 || maximumPayloadWeight > maximumGrossWeight || travelTicksOneWay <= 0)
             throw new ArgumentOutOfRangeException(nameof(maximumGrossWeight));
@@ -12,24 +35,28 @@ public sealed record RoadClassSpecification
         MaximumGrossWeight = maximumGrossWeight;
         MaximumPayloadWeight = maximumPayloadWeight;
         TravelTicksOneWay = travelTicksOneWay;
+        MobilityRequirement = mobilityRequirement;
     }
     public RoadSurface Surface { get; }
     public int MaximumGrossWeight { get; }
     public int MaximumPayloadWeight { get; }
     public int TravelTicksOneWay { get; }
+    public RoadMobilityRequirement? MobilityRequirement { get; }
 }
 
 public sealed record RoadVehicleProfile
 {
-    public RoadVehicleProfile(int emptyWeight, int weightPerCargoUnit)
+    public RoadVehicleProfile(int emptyWeight, int weightPerCargoUnit, VehicleMobilityProfile? mobility = null)
     {
         if (emptyWeight <= 0 || weightPerCargoUnit <= 0)
             throw new ArgumentOutOfRangeException(nameof(emptyWeight));
         EmptyWeight = emptyWeight;
         WeightPerCargoUnit = weightPerCargoUnit;
+        Mobility = mobility;
     }
     public int EmptyWeight { get; }
     public int WeightPerCargoUnit { get; }
+    public VehicleMobilityProfile? Mobility { get; }
 }
 
 public sealed class MineRoadLane
@@ -450,6 +477,17 @@ public sealed class MineRoadSystem
         if (!_profiles.TryAdd(vehicleId, profile)) throw new InvalidOperationException($"Vehicle profile already exists for {vehicleId}.");
     }
 
+    private void EnsureVehicleMobilityCompatible(MineRoadLane lane, RoadVehicleProfile profile, string vehicleId)
+    {
+        var requirement = (lane.Surface == RoadSurface.Dirt ? lane.DirtSpecification : lane.PavedSpecification).MobilityRequirement;
+        if (requirement is not null && !requirement.Accepts(profile.Mobility))
+        {
+            var actual = profile.Mobility is null ? "no mobility interface" : $"{profile.Mobility.Kind}/{profile.Mobility.Size}";
+            var allowed = string.Join(",", requirement.AllowedSizes);
+            throw new InvalidOperationException($"Vehicle {vehicleId} mobility {actual} is incompatible with {lane.Surface}; requires {requirement.Kind} with size [{allowed}].");
+        }
+    }
+
     public void AssignVehicle(string laneId, string vehicleId)
     {
         var lane = LaneById(laneId);
@@ -457,7 +495,8 @@ public sealed class MineRoadSystem
         if (lane.AssignedVehicleId is not null) throw new InvalidOperationException($"Lane {laneId} already has an assigned vehicle.");
         if (_lanes.Values.Any(existing => existing.AssignedVehicleId == vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} is already assigned to a mine-road lane.");
-        if (!_profiles.ContainsKey(vehicleId)) throw new InvalidOperationException($"Vehicle {vehicleId} has no road transport profile.");
+        if (!_profiles.TryGetValue(vehicleId, out var profile)) throw new InvalidOperationException($"Vehicle {vehicleId} has no road transport profile.");
+        EnsureVehicleMobilityCompatible(lane, profile, vehicleId);
         var vehicle = _simulation.Vehicles[vehicleId];
         if (vehicle.NodeId != lane.MineNodeId) throw new InvalidOperationException($"Vehicle {vehicleId} must be staged at mine endpoint {lane.MineNodeId}.");
         lane.AssignedVehicleId = vehicleId;
@@ -488,6 +527,7 @@ public sealed class MineRoadSystem
 
         var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
         var profile = _profiles[vehicle.Id];
+        EnsureVehicleMobilityCompatible(lane, profile, vehicle.Id);
         var mine = MineById(lane.MineId);
         var receiver = _simulation.Facilities[lane.TransferPointId];
 
