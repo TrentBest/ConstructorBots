@@ -146,7 +146,7 @@ internal static class ResourceAcquisitionAssertions
             vehicleId = vehicle.Id,
             equippedTools = vehicle.Tools.ToString(),
             cargoCapacity = vehicle.CargoCapacity,
-            stages = new[]
+            stages = new object[]
             {
                 new { state = "Captured", quantity = firstCapture, cargo = cargoAtCapacity, sourceRemaining = stockAfterBlockedAttempt + firstCapture },
                 new { state = "BlockedAtCapacity", rejected = blocked, cargo = cargoAtCapacity, sourceRemaining = stockAfterBlockedAttempt },
