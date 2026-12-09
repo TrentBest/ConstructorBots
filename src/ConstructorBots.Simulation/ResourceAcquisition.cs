@@ -102,23 +102,17 @@ public sealed record ResourceSourceTripPlan(
     VehicleTool EquippedTools,
     bool RequiresIntersectionPassage)
 {
-    public bool HasRequiredTools =>
-        (EquippedTools & VehicleTool.CargoHandling) == VehicleTool.CargoHandling
-        && (EquippedTools & RequiredTool switch
-        {
-            ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
-            ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
-            ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
-            _ => VehicleTool.None
-        }) != 0
-        && (EquippedTools & (RequiredTool switch
-        {
-            ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
-            ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
-            ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
-            _ => VehicleTool.None
-        })) != 0;
+    private VehicleTool RequiredVehicleTool => RequiredTool switch
+    {
+        ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
+        ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
+        ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
+        _ => VehicleTool.None
+    };
 
+    public bool HasRequiredTools =>
+        (EquippedTools & (RequiredVehicleTool | VehicleTool.CargoHandling))
+        == (RequiredVehicleTool | VehicleTool.CargoHandling);
     public bool HasCargoSpace => FreeCargoCapacity > 0;
     public bool HasSourceStock => SourceRemainingStock > 0;
     public bool HasOutboundEnergy => EnergyAvailable >= EnergyRequired;
