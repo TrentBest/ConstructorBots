@@ -386,3 +386,16 @@ Exact-revision verification: Simulation [#258](https://github.com/TrentBest/Cons
 `Simulation.PlanResourceSourceTrip` computes a read-only outbound route and reports whether any route node is a registered at-grade intersection. This metadata does not alter the existing feasibility decision: source stock, collection/cargo tooling, cargo headroom, and outbound energy remain the feasibility conditions. A route that crosses a controlled junction must use the established `RequestIntersectionPassage` and `AdvanceTrafficTick` execution protocol; ordinary `Simulation.Move` explicitly rejects routes entering controlled intersection nodes.
 
 The deterministic `registered-three-approach-quarry-crossing` fixture verifies the route, energy budget, passage flag, and non-mutation of vehicle/source state. It does not enqueue a reservation, advance traffic, dispatch a vehicle, or claim an end-to-end logistics order. See the source-trip planning exhibit and its Pages workflow assertions for the executable evidence.
+
+
+## Complete graph-based resource delivery circuit planning
+
+`Simulation.PlanResourceDeliveryTrip` composes the existing finite `ResourceSource`, `Vehicle`, `Facility`, and deterministic track planner into one read-only three-leg feasibility snapshot:
+
+1. Vehicle's current node → registered source.
+2. Source node → selected non-mine receiver facility.
+3. Receiver facility → vehicle's original start node.
+
+The returned `ResourceDeliveryTripPlan` preserves each ordered segment list and each leg's energy cost, then checks the total circuit energy against the vehicle's current battery. Planned delivery quantity is bounded by source stock, free vehicle cargo, aggregate receiver inventory capacity, and the receiver's remaining per-resource integer range. Tool compatibility is checked using the source profile's collection tool plus CargoHandling. Any route leg touching a registered controlled intersection sets `RequiresIntersectionPassage`; the existing reservation/tick protocol remains the only supported crossing mechanism.
+
+This is a read-only planner. It does not move the vehicle, capture source material, mutate receiver inventory, spend energy, enqueue reservations, or create an autonomous order. It does not model capture work duration, traffic waiting time, concurrent receiver throughput, or mid-trip replanning. A future executor must compose the existing acquisition job, ordinary route chunks, controlled-junction reservations, and physical cargo receipts without duplicating resource or inventory authorities.
