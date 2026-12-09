@@ -84,6 +84,48 @@ public sealed record ResourceAcquisitionProfile
 
 
 /// <summary>
+/// A read-only feasibility snapshot for sending one equipped vehicle to a registered
+/// finite source. It plans the outbound leg only; it does not move the vehicle,
+/// reserve traffic capacity, or guarantee a return/delivery route.
+/// </summary>
+public sealed record ResourceSourceTripPlan(
+    string VehicleId,
+    string SourceId,
+    string StartNodeId,
+    string SourceNodeId,
+    IReadOnlyList<string> SegmentIds,
+    int EnergyRequired,
+    int EnergyAvailable,
+    int FreeCargoCapacity,
+    int SourceRemainingStock,
+    ResourceCollectionTool RequiredTool,
+    VehicleTool EquippedTools,
+    bool RequiresIntersectionPassage)
+{
+    public bool HasRequiredTools =>
+        (EquippedTools & VehicleTool.CargoHandling) == VehicleTool.CargoHandling
+        && (EquippedTools & RequiredTool switch
+        {
+            ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
+            ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
+            ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
+            _ => VehicleTool.None
+        }) != 0
+        && (EquippedTools & (RequiredTool switch
+        {
+            ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
+            ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
+            ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
+            _ => VehicleTool.None
+        })) != 0;
+
+    public bool HasCargoSpace => FreeCargoCapacity > 0;
+    public bool HasSourceStock => SourceRemainingStock > 0;
+    public bool HasOutboundEnergy => EnergyAvailable >= EnergyRequired;
+    public bool IsFeasible => HasRequiredTools && HasCargoSpace && HasSourceStock && HasOutboundEnergy;
+}
+
+/// <summary>
 /// A finite, scenario-owned world source. Stock is distinct from inventory material:
 /// it is debited only when a capture transaction succeeds.
 /// </summary>
