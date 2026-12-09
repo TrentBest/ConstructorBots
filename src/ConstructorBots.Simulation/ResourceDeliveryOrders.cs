@@ -94,6 +94,9 @@ public sealed partial class Simulation
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
         if (_resourceDeliveryOrders.ContainsKey(orderId))
             throw new InvalidOperationException($"Delivery order {orderId} already exists in this simulation.");
+        if (_resourceDeliveryOrders.Values.Any(existing =>
+            existing.VehicleId == vehicleId && existing.Status != ResourceDeliveryOrderStatus.Completed))
+            throw new InvalidOperationException($"Vehicle {vehicleId} already has an active delivery order.");
 
         var plan = PlanResourceDeliveryTrip(vehicleId, sourceId, destinationFacilityId);
         if (!plan.IsFeasible)
