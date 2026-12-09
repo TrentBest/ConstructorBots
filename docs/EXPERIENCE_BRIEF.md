@@ -357,3 +357,10 @@ The source-dispatch panel includes a small controlled-junction handoff proof. It
 
 
 Controlled-junction trip-planning verification: Simulation [#260](https://github.com/TrentBest/ConstructorBots/actions/runs/48232240377) passed at `10715706157f7ee99436e900202a563bceb2fb57`. Pages [#464](https://github.com/TrentBest/ConstructorBots/actions/runs/48232278052) passed the deterministic projection, controlled-junction assertions, static exhibit validation, and canonical branch-pair gate, then deployed successfully from `92a6e9d15860ab093a79e2797569874f18684218`. Public experience: https://trentbest.github.io/ConstructorBots/.
+
+
+## Resource delivery circuit — next visitor proof
+
+The simulation now exposes a read-only `ResourceDeliveryTripPlan` for a complete graph-based source delivery circuit: yard → source → receiver → yard. The planned exhibit should make the three route legs visually distinct, show each leg's energy cost and the total return-inclusive battery budget, and expose the tightest material quantity limit across source stock, vehicle cargo, and receiver capacity. Controlled intersections should appear as explicit handoff gates—not as ordinary route segments—and the exhibit must say that no reservation or vehicle movement occurred.
+
+The deterministic assertion fixture covers a feasible circuit, a return-inclusive low-battery blocker, a receiver with no remaining aggregate capacity, a depleted source, and a circuit touching a registered controlled junction. This is a read-only planning contract, not an autonomous logistics order or playable dispatch. The Pages projection and cinematic treatment are not yet implemented or verified; StoryBuilder coordination should use the exact Simulation run and source revision once CI passes.
