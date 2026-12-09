@@ -113,6 +113,50 @@ internal static class ResourceAcquisitionAssertions
     }
 
 
+    public static object CreateWorldProjection()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("quarry-face", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("service-track", 1, 0));
+        simulation.Tracks.Add(new TrackSegment("quarry-access", "quarry-face", "service-track", 1));
+        var profile = new ResourceAcquisitionProfile("north-quarry-loose-stone", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Gather, ResourceCollectionTool.HandCollection, new ResourceCaptureRate(4, 1));
+        var source = new ResourceSource(profile, 8);
+        simulation.RegisterResourceSource(source, "quarry-face");
+        var vehicle = new Vehicle("yard-collector-01", VehicleRole.General, "quarry-face", 8, 4,
+            VehicleTool.HandCollection | VehicleTool.CargoHandling);
+        simulation.AddVehicle(vehicle);
+
+        var firstCapture = simulation.AcquireResource(vehicle.Id, profile.SourceId, 1);
+        var blocked = false;
+        try { simulation.AcquireResource(vehicle.Id, profile.SourceId, 1); }
+        catch (InvalidOperationException) { blocked = true; }
+        var stockAfterBlockedAttempt = source.RemainingStock;
+        var cargoAtCapacity = vehicle.CargoCount;
+        vehicle.Cargo.Remove(ResourceKind.RawOre, vehicle.CargoCount);
+        var resumedCapture = simulation.AcquireResource(vehicle.Id, profile.SourceId, 1);
+
+        return new
+        {
+            schema = "constructorbots.world-resource-acquisition-projection.v1",
+            fixture = "registered-track-node-vehicle-cargo-retry",
+            evidenceKind = "deterministic-simulation-fixture",
+            sourceId = profile.SourceId,
+            sourceNode = "quarry-face",
+            vehicleId = vehicle.Id,
+            equippedTools = vehicle.Tools.ToString(),
+            cargoCapacity = vehicle.CargoCapacity,
+            stages = new[]
+            {
+                new { state = "Captured", quantity = firstCapture, cargo = cargoAtCapacity, sourceRemaining = stockAfterBlockedAttempt + firstCapture },
+                new { state = "BlockedAtCapacity", rejected = blocked, cargo = cargoAtCapacity, sourceRemaining = stockAfterBlockedAttempt },
+                new { state = "UnloadedAndResumed", quantity = resumedCapture, cargo = vehicle.CargoCount, sourceRemaining = source.RemainingStock }
+            },
+            eventCount = simulation.Events.Count,
+            boundary = "A finite source is registered to a track node and a co-located, correctly equipped vehicle acquires into capacity-limited cargo. The fixture proves a full hold blocks capture and the completed work resumes after unloading. It does not represent a generated map, autonomous route planning, persistent world state, or live telemetry."
+        };
+    }
+
     public static object CreateProjection()
     {
         static object CaptureCase(
