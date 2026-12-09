@@ -249,8 +249,15 @@ internal static class ResourceDeliveryOrderAssertions
         var blockedVehicle = new Vehicle("blocked-hauler", VehicleRole.Transfer, "blocked-yard",
             20, 5, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         blocked.AddVehicle(blockedVehicle);
+        var capacityCompetitor = new Vehicle("blocked-hauler-2", VehicleRole.Transfer, "blocked-yard",
+            20, 5, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        blocked.AddVehicle(capacityCompetitor);
         blocked.CreateResourceDeliveryOrder("blocked-order", blockedVehicle.Id,
             "order-deposit", constrainedReceiver.Id, quantity: 5);
+        Throws<InvalidOperationException>(() => blocked.CreateResourceDeliveryOrder(
+            "blocked-overbooked-order", capacityCompetitor.Id, "order-deposit",
+            constrainedReceiver.Id, quantity: 1),
+            "active inbound orders must reserve finite receiver capacity before a second vehicle is dispatched");
         blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-outbound");
         blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-capture");
         blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-capture-final");
