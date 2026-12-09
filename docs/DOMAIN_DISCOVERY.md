@@ -1,6 +1,6 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction, atomic mode-neutral cargo handoffs, tick-stepped mine-road service, Economy-backed project finance, explicit construction approval, bounded registered-junction right-of-way, and a sequential non-junction delivery-order executor implemented  
+**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction, atomic mode-neutral cargo handoffs, tick-stepped mine-road service, Economy-backed project finance, explicit construction approval, bounded registered-junction right-of-way, and a sequential replay-safe delivery-order executor with fully staged junction passage implemented  
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
@@ -370,7 +370,7 @@ The complete delivery-circuit plan now exposes ordered controlled-junction hando
 
 The complete resource-delivery planner now emits a route-action sequence for all three circuit legs. Normal movement actions are segmented so they cannot enter a controlled junction; the junction itself is represented by one exact incoming/outgoing passage action with its energy requirement and traversal duration. This aligns the plan with the actual Simulation.Move, RequestIntersectionPassage, and AdvanceTrafficTick contracts instead of treating a junction crossing as an ordinary movement segment.
 
-The route-action list remains a read-only choreography artifact. The first order executor consumes ordinary non-junction legs through existing movement, bounded acquisition, and cargo-receipt authorities. It deliberately rejects circuits requiring controlled-junction passage; replay-safe reservation progression, durable recovery, and project integration remain open.
+The route-action list is now consumed by the order executor. Ordinary chunks use `Simulation.Move`; complete `IntersectionPassage` actions use the existing `RequestIntersectionPassage` and `AdvanceTrafficTick` authorities, retaining pending reservation identity until clearance. The executor handles these actions on outbound, delivery, and return legs without creating a second traffic manager. Durable recovery, concurrency, cancellation, and project integration remain open.
 
 Verification for this increment: Simulation [#48236778402](https://github.com/TrentBest/ConstructorBots/actions/runs/48236778402) passed the deterministic .NET 10 assertions at `02e38ff3b91ffb3dc7a13ca92c13acc31c64a11`. Pages [#48236870926](https://github.com/TrentBest/ConstructorBots/actions/runs/48236870926) passed static validation and generated the route-action projection at `f9b0199781a951649f8bd36d51838ea55b1177fb`; artifact `16253250202` was uploaded. The deployment job was skipped.
 
@@ -380,6 +380,8 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 The complete-circuit feasibility predicate now includes complete intersection staging. If any leg begins or ends at a controlled conflict node, the plan is infeasible and that leg has no route actions; a route that is otherwise affordable and correctly equipped is not allowed to masquerade as executable. This follows the existing reservation contract, which requires both an incoming approach and outgoing segment. The Pages command-boundary copy exposes the same rule. Planning remains read-only.
 
 ## Bounded resource-delivery order execution
+
+The executor accepts only fully staged circuits and one active order per vehicle. It performs outbound movement, bounded acquisition, delivery movement, atomic receiver unload, and return. Each caller operation ID is replay-safe within one live Simulation instance; blocked operations retain their original result and may be retried with a new ID. Controlled-junction operations are also replay-safe: a repeated operation returns its original snapshot without advancing the traffic tick or changing the reservation. A new regression now checks this for every step of the junction fixture and is awaiting CI.
 
 The first execution slice now composes `ResourceDeliveryTripPlan` with the existing simulation authorities. `Simulation.CreateResourceDeliveryOrder` accepts a unique in-memory order ID, one vehicle, one finite registered source, one non-mine receiver, one resource kind, an exact quantity, and the vehicle's original node as the return point. `AdvanceResourceDeliveryOrder` executes one operation at a time: outbound movement, one quantity-bounded acquisition advance, delivery movement, atomic receiver unload, and return. `GetResourceDeliveryOrder` exposes an immutable snapshot.
 
