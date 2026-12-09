@@ -140,6 +140,8 @@ jobs:
           grep -q 'scenario-resource-delivery-circuit-panel' _site/app.js
           grep -q 'ResourceDeliveryPlanningAssertions' tests/ConstructorBots.Simulation.Tests/ResourceDeliveryPlanningAssertions.cs
           grep -q 'PlanResourceDeliveryTrip' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
+          grep -q 'IntersectionPassages' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
+          grep -q 'RIGHT-OF-WAY HANDOFF' _site/app.js
           grep -q 'constructorbots.resource-delivery-circuit.v1' tests/ConstructorBots.Simulation.Tests/ResourceDeliveryPlanningAssertions.cs
           grep -q 'constructorbots.world-resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'RegisterResourceSource' src/ConstructorBots.Simulation/Simulation.cs
@@ -218,6 +220,15 @@ jobs:
           assert delivery["cases"][1]["HasCircuitEnergy"] is False
           assert delivery["cases"][1]["IsFeasible"] is False
           assert delivery["worldUnchanged"] is True
+          handoff = delivery["junctionHandoffExample"]
+          assert handoff["evidenceKind"] == "deterministic-simulation-fixture"
+          assert handoff["HasCompleteIntersectionPassagePlan"] is True
+          assert [(item["leg"], item["IncomingSegmentId"], item["OutgoingSegmentId"], item["TraversalTicks"]) for item in handoff["passages"]] == [
+              ("Outbound", "home-in", "source-in", 2),
+              ("Delivery", "source-in", "receiver-out", 2),
+              ("Return", "receiver-out", "home-in", 2),
+          ]
+          assert handoff["unstagedIntersectionNodeIds"] == []
 
           layout = report["layoutReconfiguration"]
           assert layout["schema"] == "constructorbots.layout-reconfiguration-projection.v1"
