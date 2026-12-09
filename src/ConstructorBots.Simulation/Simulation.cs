@@ -531,6 +531,53 @@ public sealed partial class Simulation
     }
 
     /// <summary>
+    /// Computes the lowest-energy open outbound route and checks source, equipment,
+    /// cargo, and battery feasibility without mutating the world.
+    /// </summary>
+    public ResourceSourceTripPlan PlanResourceSourceTrip(string vehicleId, string sourceId)
+    {
+        var vehicle = VehicleById(vehicleId);
+        EnsureVehicleNotInLiftTransit(vehicleId);
+        if (!_resourceSources.TryGetValue(sourceId, out var registration))
+            throw new InvalidOperationException($"Unknown resource source {sourceId}.");
+
+        var profile = registration.Source.Profile;
+        var route = Tracks.FindRoute(vehicle.NodeId, registration.NodeId);
+        var energyRequired = route.Sum(id => Tracks.Segments.Single(segment => segment.Id == id).EnergyCost);
+        var requiredTool = profile.RequiredTool;
+        var routeNodes = new List<string> { vehicle.NodeId };
+        var cursor = vehicle.NodeId;
+        foreach (var segmentId in route)
+        {
+            var segment = Tracks.Segments.Single(item => item.Id == segmentId);
+            cursor = segment.Other(cursor);
+            routeNodes.Add(cursor);
+        }
+        var requiresIntersectionPassage = routeNodes.Any(node =>
+            _intersections.Values.Any(intersection => intersection.NodeId == node));
+
+        var tool = requiredTool switch
+        {
+            ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
+            ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
+            ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
+            _ => VehicleTool.None
+        };
+        var hasTools = (vehicle.Tools & tool) == tool
+            && (vehicle.Tools & VehicleTool.CargoHandling) == VehicleTool.CargoHandling;
+
+        return new ResourceSourceTripPlan(
+            vehicle.Id, sourceId, vehicle.NodeId, registration.NodeId,
+            Array.AsReadOnly(route.ToArray()), energyRequired, vehicle.Energy,
+            vehicle.CargoCapacity - vehicle.CargoCount, registration.Source.RemainingStock,
+            requiredTool, vehicle.Tools, requiresIntersectionPassage)
+        {
+            // Feasibility is represented by the source, equipment, cargo, and energy
+            // fields. Intersection passage is an execution protocol, not a rejection.
+        };
+    }
+
+    /// <summary>
     /// Advances a co-located vehicle's source job into its capacity-limited cargo.
     /// Collection tooling and cargo handling are both explicit vehicle capabilities.
     /// </summary>
