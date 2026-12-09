@@ -42,6 +42,12 @@ Material progression is a recipe graph: raw collection/extraction → preparatio
 Current implementation remains narrower: finite `ResourceMine` stock/rate, assigned mine-road extraction/hauling, typed `Inventory`, and a basic `Recipe` conversion. An immutable acquisition-profile contract now distinguishes Gather, Harvest, and Mine and stores scenario-defined units-per-work-cycle plus ticks-per-cycle with method/tool validation. The demonstration rates are illustrative only; source registration, reserve/regrowth, actual capture transactions, equipment tiers, Physics-backed deposit composition, and multi-input/output/byproduct recipes remain unimplemented. See [Domain Discovery](DOMAIN_DISCOVERY.md) and [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26).
 
 
+## Compact resource economy
+
+The proposed six-resource roster is Ferric Ore, Silicate, Conductive Ore, Carbonaceous Feedstock, and two fictional periodic-table-style elements: Veyrium (Vy, fictional 119) and Aetherium (Ae, fictional 120). The first four support steel, roads, concrete, motors, power distribution, and electronics; Veyrium enables advanced superconducting/field components; Aetherium supports advanced energy storage. See [Domain Discovery](DOMAIN_DISCOVERY.md) and [issue #27](https://github.com/TrentBest/ConstructorBots/issues/27).
+
+Trees/biomass are optional biome sources, not a universal assumption. Energy is a produced/stored/consumed utility, not a mined ore. Resource source mode (Gather/Harvest/Mine), material identity, recipe output, and energy carrier remain separate concepts. The roster and recipes are proposed; current `ResourceKind` remains `RawOre`, `RefinedAlloy`, and `BridgeKit`, and the six-resource economy is not implemented.
+
 ## 04 — First architecture slice
 
 The first proof is a deterministic, headless mine-to-warehouse logistics chain:
