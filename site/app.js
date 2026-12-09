@@ -66,6 +66,88 @@ function showStation(index) {
   });
 }
 
+function appendMineRoadScene(root, mineRoads) {
+  if (!mineRoads || !Array.isArray(mineRoads.mines) || !Array.isArray(mineRoads.lanes)
+      || !Array.isArray(mineRoads.deliveries) || !mineRoads.vehicle || !mineRoads.transferInventory) {
+    throw new Error("Mine-road visual projection is incomplete");
+  }
+
+  const mine = mineRoads.mines[0];
+  if (!mine) throw new Error("Mine-road visual projection has no registered mine");
+  const operationalLanes = mineRoads.lanes.filter(lane => lane.isOperational);
+  const delivered = mineRoads.deliveries.reduce((total, item) => total + item.delivered, 0);
+  const travelTicks = mineRoads.deliveries.reduce((total, item) => total + item.travelTicks, 0);
+  const rawOre = mineRoads.transferInventory.RawOre ?? 0;
+  const lane = operationalLanes[0] ?? mineRoads.lanes[0];
+
+  const figure = document.createElement("figure");
+  figure.className = "scenario-scene";
+  const header = document.createElement("div");
+  header.className = "scenario-scene-heading";
+  const title = document.createElement("strong");
+  title.textContent = "MINE ROAD / PHYSICAL MATERIAL FLOW";
+  const classification = document.createElement("span");
+  classification.textContent = "SOURCE-DERIVED FIXTURE";
+  header.append(title, classification);
+  figure.append(header);
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 1040 280");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-labelledby", "mine-road-scene-title mine-road-scene-description");
+  const add = (tag, attributes = {}, content = null) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+    if (content !== null) element.textContent = content;
+    svg.append(element);
+    return element;
+  };
+  add("title", { id: "mine-road-scene-title" }, "Source-derived mine, operational haul lanes, vehicle, and transfer inventory");
+  add("desc", { id: "mine-road-scene-description" },
+    mine.id + ": " + mine.remainingStock + " units remain. " + operationalLanes.length
+    + " operational lanes. " + delivered + " raw ore units delivered in " + mineRoads.deliveries.length
+    + " trips; " + rawOre + " remain in transfer inventory.");
+  add("rect", { x: 1, y: 1, width: 1038, height: 278, rx: 12, class: "scene-backdrop" });
+  add("path", { d: "M258 130 H405 M635 130 H782", class: "scene-flow-line" });
+  add("path", { d: "M393 120 L407 130 L393 140 M770 120 L784 130 L770 140", class: "scene-flow-arrow" });
+  add("line", { x1: 258, y1: 187, x2: 782, y2: 187, class: "scene-road-bed" });
+  add("line", { x1: 258, y1: 198, x2: 782, y2: 198, class: "scene-road-bed scene-road-bed-secondary" });
+
+  [[34, 62], [407, 62], [780, 62]].forEach(([x, y]) =>
+    add("rect", { x, y, width: 226, height: 142, rx: 10, class: "scene-node" }));
+
+  add("path", { d: "M62 151 L91 111 L116 143 L139 119 L168 151", class: "scene-mine-icon" });
+  add("path", { d: "M70 151 H169 M84 162 H155", class: "scene-icon-detail" });
+  add("text", { x: 146, y: 91, class: "scene-kicker", "text-anchor": "middle" }, "FINITE MINE");
+  add("text", { x: 146, y: 177, class: "scene-value", "text-anchor": "middle" }, mine.remainingStock + " REMAINING");
+  add("text", { x: 146, y: 193, class: "scene-meta", "text-anchor": "middle" }, "LEVEL " + mine.level + " · " + mine.id.toUpperCase());
+
+  add("rect", { x: 439, y: 112, width: 74, height: 31, rx: 5, class: "scene-hauler-body" });
+  add("path", { d: "M513 122 H536 L548 143 H513 Z", class: "scene-hauler-cab" });
+  add("circle", { cx: 458, cy: 149, r: 8, class: "scene-wheel" });
+  add("circle", { cx: 526, cy: 149, r: 8, class: "scene-wheel" });
+  add("text", { x: 520, y: 91, class: "scene-kicker", "text-anchor": "middle" }, "ASSIGNED HAULER");
+  add("text", { x: 520, y: 177, class: "scene-value", "text-anchor": "middle" }, mineRoads.deliveries.length + " TRIPS · " + delivered + " UNITS");
+  add("text", { x: 520, y: 193, class: "scene-meta", "text-anchor": "middle" }, "AT " + mineRoads.vehicle.nodeId.toUpperCase());
+
+  add("path", { d: "M819 112 H928 V157 H819 Z M819 112 L873 82 L928 112", class: "scene-warehouse-icon" });
+  add("path", { d: "M842 157 V128 H865 V157 M881 157 V128 H904 V157", class: "scene-icon-detail" });
+  add("text", { x: 893, y: 91, class: "scene-kicker", "text-anchor": "middle" }, "TRANSFER BUFFER");
+  add("text", { x: 893, y: 177, class: "scene-value", "text-anchor": "middle" }, "RAW ORE × " + rawOre);
+  add("text", { x: 893, y: 193, class: "scene-meta", "text-anchor": "middle" }, travelTicks + " FIXTURE TRAVEL TICKS");
+
+  add("text", { x: 520, y: 231, class: "scene-lane-label", "text-anchor": "middle" },
+    operationalLanes.length + " OPERATIONAL LANES · " + (lane?.surface?.toUpperCase() ?? "SURFACE UNSPECIFIED"));
+  add("text", { x: 520, y: 250, class: "scene-lane-meta", "text-anchor": "middle" },
+    lane ? "PAYLOAD " + lane.maximumPayloadWeight + " · GROSS " + lane.maximumGrossWeight + " · " + lane.travelTicksOneWay + " TICKS / LEG" : "NO LANE CAPACITY EVIDENCE");
+  figure.append(svg);
+
+  const caption = document.createElement("figcaption");
+  caption.textContent = "Process schematic, not a spatial map. Quantities, lane status, and trip totals are read from the deterministic mine-road fixture shown alongside this exhibit.";
+  figure.append(caption);
+  root.append(figure);
+}
+
 function loadScenarioProjection() {
   const root = document.querySelector("#scenario-snapshot");
   if (!root) return;
@@ -117,6 +199,7 @@ function loadScenarioProjection() {
       status.textContent = "COMPLETED · " + report.scenarioId.toUpperCase();
       heading.append(eyebrow, status);
       root.append(heading);
+      appendMineRoadScene(root, report.mineRoads);
 
       const grid = document.createElement("div");
       grid.className = "scenario-metrics";

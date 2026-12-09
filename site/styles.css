@@ -373,3 +373,29 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scenario-junction-handoff p {
   margin: 0.55rem 0 0;
 }
+
+
+/* Source-derived mine-road process schematic */
+.scenario-scene{margin:24px 0 30px;padding:18px 20px 14px;border:1px solid rgba(131,217,212,.22);border-radius:12px;background:linear-gradient(145deg,rgba(19,37,48,.88),rgba(10,19,29,.96));overflow:hidden}
+.scenario-scene-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}
+.scenario-scene-heading strong,.scenario-scene-heading span{font:9px var(--mono);letter-spacing:.13em}
+.scenario-scene-heading strong{color:var(--cyan)}
+.scenario-scene-heading span{color:var(--muted);text-align:right}
+.scenario-scene svg{display:block;width:100%;height:auto;overflow:visible}
+.scene-backdrop{fill:rgba(5,12,19,.38);stroke:rgba(174,198,218,.12)}
+.scene-node{fill:rgba(17,31,43,.9);stroke:rgba(131,217,212,.32);stroke-width:1.2}
+.scene-flow-line{fill:none;stroke:var(--cyan);stroke-width:2.5;stroke-linecap:round;opacity:.9}
+.scene-flow-arrow{fill:none;stroke:var(--cyan);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.scene-road-bed{stroke:rgba(240,182,107,.78);stroke-width:3;stroke-linecap:round;stroke-dasharray:8 7}
+.scene-road-bed-secondary{stroke:rgba(131,217,212,.58);stroke-width:2}
+.scene-mine-icon,.scene-warehouse-icon{fill:none;stroke:var(--amber);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.scene-icon-detail{fill:none;stroke:rgba(240,182,107,.6);stroke-width:1.5}
+.scene-hauler-body,.scene-hauler-cab{fill:rgba(131,217,212,.2);stroke:var(--cyan);stroke-width:2}
+.scene-wheel{fill:#09121b;stroke:var(--amber);stroke-width:2}
+.scene-kicker{fill:var(--muted);font:9px var(--mono);letter-spacing:1.5px}
+.scene-value{fill:var(--ink);font:700 14px var(--mono);letter-spacing:.4px}
+.scene-meta{fill:#9cb0bf;font:8px var(--mono);letter-spacing:.7px}
+.scene-lane-label{fill:var(--cyan);font:700 10px var(--mono);letter-spacing:1.1px}
+.scene-lane-meta{fill:var(--muted);font:8px var(--mono);letter-spacing:.7px}
+.scenario-scene figcaption{margin-top:8px;color:var(--muted);font:10px/1.65 var(--mono)}
+@media(max-width:640px){.scenario-scene{padding:13px 10px}.scenario-scene-heading{align-items:flex-start;flex-direction:column;gap:5px}.scenario-scene-heading span{text-align:left}}

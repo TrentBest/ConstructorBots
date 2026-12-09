@@ -44,3 +44,10 @@ This is a presentation acceptance gate, not permission to claim a playable 3D wo
 ## Current Pages baseline audit
 
 The current site has a CSS-built conceptual industrial hero, small inline SVG facility silhouettes in the pallet/warehouse progression plate, and source-derived SVG topology/route diagrams. These are useful foundations, but they do not yet provide a coherent, image-rich visual companion for every major data exhibit. In particular, the visitor should not have to infer the mine, extraction machine, loaded hauler, transfer operation, refinery, bridge/junction, or construction payoff from metrics and event lists alone. The visual acceptance gate above therefore remains **open** until the scene-illustration and data-pairing pass is implemented and verified. This audit is a source review, not a claim that the visuals have already been upgraded.
+
+
+## Current visual increment — mine-road evidence
+
+The scenario projection now includes a source-derived mine-road process schematic immediately beside the deterministic fixture metrics. It renders the registered finite mine, operational lane count and surface/capacity facts, assigned hauler location, completed delivery totals, travel-tick sum, and transfer-buffer inventory from the same \`report.mineRoads\` object used by the adjacent evidence. The figure is explicitly a process schematic rather than a spatial map; it does not invent terrain, vehicle coordinates, road geometry, or a live simulation capture.
+
+This closes one visual pairing gap for the mine-road vertical slice only. The broader visual acceptance gate remains open: the main mine-to-refinery chain, extraction machinery, transfer operation, refinery, bridge/junction, and construction payoff still need their own relevant visual companions, and the before/after upgrade result must be shown from a verified fixture. Browser rendering and accessibility still require review against the generated Pages artifact.
