@@ -180,6 +180,7 @@ public static class LiftBridgeOperationsAssertions
             "a cancelled queue tombstone is skipped and does not block the replacement reservation");
         cancelGame.AdvanceTrafficTick();
         cancelGame.AdvanceTrafficTick();
+        cancelGame.AdvanceTrafficTick();
         Check(cancelBridge.Occupant?.Id == afterCancelled.Id,
             "the next live FIFO reservation is admitted after the replacement clears");
         Throws<InvalidOperationException>(() => cancelGame.RegisterLiftBridge("duplicate", "lift-span"),
