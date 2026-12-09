@@ -1262,6 +1262,35 @@ function loadScenarioProjection() {
         circuitLegs.append(item);
       });
       circuitPanel.append(circuitLegs);
+      const handoffExample = deliveryCircuit.junctionHandoffExample;
+      if (!handoffExample || handoffExample.evidenceKind !== "deterministic-simulation-fixture"
+          || handoffExample.HasCompleteIntersectionPassagePlan !== true
+          || !Array.isArray(handoffExample.passages) || handoffExample.passages.length !== 3
+          || handoffExample.passages.some((passage) => !passage.IntersectionId
+            || !passage.IncomingSegmentId || !passage.OutgoingSegmentId
+            || passage.TraversalTicks <= 0)) {
+        throw new Error("Controlled-junction handoff choreography is missing or incomplete");
+      }
+      const handoffHeading = document.createElement("h5");
+      handoffHeading.textContent = "RIGHT-OF-WAY HANDOFF / THREE-LEG JUNCTION REPLAY";
+      circuitPanel.append(handoffHeading);
+      const handoffList = document.createElement("ol");
+      handoffList.className = "scenario-dispatch-stages";
+      handoffExample.passages.forEach((passage) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = passage.leg.toUpperCase() + " · " + passage.IntersectionId.toUpperCase();
+        const detail = document.createElement("span");
+        detail.textContent = passage.IncomingSegmentId + " → " + passage.NodeId + " → "
+          + passage.OutgoingSegmentId + " · " + passage.TraversalTicks + " TRAFFIC TICKS";
+        item.append(title, detail);
+        handoffList.append(item);
+      });
+      circuitPanel.append(handoffList);
+      const handoffBoundary = document.createElement("p");
+      handoffBoundary.className = "scenario-dispatch-boundary";
+      handoffBoundary.textContent = "PASSAGE PLAN ONLY · THE EXISTING RESERVATION/TICK PROTOCOL OWNS RIGHT-OF-WAY · NO RESERVATIONS REQUESTED";
+      circuitPanel.append(handoffBoundary);
       const circuitCases = document.createElement("p");
       circuitCases.className = "scenario-dispatch-boundary";
       circuitCases.textContent = deliveryCircuit.cases.map((item) =>
@@ -1273,7 +1302,7 @@ function loadScenarioProjection() {
       const circuitBoundary = document.createElement("p");
       circuitBoundary.className = "scenario-dispatch-boundary";
       circuitBoundary.textContent = deliveryCircuit.boundary
-        + " · CONTROLLED JUNCTIONS: FLAGGED FOR STAGED RESERVATION · RESERVATION REQUESTED: NO";
+        + " · THROUGH-PASSAGE PAIRS ARE EXPLICIT · ROUTES STARTING/ENDING INSIDE A JUNCTION ARE NOT EXECUTABLE · RESERVATION REQUESTED: NO";
       circuitPanel.append(circuitBoundary);
       root.append(circuitPanel);
 
