@@ -379,3 +379,10 @@ The plan is read-only. It does not move the vehicle, spend energy, reserve an in
 
 
 Exact-revision verification: Simulation [#258](https://github.com/TrentBest/ConstructorBots/actions/runs/48228987969) passed at `c890d63182b90f51509b78c055f05f5decb3184f`; Pages [#458](https://github.com/TrentBest/ConstructorBots/actions/runs/48228989183) validated the read-only outbound planning projection, uploaded the visitor artifact, passed the canonical branch-pair gate, and completed deployment at the same source revision.
+
+
+## Controlled-junction awareness in resource trip planning
+
+`Simulation.PlanResourceSourceTrip` computes a read-only outbound route and reports whether any route node is a registered at-grade intersection. This metadata does not alter the existing feasibility decision: source stock, collection/cargo tooling, cargo headroom, and outbound energy remain the feasibility conditions. A route that crosses a controlled junction must use the established `RequestIntersectionPassage` and `AdvanceTrafficTick` execution protocol; ordinary `Simulation.Move` explicitly rejects routes entering controlled intersection nodes.
+
+The deterministic `registered-three-approach-quarry-crossing` fixture verifies the route, energy budget, passage flag, and non-mutation of vehicle/source state. It does not enqueue a reservation, advance traffic, dispatch a vehicle, or claim an end-to-end logistics order. See the source-trip planning exhibit and its Pages workflow assertions for the executable evidence.
