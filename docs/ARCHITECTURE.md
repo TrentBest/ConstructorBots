@@ -1,6 +1,6 @@
 # ConstructorBots Architecture
 
-**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, explicit facility realization, approval-gated construction projects, bounded registered-junction right-of-way, and finite world-source acquisition into capacity-limited vehicle cargo implemented; Simulation #249 / Pages #445 verify the acquisition integration · general traffic remains provisional  
+**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, explicit facility realization, approval-gated construction projects, bounded registered-junction right-of-way, finite world-source acquisition, and a sequential replay-safe non-junction delivery-order executor implemented; Simulation #289 / Pages #504 verify the order executor at the same exact source · controlled-junction order execution remains blocked  
 **Authority:** ConstructorBots owns the simulation and its domain contracts.
 
 ## 01 — What
@@ -417,3 +417,17 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 ### Delivery feasibility includes junction staging
 
 `ResourceDeliveryTripPlan.IsFeasible` now requires `HasExecutableIntersectionPassages`, which is true only when every controlled junction touched by all three legs has a complete through-passage plan. A route that starts or terminates inside a controlled intersection remains listed in `UnstagedIntersectionNodeIds`, receives no route actions for that leg, and makes the entire circuit infeasible. This is deliberately conservative: the existing reservation contract requires an incoming approach and outgoing segment, so a partial entry/exit is not dispatchable. The deterministic regression fixture verifies this independently of energy, tool, stock, and receiver-capacity blockers. The Pages command-boundary label now explicitly identifies unstaged circuits as infeasible.
+
+## Bounded sequential resource-delivery order execution
+
+The read-only `PlanResourceDeliveryTrip` now has a deliberately narrow execution counterpart in `ResourceDeliveryOrders.cs`:
+
+- `CreateResourceDeliveryOrder` accepts one unique in-memory order ID, one vehicle, one finite registered source, one non-mine receiver, one resource kind, and one positive requested quantity. It retains the return-inclusive plan and original vehicle node.
+- `AdvanceResourceDeliveryOrder` performs one deterministic stage operation: outbound movement, one bounded acquisition advance, delivery movement, receiver unload, or return movement. `GetResourceDeliveryOrder` returns an immutable snapshot of the current lifecycle.
+- Each advance is keyed by `(OrderId, OperationId)`. Replaying the same operation ID and acquisition-tick argument returns the recorded snapshot; conflicting arguments fail. A blocked stage can be retried under a new operation ID after its preconditions change.
+- `Simulation.AcquireResource` accepts a lifetime quantity ceiling, so a final work cycle cannot capture more than the order requested. A completed acquisition session is cleared when a new order is accepted for that vehicle.
+- The executor reuses `Simulation.Move`, `ResourceAcquisitionJob`, `Inventory`, and `UnloadCargo`; the typed physical receipt remains the receiver-handoff evidence.
+
+This first executor rejects every route that requires controlled-intersection passage. It does not yet journal intersection request/grant/occupancy/clearance, persist orders across process restart, serialize concurrent callers, cancel accepted orders, coordinate multiple vehicles, or connect the received manifest to ConstructionSystem work. The in-memory journal is scoped to one live Simulation instance. The Pages order diagram is a deterministic process schematic, not a spatial map or live player session.
+
+Simulation [#289](https://github.com/TrentBest/ConstructorBots/actions/runs/48248350435) and Pages [#504](https://github.com/TrentBest/ConstructorBots/actions/runs/48248351028) both passed at exact source `29f1f5f05f4ceba3de96b90750f1a4088ed8cd3c`. Pages uploaded artifact `16258176300`; deployment was skipped.
