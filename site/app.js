@@ -1187,6 +1187,29 @@ function loadScenarioProjection() {
         tripCases.append(row);
       });
       tripPanel.append(tripCases);
+      const junctionPlan = tripPlanning.controlledIntersection;
+      if (!junctionPlan || junctionPlan.schema !== "constructorbots.controlled-intersection-trip-planning.v1"
+          || junctionPlan.fixture !== "registered-three-approach-quarry-crossing"
+          || junctionPlan.RequiresIntersectionPassage !== true
+          || junctionPlan.IsFeasible !== true
+          || junctionPlan.worldUnchanged !== true) {
+        throw new Error("Controlled-intersection trip-planning evidence is missing or invalid");
+      }
+      const junctionPanel = document.createElement("section");
+      junctionPanel.className = "scenario-junction-handoff";
+      const junctionHeading = document.createElement("strong");
+      junctionHeading.textContent = "CONTROLLED JUNCTION / PASSAGE HANDOFF";
+      const junctionRoute = document.createElement("p");
+      junctionRoute.textContent = junctionPlan.segmentIds.join(" → ")
+        + " · ENERGY " + junctionPlan.EnergyRequired
+        + " · " + (junctionPlan.IsFeasible ? "ROUTE FEASIBLE" : "ROUTE BLOCKED");
+      const junctionProtocol = document.createElement("p");
+      junctionProtocol.textContent = "EXECUTION CONTRACT · " + junctionPlan.reservationProtocol
+        + " · RESERVATION REQUESTED: NO · VEHICLE MOVED: NO";
+      const junctionBoundary = document.createElement("p");
+      junctionBoundary.textContent = junctionPlan.boundary;
+      junctionPanel.append(junctionHeading, junctionRoute, junctionProtocol, junctionBoundary);
+      tripPanel.append(junctionPanel);
       const tripBoundary = document.createElement("p");
       tripBoundary.className = "scenario-dispatch-boundary";
       tripBoundary.textContent = tripPlanning.boundary + " · WORLD MUTATION " + (tripPlanning.worldUnchanged ? "NONE" : "DETECTED");
