@@ -172,6 +172,29 @@ Keep three progression dimensions distinct: (1) source quality, reserve, growth/
 The design proposal and acceptance questions are tracked in [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26). This section is a domain definition proposal, not an implementation claim.
 
 
+## Compact world-resource roster and industrial economy — owner review
+
+The proposed canonical world roster is six resources: four familiar industrial foundations plus two fictional periodic-table-style elements. This is a candidate design, not an implemented resource catalog or a locked public canon.
+
+| World resource | Acquisition/source examples | What it builds |
+|---|---|---|
+| **Ferric Ore** | Mineable iron-bearing deposits; exposed fragments may be gatherable | Iron, steel, structural plate, beams, rails, chassis, tools, conventional ferrite/magnetic materials |
+| **Silicate** | Mineable silica/aluminosilicate deposits; loose surface sand/stone may be gatherable | Glass, ceramics, refractory parts, cementitious products, graded road aggregate |
+| **Conductive Ore** | Mineable copper-bearing deposits; exposed native copper may be gatherable | Copper, wire, coils, motors, generators, power distribution, electronics |
+| **Carbonaceous Feedstock** | Mineable coal/graphite/bituminous shale; loose carbonaceous fragments may be gatherable | Coke/reductant, graphite electrodes, carbon composites, and compatible bituminous binder fractions where source composition supports them |
+| **Veyrium (Vy, fictional Z=119)** | Rare mineable exotic deposit | Superconducting/field-conductive dopant for advanced coils, mag-lev guidance, high-efficiency transmission, precision field equipment |
+| **Aetherium (Ae, fictional Z=120)** | Rare mineable exotic deposit | Metastable energy-lattice material for advanced storage cores and compact power modules; stores energy but does not generate it |
+
+Veyrium and Aetherium are entirely fictional game elements. Their symbols, atomic numbers, and properties are worldbuilding devices, not claims about real chemistry or actual discovered elements.
+
+**What builds what:** steel requires Ferric Ore plus Carbonaceous Feedstock; asphalt requires Silicate aggregate plus a suitable carbonaceous/bituminous binder; concrete/foundations use silicate-derived binder and aggregate; conventional motors combine conductive coils and ferric magnetic/structural parts; mag-lev adds Veyrium field components and may use Aetherium storage; electronics use Conductive Ore-derived conductors and Silicate-derived glass/ceramic substrates. Advanced construction bots combine steel structures, electrical components, and ceramic/glass parts.
+
+**Trees are not assumed.** Forest biomass/timber is an optional biome feature: standing trees are Harvest sources, fallen wood is Gather; barren moons/asteroids can omit biomass entirely. Timber may offer efficient local recipes for early structures, packaging, or biofuel, but no core progression should require Earth-like flora. A scenario without Carbonaceous Feedstock needs an explicit alternate binder/fuel/import chain; do not silently grant asphalt ingredients.
+
+**Energy is a produced/stored/consumed utility, not a seventh mined resource.** Generation comes from facilities and map conditions (solar, wind, geothermal, hydro, fuel, or later fusion); conductive materials build generators, grids, and motors; batteries store energy; Aetherium improves advanced storage but is not a free energy source. Existing vehicle battery state remains a consumer-side constraint until an explicit generation/storage network is implemented.
+
+All abundance, grades, recipe ratios, generation rates, and capture rates remain scenario-owned. The candidate roster and recipe families are tracked in [issue #27](https://github.com/TrentBest/ConstructorBots/issues/27). This proposal does not expand the current `ResourceKind` enum or claim these recipes are implemented.
+
 ## Mine extraction and dirt-to-pavement progression
 
 The starter mine-road loop is now implemented separately from the original track-based freight chain. A ResourceMine has finite integer stock and a fixture-defined extraction rate. MineRoadSystem.ConnectDirtRoad links it to an explicit transfer facility at zero construction cost/work. A service lane has one assigned vehicle and requires mining and cargo-handling tools plus an explicit road-vehicle mass profile. A vehicle cannot be assigned to multiple service lanes simultaneously; the assignment invariant is enforced across the registered lane set before ownership is recorded. A completed cycle delivers to the named receiver and returns the hauler to the mine endpoint.
