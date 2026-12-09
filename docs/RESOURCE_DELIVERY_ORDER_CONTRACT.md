@@ -1,20 +1,20 @@
 # Resource delivery order contract
 
-**Status:** first sequential executor implemented and CI-verified. Simulation #289 and Pages #504 both passed at exact source `29f1f5f05f4ceba3de96b90750f1a4088ed8cd3c`; Pages uploaded artifact `16258176300`. The deployment gate was skipped.
+**Status:** sequential delivery-order execution now supports complete staged controlled-junction passages through the existing reservation/tick authority. Simulation #295 and Pages #510 passed at exact source `e29c77994fd49bc5617656f68ecc4d954e20a496`; Pages uploaded artifact `16258276469`. A follow-on regression now checks replay stability at every junction-order operation; verification for that added assertion is pending. Pages deployment remains skipped.
 **Owner:** ConstructorBots owns order lifecycle and physical logistics policy. Existing simulation subsystems remain authoritative for route planning, movement, controlled intersections, finite acquisition, inventory, and cargo handoffs.
 
 ## Purpose and scope
 
 A delivery order composes the read-only `ResourceDeliveryTripPlan` with existing mutation APIs. The first executable slice turns one accepted plan into a bounded, observable, retry-safe delivery and return trip. It is an API-level simulation transaction, not yet a player-facing control.
 
-The supported slice is deliberately narrow: one vehicle, one finite source, one resource kind, one receiver, one requested quantity, and one return node. It accepts only circuits that do not require a controlled-intersection passage. Multi-vehicle dispatch, simultaneous execution, durable recovery, and generalized production scheduling are not included.
+The supported slice is deliberately narrow: one vehicle, one finite source, one resource kind, one receiver, one requested quantity, and one return node. Complete through-passages at explicitly registered controlled intersections are supported; a route leg that starts or terminates inside a controlled junction remains unstaged and is rejected. Multi-vehicle dispatch, simultaneous execution, durable recovery, and generalized production scheduling are not included.
 
 ## Accepted order
 
 `Simulation.CreateResourceDeliveryOrder(orderId, vehicleId, sourceId, destinationFacilityId, quantity)`:
 - Requires a nonblank, unique order ID within the Simulation instance and a positive quantity.
 - Captures the current `ResourceDeliveryTripPlan`, resource kind, exact requested quantity, and original vehicle node as the return node.
-- Rejects an infeasible plan, a requested quantity above the planner's currently feasible quantity, or any circuit requiring a controlled-intersection passage.
+- Rejects an infeasible plan, a requested quantity above the planner's currently feasible quantity, any circuit with an unstaged controlled-intersection leg, or a vehicle that already has a non-completed delivery order.
 - Does not reserve source stock, receiver capacity, traffic, or energy. Existing authorities validate live state when each mutation occurs.
 
 The order snapshot is exposed by `GetResourceDeliveryOrder`. The order's route plan is retained internally; callers receive an immutable `ResourceDeliveryOrderSnapshot`.
@@ -44,17 +44,17 @@ The journal is in-memory and scoped to one Simulation instance. It is not durabl
 
 ## Existing authorities and invariants
 
-- **Route and movement:** the accepted plan's outbound, delivery, and return segment lists are executed through `Simulation.Move`. Each ordinary leg is one movement command; live route openness, position, and energy are revalidated by the movement authority.
+- **Route and movement:** the accepted plan compiles outbound, delivery, and return legs into ordered `Move` and `IntersectionPassage` actions. Ordinary chunks use `Simulation.Move`; a complete junction passage uses `RequestIntersectionPassage` and `AdvanceTrafficTick`. The intersection controller alone charges incoming/outgoing segment energy and moves the vehicle through the conflict zone. The executor never bypasses either authority.
 - **Acquisition:** `Simulation.AcquireResource` now accepts a lifetime maximum quantity. The order passes its exact requested quantity to the existing `ResourceAcquisitionJob`; a partial final capture cycle is capped at the remaining order quantity.
 - **Cargo handoff:** the receiver unload uses `Simulation.UnloadCargo` with the exact requested manifest. The existing atomic inventory preflight and typed `CargoTransferReceipt` remain authoritative.
 - **Conservation:** the source reserve is debited only by successful capture; captured units enter vehicle cargo; the receiver is credited only by the successful unload. Replay must not duplicate source debit, movement energy charge, cargo, or receiver credit.
-- **Controlled intersections:** all circuits with controlled-intersection passages are rejected by this first executor. No route may bypass `RequestIntersectionPassage` and `AdvanceTrafficTick`.
+- **Controlled intersections:** fully staged through-passages are executed by retaining a pending intersection/reservation ID in the order snapshot and advancing the existing global `AdvanceTrafficTick` authority until the reservation clears. The route action advances only after clearance. Routes beginning or ending inside a controlled junction remain infeasible; no alternate traffic authority is introduced.
 - **Construction:** the order does not consume a construction-project manifest or advance project work. `ConstructionSystem` remains the authority for approvals, materials, crews, equipment, and work.
 
 ## Verified evidence and remaining work
 
-Simulation #295 verifies duplicate order rejection; rejection of overlapping active orders on one vehicle; a complete non-junction outbound/acquisition/delivery/return circuit; exact bounded capture including a partial final cycle; same-operation replay; conflicting arguments; a blocked receiver-capacity handoff with stable blocked-operation replay and successful retry under a new operation ID; fresh acquisition session for a subsequent order; one receiver credit and typed receipt; cargo conservation; and fail-closed rejection of a controlled-junction circuit. Pages #510 runs the same-source deterministic harness, validates the order projection, and uploads the source-derived process schematic. Neither workflow deployed Pages.
+Simulation #295 verifies duplicate order rejection; rejection of overlapping active orders on one vehicle; a complete non-junction delivery; bounded partial-final-cycle capture; same-operation replay and argument conflicts; blocked receiver-capacity recovery; fresh acquisition after completion; and a complete controlled-junction circuit with two cleared reservations, vehicle return, exact receiver credit, and cargo conservation. The junction fixture advances request → grant/occupancy → multi-tick traversal → clearance on both outbound and return legs. Pages #510 ran the same-source deterministic harness and uploaded the process schematic. A new assertion now replays each junction-order operation and compares vehicle position, energy, and reservation state to prove replay does not advance traffic twice; this new assertion awaits exact-revision CI.
 
-Still required: controlled-junction request/wait/grant/occupancy/clearance as replayable order steps; failure-injection and stale-state tests at every mutation boundary; concurrency policy; cancellation/compensation; approved construction-project integration; and a consequential player-controlled scenario. The current Pages diagram is a deterministic process schematic, not a live player session or a spatial map.
+Still required: targeted interruption/recovery tests around pending reservations and route changes; concurrency policy; cancellation/compensation; approved construction-project integration; and a consequential player-controlled scenario. The global traffic tick intentionally remains the shared traffic authority and may advance other registered traffic systems in the same Simulation tick. The current Pages diagram is a deterministic process schematic, not a live player session or a spatial map.
 
 Do not create a second route graph, traffic manager, inventory ledger, or construction lifecycle to fill these gaps. Extend the existing domain owners and keep every documented claim tied to executable evidence.
