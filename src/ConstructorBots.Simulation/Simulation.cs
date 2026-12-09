@@ -571,9 +571,11 @@ public sealed partial class Simulation
     /// Advances a co-located vehicle's source job into its capacity-limited cargo.
     /// Collection tooling and cargo handling are both explicit vehicle capabilities.
     /// </summary>
-    public int AcquireResource(string vehicleId, string sourceId, int ticks)
+    public int AcquireResource(
+        string vehicleId, string sourceId, int ticks, int maximumTotalQuantity = int.MaxValue)
     {
         if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+        if (maximumTotalQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(maximumTotalQuantity));
         var vehicle = VehicleById(vehicleId);
         EnsureVehicleNotInLiftTransit(vehicleId);
         if (!_resourceSources.TryGetValue(sourceId, out var registration))
@@ -597,11 +599,13 @@ public sealed partial class Simulation
                 throw new InvalidOperationException($"Vehicle {vehicleId} already has an active acquisition job at {existing.Source.Profile.SourceId}.");
             if (!ReferenceEquals(existing.Source, registration.Source))
                 _resourceAcquisitionJobs.Remove(vehicleId);
+            else if (existing.MaximumTotalQuantity != maximumTotalQuantity)
+                throw new InvalidOperationException($"Vehicle {vehicleId} already has an acquisition job with quantity limit {existing.MaximumTotalQuantity}; requested limit {maximumTotalQuantity} conflicts.");
         }
 
         if (!_resourceAcquisitionJobs.TryGetValue(vehicleId, out var job))
         {
-            job = new ResourceAcquisitionJob(registration.Source, vehicle.Cargo, registration.Source.Profile.RequiredTool);
+            job = new ResourceAcquisitionJob(registration.Source, vehicle.Cargo, registration.Source.Profile.RequiredTool, maximumTotalQuantity);
             _resourceAcquisitionJobs.Add(vehicleId, job);
         }
 
