@@ -306,6 +306,85 @@ function appendResourceDeliveryJunctionScene(root, junction) {
   root.append(figure);
 }
 
+
+function appendConstructionDeliveryScene(root, project) {
+  if (!project || project.orderStatus !== "Completed"
+      || project.projectState !== "WorkComplete" || project.laneSurface !== "Pavement"
+      || project.mineLevel !== 1 || project.deliveredMaterial !== 0
+      || project.mineDeliveryQuantity <= 0 || !Array.isArray(project.projectCrew)
+      || project.projectCrew.length === 0) {
+    throw new Error("Completed construction-delivery payoff projection is incomplete");
+  }
+
+  const figure = document.createElement("figure");
+  figure.className = "scenario-scene";
+  const header = document.createElement("div");
+  header.className = "scenario-scene-heading";
+  const title = document.createElement("strong");
+  title.textContent = "MATERIAL DELIVERY / CONSTRUCTION PAYOFF";
+  const classification = document.createElement("span");
+  classification.textContent = "SIMULATION + ASSERTION DERIVED";
+  header.append(title, classification);
+  figure.append(header);
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 1080 286");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-labelledby", "construction-order-title construction-order-description");
+  const add = (tag, attributes = {}, content = null) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+    if (content !== null) element.textContent = content;
+    svg.append(element);
+    return element;
+  };
+
+  add("title", { id: "construction-order-title" }, "Finite resource delivery funds a real mine-road construction upgrade");
+  add("desc", { id: "construction-order-description" },
+    project.orderId + " delivered the approved material manifest to " + project.projectId
+    + ". The crane completed the project, the lane became pavement, and the mine reached level "
+    + project.mineLevel + " after an ore delivery.");
+  add("rect", { x: 1, y: 1, width: 1078, height: 284, rx: 12, class: "scene-backdrop" });
+
+  const nodes = [
+    { x: 120, title: "FINITE DEPOSIT", detail: project.sourceRemaining + " UNITS REMAIN" },
+    { x: 330, title: "APPROVED SITE", detail: "BRIDGE KIT / DELIVERED" },
+    { x: 540, title: "CONSTRUCTION", detail: "CRANE / WORK COMPLETE" },
+    { x: 750, title: "MINE SERVICE", detail: "PAVEMENT / LEVEL " + project.mineLevel },
+    { x: 960, title: "WAREHOUSE", detail: project.yardRawOre + " ORE DELIVERED" }
+  ];
+  add("path", { d: "M120 112 H960", class: "scene-road-bed" });
+  add("path", { d: "M120 120 H960", class: "scene-road-bed scene-road-bed-secondary" });
+  [[120,330],[330,540],[540,750],[750,960]].forEach(([from,to]) => {
+    add("path", { d: "M" + (from + 16) + " 116 H" + (to - 16), class: "scene-flow-line" });
+    add("path", { d: "M" + (to - 27) + " 107 L" + (to - 14) + " 116 L" + (to - 27) + " 125", class: "scene-flow-arrow" });
+  });
+  nodes.forEach((node, index) => {
+    add("rect", { x: node.x - 96, y: 58, width: 192, height: 118, rx: 8, class: "scene-node" });
+    add("text", { x: node.x, y: 82, class: "scene-kicker", "text-anchor": "middle" }, "0" + (index + 1));
+    add("text", { x: node.x, y: 127, class: "scene-value", "text-anchor": "middle" }, node.title);
+    add("text", { x: node.x, y: 146, class: "scene-meta", "text-anchor": "middle" }, node.detail);
+  });
+  add("rect", { x: 520, y: 97, width: 40, height: 19, rx: 4, class: "scene-hauler-body" });
+  add("path", { d: "M560 100 H571 L579 116 H560 Z", class: "scene-hauler-cab" });
+  add("circle", { cx: 530, cy: 120, r: 4, class: "scene-wheel" });
+  add("circle", { cx: 565, cy: 120, r: 4, class: "scene-wheel" });
+
+  add("text", { x: 540, y: 210, class: "scene-lane-label", "text-anchor": "middle" },
+    "ORDER " + project.orderStatus.toUpperCase() + " · PROJECT " + project.projectState.toUpperCase());
+  add("text", { x: 540, y: 231, class: "scene-lane-meta", "text-anchor": "middle" },
+    project.deliveredMaterial + " BRIDGE KIT REMAIN AT SITE · " + project.mineDeliveryQuantity
+    + " ORE MOVED AFTER PAVING · CREW " + project.projectCrew.join(", "));
+  add("text", { x: 540, y: 258, class: "scene-lane-meta", "text-anchor": "middle" },
+    "DIRT → APPROVED WORK → PAVEMENT → OPERATIONAL LANE");
+
+  figure.append(svg);
+  const caption = document.createElement("figcaption");
+  caption.textContent = "A deterministic end-to-end fixture: a finite-source order supplies an approved project manifest; the existing ConstructionSystem consumes the material and crew; the mine-road adapter changes surface only at WorkComplete; an eligible hauler then delivers ore. This is a process view, not a spatial map, live save, or player session.";
+  figure.append(caption);
+  root.append(figure);
+}
+
 function loadScenarioProjection() {
   const root = document.querySelector("#scenario-snapshot");
   if (!root) return;
@@ -360,6 +439,7 @@ function loadScenarioProjection() {
       appendMineRoadScene(root, report.mineRoads);
       appendResourceDeliveryOrderScene(root, report.resourceDeliveryOrder);
       appendResourceDeliveryJunctionScene(root, report.resourceDeliveryOrderJunction);
+      appendConstructionDeliveryScene(root, report.constructionDeliveryOrder);
 
       const grid = document.createElement("div");
       grid.className = "scenario-metrics";
