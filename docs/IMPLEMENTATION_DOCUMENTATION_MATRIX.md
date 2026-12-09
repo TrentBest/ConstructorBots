@@ -238,3 +238,6 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 
 
 | Unstaged controlled-junction feasibility gate | `ResourceDeliveryTripPlan.HasExecutableIntersectionPassages` and `IsFeasible` in `ResourceDeliveryPlanning.cs` | `ResourceDeliveryPlanningAssertions.Run` verifies a circuit that starts/ends within a controlled intersection is unstaged, has no route actions, and is infeasible | Delivery route command-boundary label states `UNSTAGED CIRCUITS ARE INFEASIBLE` | Prevents planning feasibility from overstating executable routes; does not add dispatch or reservation behavior |
+
+
+| Pre-MVP visual evidence and image/data pairing | `site/index.html`, `site/styles.css`, `site/app.js`, source-derived scenario report, and [Visual Evidence Standard](VISUAL_EVIDENCE_STANDARD.md) | Owner-aligned acceptance requirement: every major data exhibit is paired with relevant imagery; source-derived visuals share fixture/revision provenance; conceptual art is labeled and never used as proof | Presentation gate established; implementation/art coverage still requires a visual pass before MVP acceptance. |
