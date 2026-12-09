@@ -136,11 +136,12 @@ public sealed class ResourceSource
         RemainingStock = initialStock;
     }
 
-    internal int CaptureInto(Inventory destination)
+    internal int CaptureInto(Inventory destination, int maximumQuantity)
     {
         ArgumentNullException.ThrowIfNull(destination);
+        if (maximumQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(maximumQuantity));
         if (RemainingStock == 0) return 0;
-        var quantity = Math.Min(Profile.CaptureRate.UnitsPerWorkCycle, RemainingStock);
+        var quantity = Math.Min(Math.Min(Profile.CaptureRate.UnitsPerWorkCycle, RemainingStock), maximumQuantity);
         // Preflight the destination before consuming the source reserve.
         destination.EnsureCanAdd(Profile.Resource, quantity);
         destination.Add(Profile.Resource, quantity);
@@ -160,19 +161,28 @@ public sealed class ResourceAcquisitionJob
     public ResourceCollectionTool EquippedTool { get; }
     public int WorkTicksIntoCycle { get; private set; }
     public int TotalCaptured { get; private set; }
-    public bool IsComplete => Source.RemainingStock == 0;
+    /// <summary>The hard lifetime quantity limit for this acquisition job.</summary>
+    public int MaximumTotalQuantity { get; }
+    public int RemainingQuantity => Math.Max(0, MaximumTotalQuantity - TotalCaptured);
+    public bool IsComplete => RemainingQuantity == 0 || Source.RemainingStock == 0;
 
-    public ResourceAcquisitionJob(ResourceSource source, Inventory destination, ResourceCollectionTool equippedTool)
+    public ResourceAcquisitionJob(
+        ResourceSource source,
+        Inventory destination,
+        ResourceCollectionTool equippedTool,
+        int maximumTotalQuantity = int.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(destination);
         if (!Enum.IsDefined(equippedTool)) throw new ArgumentOutOfRangeException(nameof(equippedTool));
+        if (maximumTotalQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(maximumTotalQuantity));
         if (source.Profile.RequiredTool != equippedTool)
             throw new InvalidOperationException(
                 $"{source.Profile.Method} source {source.Profile.SourceId} requires {source.Profile.RequiredTool}; equipped tool is {equippedTool}.");
         Source = source;
         Destination = destination;
         EquippedTool = equippedTool;
+        MaximumTotalQuantity = maximumTotalQuantity;
     }
 
     /// <summary>Advances discrete work ticks and returns the quantity captured during this call.</summary>
@@ -186,7 +196,7 @@ public sealed class ResourceAcquisitionJob
         // preflight. Retry that same completed cycle before consuming more work.
         if (WorkTicksIntoCycle >= Source.Profile.CaptureRate.WorkTicksPerCycle)
         {
-            var pendingCapture = Source.CaptureInto(Destination);
+            var pendingCapture = Source.CaptureInto(Destination, RemainingQuantity);
             TotalCaptured = checked(TotalCaptured + pendingCapture);
             capturedThisAdvance = checked(capturedThisAdvance + pendingCapture);
             WorkTicksIntoCycle = 0;
@@ -201,7 +211,7 @@ public sealed class ResourceAcquisitionJob
             // CaptureInto preflights destination inventory before mutating either side.
             // If it throws, the completed work-cycle marker remains at the threshold;
             // the next Advance retries this capture without requiring another work tick.
-            var captured = Source.CaptureInto(Destination);
+            var captured = Source.CaptureInto(Destination, RemainingQuantity);
             TotalCaptured = checked(TotalCaptured + captured);
             capturedThisAdvance = checked(capturedThisAdvance + captured);
             WorkTicksIntoCycle = 0;
