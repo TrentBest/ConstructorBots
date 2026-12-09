@@ -51,14 +51,11 @@ internal static class ConstructionDeliveryOrderAssertions
         var project = construction.CreateProject("project-road-paving", "project-road-design", "project-site",
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 2 }, workRequired: 3);
-        construction.ApproveProject(project.Id);
-
         var roads = new MineRoadSystem(simulation,
             new RoadClassSpecification(RoadSurface.Dirt, 30, 20, 1),
             new RoadClassSpecification(RoadSurface.Pavement, 60, 40, 1));
         var mine = roads.RegisterMine("project-mine", "project-site-node", ResourceKind.RawOre, stock: 10, extractionPerCycle: 1);
         roads.ConnectDirtRoad("project-upgrade-lane", mine.Id, yard.Id, receiverThroughputPerCycle: 8);
-        roads.BeginPavementUpgrade("project-upgrade-lane", construction, project.Id);
 
         var sourceProfile = new ResourceAcquisitionProfile("bridgekit-deposit", ResourceKind.BridgeKit,
             ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill,
@@ -77,6 +74,9 @@ internal static class ConstructionDeliveryOrderAssertions
         Throws<InvalidOperationException>(() => simulation.CreateConstructionDeliveryOrder(
             "unapproved-order", hauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
             "project material dispatch must require explicit construction approval");
+
+        construction.ApproveProject(project.Id);
+        roads.BeginPavementUpgrade("project-upgrade-lane", construction, project.Id);
 
         var accepted = simulation.CreateConstructionDeliveryOrder(
             "project-material-order", hauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 2);
