@@ -82,11 +82,43 @@ internal static class ResourceDeliveryPlanningAssertions
         controlled.AddVehicle(controlledVehicle);
         var controlledPlan = controlled.PlanResourceDeliveryTrip(
             controlledVehicle.Id, controlledProfile.SourceId, "junction-receiver");
-        if (!controlledPlan.IsFeasible || !controlledPlan.RequiresIntersectionPassage)
-            throw new InvalidOperationException("A complete circuit must identify controlled-junction passage on any leg without reserving or traversing it.");
+        if (!controlledPlan.IsFeasible || !controlledPlan.RequiresIntersectionPassage
+            || !controlledPlan.HasCompleteIntersectionPassagePlan
+            || controlledPlan.IntersectionPassages.Count != 3
+            || controlledPlan.IntersectionPassages[0] != new ResourceDeliveryIntersectionPassage(
+                ResourceDeliveryLeg.Outbound, "circuit-junction", "junction", "home-in", "source-in", 2)
+            || controlledPlan.IntersectionPassages[1] != new ResourceDeliveryIntersectionPassage(
+                ResourceDeliveryLeg.Delivery, "circuit-junction", "junction", "source-in", "receiver-out", 2)
+            || controlledPlan.IntersectionPassages[2] != new ResourceDeliveryIntersectionPassage(
+                ResourceDeliveryLeg.Return, "circuit-junction", "junction", "receiver-out", "home-in", 2))
+            throw new InvalidOperationException("A complete circuit must expose ordered incoming/outgoing junction handoffs for all three legs, including traversal duration.");
         if (controlledVehicle.NodeId != "home" || controlledVehicle.Energy != 20
             || controlled.Intersections["circuit-junction"].Reservations.Count != 0)
             throw new InvalidOperationException("Controlled-junction-aware planning must remain read-only and must not reserve traffic.");
+
+        var terminal = new Simulation();
+        terminal.Tracks.AddNode(new TrackNode("approach", 0, 1));
+        terminal.Tracks.AddNode(new TrackNode("terminal-junction", 1, 1));
+        terminal.Tracks.AddNode(new TrackNode("branch-a", 2, 1));
+        terminal.Tracks.AddNode(new TrackNode("branch-b", 1, 2));
+        terminal.Tracks.AddNode(new TrackNode("branch-c", 1, 0));
+        terminal.Tracks.Add(new TrackSegment("approach-in", "approach", "terminal-junction", 1));
+        terminal.Tracks.Add(new TrackSegment("branch-a-out", "terminal-junction", "branch-a", 1));
+        terminal.Tracks.Add(new TrackSegment("branch-b-out", "terminal-junction", "branch-b", 1));
+        terminal.Tracks.Add(new TrackSegment("branch-c-out", "terminal-junction", "branch-c", 1));
+        terminal.RegisterAtGradeIntersection("terminal-gate", "terminal-junction",
+            ["approach-in"], ["branch-a-out", "branch-b-out", "branch-c-out"]);
+        var terminalProfile = new ResourceAcquisitionProfile(
+            "terminal-ore", ResourceKind.RawOre, ResourceAcquisitionMethod.Gather,
+            ResourceCollectionTool.HandCollection, new ResourceCaptureRate(1, 1));
+        terminal.RegisterResourceSource(new ResourceSource(terminalProfile, 2), "terminal-junction");
+        terminal.AddFacility(new Facility("terminal-receiver", "approach", FacilityKind.Warehouse, new Inventory()));
+        terminal.AddVehicle(new Vehicle("terminal-hauler", VehicleRole.General, "approach", 10, 2,
+            VehicleTool.HandCollection | VehicleTool.CargoHandling));
+        var terminalPlan = terminal.PlanResourceDeliveryTrip("terminal-hauler", "terminal-ore", "terminal-receiver");
+        if (terminalPlan.HasCompleteIntersectionPassagePlan
+            || !terminalPlan.UnstagedIntersectionNodeIds.Contains("terminal-junction", StringComparer.Ordinal))
+            throw new InvalidOperationException("A circuit ending at a controlled junction must be marked unstaged rather than advertising an executable through-passage.");
     }
 
     public static object CreateProjection()
@@ -144,6 +176,9 @@ internal static class ResourceDeliveryPlanningAssertions
                 plan.HasCircuitEnergy,
                 plan.HasDestinationCapacity,
                 plan.RequiresIntersectionPassage,
+                intersectionPassages = plan.IntersectionPassages,
+                unstagedIntersectionNodeIds = plan.UnstagedIntersectionNodeIds,
+                plan.HasCompleteIntersectionPassagePlan,
                 plan.IsFeasible
             }).ToArray(),
             worldUnchanged = world.Vehicles["circuit-hauler"].NodeId == "yard"
@@ -151,7 +186,7 @@ internal static class ResourceDeliveryPlanningAssertions
                 && source.RemainingStock == 8
                 && receiver.Stock.TotalQuantity == 0
                 && world.Intersections.Count == 0,
-            boundary = "Read-only three-leg plan: yard to source, source to receiver, and receiver back to yard. Total energy includes the return leg; quantity is bounded by source stock, vehicle cargo, and receiver capacity. No vehicle moved, energy was spent, source was debited, inventory was transferred, or traffic reservation was requested."
+            boundary = "Read-only three-leg plan: yard to source, source to receiver, and receiver back to yard. Total energy includes the return leg; quantity is bounded by source stock, vehicle cargo, and receiver capacity. Controlled junctions include ordered incoming/outgoing handoff instructions and traversal ticks; a route starting or ending inside a junction is marked unstaged. No vehicle moved, energy was spent, source was debited, inventory was transferred, or traffic reservation was requested."
         };
     }
 }
