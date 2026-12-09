@@ -50,6 +50,9 @@ internal static class ResourceDeliveryOrderAssertions
 
         var accepted = simulation.CreateResourceDeliveryOrder(
             "order-0001", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 5);
+        Throws<InvalidOperationException>(() => simulation.CreateResourceDeliveryOrder(
+            "overlapping-order", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 1),
+            "one vehicle cannot accept overlapping delivery orders against the same mutable world state");
         Check(accepted.Status == ResourceDeliveryOrderStatus.Accepted
             && accepted.PlannedQuantity == 5 && accepted.ReturnNodeId == "order-yard",
             "order acceptance must snapshot the exact quantity and original return node");
