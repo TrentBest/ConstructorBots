@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace ConstructorBots.Simulation;
 
 [Flags]
-public enum VehicleTool { None = 0, MiningDrill = 1, CargoHandling = 2 }
+public enum VehicleTool { None = 0, MiningDrill = 1, CargoHandling = 2, HandCollection = 4, HarvestingImplement = 8 }
 
 public enum FacilityKind { Mine, ResourceDump, FreightInterchange, Refinery, Pallet, Warehouse }
 public enum VehicleRole { Miner, Transfer, Freight, General }
@@ -12,13 +12,23 @@ public enum ResourceKind { RawOre, RefinedAlloy, BridgeKit }
 public sealed class Inventory
 {
     private readonly SortedDictionary<ResourceKind, int> _items = new();
+    public int? Capacity { get; }
+    public int TotalQuantity => _items.Values.Sum();
     public int this[ResourceKind resource] => _items.GetValueOrDefault(resource);
     public IReadOnlyDictionary<ResourceKind, int> Items => _items;
+
+    public Inventory(int? capacity = null)
+    {
+        if (capacity is <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
+        Capacity = capacity;
+    }
 
     internal void EnsureCanAdd(ResourceKind resource, int quantity)
     {
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
         _ = checked(this[resource] + quantity);
+        if (Capacity is int capacity && checked(TotalQuantity + quantity) > capacity)
+            throw new InvalidOperationException($"Inventory capacity {capacity} would be exceeded by adding {quantity} units.");
     }
 
     internal void EnsureCanRemove(ResourceKind resource, int quantity)
@@ -53,7 +63,7 @@ public sealed class Vehicle
     public int BatteryCapacity { get; }
     public int Energy { get; internal set; }
     public int CargoCapacity { get; }
-    public Inventory Cargo { get; } = new();
+    public Inventory Cargo { get; }
 
     public Vehicle(string id, VehicleRole role, string nodeId, int batteryCapacity, int cargoCapacity, VehicleTool tools = VehicleTool.None)
     {
@@ -66,6 +76,7 @@ public sealed class Vehicle
         BatteryCapacity = batteryCapacity;
         Energy = batteryCapacity;
         CargoCapacity = cargoCapacity;
+        Cargo = new Inventory(cargoCapacity);
     }
 
     public int CargoCount => Cargo.Items.Values.Sum();
@@ -434,6 +445,8 @@ public sealed partial class Simulation
 {
     private readonly Dictionary<string, Facility> _facilities = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string NodeId, ResourceSource Source)> _resourceSources = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ResourceAcquisitionJob> _resourceAcquisitionJobs = new(StringComparer.Ordinal);
     private readonly List<string> _events = new();
     private readonly List<CargoTransferReceipt> _cargoTransfers = new();
     private readonly HashSet<string> _relocatingFacilities = new(StringComparer.Ordinal);
@@ -505,6 +518,59 @@ public sealed partial class Simulation
         if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
         _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}");
+    }
+
+    /// <summary>Registers a finite acquisition source at a coordinate-bearing track node.</summary>
+    public void RegisterResourceSource(ResourceSource source, string nodeId)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (!Tracks.ContainsNode(nodeId)) throw new InvalidOperationException($"Resource source {source.Profile.SourceId} references unknown track node {nodeId}.");
+        if (!_resourceSources.TryAdd(source.Profile.SourceId, (nodeId, source)))
+            throw new InvalidOperationException($"Duplicate resource source {source.Profile.SourceId}.");
+        _events.Add($"resource.source.registered:{source.Profile.SourceId}:{source.Profile.Method}:{source.Profile.Resource}:{nodeId}:stock={source.RemainingStock}");
+    }
+
+    /// <summary>
+    /// Advances a co-located vehicle's source job into its capacity-limited cargo.
+    /// Collection tooling and cargo handling are both explicit vehicle capabilities.
+    /// </summary>
+    public int AcquireResource(string vehicleId, string sourceId, int ticks)
+    {
+        if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+        var vehicle = VehicleById(vehicleId);
+        EnsureVehicleNotInLiftTransit(vehicleId);
+        if (!_resourceSources.TryGetValue(sourceId, out var registration))
+            throw new InvalidOperationException($"Unknown resource source {sourceId}.");
+        if (vehicle.NodeId != registration.NodeId)
+            throw new InvalidOperationException($"Vehicle {vehicleId} is at {vehicle.NodeId}, not resource source {sourceId} at {registration.NodeId}.");
+
+        var requiredTool = registration.Source.Profile.RequiredTool switch
+        {
+            ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
+            ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
+            ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
+            _ => throw new ArgumentOutOfRangeException(nameof(sourceId))
+        };
+        RequireTool(vehicle, requiredTool);
+        RequireTool(vehicle, VehicleTool.CargoHandling);
+
+        if (_resourceAcquisitionJobs.TryGetValue(vehicleId, out var existing))
+        {
+            if (!ReferenceEquals(existing.Source, registration.Source) && !existing.IsComplete)
+                throw new InvalidOperationException($"Vehicle {vehicleId} already has an active acquisition job at {existing.Source.Profile.SourceId}.");
+            if (!ReferenceEquals(existing.Source, registration.Source))
+                _resourceAcquisitionJobs.Remove(vehicleId);
+        }
+
+        if (!_resourceAcquisitionJobs.TryGetValue(vehicleId, out var job))
+        {
+            job = new ResourceAcquisitionJob(registration.Source, vehicle.Cargo, registration.Source.Profile.RequiredTool);
+            _resourceAcquisitionJobs.Add(vehicleId, job);
+        }
+
+        var captured = job.Advance(ticks);
+        _events.Add($"resource.acquired:{vehicleId}:{sourceId}:captured={captured}:cargo={vehicle.CargoCount}/{vehicle.CargoCapacity}:sourceRemaining={registration.Source.RemainingStock}:work={job.WorkTicksIntoCycle}");
+        return captured;
     }
 
     public void Extract(string vehicleId, string mineId, ResourceKind resource, int quantity)
