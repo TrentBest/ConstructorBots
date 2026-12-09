@@ -563,9 +563,6 @@ public sealed partial class Simulation
             ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
             _ => VehicleTool.None
         };
-        var hasTools = (vehicle.Tools & tool) == tool
-            && (vehicle.Tools & VehicleTool.CargoHandling) == VehicleTool.CargoHandling;
-
         return new ResourceSourceTripPlan(
             vehicle.Id, sourceId, vehicle.NodeId, registration.NodeId,
             Array.AsReadOnly(route.ToArray()), energyRequired, vehicle.Energy,
