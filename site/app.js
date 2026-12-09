@@ -1027,6 +1027,48 @@ function loadScenarioProjection() {
       dispatchPanel.append(dispatchBoundary);
       root.append(dispatchPanel);
 
+
+      const mobility = report.vehicleMobility;
+      if (!mobility || mobility.schema !== "constructorbots.vehicle-mobility-projection.v1"
+          || mobility.fixture !== "owner-defined-dirt-large-wheel-compatibility"
+          || mobility.evidenceKind !== "deterministic-simulation-fixture"
+          || !Array.isArray(mobility.cases) || mobility.cases.length !== 3) {
+        throw new Error("Vehicle mobility projection is missing or has an unsupported shape");
+      }
+      const mobilityPanel = document.createElement("section");
+      mobilityPanel.className = "scenario-detail-panel scenario-mobility-panel";
+      const mobilityHeading = document.createElement("h4");
+      mobilityHeading.textContent = "ROAD GATE / VEHICLE MOBILITY COMPATIBILITY";
+      mobilityPanel.append(mobilityHeading);
+      const mobilityStatus = document.createElement("p");
+      mobilityStatus.className = "scenario-dispatch-status";
+      mobilityStatus.textContent = "OWNER-DEFINED RULE · DETERMINISTIC SIMULATION FIXTURE · NOT LIVE TELEMETRY";
+      mobilityPanel.append(mobilityStatus);
+      const mobilityRule = document.createElement("p");
+      mobilityRule.className = "scenario-dispatch-identity";
+      mobilityRule.textContent = mobility.road.technology + " ROAD · REQUIRED " + mobility.road.requiredInterface
+        + " · ACCEPTED SIZE " + mobility.road.acceptedSizes.join(", ");
+      mobilityPanel.append(mobilityRule);
+      const mobilityCases = document.createElement("ol");
+      mobilityCases.className = "scenario-dispatch-stages";
+      mobility.cases.forEach((item) => {
+        const row = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = item.vehicleId + " · " + item.outcome;
+        const detail = document.createElement("span");
+        detail.textContent = item.interfaceKind + "/" + item.size
+          + " · LANE MUTATION " + (item.laneMutation ? "YES" : "NO")
+          + " · ASSIGNMENT EVENT " + (item.assignmentEvent ? "YES" : "NO");
+        row.append(title, detail);
+        mobilityCases.append(row);
+      });
+      mobilityPanel.append(mobilityCases);
+      const mobilityBoundary = document.createElement("p");
+      mobilityBoundary.className = "scenario-dispatch-boundary";
+      mobilityBoundary.textContent = mobility.boundary;
+      mobilityPanel.append(mobilityBoundary);
+      root.append(mobilityPanel);
+
       const routeSummary = document.createElement("p");
       routeSummary.className = "scenario-route-summary";
       const plannedEnergy = report.tracks.filter((track) => plannedSegments.has(track.id)).reduce((total, track) => total + track.energyCost, 0);
