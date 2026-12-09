@@ -88,6 +88,16 @@
       "source": "tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs"
     },
     {
+      "claim": "Simulation #249 passed registered-node vehicle acquisition, capacity-blocked retry, location/tool gating, and source-conservation assertions at exact source b47163cc01ab4d2208f0504eb7a9e588474aa182.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48227393087"
+    },
+    {
+      "claim": "Pages #445 validated and deployed the registered-node/vehicle-cargo source-derived acquisition projection at exact source b47163cc01ab4d2208f0504eb7a9e588474aa182.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48227393372"
+    },
+    {
       "claim": "Simulation #241 passed the finite-source acquisition assertions at exact source 72663ef9035b38bc67ce7510049ce97d3e283fc4.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48221341185"
