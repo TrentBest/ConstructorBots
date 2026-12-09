@@ -1,0 +1,110 @@
+using ConstructorBots.Simulation;
+
+internal static class ResourceDeliveryOrderAssertions
+{
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void Throws<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+
+    public static void Run()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("order-yard", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("order-mine", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("order-receiver", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("yard-mine", "order-yard", "order-mine", 1));
+        simulation.Tracks.Add(new TrackSegment("mine-receiver", "order-mine", "order-receiver", 1));
+        simulation.AddFacility(new Facility("order-warehouse", "order-receiver",
+            FacilityKind.Warehouse, new Inventory()));
+        var profile = new ResourceAcquisitionProfile("order-deposit", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill,
+            new ResourceCaptureRate(unitsPerWorkCycle: 3, workTicksPerCycle: 1));
+        var source = new ResourceSource(profile, initialStock: 10);
+        simulation.RegisterResourceSource(source, "order-mine");
+        var vehicle = new Vehicle("order-hauler", VehicleRole.Transfer, "order-yard",
+            batteryCapacity: 20, cargoCapacity: 8,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        simulation.AddVehicle(vehicle);
+
+        var accepted = simulation.CreateResourceDeliveryOrder(
+            "order-0001", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 5);
+        Check(accepted.Status == ResourceDeliveryOrderStatus.Accepted
+            && accepted.PlannedQuantity == 5 && accepted.ReturnNodeId == "order-yard",
+            "order acceptance must snapshot the exact quantity and original return node");
+        Throws<InvalidOperationException>(() => simulation.CreateResourceDeliveryOrder(
+            "order-0001", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 5),
+            "an order ID cannot be accepted twice");
+
+        var outbound = simulation.AdvanceResourceDeliveryOrder("order-0001", "outbound");
+        var outboundReplay = simulation.AdvanceResourceDeliveryOrder("order-0001", "outbound");
+        Check(outbound.Status == ResourceDeliveryOrderStatus.Acquiring
+            && outboundReplay == outbound && vehicle.NodeId == "order-mine" && vehicle.Energy == 19,
+            "replaying an outbound operation must not move or charge the vehicle twice");
+
+        var captureOne = simulation.AdvanceResourceDeliveryOrder("order-0001", "capture-1");
+        var captureReplay = simulation.AdvanceResourceDeliveryOrder("order-0001", "capture-1");
+        Check(captureOne.AcquiredQuantity == 3 && captureReplay == captureOne
+            && source.RemainingStock == 7 && vehicle.Cargo[ResourceKind.RawOre] == 3,
+            "capture replay must return the original outcome without debiting the source twice");
+        Throws<InvalidOperationException>(() => simulation.AdvanceResourceDeliveryOrder(
+            "order-0001", "capture-1", acquisitionTicks: 2),
+            "an operation ID cannot be reused with different arguments");
+
+        var captureTwo = simulation.AdvanceResourceDeliveryOrder("order-0001", "capture-2");
+        Check(captureTwo.Status == ResourceDeliveryOrderStatus.Delivering
+            && captureTwo.AcquiredQuantity == 5 && source.RemainingStock == 5
+            && vehicle.Cargo[ResourceKind.RawOre] == 5,
+            "the bounded final capture must stop exactly at the accepted quantity");
+
+        var deliveryMove = simulation.AdvanceResourceDeliveryOrder("order-0001", "delivery-move");
+        Check(deliveryMove.Status == ResourceDeliveryOrderStatus.Delivering
+            && vehicle.NodeId == "order-receiver" && vehicle.Energy == 18,
+            "the delivery leg must use the accepted route and existing movement authority");
+        var handoff = simulation.AdvanceResourceDeliveryOrder("order-0001", "delivery-handoff");
+        Check(handoff.Status == ResourceDeliveryOrderStatus.Returning
+            && handoff.DeliveryReceiptId is not null
+            && simulation.Facilities["order-warehouse"].Stock[ResourceKind.RawOre] == 5
+            && vehicle.CargoCount == 0 && simulation.CargoTransfers.Count == 1,
+            "the receiver handoff must credit the exact manifest once and retain its typed receipt");
+
+        var returned = simulation.AdvanceResourceDeliveryOrder("order-0001", "return");
+        var returnedReplay = simulation.AdvanceResourceDeliveryOrder("order-0001", "return");
+        Check(returned.Status == ResourceDeliveryOrderStatus.Completed
+            && returnedReplay == returned && vehicle.NodeId == "order-yard"
+            && vehicle.Energy == 16 && simulation.CargoTransfers.Count == 1,
+            "the order completes only after returning, and replay cannot repeat the return leg");
+        Check(simulation.GetResourceDeliveryOrder("order-0001") == returned,
+            "the query API must expose the same immutable order snapshot");
+
+        var junction = new Simulation();
+        junction.Tracks.AddNode(new TrackNode("junction-start", 0, 0));
+        junction.Tracks.AddNode(new TrackNode("junction-source", 1, 0));
+        junction.Tracks.AddNode(new TrackNode("junction-center", 2, 0));
+        junction.Tracks.AddNode(new TrackNode("junction-receiver", 3, 0));
+        junction.Tracks.AddNode(new TrackNode("junction-north", 2, -1));
+        junction.Tracks.AddNode(new TrackNode("junction-south", 2, 1));
+        junction.Tracks.Add(new TrackSegment("junction-start-source", "junction-start", "junction-source", 1));
+        junction.Tracks.Add(new TrackSegment("junction-source-center", "junction-source", "junction-center", 1));
+        junction.Tracks.Add(new TrackSegment("junction-center-receiver", "junction-center", "junction-receiver", 1));
+        junction.Tracks.Add(new TrackSegment("junction-center-north", "junction-center", "junction-north", 1));
+        junction.Tracks.Add(new TrackSegment("junction-center-south", "junction-center", "junction-south", 1));
+        junction.RegisterAtGradeIntersection("order-junction", "junction-center",
+            ["junction-source-center"], ["junction-center-receiver"]);
+        junction.AddFacility(new Facility("junction-receiver-facility", "junction-receiver",
+            FacilityKind.Warehouse, new Inventory()));
+        junction.RegisterResourceSource(new ResourceSource(profile, 10), "junction-source");
+        junction.AddVehicle(new Vehicle("junction-hauler", VehicleRole.Transfer, "junction-start",
+            20, 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+        Throws<InvalidOperationException>(() => junction.CreateResourceDeliveryOrder(
+            "junction-order", "junction-hauler", "order-deposit", "junction-receiver-facility", 5),
+            "the first executor must fail closed rather than bypass controlled-junction reservations");
+    }
+}
