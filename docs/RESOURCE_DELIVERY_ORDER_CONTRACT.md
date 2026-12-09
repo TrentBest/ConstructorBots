@@ -1,11 +1,11 @@
 # Resource delivery order contract
 
-**Status:** implementation contract; not yet implemented.
+**Status:** first sequential executor implemented and CI-verified at `ec4bc6e9e58387edb831849e261cb60c3151f0fd`; controlled-junction circuits, cancellation, construction integration, and durable recovery remain unimplemented.
 **Owner:** ConstructorBots owns the order lifecycle and physical logistics policy. Existing simulation subsystems remain authoritative for movement, controlled intersections, finite acquisition, inventory, cargo handoffs, and construction. This document defines the composition boundary; it does not claim that a dispatcher exists.
 
 ## Purpose
 
-A delivery order is the missing player-facing transaction between the read-only ResourceDeliveryTripPlan and the existing mutation APIs. It must turn one accepted plan into a bounded, observable, retry-safe physical delivery and return trip without creating parallel authorities for routes, traffic, inventory, or work.
+A delivery order composes the read-only ResourceDeliveryTripPlan with existing mutation APIs. The first executable slice turns one accepted plan into a bounded, observable, retry-safe physical delivery and return trip without creating parallel authorities for routes, traffic, inventory, or work. It is an API-level simulation transaction, not yet a player-facing control.
 
 The first implementation should remain deliberately narrow: one vehicle, one finite source, one resource kind, one receiver, one planned quantity, and one return node. Multi-vehicle dispatch, simultaneous execution, persistent recovery, and generalized production scheduling are later capabilities.
 
@@ -17,7 +17,7 @@ An accepted order captures:
 - A plan snapshot identifying route legs, route actions, energy budget, and controlled-junction passages.
 - The vehicle/source/receiver facts used for acceptance, so execution can reject stale assumptions instead of silently substituting a different route or quantity.
 
-Acceptance must reject an infeasible plan, an incomplete/unstaged intersection passage plan, insufficient source stock, insufficient receiver capacity, insufficient cargo capacity, missing tools, and insufficient full-circuit energy. Acceptance is not a reservation unless the relevant subsystem actually supports one; the first slice must revalidate immediately before each mutation and fail closed if state has changed.
+Acceptance rejects infeasible plans, all controlled-intersection circuits (including otherwise staged passages), insufficient source stock, insufficient receiver capacity, insufficient cargo capacity, missing tools, and insufficient full-circuit energy. Acceptance is not a reservation. Movement, acquisition, and receiver handoff continue to validate against live state when they execute.
 
 ## Lifecycle
 
@@ -35,9 +35,9 @@ Blocked is recoverable: a later AdvanceOrder may retry the same pending operatio
 
 ## Operation identity and replay
 
-Every mutating step is keyed by (OrderId, StepOrdinal) and has a recorded outcome. Repeating the same step with the same arguments returns the original outcome without repeating the mutation. Reusing the key with different arguments is a conflict and must fail.
+Every AdvanceResourceDeliveryOrder call is keyed by (OrderId, caller-supplied OperationId) and stores its resulting immutable snapshot. Repeating the same operation ID with the same acquisition-tick argument returns the original outcome without repeating the mutation. Reusing the key with a different acquisition-tick argument is a conflict and fails.
 
-Required operation boundaries include each ordinary movement chunk; each controlled-intersection request and clearance; each acquisition advancement / capture result; source-to-vehicle physical handoff when applicable; vehicle-to-receiver unload; and each return movement / intersection passage.
+Implemented operation boundaries are outbound movement, each bounded acquisition advancement, delivery movement, receiver unload, and return movement. The current executor sends each ordinary leg as one Move command and refuses all controlled-intersection circuits. Intersection request/grant/occupancy/clearance replay identities are not yet integrated.
 
 The operation journal is in-memory for the initial slice and scoped to one Simulation instance. Do not describe it as durable, crash-safe, or process-restart recovery. A future persistence design must atomically persist world mutation and operation outcome together.
 
@@ -67,7 +67,7 @@ The first complete creator-facing scenario should route delivered resource into 
 
 ## Required verification
 
-Tests must cover stable order identity, duplicate ID rejection, immutable request, stale plan rejection; full outbound/acquisition/delivery/return success; missing tool, depleted source, full cargo/receiver, insufficient energy, closed route, unstageable junction; junction waiting/grant/occupancy/clearance/interruption; retries after every step boundary including commit-before-observation; same-key replay and different-argument conflict; partial final acquisition; cargo conservation; atomic receiver handoff and no duplicate receipt; cancellation boundaries; construction approval/material/equipment contention and measurable before/after state; deterministic event order and same-fixture Pages projection.
+Verified at the exact candidate revision: duplicate order ID rejection; outbound/acquisition/delivery/return success; bounded partial final capture; same-operation replay; different-argument conflict; exact cargo/receiver conservation; one typed receiver receipt; and fail-closed rejection of a controlled-junction circuit. The Pages harness now emits a deterministic projection of this same order fixture. Remaining tests include depleted-source recovery policy, full receiver/cargo, stale plan mutations, insufficient energy/closed route, failure injection at every commit boundary, concurrent calls, intersection lifecycle, cancellation, and construction-project integration.
 
 ## Current implementation boundary
 
