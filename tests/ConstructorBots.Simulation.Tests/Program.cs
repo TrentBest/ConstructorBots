@@ -753,6 +753,7 @@ Throws<InvalidOperationException>(() => ancientRegistry.AdvanceRestoration("anci
     "a restored ancient constructor cannot be restored a second time");
 
 CorridorDesignAssertions.Run();
+RoadCorridorBuildPlanAssertions.Run();
 LogisticsDestinationAssertions.Run();
 MineRoadDestinationAssertions.Run();
 MineRoadSchedulerAssertions.Run();
