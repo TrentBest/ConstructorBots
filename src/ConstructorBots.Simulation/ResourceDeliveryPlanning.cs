@@ -75,8 +75,10 @@ public sealed record ResourceDeliveryTripPlan(
     public bool HasDestinationCapacity => PlannedDeliveryQuantity > 0;
     public bool HasCircuitEnergy => EnergyAvailable >= TotalEnergyRequired;
     public bool HasCompleteIntersectionPassagePlan => UnstagedIntersectionNodeIds.Count == 0;
+    /// <summary>True only when every controlled junction can be traversed as a complete reserved passage.</summary>
+    public bool HasExecutableIntersectionPassages => HasCompleteIntersectionPassagePlan;
     public bool IsFeasible => HasRequiredTools && HasCargoSpace && HasSourceStock
-        && HasDestinationCapacity && HasCircuitEnergy;
+        && HasDestinationCapacity && HasCircuitEnergy && HasExecutableIntersectionPassages;
 }
 
 public sealed partial class Simulation
