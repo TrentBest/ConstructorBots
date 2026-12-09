@@ -53,14 +53,19 @@ internal static class ResourceAcquisitionAssertions
         Throws<ArgumentOutOfRangeException>(() => new ResourceSource(mine, -1),
             "source reserves cannot be negative");
 
-        var overflowSource = new ResourceSource(gather, 10);
+        var overflowSource = new ResourceSource(harvest, 10);
         var overflowInventory = new Inventory();
         overflowInventory.Add(ResourceKind.RawOre, int.MaxValue);
-        var overflowJob = new ResourceAcquisitionJob(overflowSource, overflowInventory, ResourceCollectionTool.HandCollection);
-        Throws<OverflowException>(() => overflowJob.Advance(1),
+        var overflowJob = new ResourceAcquisitionJob(overflowSource, overflowInventory, ResourceCollectionTool.HarvestingImplement);
+        Throws<OverflowException>(() => overflowJob.Advance(2),
             "destination overflow must reject capture");
-        if (overflowSource.RemainingStock != 10 || overflowJob.TotalCaptured != 0)
-            throw new InvalidOperationException("A failed destination preflight must leave source reserve and job totals unchanged.");
+        if (overflowSource.RemainingStock != 10 || overflowJob.TotalCaptured != 0
+            || overflowJob.WorkTicksIntoCycle != harvest.CaptureRate.WorkTicksPerCycle)
+            throw new InvalidOperationException("A failed destination preflight must preserve source stock, job totals, and completed work.");
+        overflowInventory.Remove(ResourceKind.RawOre, int.MaxValue);
+        if (overflowJob.Advance(1) != 3 || overflowJob.TotalCaptured != 3
+            || overflowSource.RemainingStock != 7 || overflowJob.WorkTicksIntoCycle != 1)
+            throw new InvalidOperationException("A blocked completed cycle must retry atomically without charging an extra work tick.");
 
         var projection = CreateProjection();
         var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
