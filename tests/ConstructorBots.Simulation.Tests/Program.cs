@@ -797,6 +797,7 @@ if (args.Length > 0)
         liftBridgeOperations = ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.CreateProjection(),
         crossingStrategy = ConstructorBots.Simulation.Tests.CrossingStrategyDecisionAssertions.CreateProjection(),
         corridorVisualFixture,
+        vehicleMobility = ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.CreateProjection(),
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
