@@ -334,3 +334,10 @@ This is a proposed narrative and domain ladder, not a current playable feature. 
 The proposed visitor comparison is: gather loose material with a hand-collection tool, harvest attached/growing output with a harvesting implement, and mine an embedded deposit with a mining drill. All three can yield the same inventory ResourceKind while using distinct work cycles and capture rates.
 
 A deterministic profile contract currently demonstrates scenario values of gathering 6 units per 1 tick, harvesting 3 units per 2 ticks, and mining 2 units per 4 ticks. These numbers are illustrative only, not game-wide balance or a measured throughput claim. The exhibit must make the selected source, tool, work duration, and captured quantity visible. Runtime source reserves, replenishment, and actual capture scheduling are still pending. StoryBuilder can stage this as a side-by-side acquisition comparison once the mechanics are implemented; it should not portray the profile-only proof as live collection.
+
+
+## Six-resource industrial economy — proposed worldbuilding
+
+The world should present a compact strategic roster rather than dozens of raw pickups: Ferric Ore, Silicate, Conductive Ore, Carbonaceous Feedstock, plus fictional Veyrium and Aetherium. The first four build steel/frames, asphalt/concrete, motors/electrical networks, and industrial carbon products. Veyrium unlocks advanced superconducting/field-control components; Aetherium enables high-density energy storage. Energy itself is generated and stored by infrastructure, not mined as a seventh ore.
+
+Trees are optional biome content, not assumed world furniture. A forest can provide harvestable standing timber and gatherable fallen wood; a barren moon can omit biomass. The visitor should inspect how a small set of resources branches through recipes into many components and finished machines. This roster is proposed in [issue #27](https://github.com/TrentBest/ConstructorBots/issues/27), not yet implemented or canonized. The current `ResourceKind` enum remains unchanged. StoryBuilder should treat these as candidate worldbuilding until the owner approves names and roles.
