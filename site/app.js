@@ -1069,6 +1069,42 @@ function loadScenarioProjection() {
       mobilityPanel.append(mobilityBoundary);
       root.append(mobilityPanel);
 
+      const roadPlan = report.roadCorridorBuildPlan;
+      if (!roadPlan || roadPlan.schema !== "constructorbots.road-corridor-build-plan.v1"
+          || roadPlan.fixture !== "owner-authored-road-technology-layer-and-quote-example"
+          || roadPlan.evidenceKind !== "deterministic-simulation-fixture"
+          || roadPlan.constructionState !== "DesignIntentOnly"
+          || !Array.isArray(roadPlan.segments) || roadPlan.segments.length !== 3) {
+        throw new Error("Road corridor build-plan projection is missing or has an unsupported shape");
+      }
+      const roadPlanPanel = document.createElement("section");
+      roadPlanPanel.className = "scenario-detail-panel scenario-mobility-panel";
+      const roadPlanHeading = document.createElement("h4");
+      roadPlanHeading.textContent = "CORRIDOR ENGINEERING / SEGMENT-BY-SEGMENT SPECIFICATION";
+      roadPlanPanel.append(roadPlanHeading);
+      const roadPlanStatus = document.createElement("p");
+      roadPlanStatus.className = "scenario-dispatch-status";
+      roadPlanStatus.textContent = "REVISION-BOUND DESIGN INTENT · DETERMINISTIC FIXTURE · CONSTRUCTION NOT AUTHORIZED";
+      roadPlanPanel.append(roadPlanStatus);
+      const roadPlanList = document.createElement("ol");
+      roadPlanList.className = "scenario-dispatch-stages";
+      roadPlan.segments.forEach((segment) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = segment.segmentId + " · " + segment.technology + " · " + segment.placement
+          + (segment.verticalLevel ? " " + segment.verticalLevel : "");
+        const detail = document.createElement("span");
+        detail.textContent = segment.laneCount + " LANES · QUOTE " + segment.quotedCost + " " + segment.costUnitId;
+        item.append(title, detail);
+        roadPlanList.append(item);
+      });
+      roadPlanPanel.append(roadPlanList);
+      const roadPlanBoundary = document.createElement("p");
+      roadPlanBoundary.className = "scenario-dispatch-boundary";
+      roadPlanBoundary.textContent = roadPlan.quoteBoundary + " · PHYSICAL FEASIBILITY: " + roadPlan.physicalFeasibility;
+      roadPlanPanel.append(roadPlanBoundary);
+      root.append(roadPlanPanel);
+
       const routeSummary = document.createElement("p");
       routeSummary.className = "scenario-route-summary";
       const plannedEnergy = report.tracks.filter((track) => plannedSegments.has(track.id)).reduce((total, track) => total + track.energyCost, 0);
