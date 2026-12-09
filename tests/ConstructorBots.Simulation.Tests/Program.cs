@@ -801,6 +801,7 @@ if (args.Length > 0)
         corridorVisualFixture,
         roadCorridorBuildPlan,
         vehicleMobility = ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.CreateProjection(),
+        resourceAcquisition = ResourceAcquisitionAssertions.CreateProjection(),
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
