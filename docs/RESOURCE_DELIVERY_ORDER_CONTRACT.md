@@ -1,6 +1,6 @@
 # Resource delivery order contract
 
-**Status:** first sequential executor implemented and CI-verified. Simulation #281 passed at `934e1d1813c7aa65094879608945d6764897dc46`; Pages #496 validated the source-derived order projection and uploaded the artifact at `acc897e035f783b30871d04a7af38dfecb32c365`. Deployment was skipped.
+**Status:** first sequential executor implemented and CI-verified. Simulation #289 and Pages #504 both passed at exact source `29f1f5f05f4ceba3de96b90750f1a4088ed8cd3c`; Pages uploaded artifact `16258176300`. The deployment gate was skipped.
 **Owner:** ConstructorBots owns order lifecycle and physical logistics policy. Existing simulation subsystems remain authoritative for route planning, movement, controlled intersections, finite acquisition, inventory, and cargo handoffs.
 
 ## Purpose and scope
