@@ -349,3 +349,8 @@ Trees are optional biome content, not assumed world furniture. A forest can prov
 
 
 The outbound trip-planning slice passed exact-revision verification: Simulation [#258](https://github.com/TrentBest/ConstructorBots/actions/runs/48228987969) passed the .NET 10 build and executable assertions at `c890d63182b90f51509b78c055f05f5decb3184f`. Pages [#458](https://github.com/TrentBest/ConstructorBots/actions/runs/48228989183) validated the four-case route-feasibility projection, uploaded the artifact, passed the canonical branch-pair gate, and completed deployment at the same source revision.
+
+
+### Controlled-junction handoff exhibit
+
+The source-dispatch panel includes a small controlled-junction handoff proof. It presents a feasible quarry route that crosses a registered three-approach intersection, names the established reservation/tick protocol, and explicitly reports that no reservation was requested and no vehicle moved. This is an evidence-led explanation of the seam between planning and traffic execution—not a simulated dispatch animation or live telemetry.
