@@ -219,6 +219,93 @@ function appendResourceDeliveryOrderScene(root, order) {
   root.append(figure);
 }
 
+
+function appendResourceDeliveryJunctionScene(root, junction) {
+  if (!junction || junction.schema !== "constructorbots.delivery-order-junction.v1"
+      || junction.status !== "Completed" || junction.vehicleNode !== "junction-start"
+      || junction.deliveredQuantity <= 0 || !Array.isArray(junction.reservations)
+      || junction.reservations.length !== 2 || !Array.isArray(junction.routeActions)
+      || !Array.isArray(junction.steps)) {
+    throw new Error("Completed controlled-junction delivery projection is incomplete");
+  }
+  if (junction.reservations.some(item => item.status !== "Cleared")
+      || junction.routeActions.filter(item => item.kind === "IntersectionPassage").length !== 2) {
+    throw new Error("Controlled-junction delivery must show two cleared through-passages");
+  }
+
+  const figure = document.createElement("figure");
+  figure.className = "scenario-scene";
+  const header = document.createElement("div");
+  header.className = "scenario-scene-heading";
+  const title = document.createElement("strong");
+  title.textContent = "RIGHT-OF-WAY / RESERVED DELIVERY CIRCUIT";
+  const classification = document.createElement("span");
+  classification.textContent = "SIMULATION + ASSERTION DERIVED";
+  header.append(title, classification);
+  figure.append(header);
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 1040 290");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-labelledby", "junction-order-title junction-order-description");
+  const add = (tag, attributes = {}, content = null) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+    if (content !== null) element.textContent = content;
+    svg.append(element);
+    return element;
+  };
+
+  add("title", { id: "junction-order-title" }, "Delivery and return through one controlled junction");
+  add("desc", { id: "junction-order-description" },
+    junction.orderId + " completed with " + junction.deliveredQuantity
+    + " units delivered. Both reserved passages cleared and the vehicle returned to its origin.");
+  add("rect", { x: 1, y: 1, width: 1038, height: 288, rx: 12, class: "scene-backdrop" });
+
+  add("path", { d: "M105 118 H935", class: "scene-road-bed" });
+  add("path", { d: "M105 126 H935", class: "scene-road-bed scene-road-bed-secondary" });
+  add("path", { d: "M520 34 V222", class: "scene-road-bed" });
+  add("path", { d: "M528 34 V222", class: "scene-road-bed scene-road-bed-secondary" });
+  add("path", { d: "M170 106 H442", class: "scene-flow-line" });
+  add("path", { d: "M430 97 L444 106 L430 115", class: "scene-flow-arrow" });
+  add("path", { d: "M870 146 H598", class: "scene-flow-line" });
+  add("path", { d: "M610 137 L596 146 L610 155", class: "scene-flow-arrow" });
+
+  const stations = [
+    { x: 165, title: "SOURCE APPROACH", detail: "INCOMING / DELIVERY" },
+    { x: 520, title: "CONTROLLED JUNCTION", detail: "EXCLUSIVE CONFLICT ZONE" },
+    { x: 875, title: "RECEIVER APPROACH", detail: "OUTGOING / DELIVERY" }
+  ];
+  stations.forEach((station, index) => {
+    add("rect", { x: station.x - 105, y: 69, width: 210, height: 94, rx: 8, class: "scene-node" });
+    add("text", { x: station.x, y: 91, class: "scene-kicker", "text-anchor": "middle" }, "0" + (index + 1));
+    add("text", { x: station.x, y: 128, class: "scene-value", "text-anchor": "middle" }, station.title);
+    add("text", { x: station.x, y: 146, class: "scene-meta", "text-anchor": "middle" }, station.detail);
+  });
+  add("circle", { cx: 524, cy: 116, r: 24, class: "scene-node" });
+  add("text", { x: 524, y: 120, class: "scene-lane-label", "text-anchor": "middle" }, "2×");
+  add("text", { x: 520, y: 197, class: "scene-lane-label", "text-anchor": "middle" },
+    junction.reservations.length + " RESERVATIONS / ALL CLEARED");
+  add("text", { x: 520, y: 218, class: "scene-lane-meta", "text-anchor": "middle" },
+    "DELIVERY → RECEIVER  /  RETURN ← ORIGIN");
+
+  const cards = junction.reservations.map((item, index) => {
+    const x = index === 0 ? 255 : 785;
+    add("rect", { x: x - 112, y: 235, width: 224, height: 42, rx: 6, class: "scene-node" });
+    add("text", { x, y: 251, class: "scene-kicker", "text-anchor": "middle" },
+      item.direction + " · " + item.status.toUpperCase());
+    add("text", { x, y: 266, class: "scene-meta", "text-anchor": "middle" },
+      item.incomingSegmentId + " → " + item.outgoingSegmentId);
+    return item;
+  });
+
+  figure.append(svg);
+  const caption = document.createElement("figcaption");
+  caption.textContent = "The same deterministic simulation fixture executes two complete reserved through-passages: delivery into the receiver, then return to origin. Reservation requests, multi-tick occupancy, clearance, and operation-ID replay are asserted. This is a source-derived process view, not live traffic telemetry or a playable world.";
+  figure.append(caption);
+  root.append(figure);
+}
+
 function loadScenarioProjection() {
   const root = document.querySelector("#scenario-snapshot");
   if (!root) return;
@@ -272,6 +359,7 @@ function loadScenarioProjection() {
       root.append(heading);
       appendMineRoadScene(root, report.mineRoads);
       appendResourceDeliveryOrderScene(root, report.resourceDeliveryOrder);
+      appendResourceDeliveryJunctionScene(root, report.resourceDeliveryOrderJunction);
 
       const grid = document.createElement("div");
       grid.className = "scenario-metrics";
