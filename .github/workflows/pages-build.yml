@@ -301,6 +301,19 @@ jobs:
           assert visual["physicalMeasurements"]["grade"] == "Not evaluated"
           assert "not a Physics survey" in visual["boundary"]
           print("PASS: road visual contract fixture preserves one topology, four owner-defined state samples, dirt/pavement, and explicit non-measurement boundaries.")
+
+          mobility = report["vehicleMobility"]
+          assert mobility["schema"] == "constructorbots.vehicle-mobility-projection.v1"
+          assert mobility["fixture"] == "owner-defined-dirt-large-wheel-compatibility"
+          assert mobility["evidenceKind"] == "deterministic-simulation-fixture"
+          assert mobility["road"] == {"id": "mobility-lane", "technology": "Dirt", "requiredInterface": "Wheels", "acceptedSizes": ["Large"]}
+          assert [(item["size"], item["outcome"], item["laneMutation"], item["assignmentEvent"]) for item in mobility["cases"]] == [
+              ("Medium", "Rejected", False, False),
+              ("Large", "Accepted", True, True),
+              ("Large", "AcceptedByConfiguredMaglevRequirement", False, False)
+          ]
+          assert "does not measure physical clearance" in mobility["boundary"]
+          print("PASS: Pages mobility exhibit is backed by the owner-defined dirt fixture and fail-closed assignment outcomes.")
           world_maps = report["worldMaps"]
           assert world_maps["schema"] == "constructorbots.world-map-projection.v1"
           assert world_maps["fixture"] == "deterministic-map-session-test"
