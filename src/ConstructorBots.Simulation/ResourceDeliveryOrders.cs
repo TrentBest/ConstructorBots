@@ -27,7 +27,9 @@ public sealed record ResourceDeliveryOrderSnapshot(
     string ReturnNodeId,
     string? DeliveryReceiptId,
     string? LastOperationId,
-    string? BlockReason);
+    string? BlockReason,
+    string? PendingIntersectionId,
+    string? PendingReservationId);
 
 /// <summary>
 /// Simulation-session order state. This is intentionally in-memory and single-simulation:
@@ -64,12 +66,15 @@ public sealed class ResourceDeliveryOrder
     public string? BlockReason { get; internal set; }
     internal ResourceDeliveryOrderStatus ResumeStatus { get; set; }
     internal bool DeliveryRouteComplete { get; set; }
+    internal Dictionary<ResourceDeliveryLeg, int> RouteActionIndices { get; } = new();
+    internal string? PendingIntersectionId { get; set; }
+    internal string? PendingReservationId { get; set; }
     internal ResourceDeliveryTripPlan Plan { get; }
 
     public ResourceDeliveryOrderSnapshot Snapshot() => new(
         OrderId, Status, VehicleId, SourceId, DestinationFacilityId, Resource,
         PlannedQuantity, AcquiredQuantity, ReturnNodeId, DeliveryReceiptId,
-        LastOperationId, BlockReason);
+        LastOperationId, BlockReason, PendingIntersectionId, PendingReservationId);
 }
 
 public sealed partial class Simulation
@@ -95,8 +100,10 @@ public sealed partial class Simulation
             throw new InvalidOperationException("The delivery trip is not feasible with the current vehicle, source, receiver, and route state.");
         if (quantity > plan.PlannedDeliveryQuantity)
             throw new InvalidOperationException($"Requested quantity {quantity} exceeds the currently feasible quantity {plan.PlannedDeliveryQuantity}.");
-        if (plan.RequiresIntersectionPassage || plan.UnstagedIntersectionNodeIds.Count > 0)
-            throw new InvalidOperationException("This first order executor requires a circuit without controlled-intersection passages.");
+        if (plan.UnstagedIntersectionNodeIds.Count > 0)
+            throw new InvalidOperationException("A delivery order cannot start or end a route leg inside a controlled intersection.");
+        if (_intersectionReservationByVehicle.ContainsKey(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} already has a pending controlled-intersection passage.");
 
         if (_resourceAcquisitionJobs.TryGetValue(vehicleId, out var priorAcquisition))
         {
@@ -122,6 +129,71 @@ public sealed partial class Simulation
     /// arguments returns its original snapshot; changing arguments under that ID conflicts.
     /// The journal is in-memory and protects retries within this Simulation instance only.
     /// </summary>
+    private bool AdvanceResourceDeliveryRoute(ResourceDeliveryOrder order, ResourceDeliveryLeg leg)
+    {
+        var actions = order.Plan.RouteActions.Where(action => action.Leg == leg).ToArray();
+        var index = order.RouteActionIndices.GetValueOrDefault(leg);
+        if (index >= actions.Length) return true;
+
+        var action = actions[index];
+        if (action.Kind == ResourceDeliveryRouteActionKind.Move)
+        {
+            Move(order.VehicleId, action.SegmentIds);
+            order.RouteActionIndices[leg] = index + 1;
+            return index + 1 >= actions.Length;
+        }
+
+        if (action.Kind != ResourceDeliveryRouteActionKind.IntersectionPassage
+            || action.IntersectionId is null || action.SegmentIds.Count != 2)
+            throw new InvalidOperationException($"Order {order.OrderId} has an unsupported route action.");
+
+        if (order.PendingReservationId is null)
+        {
+            var reservation = RequestIntersectionPassage(action.IntersectionId, order.VehicleId,
+                action.SegmentIds[0], action.SegmentIds[1]);
+            order.PendingIntersectionId = action.IntersectionId;
+            order.PendingReservationId = reservation.Id;
+            return false;
+        }
+
+        if (order.PendingIntersectionId != action.IntersectionId)
+            throw new InvalidOperationException($"Order {order.OrderId} has a pending reservation for a different intersection.");
+
+        var intersection = Intersections[order.PendingIntersectionId];
+        var current = intersection.Reservations.SingleOrDefault(item => item.Id == order.PendingReservationId)
+            ?? throw new InvalidOperationException($"Order {order.OrderId} lost reservation {order.PendingReservationId}.");
+
+        if (current.Status == IntersectionReservationStatus.Cancelled)
+        {
+            order.PendingIntersectionId = null;
+            order.PendingReservationId = null;
+            return false;
+        }
+
+        if (current.Status == IntersectionReservationStatus.Cleared)
+        {
+            order.PendingIntersectionId = null;
+            order.PendingReservationId = null;
+            order.RouteActionIndices[leg] = index + 1;
+            return index + 1 >= actions.Length;
+        }
+
+        if (current.Status is not (IntersectionReservationStatus.Requested
+            or IntersectionReservationStatus.Granted or IntersectionReservationStatus.Occupied))
+            throw new InvalidOperationException($"Order {order.OrderId} cannot continue reservation {current.Id} in state {current.Status}.");
+
+        AdvanceTrafficTick();
+        var advanced = intersection.Reservations.Single(item => item.Id == current.Id);
+        if (advanced.Status == IntersectionReservationStatus.Cleared)
+        {
+            order.PendingIntersectionId = null;
+            order.PendingReservationId = null;
+            order.RouteActionIndices[leg] = index + 1;
+            return index + 1 >= actions.Length;
+        }
+        return false;
+    }
+
     public ResourceDeliveryOrderSnapshot AdvanceResourceDeliveryOrder(
         string orderId, string operationId, int acquisitionTicks = 1)
     {
@@ -158,9 +230,8 @@ public sealed partial class Simulation
             {
                 case ResourceDeliveryOrderStatus.Accepted:
                 case ResourceDeliveryOrderStatus.Outbound:
-                    if (vehicle.NodeId != order.Plan.SourceNodeId)
-                        Move(order.VehicleId, order.Plan.OutboundSegmentIds);
-                    order.Status = ResourceDeliveryOrderStatus.Acquiring;
+                    if (AdvanceResourceDeliveryRoute(order, ResourceDeliveryLeg.Outbound))
+                        order.Status = ResourceDeliveryOrderStatus.Acquiring;
                     break;
 
                 case ResourceDeliveryOrderStatus.Acquiring:
@@ -180,9 +251,8 @@ public sealed partial class Simulation
                 case ResourceDeliveryOrderStatus.Delivering:
                     if (!order.DeliveryRouteComplete)
                     {
-                        if (vehicle.NodeId != order.Plan.DestinationNodeId)
-                            Move(order.VehicleId, order.Plan.DeliverySegmentIds);
-                        order.DeliveryRouteComplete = true;
+                        if (AdvanceResourceDeliveryRoute(order, ResourceDeliveryLeg.Delivery))
+                            order.DeliveryRouteComplete = true;
                     }
                     else
                     {
@@ -194,9 +264,8 @@ public sealed partial class Simulation
                     break;
 
                 case ResourceDeliveryOrderStatus.Returning:
-                    if (vehicle.NodeId != order.ReturnNodeId)
-                        Move(order.VehicleId, order.Plan.ReturnSegmentIds);
-                    order.Status = ResourceDeliveryOrderStatus.Completed;
+                    if (AdvanceResourceDeliveryRoute(order, ResourceDeliveryLeg.Return))
+                        order.Status = ResourceDeliveryOrderStatus.Completed;
                     break;
 
                 default:
