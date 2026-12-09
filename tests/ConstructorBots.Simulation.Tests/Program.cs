@@ -769,6 +769,7 @@ ConstructorBots.Simulation.Tests.CrossingStrategyDecisionAssertions.Run();
 Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoration and world-map assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
 
 ResourceDeliveryOrderAssertions.Run();
+ConstructionDeliveryOrderAssertions.Run();
 
 if (args.Length > 0)
 {
@@ -811,6 +812,7 @@ if (args.Length > 0)
         resourceDeliveryPlanning = ResourceDeliveryPlanningAssertions.CreateProjection(),
         resourceDeliveryOrder = ResourceDeliveryOrderAssertions.Projection,
         resourceDeliveryOrderJunction = ResourceDeliveryOrderAssertions.JunctionProjection,
+        constructionDeliveryOrder = ConstructionDeliveryOrderAssertions.Projection,
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
