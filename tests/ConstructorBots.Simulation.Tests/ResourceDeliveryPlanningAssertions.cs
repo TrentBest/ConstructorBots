@@ -54,7 +54,10 @@ internal static class ResourceDeliveryPlanningAssertions
 
         var emptyReceiver = new Facility("empty-depot", "depot", FacilityKind.Warehouse, new Inventory());
         world.AddFacility(emptyReceiver);
-        var depleted = new ResourceSource(profile, initialStock: 0);
+        var depletedProfile = new ResourceAcquisitionProfile(
+            "depleted-circuit-ore", ResourceKind.RawOre, ResourceAcquisitionMethod.Mine,
+            ResourceCollectionTool.MiningDrill, new ResourceCaptureRate(2, 1));
+        var depleted = new ResourceSource(depletedProfile, initialStock: 0);
         world.RegisterResourceSource(depleted, "quarry");
         if (world.PlanResourceDeliveryTrip(vehicle.Id, depleted.Profile.SourceId, emptyReceiver.Id).HasSourceStock)
             throw new InvalidOperationException("A depleted source must remain infeasible in a complete delivery plan.");
