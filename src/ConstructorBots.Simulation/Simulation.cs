@@ -556,13 +556,6 @@ public sealed partial class Simulation
         var requiresIntersectionPassage = routeNodes.Any(node =>
             _intersections.Values.Any(intersection => intersection.NodeId == node));
 
-        var tool = requiredTool switch
-        {
-            ResourceCollectionTool.HandCollection => VehicleTool.HandCollection,
-            ResourceCollectionTool.HarvestingImplement => VehicleTool.HarvestingImplement,
-            ResourceCollectionTool.MiningDrill => VehicleTool.MiningDrill,
-            _ => VehicleTool.None
-        };
         return new ResourceSourceTripPlan(
             vehicle.Id, sourceId, vehicle.NodeId, registration.NodeId,
             Array.AsReadOnly(route.ToArray()), energyRequired, vehicle.Energy,
