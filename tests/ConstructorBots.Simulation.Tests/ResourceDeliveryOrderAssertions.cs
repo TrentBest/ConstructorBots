@@ -179,6 +179,9 @@ internal static class ResourceDeliveryOrderAssertions
             && constrainedReceiver.Stock[ResourceKind.RawOre] == 0
             && blocked.CargoTransfers.Count == 0,
             "a receiver-capacity blocker must leave vehicle cargo and receiver inventory unchanged");
+        var blockedReplay = blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-handoff");
+        Check(blockedReplay == blockedHandoff && blockedVehicle.Cargo[ResourceKind.RawOre] == 5,
+            "replaying a blocked operation ID must return the same blocker even after world conditions change");
         constrainedReceiver.Stock.Remove(ResourceKind.BridgeKit, 1);
         var resumedHandoff = blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-handoff-retry");
         Check(resumedHandoff.Status == ResourceDeliveryOrderStatus.Returning
