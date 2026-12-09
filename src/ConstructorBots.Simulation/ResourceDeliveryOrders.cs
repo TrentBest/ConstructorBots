@@ -83,9 +83,9 @@ public sealed partial class Simulation
     private readonly Dictionary<(string OrderId, string OperationId), (int AcquisitionTicks, ResourceDeliveryOrderSnapshot Result)> _resourceDeliveryOperations = new();
 
     /// <summary>
-    /// Accepts one bounded, single-vehicle source-to-facility delivery order. The first
-    /// executor deliberately rejects controlled-junction circuits until passage request,
-    /// grant, occupancy, and clearance are all composed into replayable order steps.
+    /// Accepts one bounded, single-vehicle source-to-facility delivery order. Fully
+    /// staged controlled-junction passages are executed through the existing reservation
+    /// and traffic-tick authorities; routes beginning or ending inside a junction fail closed.
     /// </summary>
     public ResourceDeliveryOrderSnapshot CreateResourceDeliveryOrder(
         string orderId, string vehicleId, string sourceId, string destinationFacilityId, int quantity)
@@ -124,11 +124,7 @@ public sealed partial class Simulation
             ? order.Snapshot()
             : throw new InvalidOperationException($"Unknown delivery order {orderId}.");
 
-    /// <summary>
-    /// Performs one deterministic order step. Replaying an operation ID with identical
-    /// arguments returns its original snapshot; changing arguments under that ID conflicts.
-    /// The journal is in-memory and protects retries within this Simulation instance only.
-    /// </summary>
+    /// <summary>Executes one route action, or advances one tick of its pending intersection passage.</summary>
     private bool AdvanceResourceDeliveryRoute(ResourceDeliveryOrder order, ResourceDeliveryLeg leg)
     {
         var actions = order.Plan.RouteActions.Where(action => action.Leg == leg).ToArray();
@@ -194,6 +190,11 @@ public sealed partial class Simulation
         return false;
     }
 
+    /// <summary>
+    /// Performs one deterministic order step. Replaying an operation ID with identical
+    /// arguments returns its original snapshot; changing arguments under that ID conflicts.
+    /// The journal is in-memory and protects retries within this Simulation instance only.
+    /// </summary>
     public ResourceDeliveryOrderSnapshot AdvanceResourceDeliveryOrder(
         string orderId, string operationId, int acquisitionTicks = 1)
     {
@@ -225,7 +226,7 @@ public sealed partial class Simulation
 
         try
         {
-            var vehicle = VehicleById(order.VehicleId);
+            _ = VehicleById(order.VehicleId);
             switch (stepStatus)
             {
                 case ResourceDeliveryOrderStatus.Accepted:
