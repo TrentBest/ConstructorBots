@@ -144,15 +144,33 @@ internal static class ResourceDeliveryOrderAssertions
         junction.Tracks.Add(new TrackSegment("junction-center-north", "junction-center", "junction-north", 1));
         junction.Tracks.Add(new TrackSegment("junction-center-south", "junction-center", "junction-south", 1));
         junction.RegisterAtGradeIntersection("order-junction", "junction-center",
-            ["junction-source-center"], ["junction-center-receiver"]);
+            ["junction-source-center"], ["junction-center-receiver"], traversalTicks: 2);
         junction.AddFacility(new Facility("junction-receiver-facility", "junction-receiver",
             FacilityKind.Warehouse, new Inventory()));
         junction.RegisterResourceSource(new ResourceSource(profile, 10), "junction-source");
-        junction.AddVehicle(new Vehicle("junction-hauler", VehicleRole.Transfer, "junction-start",
-            20, 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling));
-        Throws<InvalidOperationException>(() => junction.CreateResourceDeliveryOrder(
-            "junction-order", "junction-hauler", "order-deposit", "junction-receiver-facility", 5),
-            "the first executor must fail closed rather than bypass controlled-junction reservations");
+        var junctionVehicle = new Vehicle("junction-hauler", VehicleRole.Transfer, "junction-start",
+            20, 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        junction.AddVehicle(junctionVehicle);
+        var junctionOrder = junction.CreateResourceDeliveryOrder(
+            "junction-order", "junction-hauler", "order-deposit", "junction-receiver-facility", 5);
+        var junctionSnapshots = new List<ResourceDeliveryOrderSnapshot>();
+        for (var operation = 1; operation <= 30 && junctionOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+        {
+            junctionOrder = junction.AdvanceResourceDeliveryOrder(
+                "junction-order", $"junction-op-{operation}", acquisitionTicks: 1);
+            junctionSnapshots.Add(junctionOrder);
+            Check(junctionOrder.Status != ResourceDeliveryOrderStatus.Blocked,
+                "a fully staged controlled-junction order must not become blocked during its reservation lifecycle");
+        }
+        Check(junctionOrder.Status == ResourceDeliveryOrderStatus.Completed
+            && junctionVehicle.NodeId == "junction-start"
+            && junction.Facilities["junction-receiver-facility"].Stock[ResourceKind.RawOre] == 5
+            && junctionVehicle.CargoCount == 0
+            && junction.Intersections["order-junction"].Reservations.Count == 2
+            && junction.Intersections["order-junction"].Reservations.All(item => item.Status == IntersectionReservationStatus.Cleared)
+            && junctionSnapshots.Any(item => item.PendingIntersectionId == "order-junction"
+                && item.PendingReservationId is not null),
+            "a complete delivery order must request, wait, occupy, clear, deliver, and return through both staged junction passages");
 
         var blocked = new Simulation();
         blocked.Tracks.AddNode(new TrackNode("blocked-yard", 0, 0));
