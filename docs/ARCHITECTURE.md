@@ -370,3 +370,9 @@ This slice assumes the bridge segment has already passed the existing material/w
 
 
 Verification: Simulation [#48014231842](https://github.com/TrentBest/ConstructorBots/actions/runs/48014231842) passed the .NET 10 build and executable assertions at exact source 1f7fe69f4f686f3aef880fdab46686ccb7ff5cf0. Pages [#48014353279](https://github.com/TrentBest/ConstructorBots/actions/runs/48014353279) validated and deployed the source-derived Execution exhibit at exact site source 5bfe1193e5b9cc075626486fef8c3aaafe95d823. The deployment workflow also passed the canonical development/master branch-pair gate.
+
+## Registered resource-source trip planning
+
+`Simulation.PlanResourceSourceTrip` asks the existing `TrackNetwork.FindRoute` planner for the lowest-energy open route from a vehicle's current node to a registered finite resource source. It returns a `ResourceSourceTripPlan` snapshot with ordered segment IDs, outbound energy required/available, free cargo capacity, remaining source stock, required collection tool, equipped tools, and a flag when the route touches a registered controlled intersection and therefore needs staged passage.
+
+The plan is read-only. It does not move the vehicle, spend energy, reserve an intersection, advance an acquisition job, or debit source stock. Feasibility requires an open route, adequate outbound energy, both the source-specific collection tool and cargo handling, available cargo headroom, and remaining source stock. It does not promise a return leg, destination access, delivery, or autonomous dispatch. The Pages fixture compares a feasible vehicle with insufficient-energy, missing-tool, and full-cargo cases and verifies world non-mutation.
