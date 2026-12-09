@@ -16,6 +16,18 @@ internal static class ResourceDeliveryOrderAssertions
         steps = Array.Empty<object>()
     };
 
+    public static object JunctionProjection { get; private set; } = new
+    {
+        schema = "constructorbots.delivery-order-junction.v1",
+        fixture = "not-run",
+        status = "NOT RUN",
+        vehicleNode = "unknown",
+        deliveredQuantity = 0,
+        reservations = Array.Empty<object>(),
+        steps = Array.Empty<object>(),
+        routeActions = Array.Empty<object>()
+    };
+
     private static void Check(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException($"FAIL: {message}");
@@ -186,6 +198,43 @@ internal static class ResourceDeliveryOrderAssertions
             && junctionSnapshots.Any(item => item.PendingIntersectionId == "order-junction"
                 && item.PendingReservationId is not null),
             "a complete delivery order must request, wait, occupy, clear, deliver, and return through both staged junction passages");
+
+        var junctionPlan = junction.PlanResourceDeliveryTrip(
+            "junction-hauler", "order-deposit", "junction-receiver-facility");
+        JunctionProjection = new
+        {
+            schema = "constructorbots.delivery-order-junction.v1",
+            fixture = "staged-two-direction-controlled-junction",
+            orderId = junctionOrder.OrderId,
+            status = junctionOrder.Status.ToString(),
+            vehicleNode = junctionVehicle.NodeId,
+            deliveredQuantity = junction.Facilities["junction-receiver-facility"].Stock[ResourceKind.RawOre],
+            routeActions = junctionPlan.RouteActions.Select(action => new
+            {
+                leg = action.Leg.ToString(),
+                kind = action.Kind.ToString(),
+                segmentIds = action.SegmentIds,
+                intersectionId = action.IntersectionId,
+                traversalTicks = action.TraversalTicks
+            }).ToArray(),
+            reservations = junction.Intersections["order-junction"].Reservations.Select(item => new
+            {
+                id = item.Id,
+                direction = item.Direction.ToString(),
+                incomingSegmentId = item.IncomingSegmentId,
+                outgoingSegmentId = item.OutgoingSegmentId,
+                status = item.Status.ToString(),
+                remainingTicks = item.RemainingTicks
+            }).ToArray(),
+            steps = junctionSnapshots.Select(item => new
+            {
+                operationId = item.LastOperationId,
+                status = item.Status.ToString(),
+                pendingIntersectionId = item.PendingIntersectionId,
+                pendingReservationId = item.PendingReservationId,
+                blockReason = item.BlockReason
+            }).ToArray()
+        };
 
         var blocked = new Simulation();
         blocked.Tracks.AddNode(new TrackNode("blocked-yard", 0, 0));
