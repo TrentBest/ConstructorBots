@@ -1,5 +1,16 @@
 namespace ConstructorBots.Simulation;
 
+public enum ResourceDeliveryLeg { Outbound, Delivery, Return }
+
+/// <summary>One controlled-junction handoff required to traverse a delivery-circuit leg.</summary>
+public sealed record ResourceDeliveryIntersectionPassage(
+    ResourceDeliveryLeg Leg,
+    string IntersectionId,
+    string NodeId,
+    string IncomingSegmentId,
+    string OutgoingSegmentId,
+    int TraversalTicks);
+
 /// <summary>
 /// Read-only feasibility for a complete graph-based resource delivery circuit:
 /// vehicle start to source, source to receiver, then receiver back to the original
@@ -26,7 +37,9 @@ public sealed record ResourceDeliveryTripPlan(
     int PlannedDeliveryQuantity,
     ResourceCollectionTool RequiredTool,
     VehicleTool EquippedTools,
-    bool RequiresIntersectionPassage)
+    bool RequiresIntersectionPassage,
+    IReadOnlyList<ResourceDeliveryIntersectionPassage> IntersectionPassages,
+    IReadOnlyList<string> UnstagedIntersectionNodeIds)
 {
     private VehicleTool RequiredVehicleTool => RequiredTool switch
     {
@@ -43,6 +56,7 @@ public sealed record ResourceDeliveryTripPlan(
     public bool HasSourceStock => SourceRemainingStock > 0;
     public bool HasDestinationCapacity => PlannedDeliveryQuantity > 0;
     public bool HasCircuitEnergy => EnergyAvailable >= TotalEnergyRequired;
+    public bool HasCompleteIntersectionPassagePlan => UnstagedIntersectionNodeIds.Count == 0;
     public bool IsFeasible => HasRequiredTools && HasCargoSpace && HasSourceStock
         && HasDestinationCapacity && HasCircuitEnergy;
 }
@@ -53,7 +67,9 @@ public sealed partial class Simulation
     /// Plans a complete source-to-facility delivery circuit and return to the vehicle's
     /// starting node. Every leg uses the existing deterministic lowest-energy route
     /// planner. No movement, capture, reservation, inventory transfer, or energy charge
-    /// occurs. Controlled junctions are reported for a future staged executor.
+    /// occurs. Controlled junctions are emitted as ordered incoming/outgoing handoff
+    /// instructions; a route that starts or terminates inside a junction is explicitly
+    /// marked unstaged because the reservation protocol requires a complete traversal.
     /// </summary>
     public ResourceDeliveryTripPlan PlanResourceDeliveryTrip(
         string vehicleId, string sourceId, string destinationFacilityId)
@@ -79,18 +95,42 @@ public sealed partial class Simulation
         int EnergyFor(IReadOnlyList<string> segmentIds) =>
             segmentIds.Sum(id => Tracks.Segments.Single(segment => segment.Id == id).EnergyCost);
 
-        bool CrossesControlledJunction(string fromNodeId, IReadOnlyList<string> segmentIds)
+        var intersectionPassages = new List<ResourceDeliveryIntersectionPassage>();
+        var unstagedIntersectionNodes = new SortedSet<string>(StringComparer.Ordinal);
+
+        void DescribePassages(ResourceDeliveryLeg leg, string fromNodeId, IReadOnlyList<string> segmentIds)
         {
             var cursor = fromNodeId;
-            if (_intersections.Values.Any(intersection => intersection.NodeId == cursor)) return true;
-            foreach (var segmentId in segmentIds)
+            var startingIntersection = _intersections.Values.SingleOrDefault(item => item.NodeId == cursor);
+            if (startingIntersection is not null) unstagedIntersectionNodes.Add(cursor);
+
+            for (var index = 0; index < segmentIds.Count; index++)
             {
-                var segment = Tracks.Segments.Single(item => item.Id == segmentId);
-                cursor = segment.Other(cursor);
-                if (_intersections.Values.Any(intersection => intersection.NodeId == cursor)) return true;
+                var segment = Tracks.Segments.Single(item => item.Id == segmentIds[index]);
+                var nextNode = segment.Other(cursor);
+                var intersection = _intersections.Values.SingleOrDefault(item => item.NodeId == nextNode);
+                if (intersection is not null)
+                {
+                    if (index + 1 < segmentIds.Count)
+                    {
+                        intersectionPassages.Add(new ResourceDeliveryIntersectionPassage(
+                            leg, intersection.Id, intersection.NodeId, segment.Id,
+                            segmentIds[index + 1], intersection.TraversalTicks));
+                    }
+                    else
+                    {
+                        // The existing reservation contract is a through-passage. A
+                        // route ending at the conflict node cannot be executed safely.
+                        unstagedIntersectionNodes.Add(nextNode);
+                    }
+                }
+                cursor = nextNode;
             }
-            return false;
         }
+
+        DescribePassages(ResourceDeliveryLeg.Outbound, startNodeId, outbound);
+        DescribePassages(ResourceDeliveryLeg.Delivery, sourceNodeId, delivery);
+        DescribePassages(ResourceDeliveryLeg.Return, destinationNodeId, returning);
 
         var outboundEnergy = EnergyFor(outbound);
         var deliveryEnergy = EnergyFor(delivery);
@@ -118,8 +158,8 @@ public sealed partial class Simulation
             outboundEnergy, deliveryEnergy, returnEnergy, totalEnergy, vehicle.Energy,
             freeCargo, sourceStock, destinationHeadroom, plannedQuantity,
             sourceRegistration.Source.Profile.RequiredTool, vehicle.Tools,
-            CrossesControlledJunction(startNodeId, outbound)
-                || CrossesControlledJunction(sourceNodeId, delivery)
-                || CrossesControlledJunction(destinationNodeId, returning));
+            intersectionPassages.Count > 0 || unstagedIntersectionNodes.Count > 0,
+            Array.AsReadOnly(intersectionPassages.ToArray()),
+            Array.AsReadOnly(unstagedIntersectionNodes.ToArray()));
     }
 }
