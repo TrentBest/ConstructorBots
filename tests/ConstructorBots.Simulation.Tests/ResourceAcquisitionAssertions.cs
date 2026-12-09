@@ -67,6 +67,44 @@ internal static class ResourceAcquisitionAssertions
             || overflowSource.RemainingStock != 7 || overflowJob.WorkTicksIntoCycle != 1)
             throw new InvalidOperationException("A blocked completed cycle must retry atomically without charging an extra work tick.");
 
+        var world = new Simulation();
+        world.Tracks.AddNode(new TrackNode("resource-node", 0, 0));
+        world.Tracks.AddNode(new TrackNode("remote-node", 1, 0));
+        world.Tracks.Add(new TrackSegment("resource-link", "resource-node", "remote-node", 1));
+        var worldProfile = new ResourceAcquisitionProfile("world-stone", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Gather, ResourceCollectionTool.HandCollection, new ResourceCaptureRate(4, 1));
+        var worldSource = new ResourceSource(worldProfile, 8);
+        world.RegisterResourceSource(worldSource, "resource-node");
+        var collector = new Vehicle("collector-01", VehicleRole.General, "resource-node", 8, 4,
+            VehicleTool.HandCollection | VehicleTool.CargoHandling);
+        world.AddVehicle(collector);
+        if (world.AcquireResource("collector-01", "world-stone", 1) != 4
+            || collector.CargoCount != 4 || collector.Cargo[ResourceKind.RawOre] != 4
+            || worldSource.RemainingStock != 4)
+            throw new InvalidOperationException("A co-located, correctly equipped vehicle must acquire source material into its bounded cargo.");
+        Throws<InvalidOperationException>(() => world.AcquireResource("collector-01", "world-stone", 1),
+            "a full vehicle cargo hold must block further acquisition without consuming source stock");
+        if (worldSource.RemainingStock != 4)
+            throw new InvalidOperationException("A full cargo hold must not debit the world source.");
+        collector.Cargo.Remove(ResourceKind.RawOre, 4);
+        if (world.AcquireResource("collector-01", "world-stone", 1) != 4
+            || collector.CargoCount != 4 || worldSource.RemainingStock != 0)
+            throw new InvalidOperationException("A vehicle must resume its completed blocked capture after cargo is unloaded.");
+        Throws<InvalidOperationException>(() => world.AcquireResource("collector-01", "world-stone", 1),
+            "a depleted registered world source must not create additional cargo");
+
+        var remoteSource = new ResourceSource(new ResourceAcquisitionProfile("remote-herbs", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Gather, ResourceCollectionTool.HandCollection, new ResourceCaptureRate(1, 1)), 2);
+        world.RegisterResourceSource(remoteSource, "remote-node");
+        Throws<InvalidOperationException>(() => world.AcquireResource("collector-01", "remote-herbs", 1),
+            "a vehicle must be physically co-located with its registered source");
+        var unequipped = new Vehicle("unequipped-01", VehicleRole.General, "resource-node", 8, 4, VehicleTool.CargoHandling);
+        world.AddVehicle(unequipped);
+        Throws<InvalidOperationException>(() => world.AcquireResource("unequipped-01", "world-stone", 1),
+            "a vehicle without the source's collection tool must be rejected");
+        Throws<InvalidOperationException>(() => world.RegisterResourceSource(remoteSource, "missing-node"),
+            "world source registration must reject unknown map nodes");
+
         var projection = CreateProjection();
         var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
         if (projectedCases.Length != 3)
