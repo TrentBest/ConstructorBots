@@ -127,6 +127,12 @@ internal static class ResourceAcquisitionAssertions
             || tripProjection.cases[3].HasCargoSpace != false)
             throw new InvalidOperationException("Source trip planning must distinguish energy, equipment, and cargo blockers without mutating the world.");
 
+        var controlledIntersection = (dynamic)CreateControlledIntersectionProjection();
+        if (controlledIntersection.RequiresIntersectionPassage != true
+            || controlledIntersection.IsFeasible != true
+            || controlledIntersection.EnergyRequired != 3)
+            throw new InvalidOperationException("A feasible source trip through a controlled junction must identify the traffic protocol without treating it as an equipment or energy blocker.");
+
         var projection = CreateProjection();
         var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
         if (projectedCases.Length != 3)
@@ -242,6 +248,50 @@ internal static class ResourceAcquisitionAssertions
                 && simulation.Vehicles["yard-harvester"].Energy == 8
                 && source.RemainingStock == 12,
             boundary = "The plan uses the lowest-energy open route and checks outbound energy, collection plus cargo tools, free cargo capacity, and finite source stock. It is a read-only outbound feasibility snapshot, not autonomous dispatch, traffic reservation, return-route assurance, or live telemetry."
+        };
+    }
+
+    public static object CreateControlledIntersectionProjection()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("yard-gate", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("crossroads", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("quarry-face", 2, 0));
+        simulation.Tracks.AddNode(new TrackNode("service-spur", 1, 1));
+        simulation.Tracks.Add(new TrackSegment("yard-approach", "yard-gate", "crossroads", 1));
+        simulation.Tracks.Add(new TrackSegment("quarry-approach", "crossroads", "quarry-face", 2));
+        simulation.Tracks.Add(new TrackSegment("service-approach", "crossroads", "service-spur", 2));
+        simulation.RegisterAtGradeIntersection("yard-crossroads", "crossroads",
+            ["yard-approach"], ["quarry-approach", "service-approach"], traversalTicks: 2);
+
+        var profile = new ResourceAcquisitionProfile("crossroads-quarry-stone", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Gather, ResourceCollectionTool.HandCollection,
+            new ResourceCaptureRate(2, 1));
+        var source = new ResourceSource(profile, 6);
+        simulation.RegisterResourceSource(source, "quarry-face");
+        var vehicle = new Vehicle("crossroads-planner", VehicleRole.General, "yard-gate", 8, 4,
+            VehicleTool.HandCollection | VehicleTool.CargoHandling);
+        simulation.AddVehicle(vehicle);
+
+        var plan = simulation.PlanResourceSourceTrip(vehicle.Id, profile.SourceId);
+        return new
+        {
+            schema = "constructorbots.controlled-intersection-trip-planning.v1",
+            fixture = "registered-three-approach-quarry-crossing",
+            evidenceKind = "deterministic-simulation-fixture",
+            plan.VehicleId,
+            plan.SourceId,
+            plan.StartNodeId,
+            plan.SourceNodeId,
+            segmentIds = plan.SegmentIds,
+            plan.EnergyRequired,
+            plan.EnergyAvailable,
+            plan.RequiresIntersectionPassage,
+            plan.IsFeasible,
+            reservationProtocol = "RequestIntersectionPassage + AdvanceTrafficTick",
+            worldUnchanged = vehicle.NodeId == "yard-gate" && vehicle.Energy == 8
+                && vehicle.CargoCount == 0 && source.RemainingStock == 6,
+            boundary = "This fixture proves route planning identifies a registered controlled junction. It does not request a reservation, move the vehicle, or execute a logistics order."
         };
     }
 
