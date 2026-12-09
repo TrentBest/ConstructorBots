@@ -181,6 +181,16 @@
       "claim": "The Pages scenario harness emits a four-case resource-source outbound feasibility projection and verifies that planning leaves vehicle location, energy, cargo, and source stock unchanged.",
       "classification": "implemented",
       "source": "tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs and Program.cs"
+    },
+    {
+      "claim": "Simulation #258 passed the .NET 10 build and deterministic executable assertions for registered resource-source outbound route feasibility, including feasible routing, insufficient energy, missing equipment, full cargo, and read-only world preservation at exact source c890d63182b90f51509b78c055f05f5decb3184f.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48228987969"
+    },
+    {
+      "claim": "Pages #458 validated the source-derived four-case resource-source trip plan, static visitor exhibit, deterministic .NET 10 scenario, artifact upload, canonical branch pair, and completed the Pages deployment at exact source c890d63182b90f51509b78c055f05f5decb3184f.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48228989183"
     }
   ],
   "interactionMode": "domain-specific-instrument",
