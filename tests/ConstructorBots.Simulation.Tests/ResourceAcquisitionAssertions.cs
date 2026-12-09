@@ -116,6 +116,14 @@ internal static class ResourceAcquisitionAssertions
         Throws<InvalidOperationException>(() => world.RegisterResourceSource(remoteSource, "missing-node"),
             "world source registration must reject unknown map nodes");
 
+        var tripProjection = (dynamic)CreateTripPlanningProjection();
+        if (tripProjection.worldUnchanged != true || tripProjection.cases.Length != 4
+            || tripProjection.cases[0].IsFeasible != true
+            || tripProjection.cases[1].HasOutboundEnergy != false
+            || tripProjection.cases[2].HasRequiredTools != false
+            || tripProjection.cases[3].HasCargoSpace != false)
+            throw new InvalidOperationException("Source trip planning must distinguish energy, equipment, and cargo blockers without mutating the world.");
+
         var projection = CreateProjection();
         var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
         if (projectedCases.Length != 3)
@@ -165,6 +173,72 @@ internal static class ResourceAcquisitionAssertions
             },
             eventCount = simulation.Events.Count,
             boundary = "A finite source is registered to a track node and a co-located, correctly equipped vehicle acquires into capacity-limited cargo. The fixture proves a full hold blocks capture and the completed work resumes after unloading. It does not represent a generated map, autonomous route planning, persistent world state, or live telemetry."
+        };
+    }
+
+    public static object CreateTripPlanningProjection()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("yard-gate", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("east-switch", 2, 0));
+        simulation.Tracks.AddNode(new TrackNode("quarry-face", 5, 0));
+        simulation.Tracks.Add(new TrackSegment("yard-to-switch", "yard-gate", "east-switch", 2));
+        simulation.Tracks.Add(new TrackSegment("switch-to-quarry", "east-switch", "quarry-face", 3));
+        var profile = new ResourceAcquisitionProfile("quarry-timber", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Harvest, ResourceCollectionTool.HarvestingImplement,
+            new ResourceCaptureRate(2, 2));
+        var source = new ResourceSource(profile, 12);
+        simulation.RegisterResourceSource(source, "quarry-face");
+        simulation.AddVehicle(new Vehicle("yard-harvester", VehicleRole.General, "yard-gate", 8, 6,
+            VehicleTool.HarvestingImplement | VehicleTool.CargoHandling));
+        simulation.AddVehicle(new Vehicle("low-battery-hauler", VehicleRole.General, "yard-gate", 3, 6,
+            VehicleTool.HarvestingImplement | VehicleTool.CargoHandling));
+        simulation.AddVehicle(new Vehicle("unequipped-hauler", VehicleRole.General, "yard-gate", 8, 6,
+            VehicleTool.HandCollection | VehicleTool.CargoHandling));
+        simulation.AddVehicle(new Vehicle("full-hold-hauler", VehicleRole.General, "yard-gate", 8, 2,
+            VehicleTool.HarvestingImplement | VehicleTool.CargoHandling));
+        simulation.Vehicles["full-hold-hauler"].Cargo.Add(ResourceKind.BridgeKit, 2);
+
+        var plans = new[]
+        {
+            simulation.PlanResourceSourceTrip("yard-harvester", profile.SourceId),
+            simulation.PlanResourceSourceTrip("low-battery-hauler", profile.SourceId),
+            simulation.PlanResourceSourceTrip("unequipped-hauler", profile.SourceId),
+            simulation.PlanResourceSourceTrip("full-hold-hauler", profile.SourceId)
+        };
+        var ids = new[] { "feasible", "insufficient-energy", "missing-tool", "full-cargo" };
+        return new
+        {
+            schema = "constructorbots.resource-source-trip-plan.v1",
+            fixture = "two-segment-quarry-outbound-feasibility",
+            evidenceKind = "deterministic-simulation-fixture",
+            sourceId = profile.SourceId,
+            sourceNode = "quarry-face",
+            routeEnergy = 5,
+            cases = plans.Select((plan, index) => new
+            {
+                id = ids[index],
+                plan.VehicleId,
+                plan.StartNodeId,
+                plan.SourceNodeId,
+                segmentIds = plan.SegmentIds,
+                plan.EnergyRequired,
+                plan.EnergyAvailable,
+                plan.FreeCargoCapacity,
+                plan.SourceRemainingStock,
+                requiredTool = plan.RequiredTool.ToString(),
+                equippedTools = plan.EquippedTools.ToString(),
+                plan.HasRequiredTools,
+                plan.HasCargoSpace,
+                plan.HasSourceStock,
+                plan.HasOutboundEnergy,
+                plan.RequiresIntersectionPassage,
+                plan.IsFeasible
+            }).ToArray(),
+            worldUnchanged = simulation.Vehicles["yard-harvester"].NodeId == "yard-gate"
+                && simulation.Vehicles["yard-harvester"].Energy == 8
+                && source.RemainingStock == 12,
+            boundary = "The plan uses the lowest-energy open route and checks outbound energy, collection plus cargo tools, free cargo capacity, and finite source stock. It is a read-only outbound feasibility snapshot, not autonomous dispatch, traffic reservation, return-route assurance, or live telemetry."
         };
     }
 
