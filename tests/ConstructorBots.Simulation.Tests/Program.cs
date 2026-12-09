@@ -1106,6 +1106,7 @@ if (args.Length > 0)
         "a replacement reservation remains eligible after stale queue entries are skipped");
 
     ResourceAcquisitionAssertions.Run();
+    ResourceDeliveryOrderAssertions.Run();
 
     var outputPath = Path.GetFullPath(args[1]);
     Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
