@@ -295,3 +295,11 @@ The Network/Evidence projection now includes a dedicated lift-bridge operations 
 
 
 Verification: Simulation [#48014231842](https://github.com/TrentBest/ConstructorBots/actions/runs/48014231842) passed the .NET 10 build and executable assertions at exact source 1f7fe69f4f686f3aef880fdab46686ccb7ff5cf0. Pages [#48014353279](https://github.com/TrentBest/ConstructorBots/actions/runs/48014353279) validated and deployed the source-derived Execution exhibit at exact site source 5bfe1193e5b9cc075626486fef8c3aaafe95d823. The deployment workflow also passed the canonical development/master branch-pair gate.
+
+## 10 — The first industrial choice: three workers, three mines
+
+The opening visitor sequence should begin with a constrained industrial yard rather than a prebuilt empire. The player has three mining-capable workers and limited resources. Each level-1 mine accepts one active mining lane/worker, so the first meaningful choice is to draw three separate routes to three available mines. As the workers traverse their assigned alignments, they establish free dirt access. Dirt is intentionally slow and requires large off-road wheels. The exhibit should make mine service capacity, road lane allowance, and vehicle compatibility visibly distinct.
+
+The later progression is a reveal, not a false claim of current functionality: asphalt roads require materials and an approved scheduled construction crew; mag-lev roads require later processed materials and magnet-equipped vehicles; typed building ports connect mines, processors, factories, storage, and transport; shipyards extend distribution across circular port-call routes. Factories visibly idle when starved of inputs, with any staff choreography kept entirely presentation-only. The source-derived experience must label each stage as implemented proof or planned roadmap.
+
+Owner direction and the staged acceptance sequence are recorded in [ConstructorBots #25](https://github.com/TrentBest/ConstructorBots/issues/25). Exact balance and compatibility matrices remain fixture/configuration work; do not turn the illustrative costs into hard-coded universal truths.
