@@ -51,8 +51,8 @@ public sealed partial class Simulation
             throw new InvalidOperationException(
                 $"Construction project {projectId} has room for only {uncommittedRequirement} additional {resource} units after site stock and active inbound orders.");
 
-        _ = CreateResourceDeliveryOrder(orderId, vehicleId, sourceId,
-            project.SiteFacilityId, quantity);
+        _ = CreateResourceDeliveryOrderCore(orderId, vehicleId, sourceId,
+            project.SiteFacilityId, quantity, allowProjectBoundInbound: true);
         var accepted = _resourceDeliveryOrders[orderId];
         accepted.ConstructionProjectId = projectId;
         _events.Add($"construction.material.order.bound:{orderId}:{projectId}:{resource}:{quantity}:{project.SiteFacilityId}");
