@@ -141,6 +141,8 @@ jobs:
           grep -q 'ResourceDeliveryPlanningAssertions' tests/ConstructorBots.Simulation.Tests/ResourceDeliveryPlanningAssertions.cs
           grep -q 'PlanResourceDeliveryTrip' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
           grep -q 'IntersectionPassages' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
+          grep -q 'RouteActions' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
+          grep -q 'EXECUTION SCRIPT / COMMAND BOUNDARIES' _site/app.js
           grep -q 'RIGHT-OF-WAY HANDOFF' _site/app.js
           grep -q 'constructorbots.resource-delivery-circuit.v1' tests/ConstructorBots.Simulation.Tests/ResourceDeliveryPlanningAssertions.cs
           grep -q 'constructorbots.world-resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
@@ -229,6 +231,11 @@ jobs:
               ("Return", "receiver-out", "home-in", 2),
           ]
           assert handoff["unstagedIntersectionNodeIds"] == []
+          assert [(item["leg"], item["kind"], item["SegmentIds"], item["EnergyRequired"], item["TraversalTicks"]) for item in handoff["routeActions"]] == [
+              ("Outbound", "IntersectionPassage", ["home-in", "source-in"], 3, 2),
+              ("Delivery", "IntersectionPassage", ["source-in", "receiver-out"], 4, 2),
+              ("Return", "IntersectionPassage", ["receiver-out", "home-in"], 3, 2),
+          ]
 
           layout = report["layoutReconfiguration"]
           assert layout["schema"] == "constructorbots.layout-reconfiguration-projection.v1"
