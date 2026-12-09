@@ -354,3 +354,6 @@ The outbound trip-planning slice passed exact-revision verification: Simulation 
 ### Controlled-junction handoff exhibit
 
 The source-dispatch panel includes a small controlled-junction handoff proof. It presents a feasible quarry route that crosses a registered three-approach intersection, names the established reservation/tick protocol, and explicitly reports that no reservation was requested and no vehicle moved. This is an evidence-led explanation of the seam between planning and traffic execution—not a simulated dispatch animation or live telemetry.
+
+
+Controlled-junction trip-planning verification: Simulation [#260](https://github.com/TrentBest/ConstructorBots/actions/runs/48232240377) passed at `10715706157f7ee99436e900202a563bceb2fb57`. Pages [#464](https://github.com/TrentBest/ConstructorBots/actions/runs/48232278052) passed the deterministic projection, controlled-junction assertions, static exhibit validation, and canonical branch-pair gate, then deployed successfully from `92a6e9d15860ab093a79e2797569874f18684218`. Public experience: https://trentbest.github.io/ConstructorBots/.
