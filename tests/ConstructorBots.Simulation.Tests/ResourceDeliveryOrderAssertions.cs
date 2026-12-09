@@ -152,5 +152,38 @@ internal static class ResourceDeliveryOrderAssertions
         Throws<InvalidOperationException>(() => junction.CreateResourceDeliveryOrder(
             "junction-order", "junction-hauler", "order-deposit", "junction-receiver-facility", 5),
             "the first executor must fail closed rather than bypass controlled-junction reservations");
+
+        var blocked = new Simulation();
+        blocked.Tracks.AddNode(new TrackNode("blocked-yard", 0, 0));
+        blocked.Tracks.AddNode(new TrackNode("blocked-mine", 1, 0));
+        blocked.Tracks.AddNode(new TrackNode("blocked-receiver", 2, 0));
+        blocked.Tracks.Add(new TrackSegment("blocked-yard-mine", "blocked-yard", "blocked-mine", 1));
+        blocked.Tracks.Add(new TrackSegment("blocked-mine-receiver", "blocked-mine", "blocked-receiver", 1));
+        var constrainedReceiver = new Facility("blocked-warehouse", "blocked-receiver",
+            FacilityKind.Warehouse, new Inventory(capacity: 5));
+        blocked.AddFacility(constrainedReceiver);
+        blocked.RegisterResourceSource(new ResourceSource(profile, 5), "blocked-mine");
+        var blockedVehicle = new Vehicle("blocked-hauler", VehicleRole.Transfer, "blocked-yard",
+            20, 5, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        blocked.AddVehicle(blockedVehicle);
+        blocked.CreateResourceDeliveryOrder("blocked-order", blockedVehicle.Id,
+            "order-deposit", constrainedReceiver.Id, quantity: 5);
+        blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-outbound");
+        blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-capture");
+        blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-delivery-route");
+        constrainedReceiver.Stock.Add(ResourceKind.BridgeKit, 1);
+        var blockedHandoff = blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-handoff");
+        Check(blockedHandoff.Status == ResourceDeliveryOrderStatus.Blocked
+            && blockedVehicle.Cargo[ResourceKind.RawOre] == 5
+            && constrainedReceiver.Stock[ResourceKind.RawOre] == 0
+            && blocked.CargoTransfers.Count == 0,
+            "a receiver-capacity blocker must leave vehicle cargo and receiver inventory unchanged");
+        constrainedReceiver.Stock.Remove(ResourceKind.BridgeKit, 1);
+        var resumedHandoff = blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-handoff-retry");
+        Check(resumedHandoff.Status == ResourceDeliveryOrderStatus.Returning
+            && blockedVehicle.CargoCount == 0
+            && constrainedReceiver.Stock[ResourceKind.RawOre] == 5
+            && blocked.CargoTransfers.Count == 1,
+            "a blocked receiver handoff must resume under a new operation ID without loss or duplication");
     }
 }
