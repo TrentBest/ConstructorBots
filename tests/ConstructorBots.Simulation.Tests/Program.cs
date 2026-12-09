@@ -789,6 +789,7 @@ if (args.Length > 0)
     var mineRoadReconfiguration = MineRoadReconfigurationAssertions.CreateProjection();
     var operationalRelocation = OperationalRelocationAssertions.CreateProjection();
     var corridorVisualFixture = CorridorVisualFixtureAssertions.CreateProjection();
+    var roadCorridorBuildPlan = RoadCorridorBuildPlanAssertions.CreateProjection();
 
     var report = new
     {
@@ -798,6 +799,7 @@ if (args.Length > 0)
         liftBridgeOperations = ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.CreateProjection(),
         crossingStrategy = ConstructorBots.Simulation.Tests.CrossingStrategyDecisionAssertions.CreateProjection(),
         corridorVisualFixture,
+        roadCorridorBuildPlan,
         vehicleMobility = ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.CreateProjection(),
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
