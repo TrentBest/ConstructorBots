@@ -1069,6 +1069,43 @@ function loadScenarioProjection() {
       mobilityPanel.append(mobilityBoundary);
       root.append(mobilityPanel);
 
+      const acquisition = report.resourceAcquisition;
+      if (!acquisition || acquisition.schema !== "constructorbots.resource-acquisition-projection.v1"
+          || acquisition.fixture !== "three-method-finite-source-capture-comparison"
+          || acquisition.evidenceKind !== "deterministic-simulation-fixture"
+          || !Array.isArray(acquisition.cases) || acquisition.cases.length !== 3) {
+        throw new Error("Resource-acquisition projection is missing or has an unsupported shape");
+      }
+      const acquisitionPanel = document.createElement("section");
+      acquisitionPanel.className = "scenario-detail-panel scenario-mobility-panel";
+      acquisitionPanel.id = "scenario-resource-acquisition-panel";
+      const acquisitionHeading = document.createElement("h4");
+      acquisitionHeading.textContent = "WORLD SOURCES / THREE ACQUISITION WORK LOOPS";
+      acquisitionPanel.append(acquisitionHeading);
+      const acquisitionStatus = document.createElement("p");
+      acquisitionStatus.className = "scenario-dispatch-status";
+      acquisitionStatus.textContent = "DETERMINISTIC FINITE-SOURCE FIXTURE · NOT LIVE WORLD TELEMETRY";
+      acquisitionPanel.append(acquisitionStatus);
+      const acquisitionCases = document.createElement("ol");
+      acquisitionCases.className = "scenario-dispatch-stages";
+      acquisition.cases.forEach((item) => {
+        const row = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = item.method.toUpperCase() + " · " + item.sourceId;
+        const detail = document.createElement("span");
+        detail.textContent = item.tool + " · " + item.workTicksPerCycle + " WORK TICKS · CAPTURED "
+          + item.captured + " · SOURCE REMAINING " + item.remainingSourceStock
+          + " · INVENTORY " + item.destinationInventory;
+        row.append(title, detail);
+        acquisitionCases.append(row);
+      });
+      acquisitionPanel.append(acquisitionCases);
+      const acquisitionBoundary = document.createElement("p");
+      acquisitionBoundary.className = "scenario-dispatch-boundary";
+      acquisitionBoundary.textContent = acquisition.boundary;
+      acquisitionPanel.append(acquisitionBoundary);
+      root.append(acquisitionPanel);
+
       const roadPlan = report.roadCorridorBuildPlan;
       if (!roadPlan || roadPlan.schema !== "constructorbots.road-corridor-build-plan.v1"
           || roadPlan.fixture !== "owner-authored-road-technology-layer-and-quote-example"
