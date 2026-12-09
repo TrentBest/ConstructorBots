@@ -33,6 +33,14 @@ internal static class MineRoadDestinationAssertions
 
         roads.ConnectDestinationRoad("pallet-lane", mine.Id, "pallet-destination", receiverThroughputPerCycle: 8);
         roads.ConnectDestinationRoad("warehouse-lane", mine.Id, "warehouse-destination", receiverThroughputPerCycle: 8);
+        try
+        {
+            roads.RegisterVehicleProfile("pallet-hauler", null!);
+            throw new InvalidOperationException("FAIL: a null road vehicle profile must be rejected at registration.");
+        }
+        catch (ArgumentNullException)
+        {
+        }
         roads.RegisterVehicleProfile("pallet-hauler", new RoadVehicleProfile(4, 1));
         roads.RegisterVehicleProfile("warehouse-hauler", new RoadVehicleProfile(4, 1));
         roads.AssignVehicle("pallet-lane", "pallet-hauler");
