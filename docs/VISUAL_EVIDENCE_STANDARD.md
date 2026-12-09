@@ -40,3 +40,7 @@ The pre-MVP visitor experience is not visually ready until:
 - StoryBuilder has reviewed the narrative/art-direction handoff, while ConstructorBots retains final authority over technical claims.
 
 This is a presentation acceptance gate, not permission to claim a playable 3D world. The current site remains an orientation and evidence experience until the player-controlled simulation loop is implemented and verified. A successful Pages artifact build does not authorize deployment.
+
+## Current Pages baseline audit
+
+The current site has a CSS-built conceptual industrial hero, small inline SVG facility silhouettes in the pallet/warehouse progression plate, and source-derived SVG topology/route diagrams. These are useful foundations, but they do not yet provide a coherent, image-rich visual companion for every major data exhibit. In particular, the visitor should not have to infer the mine, extraction machine, loaded hauler, transfer operation, refinery, bridge/junction, or construction payoff from metrics and event lists alone. The visual acceptance gate above therefore remains **open** until the scene-illustration and data-pairing pass is implemented and verified. This audit is a source review, not a claim that the visuals have already been upgraded.
