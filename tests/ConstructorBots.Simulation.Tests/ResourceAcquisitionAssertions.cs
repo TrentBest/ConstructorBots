@@ -31,6 +31,36 @@ internal static class ResourceAcquisitionAssertions
             "capture rates must be positive");
         Throws<ArgumentOutOfRangeException>(() => new ResourceCaptureRate(1, 0),
             "work-cycle duration must be positive");
+
+        var finiteSource = new ResourceSource(mine, initialStock: 5);
+        var inventory = new Inventory();
+        var job = new ResourceAcquisitionJob(finiteSource, inventory, ResourceCollectionTool.MiningDrill);
+        if (job.Advance(3) != 0 || job.WorkTicksIntoCycle != 3 || finiteSource.RemainingStock != 5)
+            throw new InvalidOperationException("Mining must accumulate work ticks without premature capture.");
+        if (job.Advance(1) != 2 || inventory[ResourceKind.RawOre] != 2 || finiteSource.RemainingStock != 3)
+            throw new InvalidOperationException("A completed mining cycle must atomically transfer its configured output.");
+        if (job.Advance(4) != 2 || job.Advance(4) != 1 || !job.IsComplete
+            || job.TotalCaptured != 5 || inventory[ResourceKind.RawOre] != 5)
+            throw new InvalidOperationException("Finite deposits must cap the final capture and never overdraw stock.");
+        if (job.Advance(1) != 0)
+            throw new InvalidOperationException("Completed source jobs must not create additional material.");
+
+        Throws<InvalidOperationException>(() => new ResourceAcquisitionJob(
+            new ResourceSource(harvest, 10), new Inventory(), ResourceCollectionTool.MiningDrill),
+            "a source job must reject an incompatible equipped tool");
+        Throws<ArgumentOutOfRangeException>(() => job.Advance(0),
+            "work advancement must require a positive tick count");
+        Throws<ArgumentOutOfRangeException>(() => new ResourceSource(mine, -1),
+            "source reserves cannot be negative");
+
+        var overflowSource = new ResourceSource(gather, 10);
+        var overflowInventory = new Inventory();
+        overflowInventory.Add(ResourceKind.RawOre, int.MaxValue);
+        var overflowJob = new ResourceAcquisitionJob(overflowSource, overflowInventory, ResourceCollectionTool.HandCollection);
+        Throws<OverflowException>(() => overflowJob.Advance(1),
+            "destination overflow must reject capture");
+        if (overflowSource.RemainingStock != 10 || overflowJob.TotalCaptured != 0)
+            throw new InvalidOperationException("A failed destination preflight must leave source reserve and job totals unchanged.");
     }
 
     private static void Throws<T>(Action action, string message) where T : Exception
