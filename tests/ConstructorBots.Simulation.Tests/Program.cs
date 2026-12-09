@@ -768,6 +768,8 @@ ConstructorBots.Simulation.Tests.CrossingStrategyDecisionAssertions.Run();
 
 Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoration and world-map assertions plus Economy-backed finite capital, project funding, supplier settlement, idempotency, budget limits, currency safety, and financial/physical separation.");
 
+ResourceDeliveryOrderAssertions.Run();
+
 if (args.Length > 0)
 {
     if (args.Length != 2 || args[0] != "--report")
@@ -792,7 +794,6 @@ if (args.Length > 0)
     var corridorVisualFixture = CorridorVisualFixtureAssertions.CreateProjection();
     var roadCorridorBuildPlan = RoadCorridorBuildPlanAssertions.CreateProjection();
 
-    ResourceDeliveryOrderAssertions.Run();
 
     var report = new
     {
