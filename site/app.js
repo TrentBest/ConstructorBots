@@ -1287,9 +1287,32 @@ function loadScenarioProjection() {
         handoffList.append(item);
       });
       circuitPanel.append(handoffList);
+      if (!Array.isArray(handoffExample.routeActions) || handoffExample.routeActions.length !== 3
+          || handoffExample.routeActions.some((action) => action.kind !== "IntersectionPassage"
+            || !Array.isArray(action.SegmentIds) || action.SegmentIds.length !== 2
+            || action.EnergyRequired <= 0 || action.TraversalTicks !== 2)) {
+        throw new Error("Command-shaped delivery route actions are missing or invalid");
+      }
+      const actionHeading = document.createElement("h5");
+      actionHeading.textContent = "EXECUTION SCRIPT / COMMAND BOUNDARIES";
+      circuitPanel.append(actionHeading);
+      const actionList = document.createElement("ol");
+      actionList.className = "scenario-dispatch-stages";
+      handoffExample.routeActions.forEach((action) => {
+        const item = document.createElement("li");
+        const actionTitle = document.createElement("strong");
+        actionTitle.textContent = action.leg.toUpperCase() + " · " + action.kind.toUpperCase();
+        const actionDetail = document.createElement("span");
+        actionDetail.textContent = action.SegmentIds.join(" → ")
+          + " · ENERGY " + action.EnergyRequired
+          + " · " + action.TraversalTicks + " TRAFFIC TICKS";
+        item.append(actionTitle, actionDetail);
+        actionList.append(item);
+      });
+      circuitPanel.append(actionList);
       const handoffBoundary = document.createElement("p");
       handoffBoundary.className = "scenario-dispatch-boundary";
-      handoffBoundary.textContent = "PASSAGE PLAN ONLY · THE EXISTING RESERVATION/TICK PROTOCOL OWNS RIGHT-OF-WAY · NO RESERVATIONS REQUESTED";
+      handoffBoundary.textContent = "COMMAND-SHAPED PLAN ONLY · MOVE CHUNKS EXCLUDE CONFLICT ZONES; PASSAGE PAIRS USE THE EXISTING RESERVATION/TICK PROTOCOL · NO RESERVATIONS REQUESTED";
       circuitPanel.append(handoffBoundary);
       const circuitCases = document.createElement("p");
       circuitCases.className = "scenario-dispatch-boundary";
