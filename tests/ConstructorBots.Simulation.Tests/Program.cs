@@ -810,6 +810,7 @@ if (args.Length > 0)
         resourceSourceTripPlanning = ResourceAcquisitionAssertions.CreateTripPlanningProjection(),
         resourceDeliveryPlanning = ResourceDeliveryPlanningAssertions.CreateProjection(),
         resourceDeliveryOrder = ResourceDeliveryOrderAssertions.Projection,
+        resourceDeliveryOrderJunction = ResourceDeliveryOrderAssertions.JunctionProjection,
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
