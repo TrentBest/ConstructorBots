@@ -120,6 +120,16 @@ internal static class ResourceDeliveryOrderAssertions
             }
         };
 
+        var nextOrder = simulation.CreateResourceDeliveryOrder(
+            "order-0002", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 2);
+        var nextOutbound = simulation.AdvanceResourceDeliveryOrder("order-0002", "next-outbound");
+        var nextCapture = simulation.AdvanceResourceDeliveryOrder("order-0002", "next-capture");
+        Check(nextOrder.Status == ResourceDeliveryOrderStatus.Accepted
+            && nextOutbound.Status == ResourceDeliveryOrderStatus.Acquiring
+            && nextCapture.Status == ResourceDeliveryOrderStatus.Delivering
+            && vehicle.Cargo[ResourceKind.RawOre] == 2 && source.RemainingStock == 3,
+            "a completed acquisition job must permit a fresh order with a different bounded quantity");
+
         var junction = new Simulation();
         junction.Tracks.AddNode(new TrackNode("junction-start", 0, 0));
         junction.Tracks.AddNode(new TrackNode("junction-source", 1, 0));
