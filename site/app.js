@@ -148,6 +148,77 @@ function appendMineRoadScene(root, mineRoads) {
   root.append(figure);
 }
 
+
+function appendResourceDeliveryOrderScene(root, order) {
+  if (!order || order.status !== "Completed" || !Array.isArray(order.steps)
+      || !order.receiptId || order.plannedQuantity <= 0) {
+    throw new Error("Completed resource-delivery order projection is incomplete");
+  }
+
+  const figure = document.createElement("figure");
+  figure.className = "scenario-scene";
+  const header = document.createElement("div");
+  header.className = "scenario-scene-heading";
+  const title = document.createElement("strong");
+  title.textContent = "DISPATCH ORDER / CLOSED-LOOP DELIVERY";
+  const classification = document.createElement("span");
+  classification.textContent = "SIMULATION + ASSERTION DERIVED";
+  header.append(title, classification);
+  figure.append(header);
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 1040 250");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-labelledby", "delivery-order-title delivery-order-description");
+  const add = (tag, attributes = {}, content = null) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+    if (content !== null) element.textContent = content;
+    svg.append(element);
+    return element;
+  };
+
+  add("title", { id: "delivery-order-title" }, "Bounded mine-to-warehouse order with physical delivery receipt and vehicle return");
+  add("desc", { id: "delivery-order-description" },
+    order.orderId + " completed. " + order.acquiredQuantity + " units acquired and delivered; "
+    + order.sourceRemaining + " remain at the source. Vehicle returned to " + order.vehicleNode + ".");
+  add("rect", { x: 1, y: 1, width: 1038, height: 248, rx: 12, class: "scene-backdrop" });
+
+  const nodes = [
+    { x: 150, title: "YARD / ORIGIN", detail: "RETURN POINT" },
+    { x: 405, title: "FINITE MINE", detail: order.sourceRemaining + " REMAINING" },
+    { x: 660, title: "WAREHOUSE", detail: "RECEIPT " + order.receiptId },
+    { x: 915, title: "YARD / COMPLETE", detail: "ENERGY " + order.energyRemaining }
+  ];
+  add("path", { d: "M150 111 H915", class: "scene-road-bed" });
+  add("path", { d: "M150 119 H915", class: "scene-road-bed scene-road-bed-secondary" });
+  [[150,405],[405,660],[660,915]].forEach(([from,to]) => {
+    add("path", { d: "M" + (from + 18) + " 115 H" + (to - 18), class: "scene-flow-line" });
+    add("path", { d: "M" + (to - 29) + " 106 L" + (to - 17) + " 115 L" + (to - 29) + " 124", class: "scene-flow-arrow" });
+  });
+  nodes.forEach((node, index) => {
+    add("rect", { x: node.x - 105, y: 53, width: 210, height: 126, rx: 9, class: "scene-node" });
+    add("circle", { cx: node.x, cy: 115, r: 20, class: "scene-node" });
+    add("text", { x: node.x, y: 91, class: "scene-kicker", "text-anchor": "middle" }, "0" + (index + 1));
+    add("text", { x: node.x, y: 155, class: "scene-value", "text-anchor": "middle" }, node.title);
+    add("text", { x: node.x, y: 169, class: "scene-meta", "text-anchor": "middle" }, node.detail);
+  });
+  add("rect", { x: 855, y: 104, width: 43, height: 18, rx: 4, class: "scene-hauler-body" });
+  add("path", { d: "M898 108 H911 L920 122 H898 Z", class: "scene-hauler-cab" });
+  add("circle", { cx: 866, cy: 125, r: 5, class: "scene-wheel" });
+  add("circle", { cx: 906, cy: 125, r: 5, class: "scene-wheel" });
+  add("text", { x: 520, y: 211, class: "scene-lane-label", "text-anchor": "middle" },
+    order.acquiredQuantity + " / " + order.plannedQuantity + " UNITS · " + order.status.toUpperCase());
+  add("text", { x: 520, y: 229, class: "scene-lane-meta", "text-anchor": "middle" },
+    order.steps.map(step => step.operation + ": " + step.status).join("  /  "));
+
+  figure.append(svg);
+  const caption = document.createElement("figcaption");
+  caption.textContent = "Deterministic execution fixture: bounded acquisition, replay-safe advances, one typed receiver receipt, and return to origin. This is a process schematic, not a live player session; controlled-junction routes are explicitly outside this first executor.";
+  figure.append(caption);
+  root.append(figure);
+}
+
 function loadScenarioProjection() {
   const root = document.querySelector("#scenario-snapshot");
   if (!root) return;
@@ -200,6 +271,7 @@ function loadScenarioProjection() {
       heading.append(eyebrow, status);
       root.append(heading);
       appendMineRoadScene(root, report.mineRoads);
+      appendResourceDeliveryOrderScene(root, report.resourceDeliveryOrder);
 
       const grid = document.createElement("div");
       grid.className = "scenario-metrics";
