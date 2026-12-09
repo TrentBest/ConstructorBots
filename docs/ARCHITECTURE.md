@@ -1,6 +1,6 @@
 # ConstructorBots Architecture
 
-**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, explicit facility realization, approval-gated construction projects, and bounded registered-junction right-of-way implemented; Simulation #196 / Pages #371 verify the at-grade traffic slice · general traffic remains provisional  
+**Status:** Headless logistics/construction, atomic mode-neutral cargo handoffs, Economy-backed finance, explicit facility realization, approval-gated construction projects, bounded registered-junction right-of-way, and finite world-source acquisition into capacity-limited vehicle cargo implemented; Simulation #249 / Pages #445 verify the acquisition integration · general traffic remains provisional  
 **Authority:** ConstructorBots owns the simulation and its domain contracts.
 
 ## 01 — What
