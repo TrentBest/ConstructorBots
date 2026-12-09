@@ -65,6 +65,7 @@ public sealed class ConstructionSystem
     private readonly HashSet<string> _relocatingFactories = new(StringComparer.Ordinal);
 
     public ConstructionSystem(Simulation simulation) => _simulation = simulation;
+    internal bool IsBoundTo(Simulation simulation) => ReferenceEquals(_simulation, simulation);
     public IReadOnlyDictionary<string, ConstructionFactory> Factories => _factories;
     public IReadOnlyDictionary<string, ConstructionUnit> Units => _units;
     public IReadOnlyDictionary<string, ConstructionProject> Projects => _projects;
