@@ -322,8 +322,15 @@ The Network/Evidence experience now includes a corridor engineering inspection: 
 
 ## Resource discovery and industrial transformation — proposed visitor progression
 
-The next resource story should teach the distinction at the source: a worker gathers exposed material directly, while a mining crew extracts material from a finite deposit using a suitable facility and tool. The same material identity may come from either source; the source mode is not the inventory product type.
+The next resource story should teach the distinction at the source: a worker gathers loose material directly, a harvesting crew detaches attached/growing/managed output, and a mining crew extracts material from a finite deposit using suitable equipment. The same material identity may come from either source; the source mode is not the inventory product type.
 
 The industrial reveal then follows inspectable recipes: raw collection/extraction → preparation → refining → components → manufactured goods. Facility upgrades improve how efficiently a source is worked; they do not magically turn raw ore into alloy. The visitor should be able to inspect source reserve/availability, collection or extraction output, transport manifests, recipe inputs/outputs/byproducts, and resulting stock.
 
-This is a proposed narrative and domain ladder, not a current playable feature. Current proof is limited to finite mine stock/rate, mine-road hauling, typed inventory, and a basic recipe conversion. Gatherable-source behavior, source composition/grade, generalized facility tiers, and advanced recipes remain roadmap. See [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26). StoryBuilder owns the narrative reveal; ConstructorBots owns the mechanics and evidence.
+This is a proposed narrative and domain ladder, not a current playable feature. Current proof is limited to finite mine stock/rate, mine-road hauling, typed inventory, and a basic recipe conversion. The new acquisition-profile contract distinguishes Gather/Harvest/Mine and validates independently configured capture rates and tool families; its demonstration rates are fixture-only. Actual gather/harvest capture transactions, source reserves/regrowth, source composition/grade, generalized equipment tiers, and advanced recipes remain roadmap. See [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26). StoryBuilder owns the narrative reveal; ConstructorBots owns the mechanics and evidence.
+
+
+## Three resource acquisition loops — capture-rate proof
+
+The proposed visitor comparison is: gather loose material with a hand-collection tool, harvest attached/growing output with a harvesting implement, and mine an embedded deposit with a mining drill. All three can yield the same inventory ResourceKind while using distinct work cycles and capture rates.
+
+A deterministic profile contract currently demonstrates scenario values of gathering 6 units per 1 tick, harvesting 3 units per 2 ticks, and mining 2 units per 4 ticks. These numbers are illustrative only, not game-wide balance or a measured throughput claim. The exhibit must make the selected source, tool, work duration, and captured quantity visible. Runtime source reserves, replenishment, and actual capture scheduling are still pending. StoryBuilder can stage this as a side-by-side acquisition comparison once the mechanics are implemented; it should not portray the profile-only proof as live collection.
