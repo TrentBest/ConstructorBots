@@ -1,0 +1,152 @@
+using ConstructorBots.Simulation;
+
+internal static class ConstructionDeliveryOrderAssertions
+{
+    public static object Projection { get; private set; } = new
+    {
+        orderId = "not-run",
+        projectId = "not-run",
+        orderStatus = "NOT RUN",
+        projectState = "NOT RUN",
+        laneSurface = "NOT RUN",
+        mineLevel = 0,
+        deliveredMaterial = 0,
+        mineDeliveryQuantity = 0
+    };
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void Throws<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+
+    public static void Run()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("project-yard", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("project-source", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("project-site-node", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("yard-source", "project-yard", "project-source", 1));
+        simulation.Tracks.Add(new TrackSegment("source-site", "project-source", "project-site-node", 1));
+        simulation.AddFacility(new Facility("project-site", "project-site-node", FacilityKind.Warehouse, new Inventory()));
+        var yard = new Facility("project-yard-warehouse", "project-yard", FacilityKind.Warehouse, new Inventory());
+        simulation.AddFacility(yard);
+        var factoryStock = new Inventory();
+        factoryStock.Add(ResourceKind.BridgeKit, 1);
+        simulation.AddFacility(new Facility("project-factory-stock", "project-site-node", FacilityKind.Warehouse, factoryStock));
+
+        simulation.Design.Place(new DesignElement("project-road-design", "infrastructure.road.pavement",
+            3, 0, 2, 1, ["road-in", "road-out"]));
+        var construction = new ConstructionSystem(simulation);
+        construction.RegisterFactory(new ConstructionFactory("project-roadworks", "project-site-node", factoryStock));
+        construction.ManufactureUnit("project-roadworks", "project-crane", ConstructionUnitKind.Crane,
+            batteryCapacity: 20, cargoCapacity: 2,
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
+        var project = construction.CreateProject("project-road-paving", "project-road-design", "project-site",
+            new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 2 }, workRequired: 3);
+        construction.ApproveProject(project.Id);
+
+        var roads = new MineRoadSystem(simulation,
+            new RoadClassSpecification(RoadSurface.Dirt, 30, 20, 1),
+            new RoadClassSpecification(RoadSurface.Pavement, 60, 40, 1));
+        var mine = roads.RegisterMine("project-mine", "project-site-node", ResourceKind.RawOre, stock: 10, extractionPerCycle: 1);
+        roads.ConnectDirtRoad("project-upgrade-lane", mine.Id, yard.Id, receiverThroughputPerCycle: 8);
+        roads.BeginPavementUpgrade("project-upgrade-lane", construction, project.Id);
+
+        var sourceProfile = new ResourceAcquisitionProfile("bridgekit-deposit", ResourceKind.BridgeKit,
+            ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill,
+            new ResourceCaptureRate(unitsPerWorkCycle: 2, workTicksPerCycle: 1));
+        var source = new ResourceSource(sourceProfile, initialStock: 5);
+        simulation.RegisterResourceSource(source, "project-source");
+        var hauler = new Vehicle("project-hauler", VehicleRole.Transfer, "project-yard",
+            batteryCapacity: 30, cargoCapacity: 5,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        simulation.AddVehicle(hauler);
+        var competingHauler = new Vehicle("project-hauler-2", VehicleRole.Transfer, "project-yard",
+            batteryCapacity: 30, cargoCapacity: 5,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        simulation.AddVehicle(competingHauler);
+
+        Throws<InvalidOperationException>(() => simulation.CreateConstructionDeliveryOrder(
+            "unapproved-order", hauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
+            "project material dispatch must require explicit construction approval");
+
+        var accepted = simulation.CreateConstructionDeliveryOrder(
+            "project-material-order", hauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 2);
+        Check(accepted.Status == ResourceDeliveryOrderStatus.Accepted
+            && accepted.ConstructionProjectId == project.Id
+            && accepted.DestinationFacilityId == project.SiteFacilityId,
+            "the delivery order must bind to the approved project's exact site and manifest");
+
+        Throws<InvalidOperationException>(() => simulation.CreateConstructionDeliveryOrder(
+            "project-overbooked-order", competingHauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
+            "active inbound material orders must reserve the project's remaining manifest and prevent overbooking");
+
+        var order = accepted;
+        for (var operation = 1; operation <= 20 && order.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+        {
+            order = simulation.AdvanceResourceDeliveryOrder(
+                "project-material-order", $"project-material-op-{operation}");
+            Check(order.Status != ResourceDeliveryOrderStatus.Blocked,
+                "the approved project material order must complete without a logistics blocker");
+        }
+
+        Check(order.Status == ResourceDeliveryOrderStatus.Completed
+            && order.ConstructionProjectId == project.Id
+            && simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 2
+            && source.RemainingStock == 3
+            && hauler.CargoCount == 0,
+            "the exact project manifest must arrive through finite source acquisition and a typed physical handoff");
+
+        roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 1);
+        Check(project.State == ConstructionProjectState.InProgress
+            && project.WorkCompleted == 1
+            && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Dirt
+            && project.MaterialsCommitted,
+            "partial approved project work must commit delivered material while preserving dirt access");
+        roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 2);
+        Check(project.State == ConstructionProjectState.WorkComplete
+            && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Pavement
+            && !roads.Lanes["project-upgrade-lane"].IsUpgrading
+            && simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 0,
+            "the lane must become paved only when its material- and crew-gated project completes");
+
+        var serviceHauler = new Vehicle("project-service-hauler", VehicleRole.Transfer,
+            "project-site-node", batteryCapacity: 20, cargoCapacity: 8, VehicleTool.CargoHandling);
+        simulation.AddVehicle(serviceHauler);
+        roads.RegisterVehicleProfile(serviceHauler.Id, new RoadVehicleProfile(emptyWeight: 10, weightPerCargoUnit: 2));
+        roads.AssignVehicle("project-upgrade-lane", serviceHauler.Id);
+        Check(roads.GetMineLevel(mine.Id) == 1
+            && roads.GetQualifyingLaneIds(mine.Id).SequenceEqual(["project-upgrade-lane"]),
+            "a completed paved lane contributes to derived mine level only after an eligible hauler is assigned");
+
+        var delivery = roads.DeliverCycle("project-upgrade-lane");
+        Check(delivery.Delivered == 1
+            && mine.Stock == 9
+            && yard.Stock[ResourceKind.RawOre] == 1
+            && roads.GetMineLevel(mine.Id) == 1,
+            "the newly operational lane must perform a real mine-to-warehouse delivery");
+
+        Projection = new
+        {
+            orderId = order.OrderId,
+            projectId = project.Id,
+            orderStatus = order.Status.ToString(),
+            projectState = project.State.ToString(),
+            laneSurface = roads.Lanes["project-upgrade-lane"].Surface.ToString(),
+            mineLevel = roads.GetMineLevel(mine.Id),
+            deliveredMaterial = simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.BridgeKit],
+            mineDeliveryQuantity = delivery.Delivered,
+            sourceRemaining = source.RemainingStock,
+            yardRawOre = yard.Stock[ResourceKind.RawOre],
+            projectCrew = project.AssignedUnitIds.ToArray()
+        };
+    }
+}
