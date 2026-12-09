@@ -97,6 +97,16 @@ internal static class ResourceAcquisitionAssertions
         var remoteSource = new ResourceSource(new ResourceAcquisitionProfile("remote-herbs", ResourceKind.RawOre,
             ResourceAcquisitionMethod.Gather, ResourceCollectionTool.HandCollection, new ResourceCaptureRate(1, 1)), 2);
         world.RegisterResourceSource(remoteSource, "remote-node");
+        var tripPlan = world.PlanResourceSourceTrip("collector-01", "remote-herbs");
+        if (!tripPlan.IsFeasible || tripPlan.StartNodeId != "resource-node"
+            || tripPlan.SourceNodeId != "remote-node" || !tripPlan.SegmentIds.SequenceEqual(["resource-link"])
+            || tripPlan.EnergyRequired != 1 || tripPlan.EnergyAvailable != collector.Energy
+            || tripPlan.FreeCargoCapacity != 4 || tripPlan.SourceRemainingStock != 2
+            || tripPlan.RequiresIntersectionPassage)
+            throw new InvalidOperationException("A feasible source trip must expose its deterministic outbound route and resource/equipment/energy budget without mutation.");
+        if (collector.NodeId != "resource-node" || collector.Energy != 8 || collector.CargoCount != 4
+            || remoteSource.RemainingStock != 2)
+            throw new InvalidOperationException("Planning a source trip must not move, spend energy, load cargo, or debit source stock.");
         Throws<InvalidOperationException>(() => world.AcquireResource("collector-01", "remote-herbs", 1),
             "a vehicle must be physically co-located with its registered source");
         var unequipped = new Vehicle("unequipped-01", VehicleRole.General, "resource-node", 8, 4, VehicleTool.CargoHandling);
