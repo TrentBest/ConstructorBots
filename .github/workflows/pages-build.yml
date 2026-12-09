@@ -132,6 +132,8 @@ jobs:
           grep -q 'scenario-cargo-panel' _site/app.js
           grep -q 'scenario-resource-acquisition-panel' _site/app.js
           grep -q 'scenario-world-resource-acquisition-panel' _site/app.js
+          grep -q 'scenario-resource-trip-planning-panel' _site/app.js
+          grep -q 'constructorbots.resource-source-trip-plan.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'constructorbots.world-resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'RegisterResourceSource' src/ConstructorBots.Simulation/Simulation.cs
           grep -q 'AcquireResource' src/ConstructorBots.Simulation/Simulation.cs
@@ -171,6 +173,18 @@ jobs:
           assert world_acquisition["stages"][1]["rejected"] is True
           assert world_acquisition["stages"][1]["sourceRemaining"] == 4
           assert world_acquisition["stages"][2]["sourceRemaining"] == 0
+          trip_planning = report["resourceSourceTripPlanning"]
+          assert trip_planning["schema"] == "constructorbots.resource-source-trip-plan.v1"
+          assert trip_planning["fixture"] == "two-segment-quarry-outbound-feasibility"
+          assert trip_planning["evidenceKind"] == "deterministic-simulation-fixture"
+          assert [item["id"] for item in trip_planning["cases"]] == ["feasible", "insufficient-energy", "missing-tool", "full-cargo"]
+          assert [item["IsFeasible"] for item in trip_planning["cases"]] == [True, False, False, False]
+          assert [item["EnergyRequired"] for item in trip_planning["cases"]] == [5, 5, 5, 5]
+          assert trip_planning["cases"][1]["HasOutboundEnergy"] is False
+          assert trip_planning["cases"][2]["HasRequiredTools"] is False
+          assert trip_planning["cases"][3]["HasCargoSpace"] is False
+          assert trip_planning["worldUnchanged"] is True
+
           layout = report["layoutReconfiguration"]
           assert layout["schema"] == "constructorbots.layout-reconfiguration-projection.v1"
           assert layout["fixture"] == "deterministic-time-only-layout-move"
