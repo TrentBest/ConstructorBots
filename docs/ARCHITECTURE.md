@@ -35,11 +35,11 @@ These are architectural responsibilities proposed for the full game, not a claim
 
 ## Resource source, material identity, and processing
 
-The source classification is separate from the product identity in inventory. Gatherable sources expose material for direct collection; mineable sources hold finite deposits that require extraction equipment and a source-specific operation. Either source may produce the same `ResourceKind`. `ResourceKind` is therefore not a synonym for gatherable/mineable.
+The source classification is separate from product identity in inventory. Gatherable sources expose loose material for direct collection; harvestable sources contain attached, growing, or managed output that must be detached; mineable sources hold embedded deposits requiring extraction equipment. Any of these may produce the same `ResourceKind`. `ResourceKind` is therefore not a synonym for acquisition method.
 
 Material progression is a recipe graph: raw collection/extraction → preparation/beneficiation → refinement → components → manufactured goods. These are conceptual processing stages, not a mandatory linear chain or automatic mine-level conversion. Facility tiers improve acquisition capability (tools, throughput, work, power, footprint, and prerequisites); recipes change material identity. Keep source/deposit quality, facility tier, and processing stage as independent dimensions.
 
-Current implementation remains narrower: finite `ResourceMine` stock/rate, assigned mine-road extraction/hauling, typed `Inventory`, and a basic `Recipe` conversion. Direct gatherable-source operations, explicit source definitions, Physics-backed deposit composition, generalized facility tiers, and multi-input/output/byproduct recipes remain unimplemented. See [Domain Discovery](DOMAIN_DISCOVERY.md) and [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26).
+Current implementation remains narrower: finite `ResourceMine` stock/rate, assigned mine-road extraction/hauling, typed `Inventory`, and a basic `Recipe` conversion. An immutable acquisition-profile contract now distinguishes Gather, Harvest, and Mine and stores scenario-defined units-per-work-cycle plus ticks-per-cycle with method/tool validation. The demonstration rates are illustrative only; source registration, reserve/regrowth, actual capture transactions, equipment tiers, Physics-backed deposit composition, and multi-input/output/byproduct recipes remain unimplemented. See [Domain Discovery](DOMAIN_DISCOVERY.md) and [issue #26](https://github.com/TrentBest/ConstructorBots/issues/26).
 
 
 ## 04 — First architecture slice
