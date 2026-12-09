@@ -314,6 +314,21 @@ jobs:
           ]
           assert "does not measure physical clearance" in mobility["boundary"]
           print("PASS: Pages mobility exhibit is backed by the owner-defined dirt fixture and fail-closed assignment outcomes.")
+          road_plan = report["roadCorridorBuildPlan"]
+          assert road_plan["schema"] == "constructorbots.road-corridor-build-plan.v1"
+          assert road_plan["fixture"] == "owner-authored-road-technology-layer-and-quote-example"
+          assert road_plan["evidenceKind"] == "deterministic-simulation-fixture"
+          assert road_plan["constructionState"] == "DesignIntentOnly"
+          assert road_plan["physicalFeasibility"] == "NotEvaluated"
+          assert road_plan["costUnitId"] == "scenario-credit"
+          assert road_plan["totalQuotedCost"] == 111
+          assert [(item["technology"], item["laneCount"], item["placement"], item["verticalLevel"], item["quotedCost"]) for item in road_plan["segments"]] == [
+              ("Dirt", 1, "AtGrade", 0, 1),
+              ("Asphalt", 2, "Overpass", 1, 10),
+              ("MagLev", 2, "Underground", 2, 100)
+          ]
+          assert "no distance-derived cell count" in road_plan["quoteBoundary"]
+          print("PASS: Pages corridor exhibit exposes revision-bound per-segment technology, lanes, layers, and explicit scenario quotes without claiming construction or physical feasibility.")
           world_maps = report["worldMaps"]
           assert world_maps["schema"] == "constructorbots.world-map-projection.v1"
           assert world_maps["fixture"] == "deterministic-map-session-test"
