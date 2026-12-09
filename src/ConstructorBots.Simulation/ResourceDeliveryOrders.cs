@@ -70,6 +70,7 @@ public sealed class ResourceDeliveryOrder
     internal Dictionary<ResourceDeliveryLeg, int> RouteActionIndices { get; } = new();
     internal string? PendingIntersectionId { get; set; }
     internal string? PendingReservationId { get; set; }
+    public string? ConstructionProjectId { get; internal set; }
     internal ResourceDeliveryTripPlan Plan { get; }
 
     public ResourceDeliveryOrderSnapshot Snapshot() => new(
