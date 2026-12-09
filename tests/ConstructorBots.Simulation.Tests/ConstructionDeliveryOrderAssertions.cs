@@ -94,6 +94,11 @@ internal static class ConstructionDeliveryOrderAssertions
             && accepted.DestinationFacilityId == project.SiteFacilityId,
             "the delivery order must bind to the approved project's exact site and manifest");
 
+        Throws<InvalidOperationException>(() => simulation.CreateResourceDeliveryOrder(
+            "generic-bypass-order", rawOreHauler.Id, source.Profile.SourceId,
+            project.SiteFacilityId, quantity: 1),
+            "a generic order must not bypass an active project-bound reservation for the same site and resource");
+
         Throws<InvalidOperationException>(() => simulation.CreateConstructionDeliveryOrder(
             "project-overbooked-order", competingHauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
             "active inbound material orders must reserve the project's remaining manifest and prevent overbooking");
