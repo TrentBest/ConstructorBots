@@ -1106,6 +1106,48 @@ function loadScenarioProjection() {
       acquisitionPanel.append(acquisitionBoundary);
       root.append(acquisitionPanel);
 
+      const worldAcquisition = report.worldResourceAcquisition;
+      if (!worldAcquisition || worldAcquisition.schema !== "constructorbots.world-resource-acquisition-projection.v1"
+          || worldAcquisition.fixture !== "registered-track-node-vehicle-cargo-retry"
+          || worldAcquisition.evidenceKind !== "deterministic-simulation-fixture"
+          || !Array.isArray(worldAcquisition.stages) || worldAcquisition.stages.length !== 3) {
+        throw new Error("Registered world-resource acquisition projection is missing or has an unsupported shape");
+      }
+      const worldAcquisitionPanel = document.createElement("section");
+      worldAcquisitionPanel.className = "scenario-detail-panel scenario-mobility-panel";
+      worldAcquisitionPanel.id = "scenario-world-resource-acquisition-panel";
+      const worldAcquisitionHeading = document.createElement("h4");
+      worldAcquisitionHeading.textContent = "REGISTERED SOURCE / VEHICLE CARGO INTEGRATION";
+      worldAcquisitionPanel.append(worldAcquisitionHeading);
+      const worldAcquisitionStatus = document.createElement("p");
+      worldAcquisitionStatus.className = "scenario-dispatch-status";
+      worldAcquisitionStatus.textContent = "DETERMINISTIC SIMULATION FIXTURE · TRACK NODE + EQUIPPED VEHICLE · NOT LIVE TELEMETRY";
+      worldAcquisitionPanel.append(worldAcquisitionStatus);
+      const worldAcquisitionDetail = document.createElement("p");
+      worldAcquisitionDetail.textContent = worldAcquisition.sourceId + " @ " + worldAcquisition.sourceNode
+        + " · " + worldAcquisition.vehicleId + " · " + worldAcquisition.equippedTools
+        + " · CARGO CAPACITY " + worldAcquisition.cargoCapacity;
+      worldAcquisitionPanel.append(worldAcquisitionDetail);
+      const worldAcquisitionStages = document.createElement("ol");
+      worldAcquisitionStages.className = "scenario-dispatch-stages";
+      worldAcquisition.stages.forEach((item) => {
+        const row = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = item.state.toUpperCase();
+        const detail = document.createElement("span");
+        detail.textContent = item.state === "BlockedAtCapacity"
+          ? "CAPTURE REJECTED " + (item.rejected ? "AS EXPECTED" : "UNEXPECTEDLY") + " · SOURCE REMAINING " + item.sourceRemaining
+          : "CAPTURED " + item.quantity + " · CARGO " + item.cargo + " · SOURCE REMAINING " + item.sourceRemaining;
+        row.append(title, detail);
+        worldAcquisitionStages.append(row);
+      });
+      worldAcquisitionPanel.append(worldAcquisitionStages);
+      const worldAcquisitionBoundary = document.createElement("p");
+      worldAcquisitionBoundary.className = "scenario-dispatch-boundary";
+      worldAcquisitionBoundary.textContent = worldAcquisition.boundary;
+      worldAcquisitionPanel.append(worldAcquisitionBoundary);
+      root.append(worldAcquisitionPanel);
+
       const roadPlan = report.roadCorridorBuildPlan;
       if (!roadPlan || roadPlan.schema !== "constructorbots.road-corridor-build-plan.v1"
           || roadPlan.fixture !== "owner-authored-road-technology-layer-and-quote-example"
