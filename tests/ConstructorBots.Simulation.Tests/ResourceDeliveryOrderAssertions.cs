@@ -171,6 +171,7 @@ internal static class ResourceDeliveryOrderAssertions
             "order-deposit", constrainedReceiver.Id, quantity: 5);
         blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-outbound");
         blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-capture");
+        blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-capture-final");
         blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-delivery-route");
         constrainedReceiver.Stock.Add(ResourceKind.BridgeKit, 1);
         var blockedHandoff = blocked.AdvanceResourceDeliveryOrder("blocked-order", "blocked-handoff");
