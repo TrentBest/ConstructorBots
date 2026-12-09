@@ -805,6 +805,7 @@ if (args.Length > 0)
         resourceAcquisition = ResourceAcquisitionAssertions.CreateProjection(),
         worldResourceAcquisition = ResourceAcquisitionAssertions.CreateWorldProjection(),
         resourceSourceTripPlanning = ResourceAcquisitionAssertions.CreateTripPlanningProjection(),
+        resourceDeliveryPlanning = ResourceDeliveryPlanningAssertions.CreateProjection(),
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
