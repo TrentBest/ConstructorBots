@@ -708,6 +708,8 @@ public sealed class MineRoadSystem
     public void BeginPavementUpgrade(string laneId, ConstructionSystem construction, string projectId)
     {
         ArgumentNullException.ThrowIfNull(construction);
+        if (!construction.IsBoundTo(_simulation))
+            throw new InvalidOperationException("ConstructionSystem belongs to a different Simulation instance.");
         var lane = LaneById(laneId);
         if (lane.Surface == RoadSurface.Pavement || lane.IsUpgrading)
             throw new InvalidOperationException($"Lane {laneId} cannot begin this upgrade.");
@@ -736,6 +738,8 @@ public sealed class MineRoadSystem
     public void AdvancePavementUpgrade(string laneId, ConstructionSystem construction, int workUnits)
     {
         ArgumentNullException.ThrowIfNull(construction);
+        if (!construction.IsBoundTo(_simulation))
+            throw new InvalidOperationException("ConstructionSystem belongs to a different Simulation instance.");
         if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
         var lane = LaneById(laneId);
         if (!lane.IsUpgrading || lane.ConstructionProjectId is not { } projectId)
