@@ -131,6 +131,10 @@ jobs:
           grep -q 'WorldMapCatalogAssertions' tests/ConstructorBots.Simulation.Tests/WorldMapCatalogAssertions.cs
           grep -q 'scenario-cargo-panel' _site/app.js
           grep -q 'scenario-resource-acquisition-panel' _site/app.js
+          grep -q 'scenario-world-resource-acquisition-panel' _site/app.js
+          grep -q 'constructorbots.world-resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
+          grep -q 'RegisterResourceSource' src/ConstructorBots.Simulation/Simulation.cs
+          grep -q 'AcquireResource' src/ConstructorBots.Simulation/Simulation.cs
           grep -q 'constructorbots.resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
           grep -q 'id="build-provenance"' _site/index.html
           grep -q 'prefers-reduced-motion' _site/styles.css
@@ -160,6 +164,13 @@ jobs:
           assert [item["method"] for item in acquisition["cases"]] == ["Gather", "Harvest", "Mine"]
           assert [item["captured"] for item in acquisition["cases"]] == [6, 3, 2]
           assert [item["remainingSourceStock"] for item in acquisition["cases"]] == [4, 7, 3]
+          world_acquisition = report["worldResourceAcquisition"]
+          assert world_acquisition["schema"] == "constructorbots.world-resource-acquisition-projection.v1"
+          assert world_acquisition["fixture"] == "registered-track-node-vehicle-cargo-retry"
+          assert [stage["state"] for stage in world_acquisition["stages"]] == ["Captured", "BlockedAtCapacity", "UnloadedAndResumed"]
+          assert world_acquisition["stages"][1]["rejected"] is True
+          assert world_acquisition["stages"][1]["sourceRemaining"] == 4
+          assert world_acquisition["stages"][2]["sourceRemaining"] == 0
           layout = report["layoutReconfiguration"]
           assert layout["schema"] == "constructorbots.layout-reconfiguration-projection.v1"
           assert layout["fixture"] == "deterministic-time-only-layout-move"
