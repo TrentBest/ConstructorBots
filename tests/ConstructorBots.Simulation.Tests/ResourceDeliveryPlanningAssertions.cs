@@ -133,9 +133,10 @@ internal static class ResourceDeliveryPlanningAssertions
         terminal.AddVehicle(new Vehicle("terminal-hauler", VehicleRole.General, "approach", 10, 2,
             VehicleTool.HandCollection | VehicleTool.CargoHandling));
         var terminalPlan = terminal.PlanResourceDeliveryTrip("terminal-hauler", "terminal-ore", "terminal-receiver");
-        if (terminalPlan.HasCompleteIntersectionPassagePlan
+        if (terminalPlan.HasCompleteIntersectionPassagePlan || terminalPlan.IsFeasible
+            || terminalPlan.RouteActions.Count != 0
             || !terminalPlan.UnstagedIntersectionNodeIds.Contains("terminal-junction", StringComparer.Ordinal))
-            throw new InvalidOperationException("A circuit ending at a controlled junction must be marked unstaged rather than advertising an executable through-passage.");
+            throw new InvalidOperationException("A circuit beginning or ending inside a controlled junction must be marked unstaged, have no executable route actions, and fail overall feasibility.");
     }
 
     public static object CreateProjection()
