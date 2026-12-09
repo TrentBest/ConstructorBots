@@ -4,6 +4,10 @@
 
 This document defines a deliberately narrow first MVP. It is not a promise that the larger RTS vision—persistent worlds, large autonomous fleets, factions, ancient wonders, naval logistics, or fully authored 3D environments—is complete.
 
+## Execution contract
+
+The missing order-level transaction is specified in [Resource Delivery Order Contract](RESOURCE_DELIVERY_ORDER_CONTRACT.md). That document is an implementation contract, not evidence of an implemented dispatcher. It defines the required monotonic lifecycle, order/step identity, in-memory replay semantics, cargo conservation, controlled-junction boundaries, and test matrix. The MVP remains blocked until those contracts exist in executable code and pass at one exact candidate revision.
+
 ## MVP target
 
 A player can start a deterministic starter site, operate one finite-resource mine, deliver material through a constrained dirt-road service lane to a named receiver, use delivered material to complete one meaningful infrastructure upgrade, and inspect the resulting change. The experience must explain what is implemented and what remains simulated or planned.
