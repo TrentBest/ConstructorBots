@@ -2,6 +2,20 @@ using ConstructorBots.Simulation;
 
 internal static class ResourceDeliveryOrderAssertions
 {
+    public static object Projection { get; private set; } = new
+    {
+        orderId = "not-run",
+        status = "NOT RUN",
+        plannedQuantity = 0,
+        acquiredQuantity = 0,
+        sourceRemaining = 0,
+        deliveredQuantity = 0,
+        vehicleNode = "unknown",
+        energyRemaining = 0,
+        receiptId = (string?)null,
+        steps = Array.Empty<object>()
+    };
+
     private static void Check(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException($"FAIL: {message}");
@@ -83,6 +97,28 @@ internal static class ResourceDeliveryOrderAssertions
             "the order completes only after returning, and replay cannot repeat the return leg");
         Check(simulation.GetResourceDeliveryOrder("order-0001") == returned,
             "the query API must expose the same immutable order snapshot");
+
+        Projection = new
+        {
+            orderId = returned.OrderId,
+            status = returned.Status.ToString(),
+            plannedQuantity = returned.PlannedQuantity,
+            acquiredQuantity = returned.AcquiredQuantity,
+            sourceRemaining = source.RemainingStock,
+            deliveredQuantity = simulation.Facilities["order-warehouse"].Stock[ResourceKind.RawOre],
+            vehicleNode = vehicle.NodeId,
+            energyRemaining = vehicle.Energy,
+            receiptId = returned.DeliveryReceiptId,
+            steps = new[]
+            {
+                new { operation = "OUTBOUND", status = outbound.Status.ToString() },
+                new { operation = "ACQUIRE / CYCLE 1", status = captureOne.Status.ToString() },
+                new { operation = "ACQUIRE / FINAL CYCLE", status = captureTwo.Status.ToString() },
+                new { operation = "DELIVERY ROUTE", status = deliveryMove.Status.ToString() },
+                new { operation = "RECEIVER HANDOFF", status = handoff.Status.ToString() },
+                new { operation = "RETURN", status = returned.Status.ToString() }
+            }
+        };
 
         var junction = new Simulation();
         junction.Tracks.AddNode(new TrackNode("junction-start", 0, 0));
