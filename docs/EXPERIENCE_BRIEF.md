@@ -375,3 +375,8 @@ The delivery-circuit projection now has enough source-derived detail to show a j
 The source-derived delivery-circuit panel now exposes a command-shaped itinerary in addition to the three route legs and junction handoffs. Ordinary movement chunks stop before controlled conflict zones; each junction action carries the incoming/outgoing segment pair, combined energy cost, and clearance ticks required by the existing reservation protocol. The panel labels this as a plan, not a running dispatch. It does not request reservations or move a vehicle. Routes beginning or ending inside a controlled junction remain visibly unstaged. Acquisition timing, live execution, retry/recovery, and delivery completion are not implied.
 
 Verification for this increment: Simulation [#48236778402](https://github.com/TrentBest/ConstructorBots/actions/runs/48236778402) passed the deterministic .NET 10 assertions at `02e38ff3b91ffb3dc7a13ca92c13acc31c64a11`. Pages [#48236870926](https://github.com/TrentBest/ConstructorBots/actions/runs/48236870926) passed static validation and generated the route-action projection at `f9b0199781a951649f8bd36d51838ea55b1177fb`; artifact `16253250202` was uploaded. The deployment job was skipped.
+
+
+### Junction staging is a real feasibility gate
+
+The route exhibit must distinguish a complete reserved through-passage from a route that starts or stops inside a conflict zone. The latter is not merely a caution: the entire delivery circuit is infeasible and no route actions are emitted for the unstaged leg. The source-derived command-boundary label now states this explicitly. This remains a planning fixture; it does not request traffic reservations or move a vehicle.
