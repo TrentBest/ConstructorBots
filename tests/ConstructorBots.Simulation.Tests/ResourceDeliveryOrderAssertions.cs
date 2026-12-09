@@ -159,11 +159,23 @@ internal static class ResourceDeliveryOrderAssertions
         var junctionSnapshots = new List<ResourceDeliveryOrderSnapshot>();
         for (var operation = 1; operation <= 30 && junctionOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
         {
+            var operationId = $"junction-op-{operation}";
             junctionOrder = junction.AdvanceResourceDeliveryOrder(
-                "junction-order", $"junction-op-{operation}", acquisitionTicks: 1);
+                "junction-order", operationId, acquisitionTicks: 1);
             junctionSnapshots.Add(junctionOrder);
             Check(junctionOrder.Status != ResourceDeliveryOrderStatus.Blocked,
                 "a fully staged controlled-junction order must not become blocked during its reservation lifecycle");
+
+            var vehicleNodeAfterStep = junctionVehicle.NodeId;
+            var energyAfterStep = junctionVehicle.Energy;
+            var reservationsAfterStep = junction.Intersections["order-junction"].Reservations.ToArray();
+            var replayedStep = junction.AdvanceResourceDeliveryOrder(
+                "junction-order", operationId, acquisitionTicks: 1);
+            Check(replayedStep == junctionOrder
+                && junctionVehicle.NodeId == vehicleNodeAfterStep
+                && junctionVehicle.Energy == energyAfterStep
+                && junction.Intersections["order-junction"].Reservations.SequenceEqual(reservationsAfterStep),
+                "replaying every junction-order operation must not advance traffic, alter reservation state, move, or charge the vehicle twice");
         }
         Check(junctionOrder.Status == ResourceDeliveryOrderStatus.Completed
             && junctionVehicle.NodeId == "junction-start"
