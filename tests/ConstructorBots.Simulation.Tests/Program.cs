@@ -163,6 +163,7 @@ static object CreateAtGradeTrafficProjection()
     };
 }
 
+ResourceDeliveryPlanningAssertions.Run();
 CorridorVisualFixtureAssertions.Run();
 ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.Run();
