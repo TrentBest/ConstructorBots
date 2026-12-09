@@ -81,3 +81,79 @@ public sealed record ResourceAcquisitionProfile
         CaptureRate = captureRate;
     }
 }
+
+
+/// <summary>
+/// A finite, scenario-owned world source. Stock is distinct from inventory material:
+/// it is debited only when a capture transaction succeeds.
+/// </summary>
+public sealed class ResourceSource
+{
+    public ResourceAcquisitionProfile Profile { get; }
+    public int RemainingStock { get; private set; }
+
+    public ResourceSource(ResourceAcquisitionProfile profile, int initialStock)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (initialStock < 0) throw new ArgumentOutOfRangeException(nameof(initialStock));
+        Profile = profile;
+        RemainingStock = initialStock;
+    }
+
+    internal int CaptureInto(Inventory destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (RemainingStock == 0) return 0;
+        var quantity = Math.Min(Profile.CaptureRate.UnitsPerWorkCycle, RemainingStock);
+        // Preflight the destination before consuming the source reserve.
+        destination.EnsureCanAdd(Profile.Resource, quantity);
+        destination.Add(Profile.Resource, quantity);
+        RemainingStock -= quantity;
+        return quantity;
+    }
+}
+
+/// <summary>
+/// Tick-stepped work against one registered source profile. The caller supplies the
+/// tool actually equipped; no vehicle role or faction receives a special-case bypass.
+/// </summary>
+public sealed class ResourceAcquisitionJob
+{
+    public ResourceSource Source { get; }
+    public Inventory Destination { get; }
+    public ResourceCollectionTool EquippedTool { get; }
+    public int WorkTicksIntoCycle { get; private set; }
+    public int TotalCaptured { get; private set; }
+    public bool IsComplete => Source.RemainingStock == 0;
+
+    public ResourceAcquisitionJob(ResourceSource source, Inventory destination, ResourceCollectionTool equippedTool)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!Enum.IsDefined(equippedTool)) throw new ArgumentOutOfRangeException(nameof(equippedTool));
+        if (source.Profile.RequiredTool != equippedTool)
+            throw new InvalidOperationException(
+                $"{source.Profile.Method} source {source.Profile.SourceId} requires {source.Profile.RequiredTool}; equipped tool is {equippedTool}.");
+        Source = source;
+        Destination = destination;
+        EquippedTool = equippedTool;
+    }
+
+    /// <summary>Advances discrete work ticks and returns the quantity captured during this call.</summary>
+    public int Advance(int ticks)
+    {
+        if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+        var capturedThisAdvance = 0;
+        for (var tick = 0; tick < ticks && !IsComplete; tick++)
+        {
+            WorkTicksIntoCycle++;
+            if (WorkTicksIntoCycle < Source.Profile.CaptureRate.WorkTicksPerCycle) continue;
+
+            var captured = Source.CaptureInto(Destination);
+            WorkTicksIntoCycle = 0;
+            TotalCaptured = checked(TotalCaptured + captured);
+            capturedThisAdvance = checked(capturedThisAdvance + captured);
+        }
+        return capturedThisAdvance;
+    }
+}
