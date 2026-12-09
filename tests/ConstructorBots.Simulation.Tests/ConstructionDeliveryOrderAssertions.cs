@@ -89,6 +89,17 @@ internal static class ConstructionDeliveryOrderAssertions
             "project-overbooked-order", competingHauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
             "active inbound material orders must reserve the project's remaining manifest and prevent overbooking");
 
+        var secondProject = construction.CreateProject("project-road-paving-2", "project-road-design", "project-site",
+            new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 1);
+        construction.ApproveProject(secondProject.Id);
+        var secondProjectOrder = simulation.CreateConstructionDeliveryOrder(
+            "project-material-order-2", competingHauler.Id, source.Profile.SourceId,
+            construction, secondProject.Id, quantity: 1);
+        Check(secondProjectOrder.Status == ResourceDeliveryOrderStatus.Accepted
+            && secondProjectOrder.ConstructionProjectId == secondProject.Id,
+            "one project's inbound reservation must not consume another project's distinct material manifest at the same site");
+
         var order = accepted;
         for (var operation = 1; operation <= 20 && order.Status != ResourceDeliveryOrderStatus.Completed; operation++)
         {
@@ -117,6 +128,20 @@ internal static class ConstructionDeliveryOrderAssertions
             && !roads.Lanes["project-upgrade-lane"].IsUpgrading
             && simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 0,
             "the lane must become paved only when its material- and crew-gated project completes");
+
+        var secondOrder = secondProjectOrder;
+        for (var operation = 1; operation <= 20 && secondOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+            secondOrder = simulation.AdvanceResourceDeliveryOrder(
+                "project-material-order-2", $"project-material-op-2-{operation}");
+        Check(secondOrder.Status == ResourceDeliveryOrderStatus.Completed
+            && secondOrder.ConstructionProjectId == secondProject.Id
+            && simulation.Facilities[secondProject.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 1,
+            "a separate project's reserved material order must complete without being mistaken for the first project's inbound reservation");
+        construction.Advance(secondProject.Id, 1);
+        Check(secondProject.State == ConstructionProjectState.WorkComplete
+            && secondProject.AssignedUnitIds.Contains("project-crane", StringComparer.Ordinal)
+            && simulation.Facilities[secondProject.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 0,
+            "the same finite construction crew must be reusable by a second project after the first project completes");
 
         var serviceHauler = new Vehicle("project-service-hauler", VehicleRole.Transfer,
             "project-site-node", batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
