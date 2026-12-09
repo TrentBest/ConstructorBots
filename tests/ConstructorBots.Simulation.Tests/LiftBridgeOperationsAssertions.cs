@@ -168,6 +168,20 @@ public static class LiftBridgeOperationsAssertions
             "a queued request can be cancelled without entering the span");
         Throws<InvalidOperationException>(() => cancelGame.CancelBridgeTransit(cancelBridge.Id, queued.Id),
             "a stale cancellation cannot be applied twice");
+        var replacementRequest = cancelGame.RequestBridgeTransit(cancelBridge.Id, "first");
+        Check(replacementRequest.Status == BridgeTransitStatus.Queued
+            && cancelBridge.QueuedCount == 1,
+            "cancelling a queued reservation releases the vehicle to request a fresh transit");
+        var afterCancelled = cancelGame.RequestBridgeTransit(cancelBridge.Id, "second");
+        cancelGame.CompleteLiftBridgeVesselPassage(cancelBridge.Id);
+        cancelGame.AdvanceTrafficTick();
+        cancelGame.AdvanceTrafficTick();
+        Check(cancelBridge.Occupant?.Id == replacementRequest.Id,
+            "a cancelled queue tombstone is skipped and does not block the replacement reservation");
+        cancelGame.AdvanceTrafficTick();
+        cancelGame.AdvanceTrafficTick();
+        Check(cancelBridge.Occupant?.Id == afterCancelled.Id,
+            "the next live FIFO reservation is admitted after the replacement clears");
         Throws<InvalidOperationException>(() => cancelGame.RegisterLiftBridge("duplicate", "lift-span"),
             "a bridge segment cannot be registered twice under an existing bridge identity");
 
