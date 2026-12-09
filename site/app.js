@@ -311,7 +311,10 @@ function appendConstructionDeliveryScene(root, project) {
   if (!project || project.orderStatus !== "Completed"
       || project.projectState !== "WorkComplete" || project.laneSurface !== "Pavement"
       || project.mineLevel !== 1 || project.deliveredMaterial !== 0
-      || project.mineDeliveryQuantity <= 0 || !Array.isArray(project.projectCrew)
+      || !project.materialManifest || project.materialManifest.bridgeKit !== 2
+      || project.materialManifest.rawOre !== 1 || project.materialManifest.committed !== true
+      || project.rawOreSourceRemaining < 0 || project.mineDeliveryQuantity <= 0
+      || !Array.isArray(project.projectCrew)
       || project.projectCrew.length === 0) {
     throw new Error("Completed construction-delivery payoff projection is incomplete");
   }
@@ -347,9 +350,9 @@ function appendConstructionDeliveryScene(root, project) {
   add("rect", { x: 1, y: 1, width: 1078, height: 284, rx: 12, class: "scene-backdrop" });
 
   const nodes = [
-    { x: 120, title: "FINITE DEPOSIT", detail: project.sourceRemaining + " UNITS REMAIN" },
-    { x: 330, title: "APPROVED SITE", detail: "BRIDGE KIT / DELIVERED" },
-    { x: 540, title: "CONSTRUCTION", detail: "CRANE / WORK COMPLETE" },
+    { x: 120, title: "FINITE DEPOSITS", detail: "BRIDGE KIT " + project.sourceRemaining + " / RAW ORE " + project.rawOreSourceRemaining },
+    { x: 330, title: "APPROVED SITE", detail: "2 BRIDGE KIT + 1 RAW ORE" },
+    { x: 540, title: "CONSTRUCTION", detail: "MANIFEST COMMITTED / CRANE" },
     { x: 750, title: "MINE SERVICE", detail: "PAVEMENT / LEVEL " + project.mineLevel },
     { x: 960, title: "WAREHOUSE", detail: project.yardRawOre + " ORE DELIVERED" }
   ];
@@ -373,7 +376,8 @@ function appendConstructionDeliveryScene(root, project) {
   add("text", { x: 540, y: 210, class: "scene-lane-label", "text-anchor": "middle" },
     "ORDER " + project.orderStatus.toUpperCase() + " · PROJECT " + project.projectState.toUpperCase());
   add("text", { x: 540, y: 231, class: "scene-lane-meta", "text-anchor": "middle" },
-    project.deliveredMaterial + " BRIDGE KIT REMAIN AT SITE · " + project.mineDeliveryQuantity
+    project.materialManifest.bridgeKit + " BRIDGE KIT + " + project.materialManifest.rawOre
+    + " RAW ORE COMMITTED · " + project.mineDeliveryQuantity
     + " ORE MOVED AFTER PAVING · CREW " + project.projectCrew.join(", "));
   add("text", { x: 540, y: 258, class: "scene-lane-meta", "text-anchor": "middle" },
     "DIRT → APPROVED WORK → PAVEMENT → OPERATIONAL LANE");
