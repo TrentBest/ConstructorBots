@@ -1100,6 +1100,8 @@ if (args.Length > 0)
     Check(cancelSimulation.Intersections["cancel-control"].Occupant?.Id == replacementReservation.Id,
         "a replacement reservation remains eligible after stale queue entries are skipped");
 
+    ResourceAcquisitionAssertions.Run();
+
     var outputPath = Path.GetFullPath(args[1]);
     Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
     File.WriteAllText(outputPath, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
