@@ -146,6 +146,27 @@ internal static class ResourceDeliveryPlanningAssertions
             world.PlanResourceDeliveryTrip("circuit-hauler", profile.SourceId, receiver.Id),
             world.PlanResourceDeliveryTrip("return-limited-hauler", profile.SourceId, receiver.Id)
         };
+
+        var junctionWorld = new Simulation();
+        junctionWorld.Tracks.AddNode(new TrackNode("home", 0, 1));
+        junctionWorld.Tracks.AddNode(new TrackNode("junction", 1, 1));
+        junctionWorld.Tracks.AddNode(new TrackNode("source", 2, 1));
+        junctionWorld.Tracks.AddNode(new TrackNode("receiver", 1, 2));
+        junctionWorld.Tracks.Add(new TrackSegment("home-in", "home", "junction", 1));
+        junctionWorld.Tracks.Add(new TrackSegment("source-in", "source", "junction", 2));
+        junctionWorld.Tracks.Add(new TrackSegment("receiver-out", "junction", "receiver", 2));
+        junctionWorld.RegisterAtGradeIntersection("circuit-junction", "junction",
+            ["home-in"], ["source-in", "receiver-out"], traversalTicks: 2);
+        var junctionProfile = new ResourceAcquisitionProfile(
+            "projection-junction-ore", ResourceKind.RawOre, ResourceAcquisitionMethod.Gather,
+            ResourceCollectionTool.HandCollection, new ResourceCaptureRate(1, 1));
+        junctionWorld.RegisterResourceSource(new ResourceSource(junctionProfile, 4), "source");
+        junctionWorld.AddFacility(new Facility("projection-junction-receiver", "receiver", FacilityKind.Warehouse, new Inventory()));
+        junctionWorld.AddVehicle(new Vehicle("projection-junction-hauler", VehicleRole.General, "home", 20, 4,
+            VehicleTool.HandCollection | VehicleTool.CargoHandling));
+        var junctionPlan = junctionWorld.PlanResourceDeliveryTrip(
+            "projection-junction-hauler", junctionProfile.SourceId, "projection-junction-receiver");
+
         return new
         {
             schema = "constructorbots.resource-delivery-circuit.v1",
@@ -181,6 +202,21 @@ internal static class ResourceDeliveryPlanningAssertions
                 plan.HasCompleteIntersectionPassagePlan,
                 plan.IsFeasible
             }).ToArray(),
+            junctionHandoffExample = new
+            {
+                evidenceKind = "deterministic-simulation-fixture",
+                passages = junctionPlan.IntersectionPassages.Select(passage => new
+                {
+                    leg = passage.Leg.ToString(),
+                    passage.IntersectionId,
+                    passage.NodeId,
+                    passage.IncomingSegmentId,
+                    passage.OutgoingSegmentId,
+                    passage.TraversalTicks
+                }).ToArray(),
+                junctionPlan.HasCompleteIntersectionPassagePlan,
+                unstagedIntersectionNodeIds = junctionPlan.UnstagedIntersectionNodeIds
+            },
             worldUnchanged = world.Vehicles["circuit-hauler"].NodeId == "yard"
                 && world.Vehicles["circuit-hauler"].Energy == 12
                 && source.RemainingStock == 8
