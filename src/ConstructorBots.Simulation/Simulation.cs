@@ -600,7 +600,12 @@ public sealed partial class Simulation
             if (!ReferenceEquals(existing.Source, registration.Source))
                 _resourceAcquisitionJobs.Remove(vehicleId);
             else if (existing.MaximumTotalQuantity != maximumTotalQuantity)
-                throw new InvalidOperationException($"Vehicle {vehicleId} already has an acquisition job with quantity limit {existing.MaximumTotalQuantity}; requested limit {maximumTotalQuantity} conflicts.");
+            {
+                if (existing.IsComplete)
+                    _resourceAcquisitionJobs.Remove(vehicleId);
+                else
+                    throw new InvalidOperationException($"Vehicle {vehicleId} already has an acquisition job with quantity limit {existing.MaximumTotalQuantity}; requested limit {maximumTotalQuantity} conflicts.");
+            }
         }
 
         if (!_resourceAcquisitionJobs.TryGetValue(vehicleId, out var job))
