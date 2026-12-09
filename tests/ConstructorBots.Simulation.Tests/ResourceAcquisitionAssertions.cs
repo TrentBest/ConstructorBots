@@ -90,8 +90,9 @@ internal static class ResourceAcquisitionAssertions
         if (world.AcquireResource("collector-01", "world-stone", 1) != 4
             || collector.CargoCount != 4 || worldSource.RemainingStock != 0)
             throw new InvalidOperationException("A vehicle must resume its completed blocked capture after cargo is unloaded.");
-        Throws<InvalidOperationException>(() => world.AcquireResource("collector-01", "world-stone", 1),
-            "a depleted registered world source must not create additional cargo");
+        if (world.AcquireResource("collector-01", "world-stone", 1) != 0
+            || collector.CargoCount != 4 || worldSource.RemainingStock != 0)
+            throw new InvalidOperationException("A depleted registered world source must return zero without creating additional cargo.");
 
         var remoteSource = new ResourceSource(new ResourceAcquisitionProfile("remote-herbs", ResourceKind.RawOre,
             ResourceAcquisitionMethod.Gather, ResourceCollectionTool.HandCollection, new ResourceCaptureRate(1, 1)), 2);
