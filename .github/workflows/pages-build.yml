@@ -20,7 +20,7 @@ on:
       deploy:
         description: 'Authorize publication of the validated Pages artifact'
         required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -505,7 +505,7 @@ jobs:
 
   sith-publication-gate:
     name: Require the canonical branch pair before deployment
-    if: ${{ github.ref == 'refs/heads/development' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true)) }}
+    if: ${{ github.ref == 'refs/heads/development' && github.event_name == 'workflow_dispatch' && inputs.deploy == true }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -526,7 +526,7 @@ jobs:
 
 
   deploy:
-    if: github.ref == 'refs/heads/development' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true))
+    if: github.ref == 'refs/heads/development' && github.event_name == 'workflow_dispatch' && inputs.deploy == true
     needs: [build, sith-publication-gate]
     permissions:
       pages: write
