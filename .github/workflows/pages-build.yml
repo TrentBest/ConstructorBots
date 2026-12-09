@@ -143,6 +143,8 @@ jobs:
           grep -q 'IntersectionPassages' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
           grep -q 'RouteActions' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
           grep -q 'EXECUTION SCRIPT / COMMAND BOUNDARIES' _site/app.js
+          grep -q 'UNSTAGED CIRCUITS ARE INFEASIBLE' _site/app.js
+          grep -q 'HasExecutableIntersectionPassages' src/ConstructorBots.Simulation/ResourceDeliveryPlanning.cs
           grep -q 'RIGHT-OF-WAY HANDOFF' _site/app.js
           grep -q 'constructorbots.resource-delivery-circuit.v1' tests/ConstructorBots.Simulation.Tests/ResourceDeliveryPlanningAssertions.cs
           grep -q 'constructorbots.world-resource-acquisition-projection.v1' tests/ConstructorBots.Simulation.Tests/ResourceAcquisitionAssertions.cs
