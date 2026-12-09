@@ -90,7 +90,13 @@ public sealed partial class Simulation
     /// and traffic-tick authorities; routes beginning or ending inside a junction fail closed.
     /// </summary>
     public ResourceDeliveryOrderSnapshot CreateResourceDeliveryOrder(
-        string orderId, string vehicleId, string sourceId, string destinationFacilityId, int quantity)
+        string orderId, string vehicleId, string sourceId, string destinationFacilityId, int quantity) =>
+        CreateResourceDeliveryOrderCore(orderId, vehicleId, sourceId, destinationFacilityId,
+            quantity, allowProjectBoundInbound: false);
+
+    internal ResourceDeliveryOrderSnapshot CreateResourceDeliveryOrderCore(
+        string orderId, string vehicleId, string sourceId, string destinationFacilityId,
+        int quantity, bool allowProjectBoundInbound)
     {
         if (string.IsNullOrWhiteSpace(orderId)) throw new ArgumentException("An order ID is required.", nameof(orderId));
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
@@ -99,6 +105,31 @@ public sealed partial class Simulation
         if (_resourceDeliveryOrders.Values.Any(existing =>
             existing.VehicleId == vehicleId && existing.Status != ResourceDeliveryOrderStatus.Completed))
             throw new InvalidOperationException($"Vehicle {vehicleId} already has an active delivery order.");
+
+        if (!_resourceSources.TryGetValue(sourceId, out var sourceRegistration))
+            throw new InvalidOperationException($"Unknown resource source {sourceId}.");
+        var resource = sourceRegistration.Source.Profile.Resource;
+        var receiver = FacilityById(destinationFacilityId);
+        if (!allowProjectBoundInbound && _resourceDeliveryOrders.Values.Any(existing =>
+            StringComparer.Ordinal.Equals(existing.DestinationFacilityId, destinationFacilityId)
+            && existing.Resource == resource
+            && existing.ConstructionProjectId is not null
+            && existing.Status != ResourceDeliveryOrderStatus.Completed))
+            throw new InvalidOperationException(
+                $"Facility {destinationFacilityId} has an active project-bound inbound order for {resource}; use a project-bound order or wait for it to complete.");
+
+        if (receiver.Stock.Capacity is int capacity)
+        {
+            var activeInboundCapacity = _resourceDeliveryOrders.Values
+                .Where(existing => StringComparer.Ordinal.Equals(existing.DestinationFacilityId, destinationFacilityId)
+                    && existing.Status != ResourceDeliveryOrderStatus.Completed)
+                .Aggregate(0, (total, existing) => checked(total + existing.PlannedQuantity));
+            var remainingCapacity = Math.Max(0,
+                checked(capacity - receiver.Stock.TotalQuantity - activeInboundCapacity));
+            if (quantity > remainingCapacity)
+                throw new InvalidOperationException(
+                    $"Receiver {destinationFacilityId} has room for only {remainingCapacity} additional units after stock and active inbound orders.");
+        }
 
         var plan = PlanResourceDeliveryTrip(vehicleId, sourceId, destinationFacilityId);
         if (!plan.IsFeasible)
@@ -118,7 +149,7 @@ public sealed partial class Simulation
         }
 
         var order = new ResourceDeliveryOrder(orderId, vehicleId, sourceId,
-            destinationFacilityId, _resourceSources[sourceId].Source.Profile.Resource, quantity, plan);
+            destinationFacilityId, resource, quantity, plan);
         _resourceDeliveryOrders.Add(orderId, order);
         _events.Add($"delivery.order.accepted:{orderId}:{vehicleId}:{sourceId}->{destinationFacilityId}:quantity={quantity}");
         return order.Snapshot();
