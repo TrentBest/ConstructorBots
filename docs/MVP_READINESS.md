@@ -31,7 +31,7 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 2. **Wire the quantity bound into an order-owned acquisition session.** `ResourceAcquisitionJob` now enforces a hard maximum at the source mutation boundary, including a partial final cycle. The remaining gap is to bind that bounded job to a delivery-order identity and revalidate the planned quantity against current source, cargo, and receiver state; the existing `Simulation.AcquireResource` entry point still creates the default unbounded job.
 3. **Compose one safe delivery order.** Reuse the existing movement, intersection reservation/tick, acquisition, and cargo-receipt authorities. A retry must not double-debit source stock, charge movement energy twice, duplicate cargo, or credit the receiver twice. If the current contracts cannot provide an operation identity and replay outcome, fail closed rather than approximate idempotency.
 4. **Complete one construction payoff.** The delivered material must satisfy a real project manifest and advance one approved upgrade to completion. The player should see a measurable change such as a paved lane's operational capacity, not a decorative completion message.
-5. **Expose the loop as an experience.** Provide a guided, controllable scenario with clear player choices, state inspection, progress, failure/recovery feedback, and a reset/replay path. The current Pages exhibit can introduce the world and prove implementation, but it is not this interaction.
+5. **Expose the loop as an experience.** Provide a guided, controllable scenario with clear player choices, state inspection, progress, failure/recovery feedback, and a reset/replay path. The current Pages exhibit can introduce the world and prove implementation, but it is not this interaction. Before the MVP presentation is accepted, pair every major data exhibit with relevant, clearly classified imagery; show the mine-to-receiver-to-upgrade sequence visually, including the measurable before/after result. Follow [Visual Evidence Standard](VISUAL_EVIDENCE_STANDARD.md).
 6. **Lock evidence to the candidate.** Simulation tests, Pages projection/static validation, and docs must all describe the same exact source revision. Publish/deploy only under the repository's explicit release/deployment authorization.
 
 ## MVP exit criteria
@@ -44,6 +44,7 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 - [ ] Retrying any accepted delivery step cannot duplicate stock debit, energy charge, cargo, or receiver credit.
 - [ ] Delivered material completes one approved construction/upgrade project and changes operational state.
 - [ ] The experience exposes current state and honest boundaries; no planned feature is presented as implemented.
+- [ ] Every major data exhibit has a relevant visual companion; the canonical mine-to-receiver-to-upgrade story is visually represented at each stage, with source-derived visuals tied to the same fixture/revision and conceptual art explicitly labeled.
 - [ ] Deterministic regression tests cover success, capacity/stock/energy blockers, interruption, retry, and completion.
 - [ ] Simulation and Pages checks pass at the exact candidate SHA; documentation and StoryBuilder narrative match that SHA.
 
