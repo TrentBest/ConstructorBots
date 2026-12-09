@@ -14,7 +14,7 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 
 | Capability | Current evidence | MVP status |
 |---|---|---|
-| Finite resource acquisition | Registered finite `ResourceSource` profiles; gather/harvest/mine tool matching; tick-stepped capture; source debit only after destination preflight | Implemented primitive; no order-specific quantity cap or acquisition receipt |
+| Finite resource acquisition | Registered finite `ResourceSource` profiles; gather/harvest/mine tool matching; tick-stepped capture; optional hard `ResourceAcquisitionJob` quantity ceiling, including a partial final cycle and atomic blocked-cycle retry | Bounded job primitive implemented; `Simulation.AcquireResource` does not yet bind a delivery order's planned quantity or return an operation receipt |
 | Starter mine logistics | Finite `ResourceMine`, assigned mine-road service lane, constrained vehicle/load envelope, receiver throughput, discrete round-trip progress, typed cargo handoffs | Strong existing vertical slice; needs to be the single player-facing happy path |
 | Cargo and inventory | Typed inventories, capacity checks, atomic multi-resource transfers, deterministic physical handoff receipts | Implemented primitives; order-level orchestration remains |
 | Route planning | Deterministic lowest-energy routes and a three-leg source/receiver/return delivery plan with command-shaped move and controlled-junction passage actions | Planning only; no delivery-trip dispatcher/executor |
@@ -28,7 +28,7 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 ## Critical path to MVP
 
 1. **Choose one canonical starter scenario.** One mine, one assigned hauler, one dirt lane, one receiver, one upgrade target, and a clearly bounded resource/material budget. The existing mine-road loop is the best candidate; avoid building a second logistics authority around the graph planner.
-2. **Close the planned-quantity gap.** A delivery plan can promise less than a configured capture cycle. Acquisition must be bounded by the order's remaining quantity as well as source stock and cargo headroom. The bound must be enforced at the source mutation boundary, not only in UI or planning metadata.
+2. **Wire the quantity bound into an order-owned acquisition session.** `ResourceAcquisitionJob` now enforces a hard maximum at the source mutation boundary, including a partial final cycle. The remaining gap is to bind that bounded job to a delivery-order identity and revalidate the planned quantity against current source, cargo, and receiver state; the existing `Simulation.AcquireResource` entry point still creates the default unbounded job.
 3. **Compose one safe delivery order.** Reuse the existing movement, intersection reservation/tick, acquisition, and cargo-receipt authorities. A retry must not double-debit source stock, charge movement energy twice, duplicate cargo, or credit the receiver twice. If the current contracts cannot provide an operation identity and replay outcome, fail closed rather than approximate idempotency.
 4. **Complete one construction payoff.** The delivered material must satisfy a real project manifest and advance one approved upgrade to completion. The player should see a measurable change such as a paved lane's operational capacity, not a decorative completion message.
 5. **Expose the loop as an experience.** Provide a guided, controllable scenario with clear player choices, state inspection, progress, failure/recovery feedback, and a reset/replay path. The current Pages exhibit can introduce the world and prove implementation, but it is not this interaction.
@@ -39,7 +39,7 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 - [ ] A new session can start the canonical scenario from a known deterministic state.
 - [ ] The player can make at least one consequential logistics choice (vehicle/loadout, route, receiver, or upgrade).
 - [ ] A complete mine-to-receiver delivery runs through the real simulation authorities.
-- [ ] Planned quantity, cargo capacity, receiver capacity, and finite source stock are enforced together.
+- [ ] Planned quantity, cargo capacity, receiver capacity, and finite source stock are enforced together by one accepted delivery order (the bounded job primitive alone does not satisfy this gate).
 - [ ] A controlled-junction passage, when present, uses the existing reservation and tick protocol.
 - [ ] Retrying any accepted delivery step cannot duplicate stock debit, energy charge, cargo, or receiver credit.
 - [ ] Delivered material completes one approved construction/upgrade project and changes operational state.
