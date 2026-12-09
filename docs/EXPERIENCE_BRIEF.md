@@ -380,3 +380,8 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 ### Junction staging is a real feasibility gate
 
 The route exhibit must distinguish a complete reserved through-passage from a route that starts or stops inside a conflict zone. The latter is not merely a caution: the entire delivery circuit is infeasible and no route actions are emitted for the unstaged leg. The source-derived command-boundary label now states this explicitly. This remains a planning fixture; it does not request traffic reservations or move a vehicle.
+
+
+## Visual evidence requirement — owner-aligned pre-MVP gate
+
+The visitor experience must pair major data exhibits with relevant imagery. Data remains the evidence, but a visitor should also see the mine, extraction machine, loaded vehicle, route, transfer point, refinery, storage facility, bridge/junction, and construction result that the data describes. The opening should reveal a coherent industrial world, not rely on an abstract CSS motif or icon-only cards. Source-derived captures/diagrams must come from the same deterministic fixture and revision as adjacent data; conceptual art must be original, clearly captioned, and never represented as runtime proof. See the [Visual Evidence Standard](VISUAL_EVIDENCE_STANDARD.md) for evidence classes, accessibility/provenance rules, and the pre-MVP acceptance gate.
