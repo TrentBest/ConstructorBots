@@ -119,7 +119,7 @@ internal static class ConstructionDeliveryOrderAssertions
             "the lane must become paved only when its material- and crew-gated project completes");
 
         var serviceHauler = new Vehicle("project-service-hauler", VehicleRole.Transfer,
-            "project-site-node", batteryCapacity: 20, cargoCapacity: 8, VehicleTool.CargoHandling);
+            "project-site-node", batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         simulation.AddVehicle(serviceHauler);
         roads.RegisterVehicleProfile(serviceHauler.Id, new RoadVehicleProfile(emptyWeight: 10, weightPerCargoUnit: 2));
         roads.AssignVehicle("project-upgrade-lane", serviceHauler.Id);
