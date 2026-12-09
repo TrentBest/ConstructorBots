@@ -29,7 +29,8 @@ public sealed record ResourceDeliveryOrderSnapshot(
     string? LastOperationId,
     string? BlockReason,
     string? PendingIntersectionId,
-    string? PendingReservationId);
+    string? PendingReservationId,
+    string? ConstructionProjectId);
 
 /// <summary>
 /// Simulation-session order state. This is intentionally in-memory and single-simulation:
@@ -74,7 +75,7 @@ public sealed class ResourceDeliveryOrder
     public ResourceDeliveryOrderSnapshot Snapshot() => new(
         OrderId, Status, VehicleId, SourceId, DestinationFacilityId, Resource,
         PlannedQuantity, AcquiredQuantity, ReturnNodeId, DeliveryReceiptId,
-        LastOperationId, BlockReason, PendingIntersectionId, PendingReservationId);
+        LastOperationId, BlockReason, PendingIntersectionId, PendingReservationId, ConstructionProjectId);
 }
 
 public sealed partial class Simulation
