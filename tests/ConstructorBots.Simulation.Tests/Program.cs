@@ -803,6 +803,7 @@ if (args.Length > 0)
         vehicleMobility = ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.CreateProjection(),
         resourceAcquisition = ResourceAcquisitionAssertions.CreateProjection(),
         worldResourceAcquisition = ResourceAcquisitionAssertions.CreateWorldProjection(),
+        resourceSourceTripPlanning = ResourceAcquisitionAssertions.CreateTripPlanningProjection(),
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
