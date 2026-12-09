@@ -61,6 +61,63 @@ internal static class ResourceAcquisitionAssertions
             "destination overflow must reject capture");
         if (overflowSource.RemainingStock != 10 || overflowJob.TotalCaptured != 0)
             throw new InvalidOperationException("A failed destination preflight must leave source reserve and job totals unchanged.");
+
+        var projection = CreateProjection();
+        var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
+        if (projectedCases.Length != 3)
+            throw new InvalidOperationException("The acquisition exhibit must compare Gather, Harvest, and Mine.");
+
+    }
+
+
+    public static object CreateProjection()
+    {
+        static object CaptureCase(
+            string sourceId,
+            ResourceAcquisitionMethod method,
+            ResourceCollectionTool tool,
+            int unitsPerCycle,
+            int ticksPerCycle,
+            int initialStock)
+        {
+            var profile = new ResourceAcquisitionProfile(
+                sourceId, ResourceKind.RawOre, method, tool,
+                new ResourceCaptureRate(unitsPerCycle, ticksPerCycle));
+            var source = new ResourceSource(profile, initialStock);
+            var inventory = new Inventory();
+            var job = new ResourceAcquisitionJob(source, inventory, tool);
+            var captured = job.Advance(ticksPerCycle);
+            return new
+            {
+                sourceId,
+                method = method.ToString(),
+                tool = tool.ToString(),
+                unitsPerWorkCycle = unitsPerCycle,
+                workTicksPerCycle = ticksPerCycle,
+                elapsedTicks = ticksPerCycle,
+                captured,
+                remainingSourceStock = source.RemainingStock,
+                destinationInventory = inventory[ResourceKind.RawOre]
+            };
+        }
+
+        var cases = new[]
+        {
+            CaptureCase("loose-stone", ResourceAcquisitionMethod.Gather,
+                ResourceCollectionTool.HandCollection, 6, 1, 10),
+            CaptureCase("managed-timber", ResourceAcquisitionMethod.Harvest,
+                ResourceCollectionTool.HarvestingImplement, 3, 2, 10),
+            CaptureCase("embedded-ore", ResourceAcquisitionMethod.Mine,
+                ResourceCollectionTool.MiningDrill, 2, 4, 5)
+        };
+        return new
+        {
+            schema = "constructorbots.resource-acquisition-projection.v1",
+            fixture = "three-method-finite-source-capture-comparison",
+            evidenceKind = "deterministic-simulation-fixture",
+            cases,
+            boundary = "Finite source reserves and tick-stepped capture are implemented. Rates and source quantities are illustrative scenario data; no regrowth, source-grade model, or live-world telemetry is represented."
+        };
     }
 
     private static void Throws<T>(Action action, string message) where T : Exception
