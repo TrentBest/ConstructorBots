@@ -1,6 +1,6 @@
 # Physics corridor integration contract — discovery and acceptance gate
 
-**Status:** Integration discovery record; no Physics adapter or terrain-feasibility claim is implemented.
+**Status:** Partial Physics producer contract is now available for revision-bound 2D elevation point queries; no ConstructorBots adapter or corridor-feasibility claim is implemented.
 
 **Owning consumer:** ConstructorBots  
 **Authoritative producer:** TheSingularityWorkshop.Physics  
@@ -61,8 +61,17 @@ For the shipping-crossing feature, Physics supplies waterway geometry and suppor
 
 ## Current implementation truth
 
-Implemented in ConstructorBots: immutable player corridor intent, endpoint ports, road/rail mode, ordered waypoints, optimistic design revisions, explicit world snapshot reference, and a deterministic Pages design-intent fixture.
+Implemented in ConstructorBots: immutable player corridor intent, endpoint ports, road/rail mode, ordered waypoints, optimistic design revisions, explicit world snapshot reference, and a deterministic Pages design-intent fixture. Physics now supplies a verified revision-bound 2D elevation point query, but ConstructorBots does not consume it yet.
 
-Not implemented in ConstructorBots: Physics sampling adapter, corridor feasibility, grade/clearance/obstacle evaluation, cut/fill quantities, bridge-support validation, route buildability, waterway evidence adapter, vessel navigability evaluation, or terrain-backed construction estimates.
+Not implemented in ConstructorBots: Physics sampling adapter, ordered corridor-segment/profile query, corridor feasibility, grade/clearance/obstacle evaluation, cut/fill quantities, bridge-support validation, route buildability, waterway evidence adapter, vessel navigability evaluation, or terrain-backed construction estimates.
 
 This document is an integration gate, not a claim that the cross-repository API already exists.
+
+
+## Producer update — verified 2D elevation point query (2026-12-10)
+
+Physics `development` now exposes `GeologicalTerrainRevision2D.QueryElevation(worldX, worldY)` and immutable `TerrainElevationQueryResult2D`. The result binds a point observation to the exact terrain revision and carries the requested coordinates, coordinate-frame ID, vertical datum, linear unit, and positive vertical direction. Its explicit outcomes are `Supported`, `OutsideBounds`, `InvalidInput`, and `NumericalFailure`; elevation is nullable and is populated only for `Supported`. The supported value comes from the existing cell-centred height field's bilinear interpolation. No missing/unsupported value becomes zero.
+
+The producer's 2 × 2 analytical plane fixture (base 10 m, X slope 2, Y slope 3) verifies 12.5 m at (0.5 m, 0.5 m), along with bounds, non-finite-input, null-value, and metadata behavior. Physics Build and Tests [#47987576896](https://github.com/TrentBest/TheSingularityWorkshop.Physics/actions/runs/47987576896) passed at exact Physics source `ae1afeddcb4e7d535c4a318ef65515d8e5e9a98a`. Producer documentation: [TERRAIN_ELEVATION_QUERY_EVIDENCE_2D.md](https://github.com/TrentBest/TheSingularityWorkshop.Physics/blob/development/docs/TERRAIN_ELEVATION_QUERY_EVIDENCE_2D.md).
+
+This is a useful point-query contract, not a corridor profile contract. It does not establish continuous/complete coverage along an ordered segment, 3D caves/overhangs/multiple surfaces, obstacle intersections, material properties, cut/fill, waterway identity, or structural capacity. The 3D material/voxel query is separate and its absent samples remain unsupported without declared coverage bounds. ConstructorBots must not yet call a corridor buildable from one or more successful point samples. A consumer adapter remains gated on segment/profile coverage and representation-aware unsupported outcomes.
