@@ -503,6 +503,8 @@ function appendConstructionTimeline(root, project) {
     if (focusHeading) stageTitle.focus({ preventScroll: true });
   }
   stageTitle.tabIndex = -1;
+  stageTitle.setAttribute("aria-live", "polite");
+  stageTitle.setAttribute("aria-atomic", "true");
   previous.addEventListener("click", () => render(current - 1, true));
   next.addEventListener("click", () => render(current + 1, true));
   reset.addEventListener("click", () => render(0, true));
