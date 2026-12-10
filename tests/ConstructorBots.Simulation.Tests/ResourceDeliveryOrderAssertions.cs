@@ -267,6 +267,17 @@ internal static class ResourceDeliveryOrderAssertions
             && interruptedVehicle.Cargo[ResourceKind.RawOre] == 5,
             "the order must issue a fresh reservation after observing cancellation without moving or debiting cargo again");
 
+        interrupted.AdvanceTrafficTick();
+        var grantedReservation = interrupted.Intersections["interrupt-junction"].Reservations
+            .Single(item => item.Id == replacementReservationId);
+        Check(grantedReservation.Status == IntersectionReservationStatus.Granted
+            && interruptedVehicle.NodeId == vehicleNodeBeforeInterruption
+            && interruptedVehicle.Energy == energyBeforeInterruption,
+            "an independent traffic tick may grant the replacement reservation without moving the vehicle before traversal completes");
+        Throws<InvalidOperationException>(() => interrupted.CancelIntersectionPassage(
+            "interrupt-junction", replacementReservationId!),
+            "a granted right-of-way reservation cannot be cancelled after it owns the conflict zone");
+
         for (var operation = 1; operation <= 40 && interruptedOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
         {
             interruptedOrder = interrupted.AdvanceResourceDeliveryOrder(
@@ -291,6 +302,7 @@ internal static class ResourceDeliveryOrderAssertions
             firstReservationStatus = cancelledReservation.Status.ToString(),
             cancellationObservedPendingId = cancellationObserved.PendingReservationId,
             replacementReservationId,
+            grantedReservationStatus = grantedReservation.Status.ToString(),
             vehicleNodeDuringCancellation = vehicleNodeBeforeInterruption,
             energyDuringCancellation = energyBeforeInterruption,
             cargoDuringCancellation = cancellationObserved.AcquiredQuantity,
