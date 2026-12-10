@@ -453,3 +453,14 @@ The FabricationYardSession now composes a second approved construction project w
 This is a fixed authored expansion fixture, not arbitrary project authoring, player-drawn road geometry, Physics-backed route feasibility, or a general traffic/collision scheduler.
 
 Simulation [#378](https://github.com/TrentBest/ConstructorBots/actions/runs/48455419946) and Pages [#634](https://github.com/TrentBest/ConstructorBots/actions/runs/48455420362) both passed at exact source `0eb92d5d5ec08bec6158c51f4ead0b32fb316f85`. Simulation completed with 0 warnings/errors and passed the multi-project/multi-lane FabricationYardSession assertions. Pages passed the deterministic scenario, Blazor WebAssembly publish, and Chromium acceptance, uploading artifact `16358771819` (19.9 MB). Chromium exercised the second project's separate BridgeKit/RawOre manifest hold, crane reuse, lane-two paving gate, second hauler assignment, mine level two, and two deliveries through the shared `AdvanceAllLanes` tick; it also retained corridor author/revise, mobile layout, reset, and junction recovery checks. The deployment gate was skipped.
+
+## Typed production graph vocabulary
+
+- **Facility port:** a named, resource-typed input or output boundary belonging to one operational facility.
+- **Port buffer envelope:** the maximum resource quantity the port can represent as available/accepted stock in the current readiness model.
+- **Transfer ceiling:** a per-operation maximum declared on a port and bounded again by the connection. It is not a per-tick throughput rate.
+- **Port connection:** a point-to-point logical output-to-input edge with matching resource identity and a currently open route snapshot. It is topology, not cargo movement.
+- **Production readiness:** a read-only assessment of recipe input stock, port declarations, port buffer room, and aggregate inventory capacity. A blocked facility is idle for the proposed batch; no production clock is implied.
+
+The first runtime slice is deliberately narrow: one port per resource and direction on a facility, one connection per endpoint, matching-resource edges only, and deterministic TrackNetwork route evidence. Physical deliveries still require the existing vehicle/order/cargo-receipt lifecycle. No automatic inventory sharing, transport dispatch, timed production, or factory output configuration is implied.
+
