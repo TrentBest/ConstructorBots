@@ -206,6 +206,12 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert(expansionText.includes("2 PAVED / STAFFED LANES") && expansionText.includes("2 RAWORE DELIVERED"),
       "main Pages report must expose the C#-derived second-lane and mine-level-two payoff");
     assert.equal(await page.locator('[data-testid="mine-expansion-timeline"] li').count(), 5);
+    const recipePanel = page.locator(".scenario-recipe-panel");
+    await recipePanel.waitFor({ state: "visible", timeout: 30000 });
+    const recipeText = await readText(page, ".scenario-recipe-panel");
+    assert(recipeText.includes("BATCH INPUTS") && recipeText.includes("PRIMARY OUTPUTS")
+      && recipeText.includes("BYPRODUCTS") && recipeText.includes("FAILURES PRESERVE INVENTORY"),
+      "main Pages report must expose the source-derived multi-input/output/byproduct recipe and atomicity evidence");
     await page.locator(".junction-recovery-scene").screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery-exhibit.png" });
     await page.locator(".mine-expansion-scene").screenshot({ path: "_site/fabrication-yard/smoke-mine-level-two-exhibit.png" });
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
