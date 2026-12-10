@@ -101,6 +101,11 @@ jobs:
           grep -q 'data-stage="5"' _site/index.html
           grep -q 'scenario-finance-panel' _site/app.js
           grep -q 'scenario-recipe-panel' _site/app.js
+          grep -q 'scenario-port-panel' _site/app.js
+          grep -q 'facilityProductionPorts' tests/ConstructorBots.Simulation.Tests/Program.cs
+          grep -q 'FacilityProductionPortAssertions' tests/ConstructorBots.Simulation.Tests/FacilityProductionPortAssertions.cs
+          grep -q 'EvaluateProductionReadiness' src/ConstructorBots.Simulation/FacilityProductionPorts.cs
+          grep -q 'ConnectFacilityPorts' src/ConstructorBots.Simulation/FacilityProductionPorts.cs
           grep -q 'recipeProcessing' tests/ConstructorBots.Simulation.Tests/Program.cs
           grep -q 'scenario-worlds-panel' _site/app.js
           grep -q 'scenario-corridor-panel' _site/app.js
