@@ -106,6 +106,8 @@ jobs:
           grep -q 'FacilityProductionPortAssertions' tests/ConstructorBots.Simulation.Tests/FacilityProductionPortAssertions.cs
           grep -q 'EvaluateProductionReadiness' src/ConstructorBots.Simulation/FacilityProductionPorts.cs
           grep -q 'ConnectFacilityPorts' src/ConstructorBots.Simulation/FacilityProductionPorts.cs
+          grep -q 'ProcessFacilityBatch' src/ConstructorBots.Simulation/FacilityProductionBatch.cs
+          grep -q 'FacilityProductionBatchReceipt' src/ConstructorBots.Simulation/FacilityProductionBatch.cs
           grep -q 'recipeProcessing' tests/ConstructorBots.Simulation.Tests/Program.cs
           grep -q 'scenario-worlds-panel' _site/app.js
           grep -q 'scenario-corridor-panel' _site/app.js
@@ -315,6 +317,16 @@ jobs:
           assert any(item.startswith("InsufficientInput:RawOre:") for item in ports["blockedByInputs"]["blockers"])
           assert ports["blockedByOutputBuffer"]["canStartBatch"] is False
           assert any(item.startswith("OutputBufferFull:RefinedAlloy:") for item in ports["blockedByOutputBuffer"]["blockers"])
+          assert ports["processedBatch"]["operationId"] == "projection-refinery-batch"
+          assert ports["processedBatch"]["batches"] == 1
+          assert ports["processedBatch"]["replayedOperation"] is True
+          assert ports["processedBatch"]["consumedInputs"] == {"RawOre": 2, "BridgeKit": 1}
+          assert ports["processedBatch"]["primaryOutputs"] == {"RefinedAlloy": 2}
+          assert ports["processedBatch"]["byproducts"] == {"RawOre": 1}
+          assert ports["processedBatch"]["resultingInventory"] == {"RawOre": 1, "RefinedAlloy": 2}
+          assert ports["processedBatch"]["receiptCount"] == 1
+          assert ports["blockedInputBatchPreservedInventory"] is True
+          assert ports["blockedOutputBatchPreservedInventory"] is True
           assert ports["cargoReceiptsCreated"] == 0
           assert "no production clock" in ports["boundary"].lower()
           assert report["scenarioId"] == "mine-to-warehouse"
