@@ -422,3 +422,5 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .construction-replay-controls button:disabled{opacity:.35;cursor:not-allowed}
 .construction-replay-boundary{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(174,198,218,.12);color:#ffbd78;font:7px/1.7 var(--mono)}
 @media(max-width:640px){.construction-replay-heading{display:block}.construction-replay-classification{display:inline-block;margin-top:12px}.construction-replay-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.construction-replay-progress{grid-template-columns:1fr}.construction-replay-controls button{flex:1}}
+
+@media(prefers-reduced-motion:reduce){.construction-replay-progress>div span{transition:none}}
