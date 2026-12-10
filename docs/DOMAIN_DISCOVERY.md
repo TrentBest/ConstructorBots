@@ -1,6 +1,6 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction, atomic cargo handoffs, tick-stepped mine-road service, Economy-backed project finance, explicit construction approval, bounded registered-junction right-of-way, replay-safe delivery orders with staged junction passage, and approved-project-bound material delivery with a verified mine-road paving payoff implemented  
+**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction and approved-project material delivery remain authoritative in Simulation · a separate Experience adapter and .NET WebAssembly Browser host now expose a bounded player-operated Fabrication Yard scenario · Simulation #332 and Pages #564 passed; Pages artifact 16353016384 · general authored-world editing, persistence, cancellation, and fleet dispatch remain incomplete
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
@@ -22,7 +22,9 @@ The broader RTS progression includes customizable constructors, distributed jobs
 
 ## 02 — Distinct responsibilities
 
-- ConstructorBots owns logistics, construction, vehicle customization, physical inventory, simulation state, and game rules.
+- ConstructorBots.Simulation owns logistics, construction, vehicle customization, physical inventory, simulation state, and game rules.
+- ConstructorBots.Experience owns the bounded guided-scenario adapter and visitor command translation; it consumes existing authorities rather than implementing new game rules.
+- ConstructorBots.Browser owns the .NET WebAssembly presentation host and local command surface; rendering and input observe/command the simulation but do not define its truth.
 - Economy owns reusable fictional currency, treasury balances, journal-backed operation receipts/idempotency, and project-finance vocabulary. ConstructorBots consumes it through the ConstructionTreasury adapter; game authorization and physical fulfilment remain local.
 - FSM_COS owns capability composition.
 - FSM_Execution remains general workflow execution authority; it is not the game simulation.
@@ -397,3 +399,12 @@ This is not a general dispatcher: it accepts only fully staged controlled-inters
 The verified vertical slice supplies two BridgeKit units and one RawOre unit to an approved paving project through separate project-bound orders. Construction remains blocked until the full multi-resource manifest is present. The delivery vehicles acquire from finite registered sources, unload through existing typed physical receipts, and return. The existing ConstructionSystem then commits both materials and reserves its manufactured crane; MineRoadSystem advances the bound project and changes the lane from dirt to pavement only at `WorkComplete`. An eligible hauler subsequently delivers ore to the warehouse, and the mine's derived level becomes one. The Pages scene is a source-derived process view, not a live player session.
 
 Simulation [#314](https://github.com/TrentBest/ConstructorBots/actions/runs/48260608437) and Pages [#532](https://github.com/TrentBest/ConstructorBots/actions/runs/48260608899) passed at exact source `0ff467df60a8d929d41bca5772f0ed539a04eced`; Pages uploaded the source-derived multi-resource construction scene as artifact `16263242688`. Deployment was skipped.
+
+
+## Player-operated Fabrication Yard session — first browser slice
+
+The new ConstructorBots.Experience assembly exposes FabricationYardSession, a disposable in-memory adapter over the real simulation. The visitor can independently dispatch the BridgeKit and RawOre orders, advance each order one operation at a time with unique operation IDs, attempt construction while the material manifest is incomplete, advance crane-gated work after the manifest is complete, assign a service hauler only after the lane is paved, and run a mine-to-warehouse delivery cycle. Snapshots expose project/work state, material commitment, site inventory, finite-source balances, vehicle position/energy/cargo, lane state, mine stock/level, warehouse ore, and recent events.
+
+The standalone ConstructorBots.Browser project hosts this adapter through .NET 10 Blazor WebAssembly. The C# Simulation and Experience assemblies execute in the browser; JavaScript does not recreate resource, traffic, construction, or mine-road rules. The session is ephemeral and local to the tab. The fixed authored yard does not yet let players draw corridors, change resource quantities, manage multiple projects, cancel orders, persist state, or coordinate concurrent fleets.
+
+Simulation [#332](https://github.com/TrentBest/ConstructorBots/actions/runs/48442933706) passed at exact code source 9f2f5fd4d5afba3253975454ed98b8fde39f30b5 with 0 warnings/errors. Pages [#564](https://github.com/TrentBest/ConstructorBots/actions/runs/48443097512) passed at site revision 81974135012c7bff4fea6095d3b59d7d525e0af7 and uploaded artifact 16353016384; deployment was skipped.
