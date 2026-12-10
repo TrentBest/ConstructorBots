@@ -62,7 +62,7 @@ public sealed partial class Simulation
             throw new InvalidOperationException(
                 $"Facility {facilityId} cannot process {batches} batch(es): {string.Join("; ", readiness.Blockers)}");
 
-        var combinedOutputs = new SortedDictionary<ResourceKind, int>(primaryOutputs);
+        var combinedOutputs = new SortedDictionary<ResourceKind, int>(primaryOutputs.ToDictionary(item => item.Key, item => item.Value));
         foreach (var (resource, quantity) in byproducts)
             combinedOutputs.Add(resource, quantity);
 
