@@ -140,7 +140,7 @@ This is a conceptual domain flow. The current implementation covers a subset of 
 - Chassis/module slots, full loadout compatibility, tool upgrades, and role-specific movement constraints.
 - Battery depletion over time, charging facilities, and recharge logistics.
 - Cargo batch identity, ownership, provenance, and persistent transfer ledger.
-- Facility production rates, throughput, storage limits, timed recipes, and byproducts.
+- Facility production rates, throughput, storage limits, timed recipe scheduling, and automated factory queues.
 - Design-to-construction project work is partially implemented: factory-manufactured typed units, physical network delivery, site-specific equipment/material manifests, deterministic progress to `WorkComplete`, and exclusive reservation of distinct construction units by unfinished projects (released when work completes). Process-restart persistence, prerequisite/technology evaluation, automated factory queues, specialized machine work rates, and archetype-to-operational-entity realization remain unimplemented.
 - Finite physics-derived deposits, depletion/research recovery, economy, dynamic market, persistent planetary world state, generated maps, and multiplayer.
 - Opponent policies, combat, defenses, factories, war-bot production, and renderer integration.
