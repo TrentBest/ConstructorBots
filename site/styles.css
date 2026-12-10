@@ -424,3 +424,6 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 @media(max-width:640px){.construction-replay-heading{display:block}.construction-replay-classification{display:inline-block;margin-top:12px}.construction-replay-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.construction-replay-progress{grid-template-columns:1fr}.construction-replay-controls button{flex:1}}
 
 @media(prefers-reduced-motion:reduce){.construction-replay-progress>div span{transition:none}}
+
+.live-yard-link{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1px solid rgba(110,224,212,.5);color:#7fe5d7;font:8px var(--mono);letter-spacing:.08em;text-decoration:none;transition:background .16s,border-color .16s}.live-yard-link:hover{border-color:#7fe5d7;background:rgba(110,224,212,.09)}
+@media(max-width:640px){.live-yard-link{margin-top:7px}}
