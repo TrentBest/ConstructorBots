@@ -39,16 +39,24 @@
                     <div class="order-topline"><span>BRIDGEKIT / 02 UNITS</span><strong class="order-state" data-testid="bridgekit-status">@OrderStatus(State.BridgeKitOrder)</strong></div>
                     <div class="order-actions">
                         <button class="command-button primary" data-testid="dispatch-bridgekit" disabled="@(State.BridgeKitOrder is not null)" @onclick="DispatchBridgeKit">DISPATCH HAULER</button>
-                        <button class="command-button" data-testid="advance-bridgekit" disabled="@(!State.CanAdvanceBridgeKitOrder)" @onclick="AdvanceBridgeKit">ADVANCE ORDER <span>→</span></button>
+                        <button class="command-button" data-testid="advance-bridgekit" disabled="@(!State.CanAdvanceBridgeKitOrder)" @onclick="AdvanceBridgeKit">@AdvanceOrderLabel(State.BridgeKitOrder) <span>→</span></button>
                     </div>
+                    @if (State.BridgeKitOrder is { Status: ResourceDeliveryOrderStatus.Blocked } blockedBridge)
+                    {
+                        <p class="order-block-reason" data-testid="bridgekit-block-reason">RETRY AVAILABLE / @blockedBridge.BlockReason</p>
+                    }
                 </div>
 
                 <div class="order-block">
                     <div class="order-topline"><span>RAW ORE / 01 UNIT</span><strong class="order-state" data-testid="rawore-status">@OrderStatus(State.RawOreOrder)</strong></div>
                     <div class="order-actions">
                         <button class="command-button primary" data-testid="dispatch-rawore" disabled="@(State.RawOreOrder is not null)" @onclick="DispatchRawOre">DISPATCH HAULER</button>
-                        <button class="command-button" data-testid="advance-rawore" disabled="@(!State.CanAdvanceRawOreOrder)" @onclick="AdvanceRawOre">ADVANCE ORDER <span>→</span></button>
+                        <button class="command-button" data-testid="advance-rawore" disabled="@(!State.CanAdvanceRawOreOrder)" @onclick="AdvanceRawOre">@AdvanceOrderLabel(State.RawOreOrder) <span>→</span></button>
                     </div>
+                    @if (State.RawOreOrder is { Status: ResourceDeliveryOrderStatus.Blocked } blockedRaw)
+                    {
+                        <p class="order-block-reason" data-testid="rawore-block-reason">RETRY AVAILABLE / @blockedRaw.BlockReason</p>
+                    }
                 </div>
                 <div class="command-footnote">Each ADVANCE applies one idempotent operation to the selected order. You decide which resource moves first.</div>
             </section>
@@ -321,6 +329,9 @@
 
     private static string OrderStatus(ResourceDeliveryOrderSnapshot? order) =>
         order?.Status.ToString().ToUpperInvariant() ?? "NOT DISPATCHED";
+
+    private static string AdvanceOrderLabel(ResourceDeliveryOrderSnapshot? order) =>
+        order?.Status == ResourceDeliveryOrderStatus.Blocked ? "RETRY ORDER" : "ADVANCE ORDER";
 
     private static int VehicleX(string nodeId) => nodeId switch
     {
