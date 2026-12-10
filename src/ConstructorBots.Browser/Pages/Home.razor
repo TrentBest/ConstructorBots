@@ -117,7 +117,7 @@
                             <span>LANES <b>@corridor.LaneCount</b></span>
                             <span>SPANS <b data-testid="corridor-segment-count">@corridor.SegmentIds.Count</b></span>
                         </div>
-                        <svg class="corridor-preview" data-testid="corridor-preview" viewBox="0 0 360 140" role="img" aria-label="Top-down preview of the player-authored corridor design. This is not a surveyed world map.">
+                        <svg class="corridor-preview" data-testid="corridor-preview" viewBox="0 0 360 140" role="img" aria-label="Normalized top-down preview of the player-authored corridor design. This is not a surveyed world map.">
                             <defs>
                                 <pattern id="corridor-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#29424a" stroke-width="1" /></pattern>
                             </defs>
@@ -138,7 +138,7 @@
                                 <li><span>@CorridorPointLabel(index, corridor.Waypoints.Count) · @point.X, @point.Y, @point.Z</span></li>
                             }
                         </ol>
-                        <small>TOP-DOWN LOCAL GRID / Z REMAINS IN THE READOUT · @corridor.CoordinateFrameId / @corridor.LengthUnitId · @corridor.PhysicalFeasibility</small>
+                        <small>NORMALIZED PLAN VIEW / LOCAL GRID / Z REMAINS IN THE READOUT · @corridor.CoordinateFrameId / @corridor.LengthUnitId · @corridor.PhysicalFeasibility</small>
                     </div>
                 }
                 else
