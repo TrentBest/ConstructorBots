@@ -16,7 +16,7 @@ const stations = [
   },
   {
     title: "Refine & store",
-    copy: "The refinery applies immutable, scenario-defined recipes with multiple material inputs, multiple primary outputs, and separately declared byproducts. Every batch preflights its inputs and aggregate storage capacity before inventory changes; a delivery route then carries outputs to a warehouse.",
+    copy: "The refinery applies immutable, scenario-defined recipes with multiple material inputs, primary outputs, and byproducts. Typed input/output ports declare resource envelopes and connect only across a currently open track route. Batch readiness is a read-only preflight; vehicles and delivery orders still own physical cargo movement.",
     question: "Which materials enter the batch, which products and byproducts emerge, and can the whole result fit?"
   },
   {
@@ -759,6 +759,15 @@ function loadScenarioProjection() {
           || recipeProcessing.outputCapacityFailurePreservedInventory !== true) {
         throw new Error("Atomic recipe-processing projection is missing or failed its inventory-preservation checks");
       }
+      const facilityProductionPorts = report.facilityProductionPorts;
+      if (!facilityProductionPorts || facilityProductionPorts.schema !== "constructorbots.facility-production-ports.v1"
+          || facilityProductionPorts.fixture !== "two-supplier-refinery-with-primary-output-and-byproduct"
+          || facilityProductionPorts.ready?.canStartBatch !== true
+          || facilityProductionPorts.blockedByInputs?.canStartBatch !== false
+          || facilityProductionPorts.blockedByOutputBuffer?.canStartBatch !== false
+          || facilityProductionPorts.cargoReceiptsCreated !== 0) {
+        throw new Error("Typed facility-port projection is missing or failed its readiness/boundary checks");
+      }
       const designPlan = report.designPlan ?? { elements: [], connections: [], footprintConflicts: [] };
       const construction = report.construction ?? { factories: [], units: [], projects: [] };
       const designElements = designPlan.elements ?? [];
@@ -942,7 +951,44 @@ function loadScenarioProjection() {
         + " · ALL INPUTS PREFLIGHTED · PRIMARY OUTPUTS + BYPRODUCTS COMMITTED ATOMICALLY"
         + " · INSUFFICIENT INPUT AND OUTPUT-CAPACITY FAILURES PRESERVE INVENTORY";
       recipePanel.append(recipeNote);
-      detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel, recipePanel);
+      const portPanel = document.createElement("section");
+      portPanel.className = "scenario-detail-panel scenario-port-panel";
+      const portHeading = document.createElement("h4");
+      portHeading.textContent = "INDUSTRIAL NETWORK / TYPED FACILITY PORTS";
+      portPanel.append(portHeading);
+      const portStatus = document.createElement("div");
+      portStatus.className = "scenario-finance-row";
+      const portStatusName = document.createElement("span");
+      portStatusName.textContent = "REFINERY BATCH READINESS";
+      const portStatusValue = document.createElement("strong");
+      portStatusValue.textContent = facilityProductionPorts.ready.canStartBatch ? "READY · 1 BATCH" : "IDLE";
+      portStatus.append(portStatusName, portStatusValue);
+      portPanel.append(portStatus);
+      facilityProductionPorts.connections.forEach((connection) => {
+        const row = document.createElement("div");
+        row.className = "scenario-finance-row";
+        const endpoints = document.createElement("span");
+        endpoints.textContent = connection.from + " → " + connection.to;
+        const route = document.createElement("strong");
+        route.textContent = connection.resource + " · LIMIT " + connection.transferLimitPerOperation
+          + " · " + (connection.routeSegmentIds.join(" / ") || "CO-LOCATED");
+        row.append(endpoints, route);
+        portPanel.append(row);
+      });
+      const blockerRow = document.createElement("div");
+      blockerRow.className = "scenario-finance-row";
+      const blockerLabel = document.createElement("span");
+      blockerLabel.textContent = "IDLE WHEN INPUTS / OUTPUTS BLOCK";
+      const blockerValue = document.createElement("strong");
+      blockerValue.textContent = facilityProductionPorts.blockedByInputs.blockers.join(" · ")
+        + " / " + facilityProductionPorts.blockedByOutputBuffer.blockers.join(" · ");
+      blockerRow.append(blockerLabel, blockerValue);
+      portPanel.append(blockerRow);
+      const portNote = document.createElement("p");
+      portNote.className = "scenario-finance-note";
+      portNote.textContent = "LOGICAL PORT TOPOLOGY + READ-ONLY BATCH PREFLIGHT · NO CARGO TELEPORT · NO PRODUCTION CLOCK · VEHICLE DELIVERY REMAINS AUTHORITATIVE";
+      portPanel.append(portNote);
+      detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel, recipePanel, portPanel);
       root.append(detailGrid);
 
       const traffic = report.atGradeTraffic;
