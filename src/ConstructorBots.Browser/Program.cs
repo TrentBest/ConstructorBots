@@ -1,3 +1,4 @@
+using ConstructorBots.Browser;
 using ConstructorBots.Experience;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
