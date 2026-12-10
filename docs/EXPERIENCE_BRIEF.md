@@ -475,3 +475,10 @@ The span is synthetic and isolated from the mine-road track network. It is not a
 Simulation [#381](https://github.com/TrentBest/ConstructorBots/actions/runs/48456498800) passed at C# source `93b77102067a6339b2904d2aead329e2f27b338c`; Pages [#644](https://github.com/TrentBest/ConstructorBots/actions/runs/48456593324) passed at exact candidate `94dd669ec41219ee3153a01f3c1a23cbf834b30d`. The Pages workflow ran the deterministic harness, published the .NET 10 Blazor WebAssembly app, and passed Chromium acceptance. Artifact `16360130140` (20.4 MB) uploaded; deployment was skipped.
 
 The main Pages report now adds a deterministic C#-derived mine level two scene and five-stage timeline. It verifies two paved and staffed logical service lanes, second-project manifest completion, crane reuse, lane-two paving at WorkComplete, mine level 2, warehouse RawOre 3, and two completed deliveries through the shared lane tick. The scene is a process schematic derived from assertion output, not measured road geometry, a spatial map, live telemetry, or a Physics-backed feasibility result.
+
+## Industrial network exhibit — typed production ports
+
+The Fabrication Yard now includes a source-derived industrial-network panel showing two typed suppliers feeding a refinery, the refinery's primary-product and byproduct exits, and the route segments captured by each logical port connection. The panel also shows a ready batch plus explicit idle cases caused by missing input stock and a full output buffer.
+
+The exhibit must preserve the distinction between a declared network edge and a completed physical delivery. Port connections do not move cargo or reserve traffic; existing vehicle delivery orders and cargo receipts remain the authoritative handoff. Readiness is a deterministic snapshot, not a timed production simulation. Keep unimplemented factory queues, production rates, outbound haulers, and warehouse sorting visibly on the roadmap.
+
