@@ -1,6 +1,6 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction and approved-project material delivery remain authoritative in Simulation · a separate Experience adapter and .NET WebAssembly Browser host expose a bounded player-operated Fabrication Yard scenario · Simulation #390 passed at `3958a7a50f69ec1df6e942d400d5e1e7c646d889`; Pages #659 passed at `01476c55fa894cfb87e2e1d05a89d1ac0954ba7f`, artifact 16361492378 · multi-input/output/byproduct processing is now source-derived in the visitor evidence panel · general authored-world editing, persistence, cancellation, typed production ports, timed factories, and fleet dispatch remain incomplete
+**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction and approved-project material delivery remain authoritative in Simulation · a separate Experience adapter and .NET WebAssembly Browser host expose a bounded player-operated Fabrication Yard scenario · Simulation #390 passed at `3958a7a50f69ec1df6e942d400d5e1e7c646d889`; Pages #660 passed at `82f229e2c952972051cc35f3e405ea76b1767629`, artifact 16360874423 · multi-input/output/byproduct processing is now source-derived in the visitor evidence panel · general authored-world editing, persistence, cancellation, typed production ports, timed factories, and fleet dispatch remain incomplete
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
