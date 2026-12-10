@@ -6,7 +6,7 @@
 
 <main class="yard-shell">
     <header class="yard-header">
-        <a class="brand" href="../../" aria-label="Return to ConstructorBots Execution">
+        <a class="brand" href="../" aria-label="Return to ConstructorBots Execution">
             <span class="brand-mark">CB</span>
             <span>CONSTRUCTOR<span class="brand-muted">BOTS</span><small>EXECUTION / FABRICATION YARD</small></span>
         </a>
@@ -125,7 +125,7 @@
                     <g class="vehicle-markers">
                         @foreach (var vehicle in State.Vehicles)
                         {
-                            <g transform="translate(@VehicleX(vehicle.NodeId), 195)">
+                            <g transform="translate(@VehicleX(vehicle.NodeId), @VehicleY(vehicle.Id))">
                                 <circle r="13" class="vehicle-halo" />
                                 <rect x="-8" y="-5" width="16" height="10" rx="2" class="vehicle-core" />
                                 <text x="0" y="-22" text-anchor="middle" class="vehicle-label">@ShortVehicle(vehicle.Id)</text>
@@ -231,6 +231,13 @@
         "deposit" => 350,
         "construction-site" => 590,
         _ => 105
+    };
+
+    private static int VehicleY(string id) => id switch
+    {
+        "yard-bridgekit-hauler" => 178,
+        "yard-rawore-hauler" => 195,
+        _ => 212
     };
 
     private static string ShortVehicle(string id) => id switch
