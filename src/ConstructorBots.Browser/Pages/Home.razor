@@ -240,7 +240,9 @@
                     <text x="350" y="330" class="route-label" text-anchor="middle">MINE LANE 01 / @State.LaneSurface.ToUpperInvariant()</text>
                     @if (State.SecondLaneProjectCreated)
                     {
-                        <text x="350" y="348" class="route-label" text-anchor="middle">MINE LANE 02 / @State.SecondLaneSurface?.ToUpperInvariant()</text>
+                        <g class="secondary-lane-label">
+                            <text x="350" y="348" class="route-label" text-anchor="middle">MINE LANE 02 / @State.SecondLaneSurface?.ToUpperInvariant()</text>
+                        </g>
                     }
 
                     <g class="map-node yard-node">
