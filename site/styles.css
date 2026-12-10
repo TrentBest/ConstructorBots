@@ -399,3 +399,26 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .scene-lane-meta{fill:var(--muted);font:8px var(--mono);letter-spacing:.7px}
 .scenario-scene figcaption{margin-top:8px;color:var(--muted);font:10px/1.65 var(--mono)}
 @media(max-width:640px){.scenario-scene{padding:13px 10px}.scenario-scene-heading{align-items:flex-start;flex-direction:column;gap:5px}.scenario-scene-heading span{text-align:left}}
+
+
+/* Verified Fabrication Yard replay: controls navigate C#-captured checkpoints, never simulate. */
+.construction-replay-panel{grid-column:1/-1;position:relative;overflow:hidden;padding:clamp(18px,3vw,30px);border:1px solid rgba(95,221,220,.34);background:radial-gradient(ellipse at 88% 0%,rgba(95,221,220,.12),transparent 42%),linear-gradient(135deg,rgba(12,35,46,.88),rgba(3,10,17,.96));}
+.construction-replay-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px}
+.construction-replay-heading h3{margin:8px 0 0;color:#e8f1f4;font:clamp(25px,3vw,38px)/1 var(--display)}
+.construction-replay-classification{padding:7px 9px;border:1px solid rgba(95,221,220,.3);color:var(--cyan);font:7px/1.5 var(--mono);letter-spacing:.1em;white-space:nowrap}
+.construction-replay-progress{display:grid;grid-template-columns:auto minmax(90px,1fr);align-items:center;gap:14px;margin:0 0 17px;color:var(--cyan);font:8px var(--mono);letter-spacing:.1em}
+.construction-replay-progress>div{height:4px;background:rgba(174,198,218,.14);overflow:hidden}
+.construction-replay-progress>div span{display:block;height:100%;width:0;background:var(--cyan);transition:width .22s ease}
+.construction-replay-stage-title{margin:0 0 7px;color:#f2f6f7;font:clamp(20px,2.2vw,28px)/1.2 var(--display)}
+.construction-replay-detail{max-width:850px;margin:0 0 18px;color:#aebfca;font:10px/1.7 var(--mono)}
+.construction-replay-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.construction-replay-metrics>div{min-width:0;padding:12px;border:1px solid rgba(174,198,218,.13);background:rgba(1,8,14,.55)}
+.construction-replay-metrics strong{display:block;color:var(--cyan);font:clamp(14px,1.6vw,20px)/1.3 var(--mono);overflow-wrap:anywhere}
+.construction-replay-metrics span{display:block;margin-top:5px;color:#8fa2b3;font:7px/1.5 var(--mono);letter-spacing:.08em}
+.construction-replay-ledger{margin:12px 0;color:#a8bbc7;font:8px/1.6 var(--mono);letter-spacing:.04em}
+.construction-replay-controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:17px}
+.construction-replay-controls button{min-height:40px;padding:0 15px;border:1px solid rgba(95,221,220,.35);background:rgba(5,20,27,.9);color:var(--cyan);font:8px var(--mono);letter-spacing:.1em;cursor:pointer}
+.construction-replay-controls button:hover:not(:disabled),.construction-replay-controls button:focus-visible{border-color:var(--cyan);background:rgba(95,221,220,.1);outline:2px solid transparent}
+.construction-replay-controls button:disabled{opacity:.35;cursor:not-allowed}
+.construction-replay-boundary{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(174,198,218,.12);color:#ffbd78;font:7px/1.7 var(--mono)}
+@media(max-width:640px){.construction-replay-heading{display:block}.construction-replay-classification{display:inline-block;margin-top:12px}.construction-replay-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.construction-replay-progress{grid-template-columns:1fr}.construction-replay-controls button{flex:1}}
