@@ -136,9 +136,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="bridge-queued-count"]'), "2");
     await page.locator('[data-testid="request-vessel"]').click();
     assert.equal(await readText(page, '[data-testid="bridge-state"]'), "DRAININGTRAFFIC");
+    await page.locator(".bridge-control").screenshot({ path: "_site/fabrication-yard/smoke-lift-bridge-draining.png" });
     await page.locator('[data-testid="advance-bridge-tick"]').click();
     await page.locator('[data-testid="advance-bridge-tick"]').click();
     assert.equal(await readText(page, '[data-testid="bridge-state"]'), "RAISEDOPENTOVESSEL");
+    await page.locator(".bridge-control").screenshot({ path: "_site/fabrication-yard/smoke-lift-bridge-raised.png" });
     assert.equal(await readText(page, '[data-testid="bridge-occupant"]'), "SPAN CLEAR");
     assert.equal(await readText(page, '[data-testid="bridge-east-count"]'), "1");
     assert.equal(await page.locator('[data-testid="advance-bridge-tick"]').isDisabled(), true,
