@@ -23,7 +23,9 @@ internal static class FabricationYardSessionAssertions
             && initial.LaneSurface == RoadSurface.Dirt.ToString()
             && initial.MineLevel == 0
             && initial.BridgeKitOrder is null && initial.RawOreOrder is null
-            && initial.CorridorDesign is null,
+            && initial.CorridorDesign is null
+            && initial.LiveTrackNodeCount == 3
+            && initial.LiveTrackSegmentCount == 2,
             "a fresh Fabrication Yard session starts with an approved project, dirt lane, and no dispatched orders");
 
         var firstCorridor = session.DraftRoadCorridor(
@@ -57,8 +59,12 @@ internal static class FabricationYardSessionAssertions
             viaX: 1, viaY: 1, viaZ: 0, endX: 2, endY: 0, endZ: 0,
             RoadTechnology.Asphalt, laneCount: 0),
             "the player design bench must reject a zero-lane corridor");
-        Check(session.Snapshot().CorridorDesign?.Revision == 2,
+        var afterRejectedEdit = session.Snapshot();
+        Check(afterRejectedEdit.CorridorDesign?.Revision == 2,
             "a rejected corridor edit must leave the last valid design revision intact");
+        Check(afterRejectedEdit.LiveTrackNodeCount == initial.LiveTrackNodeCount
+            && afterRejectedEdit.LiveTrackSegmentCount == initial.LiveTrackSegmentCount,
+            "drafting or revising design intent must not mutate the authoritative live track network");
 
         var bridge = session.DispatchBridgeKit();
         var raw = session.DispatchRawOre();
