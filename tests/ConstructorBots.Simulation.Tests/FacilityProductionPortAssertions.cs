@@ -10,7 +10,9 @@ public static class FacilityProductionPortAssertions
         Recipe Recipe,
         FacilityProductionReadiness Ready,
         FacilityProductionReadiness BlockedInputs,
-        FacilityProductionReadiness BlockedOutput);
+        FacilityProductionReadiness BlockedOutput,
+        Simulation OutputBlockedSimulation,
+        Facility OutputBlockedFacility);
 
     public static void Run()
     {
@@ -34,6 +36,41 @@ public static class FacilityProductionPortAssertions
             "readiness evaluation is a pure snapshot and never consumes or creates inventory");
         Assert(fixture.Simulation.CargoTransfers.Count == 0,
             "declaring port topology does not teleport cargo or fabricate physical handoff receipts");
+
+        var beforeBatchCargoReceipts = fixture.Simulation.CargoTransfers.Count;
+        var batch = fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 1, "refinery-batch-0001");
+        Assert(!batch.Replayed
+            && batch.ConsumedInputs[ResourceKind.RawOre] == 2
+            && batch.ConsumedInputs[ResourceKind.BridgeKit] == 1
+            && batch.ProducedPrimaryOutputs[ResourceKind.RefinedAlloy] == 2
+            && batch.ProducedByproducts[ResourceKind.RawOre] == 1,
+            "an explicit command consumes every recipe input and records primary outputs plus byproducts");
+        Assert(batch.ResultingInventory[ResourceKind.RawOre] == 1
+            && batch.ResultingInventory[ResourceKind.RefinedAlloy] == 2
+            && !batch.ResultingInventory.ContainsKey(ResourceKind.BridgeKit),
+            "the batch receipt captures the committed post-operation inventory snapshot");
+        var replay = fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 1, "refinery-batch-0001");
+        Assert(replay.Replayed && fixture.Simulation.FacilityProductionBatchReceipts.Count == 1,
+            "replaying an identical operation ID returns the original batch receipt without processing twice");
+        AssertThrows<InvalidOperationException>(
+            () => fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 2, "refinery-batch-0001"),
+            "reusing an operation ID with different batch arguments is rejected");
+        Assert(fixture.Simulation.CargoTransfers.Count == beforeBatchCargoReceipts,
+            "production commits inventory locally and never fabricates a physical cargo-transfer receipt");
+
+        var beforeInputFailure = fixture.Processor.Stock.Items.ToDictionary(item => item.Key, item => item.Value);
+        AssertThrows<InvalidOperationException>(
+            () => fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 2, "blocked-input-batch"),
+            "a batch blocked by insufficient input stock fails before mutation");
+        Assert(fixture.Processor.Stock.Items.OrderBy(item => item.Key).SequenceEqual(beforeInputFailure.OrderBy(item => item.Key)),
+            "a blocked input batch preserves every inventory line");
+
+        var beforeOutputFailure = fixture.OutputBlockedFacility.Stock.Items.ToDictionary(item => item.Key, item => item.Value);
+        AssertThrows<InvalidOperationException>(
+            () => fixture.OutputBlockedSimulation.ProcessFacilityBatch(fixture.OutputBlockedFacility.Id, fixture.Recipe, 1, "blocked-output-batch"),
+            "a batch blocked by a full typed output buffer fails before mutation");
+        Assert(fixture.OutputBlockedFacility.Stock.Items.OrderBy(item => item.Key).SequenceEqual(beforeOutputFailure.OrderBy(item => item.Key)),
+            "a blocked output-buffer batch preserves every inventory line");
         Assert(fixture.Simulation.FacilityPortConnections.Single(item => item.Id == "ore-feed").RouteSegmentIds.SequenceEqual(["supplier-processor"]),
             "a port edge preserves its deterministic open track route as topology evidence");
 
@@ -64,6 +101,14 @@ public static class FacilityProductionPortAssertions
     public static object CreateProjection()
     {
         var fixture = CreateFixture();
+        var batch = fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 1, "projection-refinery-batch");
+        var replay = fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 1, "projection-refinery-batch");
+        var inputFailureBefore = fixture.Processor.Stock.Items.ToDictionary(item => item.Key, item => item.Value);
+        var inputFailurePreserved = ThrowsFailure(() =>
+            fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 2, "projection-blocked-input"));
+        var outputFailureBefore = fixture.OutputBlockedFacility.Stock.Items.ToDictionary(item => item.Key, item => item.Value);
+        var outputFailurePreserved = ThrowsFailure(() =>
+            fixture.OutputBlockedSimulation.ProcessFacilityBatch(fixture.OutputBlockedFacility.Id, fixture.Recipe, 1, "projection-blocked-output"));
         return new
         {
             schema = "constructorbots.facility-production-ports.v1",
@@ -106,8 +151,20 @@ public static class FacilityProductionPortAssertions
                 blockers = fixture.BlockedOutput.Blockers
             },
             inventory = fixture.Processor.Stock.Items.ToDictionary(item => item.Key.ToString(), item => item.Value),
+            processedBatch = new
+            {
+                operationId = batch.OperationId,
+                batches = batch.Batches,
+                replayedOperation = replay.Replayed,
+                consumedInputs = batch.ConsumedInputs.ToDictionary(item => item.Key.ToString(), item => item.Value),
+                primaryOutputs = batch.ProducedPrimaryOutputs.ToDictionary(item => item.Key.ToString(), item => item.Value),
+                byproducts = batch.ProducedByproducts.ToDictionary(item => item.Key.ToString(), item => item.Value),
+                resultingInventory = batch.ResultingInventory.ToDictionary(item => item.Key.ToString(), item => item.Value),
+                receiptCount = fixture.Simulation.FacilityProductionBatchReceipts.Count
+            },
+            blockedBatchFailuresPreservedInventory = inputFailurePreserved && outputFailurePreserved,
             cargoReceiptsCreated = fixture.Simulation.CargoTransfers.Count,
-            boundary = "Logical typed-port topology and read-only readiness only. No production clock, cargo dispatch, transfer, reservation, shared inventory, or autonomous factory behavior."
+            boundary = "Explicit synchronous atomic batch command with replay-safe production receipt. Inventory changes locally; no cargo dispatch/transfer, reservation, shared inventory, production clock, queue, or autonomous factory behavior."
         };
     }
 
@@ -176,7 +233,14 @@ public static class FacilityProductionPortAssertions
         outputBoundedSimulation.AddFacilityPort("output-bounded", new FacilityPort("ore-out", ResourceKind.RawOre, FacilityPortDirection.Output, 4, 2));
         var blockedOutput = outputBoundedSimulation.EvaluateProductionReadiness("output-bounded", recipe);
 
-        return new Fixture(simulation, processor, recipe, ready, blockedInputs, blockedOutput);
+        return new Fixture(simulation, processor, recipe, ready, blockedInputs, blockedOutput,
+            outputBoundedSimulation, outputBoundedSimulation.Facilities["output-bounded"]);
+    }
+
+    private static bool ThrowsFailure(Action action)
+    {
+        try { action(); return false; }
+        catch (InvalidOperationException) { return true; }
     }
 
     private static void Assert(bool condition, string message)
