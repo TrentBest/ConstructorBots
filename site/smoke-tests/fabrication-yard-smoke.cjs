@@ -87,6 +87,47 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator('[data-testid="deliver-ore"]').click();
     assert.equal(await readText(page, '[data-testid="yard-rawore"]'), "1");
 
+    await page.locator('[data-testid="create-second-lane"]').click();
+    assert.equal(await readText(page, '[data-testid="second-lane-project-state"]'), "WaitingForEquipment");
+    assert.equal(await readText(page, '[data-testid="second-lane-surface"]'), "Dirt");
+    await page.locator('[data-testid="advance-second-lane-construction"]').click();
+    assert.equal(await readText(page, '[data-testid="second-lane-project-state"]'), "WaitingForMaterials",
+      "the second lane project must wait for its own independent material manifest");
+
+    await page.locator('[data-testid="dispatch-second-bridgekit"]').click();
+    await page.locator('[data-testid="dispatch-second-rawore"]').click();
+    await advanceUntilComplete(page, '[data-testid="second-lane-bridgekit-status"]', '[data-testid="advance-second-bridgekit"]', "second-lane BridgeKit");
+    await page.locator('[data-testid="advance-second-lane-construction"]').click();
+    assert.equal(await readText(page, '[data-testid="second-lane-project-state"]'), "WaitingForMaterials",
+      "one delivered resource must not release the second lane project");
+    await advanceUntilComplete(page, '[data-testid="second-lane-rawore-status"]', '[data-testid="advance-second-rawore"]', "second-lane RawOre");
+
+    await page.locator('[data-testid="advance-second-lane-construction"]').click();
+    assert.equal(await readText(page, '[data-testid="second-lane-project-state"]'), "InProgress");
+    assert.equal(await readText(page, '[data-testid="second-lane-surface"]'), "Dirt",
+      "the second lane must remain dirt during its first work unit");
+    await page.locator('[data-testid="advance-second-lane-construction"]').click();
+    assert.equal(await readText(page, '[data-testid="second-lane-project-state"]'), "WorkComplete");
+    assert.equal(await readText(page, '[data-testid="second-lane-surface"]'), "Pavement");
+    await page.locator('[data-testid="assign-second-hauler"]').click();
+    assert.equal(await readText(page, '[data-testid="mine-level"]'), "2");
+    assert.equal(await page.locator(".mine-route-secondary").count(), 1);
+
+    await page.locator('[data-testid="start-dual-lane"]').click();
+    assert.equal(await readText(page, '[data-testid="yard-rawore"]'), "1");
+    await page.locator('[data-testid="advance-all-lanes"]').click();
+    assert.equal(await page.locator('[data-testid="advance-all-lanes"]').isDisabled(), false,
+      "both lane trips must remain active after their outbound shared tick");
+    assert.equal(await readText(page, '[data-testid="dual-lane-delivered"]'), "0");
+    await page.locator('[data-testid="advance-all-lanes"]').click();
+    assert.equal(await readText(page, '[data-testid="dual-lane-delivered"]'), "2");
+    assert.equal(await readText(page, '[data-testid="yard-rawore"]'), "3");
+    assert.equal(await readText(page, '[data-testid="mine-level"]'), "2");
+    assert.equal(await page.locator('[data-testid="dual-lane-results"] li').count(), 2);
+    assert.equal(await page.locator('[data-testid="advance-all-lanes"]').isDisabled(), true,
+      "both lanes must release their active trip state after the shared return tick");
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-dual-lane-expansion.png", fullPage: true });
+
     for (const vehicle of ["convoy-01", "convoy-02", "convoy-03"]) {
       await page.locator('[data-testid="queue-' + vehicle + '"]').click();
     }
@@ -135,6 +176,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       "reset must create a fresh lift-bridge simulation session");
     assert.equal(await readText(page, '[data-testid="bridge-queued-count"]'), "0",
       "reset must discard every bridge transit reservation");
+    assert.equal(await page.locator('[data-testid="create-second-lane"]').isDisabled(), true,
+      "reset must discard the second project and its second mine lane");
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
 
     const reportResponse = await page.goto("http://127.0.0.1:4173/", {
