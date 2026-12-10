@@ -92,7 +92,7 @@ public sealed class FabricationYardSession
 
         _construction = new ConstructionSystem(_simulation);
         _construction.RegisterFactory(new ConstructionFactory("yard-roadworks", "construction-site", factoryStock));
-        _construction.ManufactureUnit("yard-crane", "yard-crane-unit", ConstructionUnitKind.Crane,
+        _construction.ManufactureUnit("yard-roadworks", "yard-crane-unit", ConstructionUnitKind.Crane,
             batteryCapacity: 20, cargoCapacity: 2,
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
 
