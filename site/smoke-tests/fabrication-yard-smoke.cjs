@@ -87,6 +87,34 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator('[data-testid="deliver-ore"]').click();
     assert.equal(await readText(page, '[data-testid="yard-rawore"]'), "1");
 
+    for (const vehicle of ["convoy-01", "convoy-02", "convoy-03"]) {
+      await page.locator('[data-testid="queue-' + vehicle + '"]').click();
+    }
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    assert.equal(await readText(page, '[data-testid="bridge-occupant"]'), "convoy-01 / 2 TICKS");
+    assert.equal(await readText(page, '[data-testid="bridge-queued-count"]'), "2");
+    await page.locator('[data-testid="request-vessel"]').click();
+    assert.equal(await readText(page, '[data-testid="bridge-state"]'), "DRAININGTRAFFIC");
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    assert.equal(await readText(page, '[data-testid="bridge-state"]'), "RAISEDOPENTOVESSEL");
+    assert.equal(await readText(page, '[data-testid="bridge-occupant"]'), "SPAN CLEAR");
+    assert.equal(await readText(page, '[data-testid="bridge-east-count"]'), "1");
+    await page.locator('[data-testid="complete-vessel"]').click();
+    assert.equal(await readText(page, '[data-testid="bridge-state"]'), "LOWERINGTOTRAFFIC");
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    assert.equal(await readText(page, '[data-testid="bridge-occupant"]'), "convoy-02 / 2 TICKS");
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    assert.equal(await readText(page, '[data-testid="bridge-occupant"]'), "convoy-03 / 2 TICKS");
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    await page.locator('[data-testid="advance-bridge-tick"]').click();
+    assert.equal(await readText(page, '[data-testid="bridge-east-count"]'), "3");
+    assert.equal(await readText(page, '[data-testid="bridge-queued-count"]'), "0");
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-lift-bridge.png", fullPage: true });
+
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
     await page.screenshot({ path: "_site/fabrication-yard/smoke-preview.png", fullPage: true });
 
@@ -101,6 +129,10 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       "reset must create a fresh volatile simulation session");
     assert((await readText(page, '[data-testid="corridor-design-state"]')).includes("NO DESIGN"),
       "reset must discard the browser-local corridor draft as well as simulation state");
+    assert.equal(await readText(page, '[data-testid="bridge-state"]'), "LOWEREDOPENTRAFFIC",
+      "reset must create a fresh lift-bridge simulation session");
+    assert.equal(await readText(page, '[data-testid="bridge-queued-count"]'), "0",
+      "reset must discard every bridge transit reservation");
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
 
     const reportResponse = await page.goto("http://127.0.0.1:4173/", {
