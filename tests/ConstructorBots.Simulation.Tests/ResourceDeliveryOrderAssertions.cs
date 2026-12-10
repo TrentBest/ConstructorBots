@@ -199,6 +199,113 @@ internal static class ResourceDeliveryOrderAssertions
                 && item.PendingReservationId is not null),
             "a complete delivery order must request, wait, occupy, clear, deliver, and return through both staged junction passages");
 
+        var interrupted = new Simulation();
+        interrupted.Tracks.AddNode(new TrackNode("interrupt-start", 0, 0));
+        interrupted.Tracks.AddNode(new TrackNode("interrupt-source", 1, 0));
+        interrupted.Tracks.AddNode(new TrackNode("interrupt-center", 2, 0));
+        interrupted.Tracks.AddNode(new TrackNode("interrupt-receiver", 3, 0));
+        interrupted.Tracks.AddNode(new TrackNode("interrupt-north", 2, -1));
+        interrupted.Tracks.AddNode(new TrackNode("interrupt-south", 2, 1));
+        interrupted.Tracks.Add(new TrackSegment("interrupt-start-source", "interrupt-start", "interrupt-source", 1));
+        interrupted.Tracks.Add(new TrackSegment("interrupt-source-center", "interrupt-source", "interrupt-center", 1));
+        interrupted.Tracks.Add(new TrackSegment("interrupt-center-receiver", "interrupt-center", "interrupt-receiver", 1));
+        interrupted.Tracks.Add(new TrackSegment("interrupt-center-north", "interrupt-center", "interrupt-north", 1));
+        interrupted.Tracks.Add(new TrackSegment("interrupt-center-south", "interrupt-center", "interrupt-south", 1));
+        interrupted.RegisterAtGradeIntersection("interrupt-junction", "interrupt-center",
+            ["interrupt-source-center"], ["interrupt-center-receiver"], traversalTicks: 2);
+        interrupted.AddFacility(new Facility("interrupt-receiver-facility", "interrupt-receiver",
+            FacilityKind.Warehouse, new Inventory()));
+        var interruptedSource = new ResourceSource(profile, initialStock: 10);
+        interrupted.RegisterResourceSource(interruptedSource, "interrupt-source");
+        var interruptedVehicle = new Vehicle("interrupt-hauler", VehicleRole.Transfer, "interrupt-start",
+            20, 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        interrupted.AddVehicle(interruptedVehicle);
+        var interruptedOrder = interrupted.CreateResourceDeliveryOrder(
+            "interrupt-order", interruptedVehicle.Id, profile.SourceId, "interrupt-receiver-facility", 5);
+        interruptedOrder = interrupted.AdvanceResourceDeliveryOrder("interrupt-order", "interrupt-outbound");
+        interruptedOrder = interrupted.AdvanceResourceDeliveryOrder("interrupt-order", "interrupt-acquire-1");
+        interruptedOrder = interrupted.AdvanceResourceDeliveryOrder("interrupt-order", "interrupt-acquire-2");
+        Check(interruptedOrder.Status == ResourceDeliveryOrderStatus.Delivering
+            && interruptedOrder.AcquiredQuantity == 5
+            && interruptedVehicle.Cargo[ResourceKind.RawOre] == 5,
+            "the interruption fixture must stage the exact cargo manifest before requesting right-of-way");
+
+        var requestedBeforeInterruption = interrupted.AdvanceResourceDeliveryOrder(
+            "interrupt-order", "interrupt-request-passage");
+        var firstReservationId = requestedBeforeInterruption.PendingReservationId;
+        var vehicleNodeBeforeInterruption = interruptedVehicle.NodeId;
+        var energyBeforeInterruption = interruptedVehicle.Energy;
+        Check(firstReservationId is not null
+            && interrupted.Intersections["interrupt-junction"].Reservations.Single(item => item.Id == firstReservationId).Status
+                == IntersectionReservationStatus.Requested,
+            "the delivery order must expose its requested reservation before any traffic tick grants it");
+
+        var cancelledReservation = interrupted.CancelIntersectionPassage("interrupt-junction", firstReservationId!);
+        var cancellationObserved = interrupted.AdvanceResourceDeliveryOrder(
+            "interrupt-order", "interrupt-observe-cancellation");
+        var cancellationReplay = interrupted.AdvanceResourceDeliveryOrder(
+            "interrupt-order", "interrupt-observe-cancellation");
+        Check(cancelledReservation.Status == IntersectionReservationStatus.Cancelled
+            && cancellationObserved == cancellationReplay
+            && cancellationObserved.Status == ResourceDeliveryOrderStatus.Delivering
+            && cancellationObserved.PendingReservationId is null
+            && interruptedVehicle.NodeId == vehicleNodeBeforeInterruption
+            && interruptedVehicle.Energy == energyBeforeInterruption
+            && interruptedVehicle.Cargo[ResourceKind.RawOre] == 5
+            && interruptedSource.RemainingStock == 5,
+            "cancelling a requested passage must preserve the order phase, cargo, source debit, vehicle position, and energy; replay must be idempotent");
+
+        var reRequested = interrupted.AdvanceResourceDeliveryOrder(
+            "interrupt-order", "interrupt-request-passage-again");
+        var replacementReservationId = reRequested.PendingReservationId;
+        Check(replacementReservationId is not null && replacementReservationId != firstReservationId
+            && interrupted.Intersections["interrupt-junction"].Reservations.Count == 2
+            && interrupted.Intersections["interrupt-junction"].Reservations[0].Status == IntersectionReservationStatus.Cancelled
+            && interrupted.Intersections["interrupt-junction"].Reservations[1].Status == IntersectionReservationStatus.Requested
+            && interruptedVehicle.NodeId == vehicleNodeBeforeInterruption
+            && interruptedVehicle.Energy == energyBeforeInterruption
+            && interruptedVehicle.Cargo[ResourceKind.RawOre] == 5,
+            "the order must issue a fresh reservation after observing cancellation without moving or debiting cargo again");
+
+        for (var operation = 1; operation <= 40 && interruptedOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+        {
+            interruptedOrder = interrupted.AdvanceResourceDeliveryOrder(
+                "interrupt-order", $"interrupt-resume-{operation}", acquisitionTicks: 1);
+            Check(interruptedOrder.Status != ResourceDeliveryOrderStatus.Blocked,
+                "the interrupted order must resume through the normal reservation protocol");
+        }
+        var interruptionReservations = interrupted.Intersections["interrupt-junction"].Reservations;
+        Check(interruptedOrder.Status == ResourceDeliveryOrderStatus.Completed
+            && interruptedVehicle.NodeId == "interrupt-start"
+            && interruptedVehicle.CargoCount == 0
+            && interruptedSource.RemainingStock == 5
+            && interrupted.Facilities["interrupt-receiver-facility"].Stock[ResourceKind.RawOre] == 5
+            && interruptionReservations.Count == 3
+            && interruptionReservations.Count(item => item.Status == IntersectionReservationStatus.Cancelled) == 1
+            && interruptionReservations.Count(item => item.Status == IntersectionReservationStatus.Cleared) == 2,
+            "a cancelled requested passage must be replaced, then both delivery and return passages must clear exactly once");
+
+        var interruptionRecovery = new
+        {
+            firstReservationId,
+            firstReservationStatus = cancelledReservation.Status.ToString(),
+            cancellationObservedPendingId = cancellationObserved.PendingReservationId,
+            replacementReservationId,
+            vehicleNodeDuringCancellation = vehicleNodeBeforeInterruption,
+            energyDuringCancellation = energyBeforeInterruption,
+            cargoDuringCancellation = cancellationObserved.AcquiredQuantity,
+            sourceRemainingDuringCancellation = interruptedSource.RemainingStock,
+            finalStatus = interruptedOrder.Status.ToString(),
+            finalVehicleNode = interruptedVehicle.NodeId,
+            deliveredQuantity = interrupted.Facilities["interrupt-receiver-facility"].Stock[ResourceKind.RawOre],
+            reservations = interruptionReservations.Select(item => new
+            {
+                id = item.Id,
+                status = item.Status.ToString(),
+                direction = item.Direction.ToString()
+            }).ToArray()
+        };
+
         var junctionPlan = junction.PlanResourceDeliveryTrip(
             "junction-hauler", "order-deposit", "junction-receiver-facility");
         JunctionProjection = new
@@ -233,7 +340,8 @@ internal static class ResourceDeliveryOrderAssertions
                 pendingIntersectionId = item.PendingIntersectionId,
                 pendingReservationId = item.PendingReservationId,
                 blockReason = item.BlockReason
-            }).ToArray()
+            }).ToArray(),
+            interruptionRecovery
         };
 
         var blocked = new Simulation();
