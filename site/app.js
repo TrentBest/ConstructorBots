@@ -307,6 +307,90 @@ function appendResourceDeliveryJunctionScene(root, junction) {
 }
 
 
+function appendJunctionInterruptionRecoveryScene(root, recovery) {
+  if (!recovery || recovery.firstReservationStatus !== "Cancelled"
+      || recovery.cancellationObservedPendingId !== null
+      || !recovery.firstReservationId || !recovery.replacementReservationId
+      || recovery.firstReservationId === recovery.replacementReservationId
+      || recovery.finalStatus !== "Completed" || recovery.finalVehicleNode !== "interrupt-start"
+      || recovery.deliveredQuantity <= 0
+      || recovery.cargoDuringCancellation !== recovery.deliveredQuantity
+      || recovery.sourceRemainingDuringCancellation < 0
+      || recovery.energyDuringCancellation <= 0
+      || !Array.isArray(recovery.reservations)
+      || recovery.reservations.length !== 3
+      || recovery.reservations.filter(item => item.status === "Cancelled").length !== 1
+      || recovery.reservations.filter(item => item.status === "Cleared").length !== 2) {
+    throw new Error("Controlled-junction interruption recovery projection is incomplete");
+  }
+
+  const figure = document.createElement("figure");
+  figure.className = "scenario-scene junction-recovery-scene";
+  const header = document.createElement("div");
+  header.className = "scenario-scene-heading";
+  const title = document.createElement("strong");
+  title.textContent = "INTERRUPTION / RE-REQUEST / RESUME";
+  const classification = document.createElement("span");
+  classification.textContent = "SIMULATION + ASSERTION DERIVED";
+  header.append(title, classification);
+  figure.append(header);
+
+  const timeline = document.createElement("ol");
+  timeline.className = "junction-recovery-timeline";
+  timeline.setAttribute("data-testid", "junction-recovery-timeline");
+  timeline.setAttribute("aria-label", "Controlled-junction reservation interruption and recovery stages");
+  const stages = [
+    { label: "REQUESTED", detail: recovery.firstReservationId, note: "Right-of-way requested" },
+    { label: "CANCELLED", detail: "Cancelled before grant", note: "Vehicle and cargo remain held" },
+    { label: "RE-REQUESTED", detail: recovery.replacementReservationId, note: "Fresh reservation identity" },
+    { label: "RESUMED", detail: "2 passages cleared", note: "Delivery and return completed" }
+  ];
+  stages.forEach((stage, index) => {
+    const item = document.createElement("li");
+    item.className = "junction-recovery-step";
+    const number = document.createElement("span");
+    number.className = "junction-recovery-step-index";
+    number.textContent = "0" + (index + 1);
+    const label = document.createElement("strong");
+    label.textContent = stage.label;
+    const detail = document.createElement("span");
+    detail.className = "junction-recovery-step-detail";
+    detail.textContent = stage.detail;
+    const note = document.createElement("small");
+    note.textContent = stage.note;
+    item.append(number, label, detail, note);
+    timeline.append(item);
+  });
+  figure.append(timeline);
+
+  const proof = document.createElement("div");
+  proof.className = "junction-recovery-proof";
+  const metrics = [
+    ["CARGO PRESERVED", recovery.cargoDuringCancellation + " RAWORE"],
+    ["SOURCE REMAINING", recovery.sourceRemainingDuringCancellation + " UNITS"],
+    ["VEHICLE HELD AT", recovery.vehicleNodeDuringCancellation],
+    ["ENERGY UNCHANGED", recovery.energyDuringCancellation],
+    ["FINAL DELIVERY", recovery.deliveredQuantity + " RAWORE"]
+  ];
+  metrics.forEach(([label, value]) => {
+    const cell = document.createElement("div");
+    cell.className = "junction-recovery-metric";
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    const strong = document.createElement("strong");
+    strong.textContent = String(value);
+    cell.append(caption, strong);
+    proof.append(cell);
+  });
+  figure.append(proof);
+
+  const caption = document.createElement("figcaption");
+  caption.textContent = "The first reservation was cancelled while still Requested, before any traffic tick granted it. The order retained its delivery phase, acquired cargo, source debit, vehicle position, and energy; it then requested a new reservation and completed both delivery and return passages. This is source-derived recovery evidence, not live traffic telemetry.";
+  figure.append(caption);
+  root.append(figure);
+}
+
+
 function appendConstructionDeliveryScene(root, project) {
   if (!project || project.orderStatus !== "Completed"
       || project.projectState !== "WorkComplete" || project.laneSurface !== "Pavement"
@@ -578,6 +662,7 @@ function loadScenarioProjection() {
       appendMineRoadScene(root, report.mineRoads);
       appendResourceDeliveryOrderScene(root, report.resourceDeliveryOrder);
       appendResourceDeliveryJunctionScene(root, report.resourceDeliveryOrderJunction);
+      appendJunctionInterruptionRecoveryScene(root, report.resourceDeliveryOrderJunction.interruptionRecovery);
       appendConstructionDeliveryScene(root, report.constructionDeliveryOrder);
       appendConstructionTimeline(root, report.constructionDeliveryOrder);
 
