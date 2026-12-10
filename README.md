@@ -364,3 +364,12 @@ This is not a river/water simulation, vessel geometry or navigation, structural 
 Simulation [#381](https://github.com/TrentBest/ConstructorBots/actions/runs/48456498800) passed at C# source `93b77102067a6339b2904d2aead329e2f27b338c`; Pages [#644](https://github.com/TrentBest/ConstructorBots/actions/runs/48456593324) passed at exact candidate `94dd669ec41219ee3153a01f3c1a23cbf834b30d`. Artifact [16360130140](https://github.com/TrentBest/ConstructorBots/actions/runs/48456593324#artifacts) (20.4 MB) uploaded.
 
 The main Pages experience includes a five-stage SVG process schematic derived from the C# Fabrication Yard assertion projection. It verifies two paved/staffed logical mine lanes, the second project's completed BridgeKit/RawOre manifest, crane reuse, lane-two paving at WorkComplete, mine level 2, warehouse RawOre 3, and two deliveries advanced through the shared lane tick. The figure is explicitly a source-derived process view, not surveyed road geometry, a spatial map, live telemetry, or Physics feasibility evidence.
+
+## Typed industrial production ports — first vertical slice
+
+Facilities can declare typed input/output ports with resource identity, buffer envelopes, and per-operation transfer ceilings. A point-to-point output-to-input connection is accepted only for matching resource types, compatible endpoint limits, unclaimed endpoints, and a currently open TrackNetwork route. The connection stores its route as a topology snapshot.
+
+Simulation.EvaluateProductionReadiness performs a read-only recipe preflight against the facility's typed ports, current inventory, port buffers, and aggregate inventory capacity. It reports explicit blockers for missing ports, insufficient inputs, input-buffer overflow, output-buffer exhaustion, and inventory-capacity overflow. The deterministic Pages exhibit shows two suppliers feeding a refinery, primary output/byproduct connections, and ready/idle cases.
+
+**Boundary:** port connections are logical topology declarations, not physical delivery. They do not move cargo, reserve intersections, dispatch haulers, create shared inventory, or run a production clock. Existing vehicles, delivery orders, and typed cargo receipts remain the physical movement authority. Production execution, timed throughput, configurable factory recipes, dedicated outbound lanes, and storage sorting remain future slices.
+
