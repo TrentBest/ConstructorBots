@@ -212,6 +212,13 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert(recipeText.includes("BATCH INPUTS") && recipeText.includes("PRIMARY OUTPUTS")
       && recipeText.includes("BYPRODUCTS") && recipeText.includes("FAILURES PRESERVE INVENTORY"),
       "main Pages report must expose the source-derived multi-input/output/byproduct recipe and atomicity evidence");
+    const portPanel = page.locator(".scenario-port-panel");
+    await portPanel.waitFor({ state: "visible", timeout: 30000 });
+    const portText = await readText(page, ".scenario-port-panel");
+    assert(portText.includes("TYPED FACILITY PORTS") && portText.includes("READY")
+      && portText.includes("ore-supplier/ore-out") && portText.includes("refinery/ore-in")
+      && portText.includes("NO CARGO TELEPORT") && portText.includes("NO PRODUCTION CLOCK"),
+      "main Pages report must expose source-derived typed port topology, batch readiness, and the physical-transfer boundary");
     await page.locator(".junction-recovery-scene").screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery-exhibit.png" });
     await page.locator(".mine-expansion-scene").screenshot({ path: "_site/fabrication-yard/smoke-mine-level-two-exhibit.png" });
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
