@@ -205,6 +205,70 @@ internal static class ResourceAcquisitionAssertions
             || controlledIntersection.EnergyRequired != 3)
             throw new InvalidOperationException("A feasible source trip through a controlled junction must identify the traffic protocol without treating it as an equipment or energy blocker.");
 
+        // A fixed storage crane transfers exactly one physical block per command.
+        var craneWorld = new Simulation();
+        craneWorld.Tracks.AddNode(new TrackNode("crane-yard", 0, 0));
+        var craneStorage = new Facility("crane-storage", "crane-yard", FacilityKind.Pallet, new Inventory(capacity: 5));
+        craneWorld.AddFacility(craneStorage);
+        var craneVehicle = new Vehicle("crane-hauler", VehicleRole.Transfer, "crane-yard", 10, 5,
+            VehicleTool.CargoHandling);
+        craneVehicle.Cargo.Add(ResourceKind.RawOre, 3);
+        craneVehicle.Cargo.Add(ResourceKind.BridgeKit, 1);
+        craneWorld.AddVehicle(craneVehicle);
+        craneWorld.RegisterFacilityCargoCrane("yard-crane", "crane-storage");
+        var firstCraneReceipt = craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-001");
+        if (firstCraneReceipt.TotalQuantity != 1
+            || firstCraneReceipt.Manifest.TotalQuantity != 1
+            || craneVehicle.CargoCount != 3 || craneStorage.Stock.TotalQuantity != 1
+            || craneWorld.CargoTransfers.Count != 1)
+            throw new InvalidOperationException("A crane pick-and-place operation must transfer exactly one physical block and emit one receipt.");
+        var replayedCraneReceipt = craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-001");
+        if (replayedCraneReceipt.Id != firstCraneReceipt.Id
+            || craneVehicle.CargoCount != 3 || craneStorage.Stock.TotalQuantity != 1
+            || craneWorld.CargoTransfers.Count != 1)
+            throw new InvalidOperationException("Replaying a crane operation must return its original receipt without moving a second block.");
+        Throws<InvalidOperationException>(() =>
+            craneWorld.UnloadOneBlockWithCrane("yard-crane", "another-hauler", "pick-place-001"),
+            "a crane operation ID cannot be replayed for a different vehicle");
+        Throws<InvalidOperationException>(() =>
+            craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-002"),
+            "one crane cannot service another vehicle while its current unloading session is active");
+        var craneReceipts = new List<CargoTransferReceipt> { firstCraneReceipt };
+        for (var index = 2; index <= 4; index++)
+            craneReceipts.Add(craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", $"pick-place-{index:D3}"));
+        if (craneReceipts.Count != 4 || craneReceipts.Any(receipt => receipt.TotalQuantity != 1)
+            || craneVehicle.CargoCount != 0 || craneStorage.Stock[ResourceKind.RawOre] != 3
+            || craneStorage.Stock[ResourceKind.BridgeKit] != 1 || craneWorld.CargoTransfers.Count != 4)
+            throw new InvalidOperationException("A four-block mixed manifest must be placed as four separately receipted crane operations.");
+        Throws<InvalidOperationException>(() =>
+            craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-005"),
+            "an empty vehicle must not create a phantom crane transfer");
+
+        var blockedCraneWorld = new Simulation();
+        blockedCraneWorld.Tracks.AddNode(new TrackNode("blocked-crane-yard", 0, 0));
+        var blockedCraneStorage = new Facility("blocked-crane-storage", "blocked-crane-yard",
+            FacilityKind.Warehouse, new Inventory(capacity: 1));
+        blockedCraneStorage.Stock.Add(ResourceKind.BridgeKit, 1);
+        blockedCraneWorld.AddFacility(blockedCraneStorage);
+        var blockedCraneVehicle = new Vehicle("blocked-crane-hauler", VehicleRole.Transfer,
+            "blocked-crane-yard", 10, 2, VehicleTool.CargoHandling);
+        blockedCraneVehicle.Cargo.Add(ResourceKind.RawOre, 1);
+        blockedCraneWorld.AddVehicle(blockedCraneVehicle);
+        blockedCraneWorld.RegisterFacilityCargoCrane("blocked-yard-crane", "blocked-crane-storage");
+        Throws<InvalidOperationException>(() =>
+            blockedCraneWorld.UnloadOneBlockWithCrane("blocked-yard-crane", "blocked-crane-hauler", "blocked-pick"),
+            "a full receiving store must block the crane before it removes a cargo block");
+        if (blockedCraneVehicle.CargoCount != 1 || blockedCraneStorage.Stock.TotalQuantity != 1
+            || blockedCraneWorld.CargoTransfers.Count != 0)
+            throw new InvalidOperationException("A blocked crane placement must preserve both vehicle cargo and storage inventory.");
+        blockedCraneStorage.Stock.Remove(ResourceKind.BridgeKit, 1);
+        var resumedCraneReceipt = blockedCraneWorld.UnloadOneBlockWithCrane(
+            "blocked-yard-crane", "blocked-crane-hauler", "blocked-pick");
+        if (resumedCraneReceipt.TotalQuantity != 1 || blockedCraneVehicle.CargoCount != 0
+            || blockedCraneStorage.Stock[ResourceKind.RawOre] != 1
+            || blockedCraneWorld.CargoTransfers.Count != 1)
+            throw new InvalidOperationException("A crane must resume a blocked one-block placement without losing or duplicating the cargo unit.");
+
         var projection = CreateProjection();
         var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
         if (projectedCases.Length != 3)
