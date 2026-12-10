@@ -418,3 +418,12 @@ The local coordinate frame is explicitly a gameplay-grid fixture. The design is 
 
 
 Verification: Simulation [#348](https://github.com/TrentBest/ConstructorBots/actions/runs/48449179122) passed at exact code source `8058b4154e5a76d20e0c6b187c94e8e377fdd728` (0 warnings/errors). Pages [#587](https://github.com/TrentBest/ConstructorBots/actions/runs/48449179713) passed at the same source, published the Blazor WebAssembly app, exercised corridor author/revise plus the full live dispatch → manifest hold → construction → paving → commissioning → ore-delivery loop in Chromium, checked mobile overflow and reset, and uploaded artifact `16356710607` (14.6 MB). The publication/deployment gates were skipped.
+
+
+## Corridor visual projection and blocked-order recovery
+
+The normalized corridor plan view is presentation derived from the current immutable CorridorAlignment. It maps X/Y into a fixed SVG frame for legibility; Z remains in the ordered coordinate readout. This is not a measured scale, terrain survey, Physics query, or spatially accurate world map.
+
+The visitor command adapter exposes the simulation's existing blocked-order resume behavior. A Blocked order may advance again with a fresh operation ID; the original resume phase is retained by Simulation, and the UI surfaces the current blocker reason. This is transient retry, not cancellation, durable recovery, or a concurrent command protocol.
+
+Simulation [#357](https://github.com/TrentBest/ConstructorBots/actions/runs/48450853097) passed the .NET 10 build and deterministic assertions at exact source `d7536671d7696b03788cd2c195d429c9fad36222` (0 warnings/errors). Pages [#599](https://github.com/TrentBest/ConstructorBots/actions/runs/48450853342) passed at the same source, including the Blazor WebAssembly publish and Chromium acceptance, and uploaded artifact `16356856614` (14.6 MB). Chromium verified corridor author/revise, the normalized SVG plan-view updating for changed relative geometry, unchanged live TrackNetwork, the complete dispatch → manifest hold → construction → paving → commissioning → delivery loop, mobile layout, and volatile reset. Deployment gates were skipped.
