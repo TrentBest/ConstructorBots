@@ -389,6 +389,133 @@ function appendConstructionDeliveryScene(root, project) {
   root.append(figure);
 }
 
+function appendConstructionTimeline(root, project) {
+  if (!project || !Array.isArray(project.timeline) || project.timeline.length < 6) {
+    throw new Error("Verified construction timeline is missing or incomplete");
+  }
+  const stages = project.timeline;
+  const required = ["id", "title", "detail", "projectState", "laneSurface", "workCompleted",
+    "mineLevel", "bridgeKitAtSite", "rawOreAtSite", "bridgeKitSourceRemaining",
+    "rawOreSourceRemaining", "yardRawOre", "materialsCommitted"];
+  if (stages.some(stage => required.some(key => !(key in stage)))) {
+    throw new Error("Verified construction timeline contains an incomplete stage");
+  }
+
+  const panel = document.createElement("section");
+  panel.className = "construction-replay-panel";
+  const header = document.createElement("div");
+  header.className = "construction-replay-heading";
+  const heading = document.createElement("div");
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "eyebrow";
+  eyebrow.textContent = "FABRICATION YARD / VERIFIED SCENARIO REPLAY";
+  const title = document.createElement("h3");
+  title.textContent = "Run the build sequence";
+  heading.append(eyebrow, title);
+  const classification = document.createElement("span");
+  classification.className = "construction-replay-classification";
+  classification.textContent = "C# ASSERTION SNAPSHOTS";
+  header.append(heading, classification);
+  panel.append(header);
+
+  const progress = document.createElement("div");
+  progress.className = "construction-replay-progress";
+  const progressLabel = document.createElement("span");
+  const progressTrack = document.createElement("div");
+  progressTrack.setAttribute("role", "progressbar");
+  progressTrack.setAttribute("aria-label", "Verified scenario replay progress");
+  progressTrack.setAttribute("aria-valuemin", "1");
+  progressTrack.setAttribute("aria-valuemax", String(stages.length));
+  const progressFill = document.createElement("span");
+  progressTrack.append(progressFill);
+  progress.append(progressLabel, progressTrack);
+  panel.append(progress);
+
+  const stageTitle = document.createElement("h4");
+  stageTitle.className = "construction-replay-stage-title";
+  const detail = document.createElement("p");
+  detail.className = "construction-replay-detail";
+  panel.append(stageTitle, detail);
+
+  const metrics = document.createElement("div");
+  metrics.className = "construction-replay-metrics";
+  const metricDefinitions = [
+    ["PROJECT", stage => stage.projectState],
+    ["WORK UNITS", stage => String(stage.workCompleted)],
+    ["LANE", stage => stage.laneSurface],
+    ["BRIDGE KIT AT SITE", stage => String(stage.bridgeKitAtSite)],
+    ["RAW ORE AT SITE", stage => String(stage.rawOreAtSite)],
+    ["MINE LEVEL", stage => String(stage.mineLevel)],
+    ["YARD ORE", stage => String(stage.yardRawOre)],
+    ["MATERIALS COMMITTED", stage => stage.materialsCommitted ? "YES" : "NO"]
+  ];
+  const metricValues = metricDefinitions.map(([label]) => {
+    const card = document.createElement("div");
+    const value = document.createElement("strong");
+    const caption = document.createElement("span");
+    value.textContent = "—";
+    caption.textContent = label;
+    card.append(value, caption);
+    metrics.append(card);
+    return value;
+  });
+  panel.append(metrics);
+
+  const sourceLedger = document.createElement("p");
+  sourceLedger.className = "construction-replay-ledger";
+  panel.append(sourceLedger);
+
+  const controls = document.createElement("div");
+  controls.className = "construction-replay-controls";
+  const previous = document.createElement("button");
+  previous.type = "button";
+  previous.textContent = "← PREVIOUS";
+  const next = document.createElement("button");
+  next.type = "button";
+  next.textContent = "NEXT STAGE →";
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.textContent = "RESTART";
+  controls.append(previous, next, reset);
+  panel.append(controls);
+
+  const boundary = document.createElement("p");
+  boundary.className = "construction-replay-boundary";
+  boundary.textContent = "This is an interactive replay of snapshots captured by the passing C# assertion scenario. Controls change the viewed checkpoint only; they do not issue simulation commands, mutate a live world, or save a session.";
+  panel.append(boundary);
+
+  let current = 0;
+  function render(index, focusHeading = false) {
+    current = Math.max(0, Math.min(stages.length - 1, index));
+    const stage = stages[current];
+    progressLabel.textContent = "CHECKPOINT " + String(current + 1).padStart(2, "0")
+      + " / " + String(stages.length).padStart(2, "0");
+    progressFill.style.width = ((current + 1) / stages.length * 100) + "%";
+    progressTrack.setAttribute("aria-valuenow", String(current + 1));
+    stageTitle.textContent = stage.title;
+    detail.textContent = stage.detail;
+    metricDefinitions.forEach(([, read], i) => { metricValues[i].textContent = read(stage); });
+    sourceLedger.textContent = "FINITE SOURCES REMAINING · BRIDGE KIT " + stage.bridgeKitSourceRemaining
+      + " / RAW ORE " + stage.rawOreSourceRemaining + " · ORDER " + stage.orderStatus;
+    previous.disabled = current === 0;
+    next.disabled = current === stages.length - 1;
+    reset.disabled = current === 0;
+    if (focusHeading) stageTitle.focus({ preventScroll: true });
+  }
+  stageTitle.tabIndex = -1;
+  previous.addEventListener("click", () => render(current - 1, true));
+  next.addEventListener("click", () => render(current + 1, true));
+  reset.addEventListener("click", () => render(0, true));
+  panel.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest("button")) return;
+    if (event.key === "ArrowRight") { event.preventDefault(); render(current + 1); }
+    if (event.key === "ArrowLeft") { event.preventDefault(); render(current - 1); }
+  });
+  render(0);
+  root.append(panel);
+}
+
 function loadScenarioProjection() {
   const root = document.querySelector("#scenario-snapshot");
   if (!root) return;
@@ -444,6 +571,7 @@ function loadScenarioProjection() {
       appendResourceDeliveryOrderScene(root, report.resourceDeliveryOrder);
       appendResourceDeliveryJunctionScene(root, report.resourceDeliveryOrderJunction);
       appendConstructionDeliveryScene(root, report.constructionDeliveryOrder);
+      appendConstructionTimeline(root, report.constructionDeliveryOrder);
 
       const grid = document.createElement("div");
       grid.className = "scenario-metrics";
