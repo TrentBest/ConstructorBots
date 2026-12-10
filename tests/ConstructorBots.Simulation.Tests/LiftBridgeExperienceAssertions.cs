@@ -44,9 +44,8 @@ internal static class LiftBridgeExperienceAssertions
 
         session.AdvanceTrafficTick();
         var occupied = session.Snapshot();
-        Check(occupied.Occupant?.VehicleId == "convoy-01"
-            && occupied.Occupant.Status == BridgeTransitStatus.OccupyingSpan
-            && occupied.Occupant.RemainingTicks == 2
+        Check(occupied.Occupant is
+                { VehicleId: "convoy-01", Status: BridgeTransitStatus.OccupyingSpan, RemainingTicks: 2 }
             && occupied.QueuedCount == 2
             && occupied.Vehicles.Single(item => item.Id == "convoy-01").NodeId == "west"
             && occupied.Vehicles.Single(item => item.Id == "convoy-01").Energy == 20,
