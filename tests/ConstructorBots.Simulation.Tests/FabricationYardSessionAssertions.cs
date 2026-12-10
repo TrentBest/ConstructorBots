@@ -159,6 +159,83 @@ internal static class FabricationYardSessionAssertions
             && complete.YardRawOre == 1
             && complete.MineLevel == 1,
             "the player-operated scenario must finish with a real mine-to-warehouse delivery through MineRoadSystem");
-        Console.WriteLine("PASS: FabricationYardSession visitor commands use the authoritative delivery, construction, and mine-road authorities.");
+        var secondLane = session.CreateSecondLaneProject();
+        Check(secondLane.SecondLaneProjectCreated
+            && secondLane.SecondLaneProjectState == ConstructionProjectState.WaitingForEquipment.ToString()
+            && secondLane.SecondLaneSurface == RoadSurface.Dirt.ToString()
+            && secondLane.SecondLaneIsUpgrading
+            && secondLane.MineLevel == 1,
+            "the visitor can authorize a second project-backed dirt lane while the first lane remains operational at mine level one");
+
+        session.AdvanceSecondLaneConstruction();
+        var secondLaneHeld = session.Snapshot();
+        Check(secondLaneHeld.SecondLaneProjectState == ConstructionProjectState.WaitingForMaterials.ToString()
+            && secondLaneHeld.SecondLaneWorkCompleted == 0
+            && !secondLaneHeld.SecondLaneMaterialsCommitted
+            && secondLaneHeld.SecondLaneSurface == RoadSurface.Dirt.ToString(),
+            "the second project must remain held until its independent BridgeKit and RawOre manifest is complete");
+
+        var secondBridgeOrder = session.DispatchSecondLaneBridgeKit();
+        var secondRawOrder = session.DispatchSecondLaneRawOre();
+        for (var operation = 1; operation <= 20 && secondBridgeOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+            secondBridgeOrder = session.AdvanceSecondLaneBridgeKitOrder($"second-bridge-op-{operation}");
+        Check(secondBridgeOrder.Status == ResourceDeliveryOrderStatus.Completed
+            && session.Snapshot().BridgeKitAtSite == 1
+            && session.Snapshot().RawOreAtSite == 0,
+            "the second project receives its own BridgeKit order without satisfying the missing RawOre line");
+
+        session.AdvanceSecondLaneConstruction();
+        var secondLaneStillHeld = session.Snapshot();
+        Check(secondLaneStillHeld.SecondLaneProjectState == ConstructionProjectState.WaitingForMaterials.ToString()
+            && secondLaneStillHeld.SecondLaneWorkCompleted == 0
+            && !secondLaneStillHeld.SecondLaneMaterialsCommitted,
+            "a second-project partial manifest cannot start construction");
+
+        for (var operation = 1; operation <= 20 && secondRawOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+            secondRawOrder = session.AdvanceSecondLaneRawOreOrder($"second-raw-op-{operation}");
+        Check(secondRawOrder.Status == ResourceDeliveryOrderStatus.Completed
+            && session.Snapshot().RawOreAtSite == 1,
+            "the second project receives its missing RawOre through an independent project-bound order");
+
+        session.AdvanceSecondLaneConstruction();
+        var secondLaneWork = session.Snapshot();
+        Check(secondLaneWork.SecondLaneProjectState == ConstructionProjectState.InProgress.ToString()
+            && secondLaneWork.SecondLaneWorkCompleted == 1
+            && secondLaneWork.SecondLaneMaterialsCommitted
+            && secondLaneWork.SecondLaneSurface == RoadSurface.Dirt.ToString(),
+            "the second project's complete manifest commits and advances the reused crane without premature paving");
+
+        session.AdvanceSecondLaneConstruction();
+        var secondLanePaved = session.Snapshot();
+        Check(secondLanePaved.SecondLaneProjectState == ConstructionProjectState.WorkComplete.ToString()
+            && secondLanePaved.SecondLaneSurface == RoadSurface.Pavement.ToString()
+            && secondLanePaved.MineLevel == 1
+            && secondLanePaved.CanAssignSecondServiceHauler,
+            "the second lane becomes pavement only at its own WorkComplete and does not increase mine level before staffing");
+
+        session.AssignSecondServiceHauler();
+        var levelTwo = session.Snapshot();
+        Check(levelTwo.SecondLaneIsOperational && levelTwo.MineLevel == 2 && levelTwo.CanStartDualLaneDelivery,
+            "a second eligible hauler on the second paved lane raises the mine to level two");
+
+        session.StartDualLaneDelivery();
+        var dualStarted = session.Snapshot();
+        Check(dualStarted.DualLaneDeliveryActive && dualStarted.MineStock == 7 && dualStarted.YardRawOre == 1,
+            "both lanes begin independent extraction cycles against the same finite mine stock");
+        var firstSharedTick = session.AdvanceAllLanes(1);
+        Check(firstSharedTick.Count == 0 && session.Snapshot().DualLaneDeliveryActive,
+            "the first shared tick advances both outbound trips without prematurely recording deliveries");
+        var secondSharedTick = session.AdvanceAllLanes(1);
+        var dualDelivered = session.Snapshot();
+        Check(secondSharedTick.Count == 2
+            && dualDelivered.LastDualLaneDeliveries.Count == 2
+            && dualDelivered.DualLaneDeliveredQuantity == 2
+            && !dualDelivered.DualLaneDeliveryActive
+            && dualDelivered.MineLevel == 2
+            && dualDelivered.MineStock == 7
+            && dualDelivered.YardRawOre == 3,
+            "the shared lane tick coordinator completes both trips in stable order and delivers two more ore units");
+
+        Console.WriteLine("PASS: FabricationYardSession visitor commands use the authoritative delivery, construction, and multi-lane mine-road authorities.");
     }
 }
