@@ -49,6 +49,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="corridor-segment-count"]'), "2");
     assert.equal(await readText(page, '[data-testid="corridor-technology"]'), "Asphalt");
     assert((await readText(page, '[data-testid="corridor-design-state"]')).includes("DESIGN INTENT ONLY"));
+    assert.equal(await readText(page, '[data-testid="live-track-count"]'), "LIVE NETWORK / 3 NODES · 2 SEGMENTS");
 
     await page.locator('[data-testid="corridor-via-y"]').fill("2");
     await page.locator('[data-testid="corridor-technology-input"]').selectOption("MagLev");
@@ -57,6 +58,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="corridor-revision"]'), "REVISION 2");
     assert.equal(await readText(page, '[data-testid="corridor-technology"]'), "MagLev");
     assert.equal(await readText(page, '[data-testid="corridor-segment-count"]'), "2");
+    assert.equal(await readText(page, '[data-testid="live-track-count"]'), "LIVE NETWORK / 3 NODES · 2 SEGMENTS");
 
     await page.locator('[data-testid="dispatch-bridgekit"]').click();
     await page.locator('[data-testid="dispatch-rawore"]').click();
