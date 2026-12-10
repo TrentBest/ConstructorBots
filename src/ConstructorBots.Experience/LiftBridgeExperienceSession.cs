@@ -29,9 +29,8 @@ public sealed record LiftBridgeExperienceSnapshot(
 
     public bool CanAdvanceTrafficTick =>
         Occupant is not null
-        || QueuedCount > 0
-        || State == nameof(LiftBridgeState.DrainingTraffic)
-        || State == nameof(LiftBridgeState.LoweringToTraffic);
+        || State == nameof(LiftBridgeState.LoweringToTraffic)
+        || (State == nameof(LiftBridgeState.LoweredOpenToTraffic) && QueuedCount > 0);
 
     public bool CanQueueTransit(string vehicleId)
     {
