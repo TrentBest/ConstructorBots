@@ -396,12 +396,12 @@ internal static class ResourceAcquisitionAssertions
         evidenceKind = "owner-authored-progression-configuration",
         compositions = StorageTraversalProgression.Compositions.Select(step => new
         {
-            step.UpgradeLevel,
-            step.DirtLanes,
-            step.AsphaltLanes,
-            step.MagLevLanes,
-            step.BuiltLaneCount,
-            step.EmptyPlayerPlacedLaneSlots
+            upgradeLevel = step.UpgradeLevel,
+            dirtLanes = step.DirtLanes,
+            asphaltLanes = step.AsphaltLanes,
+            magLevLanes = step.MagLevLanes,
+            builtLaneCount = step.BuiltLaneCount,
+            emptyPlayerPlacedLaneSlots = step.EmptyPlayerPlacedLaneSlots
         }).ToArray(),
         boundary = "This is the owner-authored progression configuration only. Storage upgrades do not yet construct or upgrade roads, edit player routes, place the three empty slots, or establish Physics feasibility."
     };
