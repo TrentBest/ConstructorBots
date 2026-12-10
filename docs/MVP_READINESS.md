@@ -1,6 +1,6 @@
 # ConstructorBots MVP readiness
 
-**Assessment:** the headless simulation now has a CI-verified, bounded delivery-order executor that traverses fully staged controlled junctions and can supply an approved construction project through its exact material manifest. The verified vertical slice completes a mine-road paving project and performs a subsequent ore delivery. ConstructorBots is still not a player-facing MVP: the visitor cannot operate a consequential player-controlled scenario.
+**Assessment:** The headless simulation has a CI-verified, bounded delivery-order executor that traverses fully staged controlled junctions and supplies approved construction projects through their exact material manifests. The verified vertical slice completes mine-road paving and a subsequent ore delivery. Pages now provides a keyboard-operable seven-checkpoint replay sourced from the C# assertion run, but it only navigates captured snapshots; it does not issue simulation commands or mutate a world. ConstructorBots is still not a player-facing MVP: the visitor cannot operate a consequential player-controlled scenario.
 
 This document defines a deliberately narrow first MVP. It is not a promise that the larger RTS vision—persistent worlds, large autonomous fleets, factions, ancient wonders, naval logistics, or fully authored 3D environments—is complete.
 
@@ -26,15 +26,15 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 | Construction | Authored design intent, approval-gated projects, manufactured units, crew reservations, material delivery, work progression, selected facility realization, and project-backed road upgrades | Project-bound delivery now supplies the approved material manifest; the existing project/crew lifecycle completes a lane upgrade, with a subsequent operational ore delivery verified. Still not one guided player loop |
 | Finance | Economy-backed fictional currency, treasury, project budgets, and idempotent financial operation receipts | Implemented integration; financial settlement remains distinct from physical delivery |
 | World/session | In-memory multi-map catalog and deterministic scenario fixtures | No durable save/load or process-restart recovery |
-| Player experience | Pages provides source-derived mine-road and bounded delivery-order exhibits | Source-derived proof is expanding; still an orientation/showcase, not a playable world or interactive game loop |
+| Player experience | Pages provides source-derived exhibits plus a keyboard-operable seven-checkpoint replay serialized from the C# construction-delivery assertions | Interactive evidence navigation only; no player commands, live world mutation, session persistence, or consequential choices |
 | Verification | Deterministic .NET assertions and Pages build/projection workflows | Existing foundation; every final MVP path must be verified at one exact commit |
 
 ## Critical path to MVP
 
 1. **Lock the canonical starter scenario.** One finite mine, one assigned hauler, one service route, one receiver, one upgrade target, and a bounded resource/material budget. Reuse the existing mine-road system; do not create a second logistics authority.
 2. **Harden controlled-junction order recovery.** The executor now composes request, waiting, grant, occupancy, traversal ticks, and clearance into explicit order operations using the existing reservation/tick authority. Add targeted interruption/recovery and replay tests around pending reservations; do not introduce a second traffic authority.
-3. **Expose the verified construction payoff as player control.** The simulation now delivers the exact approved project material, completes the crane-gated paving work, and proves a subsequent ore delivery. Turn that deterministic vertical slice into a guided, controllable scenario without duplicating the simulation authorities.
-4. **Expose the loop as an experience.** Provide a guided, controllable scenario with consequential player choices, state inspection, progress, failure/recovery feedback, and reset/replay. The current Pages experience is a source-grounded showcase, not this interaction.
+3. **Expose the verified construction payoff as player control.** The simulation now delivers the exact approved project material, completes the crane-gated paving work, and proves a subsequent ore delivery. The Pages replay exposes seven C#-captured checkpoints; the next increment must replace checkpoint-only navigation with commands against the real simulation authorities.
+4. **Expose the loop as an experience.** Provide a guided, controllable scenario with consequential player choices, state inspection, progress, failure/recovery feedback, and reset/replay. The current Pages replay is source-grounded and interactive as a viewer, but it is not a player-operated simulation.
 5. **Finish the visual evidence pass.** Pair every major data exhibit with relevant, clearly classified imagery. Show the mine-to-receiver-to-upgrade sequence, including the measurable before/after result. Source-derived visuals must use the same deterministic fixture and revision; conceptual art must be labeled. Follow [Visual Evidence Standard](VISUAL_EVIDENCE_STANDARD.md).
 6. **Lock evidence to the candidate.** Simulation tests, Pages projection/static validation, documentation, and StoryBuilder narrative must describe the same exact candidate. Publish/deploy only under explicit repository authorization.
 
@@ -57,3 +57,8 @@ The first release does not need generated worlds, multiplayer, large-scale bot c
 The project is **closer to a simulation-systems MVP than to a playable game MVP**. The graph-based delivery executor now handles complete controlled-junction passages and supplies approved construction projects; a verified vertical slice completes crane-gated mine-road paving and a subsequent ore delivery. The next gap is to expose those decisions through an interactive, visually grounded experience.
 
 The larger RTS direction remains the north star. It should not be allowed to delay a small, honest first release—or be smuggled into the MVP by presenting roadmap concepts as working features.
+
+
+## Verified replay increment — 2026-12-10
+
+The deterministic construction-delivery test now emits seven ordered checkpoint snapshots from the real C# scenario. Pages renders them as a keyboard-operable replay with accessible stage announcements, progress, inventory/source-stock/work/lane/mine readouts, and a restart-to-first-checkpoint control. The evidence remains immutable: controls select a captured snapshot and never issue a simulation command. Simulation [#315](https://github.com/TrentBest/ConstructorBots/actions/runs/48440453828) passed at C# source 58eef8e4cf3ad2af7317d383940bda60d24a4d12; Pages [#535](https://github.com/TrentBest/ConstructorBots/actions/runs/48440466382) passed at site revision 5c2b1f44b321008a3f3e61f1f1cd552504f6d3da and uploaded artifact 16351072582. This closes a presentation/inspectability increment, not the player-agency exit criterion.
