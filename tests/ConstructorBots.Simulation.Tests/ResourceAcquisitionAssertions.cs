@@ -243,6 +243,28 @@ internal static class ResourceAcquisitionAssertions
             craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-005"),
             "an empty vehicle must not create a phantom crane transfer");
 
+        var cancelledCraneWorld = new Simulation();
+        cancelledCraneWorld.Tracks.AddNode(new TrackNode("cancel-crane-yard", 0, 0));
+        cancelledCraneWorld.AddFacility(new Facility("cancel-crane-storage", "cancel-crane-yard",
+            FacilityKind.Pallet, new Inventory(capacity: 4)));
+        var firstQueuedVehicle = new Vehicle("first-queued-hauler", VehicleRole.Transfer,
+            "cancel-crane-yard", 10, 2, VehicleTool.CargoHandling);
+        firstQueuedVehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        var secondQueuedVehicle = new Vehicle("second-queued-hauler", VehicleRole.Transfer,
+            "cancel-crane-yard", 10, 2, VehicleTool.CargoHandling);
+        secondQueuedVehicle.Cargo.Add(ResourceKind.BridgeKit, 1);
+        cancelledCraneWorld.AddVehicle(firstQueuedVehicle);
+        cancelledCraneWorld.AddVehicle(secondQueuedVehicle);
+        cancelledCraneWorld.RegisterFacilityCargoCrane("cancel-yard-crane", "cancel-crane-storage");
+        cancelledCraneWorld.UnloadOneBlockWithCrane("cancel-yard-crane", firstQueuedVehicle.Id, "cancel-first-pick");
+        cancelledCraneWorld.CancelCraneUnload("cancel-yard-crane", firstQueuedVehicle.Id);
+        var secondVehicleReceipt = cancelledCraneWorld.UnloadOneBlockWithCrane(
+            "cancel-yard-crane", secondQueuedVehicle.Id, "cancel-second-pick");
+        if (secondVehicleReceipt.Manifest.TotalQuantity != 1
+            || firstQueuedVehicle.CargoCount != 1 || secondQueuedVehicle.CargoCount != 0
+            || cancelledCraneWorld.CargoTransfers.Count != 2)
+            throw new InvalidOperationException("Explicit crane-session cancellation must release the crane without undoing completed transfers.");
+
         var blockedCraneWorld = new Simulation();
         blockedCraneWorld.Tracks.AddNode(new TrackNode("blocked-crane-yard", 0, 0));
         var blockedCraneStorage = new Facility("blocked-crane-storage", "blocked-crane-yard",
