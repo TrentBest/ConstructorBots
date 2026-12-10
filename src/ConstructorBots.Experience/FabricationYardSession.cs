@@ -47,7 +47,21 @@ public sealed record FabricationYardSnapshot(
     IReadOnlyList<string> RecentEvents,
     int LiveTrackNodeCount,
     int LiveTrackSegmentCount,
-    FabricationYardCorridorSnapshot? CorridorDesign)
+    FabricationYardCorridorSnapshot? CorridorDesign,
+    bool SecondLaneProjectCreated,
+    string? SecondLaneProjectState,
+    int SecondLaneWorkCompleted,
+    int SecondLaneWorkRequired,
+    bool SecondLaneMaterialsCommitted,
+    string? SecondLaneSurface,
+    bool SecondLaneIsUpgrading,
+    bool SecondLaneIsOperational,
+    ResourceDeliveryOrderSnapshot? SecondLaneBridgeKitOrder,
+    ResourceDeliveryOrderSnapshot? SecondLaneRawOreOrder,
+    bool SecondLaneServiceHaulerAssigned,
+    bool DualLaneDeliveryActive,
+    int DualLaneDeliveredQuantity,
+    IReadOnlyList<MineDeliveryResult> LastDualLaneDeliveries)
 {
     public bool CanAdvanceBridgeKitOrder =>
         BridgeKitOrder is not null && BridgeKitOrder.Status != ResourceDeliveryOrderStatus.Completed;
@@ -62,6 +76,30 @@ public sealed record FabricationYardSnapshot(
         LaneSurface == RoadSurface.Pavement.ToString() && !LaneIsUpgrading && !LaneIsOperational;
 
     public bool CanDeliverMineOre => LaneIsOperational && MineStock > 0;
+
+    public bool CanCreateSecondLaneProject => LaneIsOperational && !SecondLaneProjectCreated;
+
+    public bool CanDispatchSecondLaneBridgeKit => SecondLaneProjectCreated && SecondLaneBridgeKitOrder is null;
+
+    public bool CanDispatchSecondLaneRawOre => SecondLaneProjectCreated && SecondLaneRawOreOrder is null;
+
+    public bool CanAdvanceSecondLaneBridgeKitOrder =>
+        SecondLaneBridgeKitOrder is not null && SecondLaneBridgeKitOrder.Status != ResourceDeliveryOrderStatus.Completed;
+
+    public bool CanAdvanceSecondLaneRawOreOrder =>
+        SecondLaneRawOreOrder is not null && SecondLaneRawOreOrder.Status != ResourceDeliveryOrderStatus.Completed;
+
+    public bool CanAdvanceSecondLaneConstruction =>
+        SecondLaneProjectCreated && SecondLaneProjectState != ConstructionProjectState.WorkComplete.ToString();
+
+    public bool CanAssignSecondServiceHauler =>
+        SecondLaneSurface == RoadSurface.Pavement.ToString()
+        && !SecondLaneIsUpgrading && !SecondLaneServiceHaulerAssigned;
+
+    public bool CanStartDualLaneDelivery =>
+        LaneIsOperational && SecondLaneIsOperational && !DualLaneDeliveryActive && MineStock >= 2;
+
+    public bool CanAdvanceAllLanes => DualLaneDeliveryActive;
 }
 
 /// <summary>
@@ -74,6 +112,10 @@ public sealed class FabricationYardSession
     public const string ProjectId = "yard-road-paving";
     public const string BridgeKitOrderId = "yard-bridge-kit-order";
     public const string RawOreOrderId = "yard-raw-ore-order";
+    public const string SecondLaneProjectId = "yard-second-lane-paving";
+    public const string SecondLaneId = "yard-mine-lane-2";
+    public const string SecondLaneBridgeKitOrderId = "yard-second-lane-bridgekit-order";
+    public const string SecondLaneRawOreOrderId = "yard-second-lane-rawore-order";
 
     private readonly SimulationWorld _simulation;
     private readonly ConstructionSystem _construction;
@@ -83,7 +125,10 @@ public sealed class FabricationYardSession
     private readonly Vehicle _bridgeKitHauler;
     private readonly Vehicle _rawOreHauler;
     private readonly Vehicle _serviceHauler;
+    private readonly Vehicle _secondServiceHauler;
     private bool _serviceHaulerAssigned;
+    private bool _secondServiceHaulerAssigned;
+    private IReadOnlyList<MineDeliveryResult> _lastDualLaneDeliveries = [];
     private CorridorAlignment? _corridorDesign;
     private RoadTechnology _corridorTechnology;
     private int _corridorLaneCount;
@@ -150,9 +195,12 @@ public sealed class FabricationYardSession
             batteryCapacity: 30, cargoCapacity: 5, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         _serviceHauler = new Vehicle("yard-service-hauler", VehicleRole.Transfer, "construction-site",
             batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        _secondServiceHauler = new Vehicle("yard-service-hauler-2", VehicleRole.Transfer, "construction-site",
+            batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         _simulation.AddVehicle(_bridgeKitHauler);
         _simulation.AddVehicle(_rawOreHauler);
         _simulation.AddVehicle(_serviceHauler);
+        _simulation.AddVehicle(_secondServiceHauler);
     }
 
     /// <summary>
@@ -270,6 +318,107 @@ public sealed class FabricationYardSession
         return _roads.DeliverCycle("yard-mine-lane");
     }
 
+    /// <summary>
+    /// Starts a second, project-backed mine lane using the existing construction,
+    /// delivery, and mine-road authorities. The lane is a separate logical service
+    /// route; it does not claim new surveyed road geometry.
+    /// </summary>
+    public FabricationYardSnapshot CreateSecondLaneProject()
+    {
+        if (!Snapshot().CanCreateSecondLaneProject)
+            throw new InvalidOperationException("The first lane must be operational before authorizing the second-lane project.");
+        if (_roads.Lanes.ContainsKey(SecondLaneId) || _construction.Projects.ContainsKey(SecondLaneProjectId))
+            throw new InvalidOperationException("The second-lane project already exists.");
+
+        var site = _simulation.Facilities["fabrication-site"];
+        var warehouse = _simulation.Facilities["yard-warehouse"];
+        var mine = _roads.Mines["yard-mine"];
+        _simulation.Design.Place(new DesignElement(
+            "yard-pavement-plan-2", "infrastructure.road.pavement", 3, 1, 2, 1, ["road-in-2", "road-out-2"]));
+        var project = _construction.CreateProject(SecondLaneProjectId, "yard-pavement-plan-2", site.Id,
+            new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
+            new Dictionary<ResourceKind, int>
+            {
+                [ResourceKind.BridgeKit] = 1,
+                [ResourceKind.RawOre] = 1
+            },
+            workRequired: 2);
+        _construction.ApproveProject(project.Id);
+        _roads.ConnectDirtRoad(SecondLaneId, mine.Id, warehouse.Id, receiverThroughputPerCycle: 8);
+        _roads.BeginPavementUpgrade(SecondLaneId, _construction, project.Id);
+        return Snapshot();
+    }
+
+    public ResourceDeliveryOrderSnapshot DispatchSecondLaneBridgeKit()
+    {
+        if (!Snapshot().SecondLaneProjectCreated)
+            throw new InvalidOperationException("Authorize the second-lane project before dispatching its materials.");
+        if (TryGetOrder(SecondLaneBridgeKitOrderId) is not null)
+            throw new InvalidOperationException("The second-lane BridgeKit order has already been dispatched.");
+        return _simulation.CreateConstructionDeliveryOrder(
+            SecondLaneBridgeKitOrderId, _bridgeKitHauler.Id, _bridgeKitSource.Profile.SourceId,
+            _construction, SecondLaneProjectId, quantity: 1);
+    }
+
+    public ResourceDeliveryOrderSnapshot DispatchSecondLaneRawOre()
+    {
+        if (!Snapshot().SecondLaneProjectCreated)
+            throw new InvalidOperationException("Authorize the second-lane project before dispatching its materials.");
+        if (TryGetOrder(SecondLaneRawOreOrderId) is not null)
+            throw new InvalidOperationException("The second-lane RawOre order has already been dispatched.");
+        return _simulation.CreateConstructionDeliveryOrder(
+            SecondLaneRawOreOrderId, _rawOreHauler.Id, _rawOreSource.Profile.SourceId,
+            _construction, SecondLaneProjectId, quantity: 1);
+    }
+
+    public ResourceDeliveryOrderSnapshot AdvanceSecondLaneBridgeKitOrder(string operationId)
+    {
+        RequireOperationId(operationId);
+        return _simulation.AdvanceResourceDeliveryOrder(SecondLaneBridgeKitOrderId, operationId);
+    }
+
+    public ResourceDeliveryOrderSnapshot AdvanceSecondLaneRawOreOrder(string operationId)
+    {
+        RequireOperationId(operationId);
+        return _simulation.AdvanceResourceDeliveryOrder(SecondLaneRawOreOrderId, operationId);
+    }
+
+    public void AdvanceSecondLaneConstruction(int workUnits = 1)
+    {
+        _roads.AdvancePavementUpgrade(SecondLaneId, _construction, workUnits);
+    }
+
+    public void AssignSecondServiceHauler()
+    {
+        var lane = _roads.Lanes[SecondLaneId];
+        if (lane.Surface != RoadSurface.Pavement || lane.IsUpgrading)
+            throw new InvalidOperationException("The second service lane must be fully paved before assigning its hauler.");
+        if (_secondServiceHaulerAssigned)
+            throw new InvalidOperationException("The second service hauler is already assigned.");
+        _roads.RegisterVehicleProfile(_secondServiceHauler.Id, new RoadVehicleProfile(emptyWeight: 10, weightPerCargoUnit: 2));
+        _roads.AssignVehicle(lane.Id, _secondServiceHauler.Id);
+        _secondServiceHaulerAssigned = true;
+    }
+
+    public void StartDualLaneDelivery()
+    {
+        if (!Snapshot().CanStartDualLaneDelivery)
+            throw new InvalidOperationException("Both paved lanes must be staffed and the mine must have enough stock for both trips.");
+        _roads.BeginDeliveryCycle("yard-mine-lane");
+        _roads.BeginDeliveryCycle(SecondLaneId);
+        _lastDualLaneDeliveries = [];
+    }
+
+    public IReadOnlyList<MineDeliveryResult> AdvanceAllLanes(int ticks = 1)
+    {
+        if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
+        if (_roads.Lanes["yard-mine-lane"].ActiveTrip is null
+            && _roads.Lanes[SecondLaneId].ActiveTrip is null)
+            throw new InvalidOperationException("Start the dual-lane delivery before advancing all lanes.");
+        _lastDualLaneDeliveries = _roads.AdvanceAllLanes(ticks);
+        return _lastDualLaneDeliveries;
+    }
+
     public FabricationYardSnapshot Snapshot()
     {
         var project = _construction.Projects[ProjectId];
@@ -279,7 +428,11 @@ public sealed class FabricationYardSession
         var mine = _roads.Mines["yard-mine"];
         var bridgeOrder = TryGetOrder(BridgeKitOrderId);
         var rawOreOrder = TryGetOrder(RawOreOrderId);
-        var vehicles = new[] { _bridgeKitHauler, _rawOreHauler, _serviceHauler }
+        var secondLane = _roads.Lanes.TryGetValue(SecondLaneId, out var lane2) ? lane2 : null;
+        var secondProject = _construction.Projects.TryGetValue(SecondLaneProjectId, out var project2) ? project2 : null;
+        var secondBridgeKitOrder = TryGetOrder(SecondLaneBridgeKitOrderId);
+        var secondRawOreOrder = TryGetOrder(SecondLaneRawOreOrderId);
+        var vehicles = new[] { _bridgeKitHauler, _rawOreHauler, _serviceHauler, _secondServiceHauler }
             .Select(vehicle => new FabricationYardVehicleSnapshot(
                 vehicle.Id, vehicle.NodeId, vehicle.Energy, vehicle.BatteryCapacity,
                 vehicle.CargoCount, new SortedDictionary<ResourceKind, int>(vehicle.Cargo.Items.ToDictionary(item => item.Key, item => item.Value))))
@@ -297,7 +450,21 @@ public sealed class FabricationYardSession
             _simulation.Tracks.Segments.Count,
             _corridorDesign is not null
                 ? CreateCorridorSnapshot(_corridorDesign, _corridorTechnology, _corridorLaneCount)
-                : null);
+                : null,
+            secondProject is not null,
+            secondProject?.State.ToString(),
+            secondProject?.WorkCompleted ?? 0,
+            secondProject?.WorkRequired ?? 0,
+            secondProject?.MaterialsCommitted ?? false,
+            secondLane?.Surface.ToString(),
+            secondLane?.IsUpgrading ?? false,
+            secondLane?.IsOperational ?? false,
+            secondBridgeKitOrder,
+            secondRawOreOrder,
+            _secondServiceHaulerAssigned,
+            lane.ActiveTrip is not null || secondLane?.ActiveTrip is not null,
+            _lastDualLaneDeliveries.Sum(item => item.Delivered),
+            _lastDualLaneDeliveries);
     }
 
     private ResourceDeliveryOrderSnapshot? TryGetOrder(string orderId)
