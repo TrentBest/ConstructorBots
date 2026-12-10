@@ -864,6 +864,24 @@ if (args.Length > 0)
         worldResourceAcquisition = ResourceAcquisitionAssertions.CreateWorldProjection(),
         resourceSourceTripPlanning = ResourceAcquisitionAssertions.CreateTripPlanningProjection(),
         resourceDeliveryPlanning = ResourceDeliveryPlanningAssertions.CreateProjection(),
+        recipeProcessing = new
+        {
+            schema = "constructorbots.recipe-processing-projection.v1",
+            fixture = "atomic-multi-resource-refinery-batch",
+            batches = 1,
+            inputs = industrialRecipe.Inputs.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+            primaryOutputs = industrialRecipe.Outputs.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+            byproducts = industrialRecipe.Byproducts.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+            resultingInventory = recipeStock.Items.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value),
+            insufficientInputFailurePreservedInventory =
+                insufficientRecipeStock[ResourceKind.RawOre] == 2
+                && insufficientRecipeStock[ResourceKind.BridgeKit] == 0
+                && insufficientRecipeStock[ResourceKind.RefinedAlloy] == 0,
+            outputCapacityFailurePreservedInventory =
+                boundedRecipeStock[ResourceKind.RawOre] == 2
+                && boundedRecipeStock[ResourceKind.BridgeKit] == 1
+                && boundedRecipeStock[ResourceKind.RefinedAlloy] == 0
+        },
         resourceDeliveryOrder = ResourceDeliveryOrderAssertions.Projection,
         resourceDeliveryOrderJunction = ResourceDeliveryOrderAssertions.JunctionProjection,
         constructionDeliveryOrder = ConstructionDeliveryOrderAssertions.Projection,
