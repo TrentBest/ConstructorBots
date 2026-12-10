@@ -138,7 +138,7 @@ public sealed class FabricationYardSession
 
     public ResourceDeliveryOrderSnapshot DispatchBridgeKit()
     {
-        if (_simulation.GetResourceDeliveryOrderOrNull(BridgeKitOrderId) is not null)
+        if (TryGetOrder(BridgeKitOrderId) is not null)
             throw new InvalidOperationException("The BridgeKit order has already been dispatched in this session.");
         return _simulation.CreateConstructionDeliveryOrder(
             BridgeKitOrderId, _bridgeKitHauler.Id, _bridgeKitSource.Profile.SourceId,
@@ -147,7 +147,7 @@ public sealed class FabricationYardSession
 
     public ResourceDeliveryOrderSnapshot DispatchRawOre()
     {
-        if (_simulation.GetResourceDeliveryOrderOrNull(RawOreOrderId) is not null)
+        if (TryGetOrder(RawOreOrderId) is not null)
             throw new InvalidOperationException("The RawOre order has already been dispatched in this session.");
         return _simulation.CreateConstructionDeliveryOrder(
             RawOreOrderId, _rawOreHauler.Id, _rawOreSource.Profile.SourceId,
@@ -206,7 +206,7 @@ public sealed class FabricationYardSession
         var vehicles = new[] { _bridgeKitHauler, _rawOreHauler, _serviceHauler }
             .Select(vehicle => new FabricationYardVehicleSnapshot(
                 vehicle.Id, vehicle.NodeId, vehicle.Energy, vehicle.BatteryCapacity,
-                vehicle.CargoCount, new SortedDictionary<ResourceKind, int>(vehicle.Cargo.Items)))
+                vehicle.CargoCount, new SortedDictionary<ResourceKind, int>(vehicle.Cargo.Items.ToDictionary(item => item.Key, item => item.Value))))
             .ToArray();
 
         return new FabricationYardSnapshot(
