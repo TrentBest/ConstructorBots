@@ -261,7 +261,7 @@ internal static class FabricationYardSessionAssertions
                 new
                 {
                     id = FabricationYardSession.SecondLaneId,
-                    surface = dualDelivered.SecondLaneSurface,
+                    surface = dualDelivered.SecondLaneSurface!,
                     operational = dualDelivered.SecondLaneIsOperational,
                     assignedVehicleId = "yard-service-hauler-2"
                 }
