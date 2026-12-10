@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ConstructorBots.Simulation;
+using ConstructorBots.Experience;
 using TheSingularityWorkshop.Economy;
 
 static void Check(bool condition, string message)
@@ -770,6 +771,7 @@ Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoratio
 
 ResourceDeliveryOrderAssertions.Run();
 ConstructionDeliveryOrderAssertions.Run();
+FabricationYardSessionAssertions.Run();
 
 if (args.Length > 0)
 {
