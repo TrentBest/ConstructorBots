@@ -408,3 +408,10 @@ The new ConstructorBots.Experience assembly exposes FabricationYardSession, a di
 The standalone ConstructorBots.Browser project hosts this adapter through .NET 10 Blazor WebAssembly. The C# Simulation and Experience assemblies execute in the browser; JavaScript does not recreate resource, traffic, construction, or mine-road rules. The session is ephemeral and local to the tab. The fixed authored yard does not yet let players draw corridors, change resource quantities, manage multiple projects, cancel orders, persist state, or coordinate concurrent fleets.
 
 Simulation [#335](https://github.com/TrentBest/ConstructorBots/actions/runs/48443972274) passed at exact code source 8a1d5ceb935917cdf3eb0af133ca13be0e32dfd3 with 0 warnings/errors. Pages [#570](https://github.com/TrentBest/ConstructorBots/actions/runs/48444483644) passed at site revision 6903481e0a778911e963da8548c74a00a61b3ee9 and uploaded artifact 16354225649; deployment was skipped.
+
+
+## Player-authored corridor intent — bounded design surface
+
+The browser session now composes the existing `CorridorAlignment` model rather than inventing a JavaScript geometry authority. Visitors can author three ordered gameplay-grid waypoints (yard, via, mine), choose one declared road technology and lane count for the two spans, and revise the immutable alignment. Revision IDs scope each span; invalid geometry and lane counts fail closed, and rejected edits leave the last valid design intact.
+
+The local coordinate frame is explicitly a gameplay-grid fixture. The design is not terrain-aware and does not imply buildability, physical length, price, construction resources, crossing clearance, or a live TrackNetwork edge. Physics remains the owner of terrain/material/clearance evidence; ConstructorBots must consume a declared Physics snapshot before any terrain-dependent buildability claim. The live Fabrication Yard logistics route remains the original fixed topology and is unaffected by this design instrument.
