@@ -100,6 +100,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="bridge-state"]'), "RAISEDOPENTOVESSEL");
     assert.equal(await readText(page, '[data-testid="bridge-occupant"]'), "SPAN CLEAR");
     assert.equal(await readText(page, '[data-testid="bridge-east-count"]'), "1");
+    assert.equal(await page.locator('[data-testid="advance-bridge-tick"]').isDisabled(), true,
+      "traffic ticks must not advance while the bridge is raised for vessel passage");
     await page.locator('[data-testid="complete-vessel"]').click();
     assert.equal(await readText(page, '[data-testid="bridge-state"]'), "LOWERINGTOTRAFFIC");
     await page.locator('[data-testid="advance-bridge-tick"]').click();
