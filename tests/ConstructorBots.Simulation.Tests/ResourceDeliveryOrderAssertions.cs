@@ -270,10 +270,14 @@ internal static class ResourceDeliveryOrderAssertions
         interrupted.AdvanceTrafficTick();
         var grantedReservation = interrupted.Intersections["interrupt-junction"].Reservations
             .Single(item => item.Id == replacementReservationId);
-        Check(grantedReservation.Status == IntersectionReservationStatus.Granted
-            && interruptedVehicle.NodeId == vehicleNodeBeforeInterruption
-            && interruptedVehicle.Energy == energyBeforeInterruption,
-            "an independent traffic tick may grant the replacement reservation without moving the vehicle before traversal completes");
+        var expectedEnergyAfterGrant = energyBeforeInterruption
+            - interrupted.Tracks.Segments.Single(item => item.Id == "interrupt-source-center").EnergyCost;
+        var vehicleNodeAfterGrant = interruptedVehicle.NodeId;
+        var energyAfterGrant = interruptedVehicle.Energy;
+        Check(grantedReservation.Status == IntersectionReservationStatus.Occupied
+            && vehicleNodeAfterGrant == "interrupt-center"
+            && energyAfterGrant == expectedEnergyAfterGrant,
+            "an independent traffic tick must grant and occupy the conflict zone, moving the vehicle to the junction center and charging the incoming segment");
         Throws<InvalidOperationException>(() => interrupted.CancelIntersectionPassage(
             "interrupt-junction", replacementReservationId!),
             "a granted right-of-way reservation cannot be cancelled after it owns the conflict zone");
@@ -303,6 +307,8 @@ internal static class ResourceDeliveryOrderAssertions
             cancellationObservedPendingId = cancellationObserved.PendingReservationId,
             replacementReservationId,
             grantedReservationStatus = grantedReservation.Status.ToString(),
+            vehicleNodeAfterGrant,
+            energyAfterGrant,
             vehicleNodeDuringCancellation = vehicleNodeBeforeInterruption,
             energyDuringCancellation = energyBeforeInterruption,
             cargoDuringCancellation = cancellationObserved.AcquiredQuantity,
