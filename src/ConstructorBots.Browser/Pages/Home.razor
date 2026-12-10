@@ -107,6 +107,7 @@
                     <label>LANE COUNT<input type="number" min="1" max="8" data-testid="corridor-lanes-input" @bind="CorridorLaneCount" /></label>
                 </div>
                 <button class="command-button primary wide" data-testid="draft-corridor" @onclick="DraftCorridor">VALIDATE / SAVE DESIGN REVISION</button>
+                <div class="corridor-network-boundary" data-testid="live-track-count">LIVE NETWORK / @State.LiveTrackNodeCount NODES · @State.LiveTrackSegmentCount SEGMENTS</div>
                 @if (State.CorridorDesign is { } corridor)
                 {
                     <div class="corridor-result" data-testid="corridor-design-state">
