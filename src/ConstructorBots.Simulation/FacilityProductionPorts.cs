@@ -94,6 +94,12 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(port);
         _ = FacilityById(facilityId);
+        if (_facilityPorts.Values.Any(existing =>
+            _facilityPorts.Keys.Any(key => StringComparer.Ordinal.Equals(key.FacilityId, facilityId)
+                && existing == _facilityPorts[key]
+                && existing.Resource == port.Resource
+                && existing.Direction == port.Direction)))
+            throw new InvalidOperationException($"Facility {facilityId} already declares a {port.Direction} port for {port.Resource}.");
         var key = (facilityId, port.Id);
         if (!_facilityPorts.TryAdd(key, port))
             throw new InvalidOperationException($"Facility {facilityId} already has port {port.Id}.");
@@ -185,6 +191,8 @@ public sealed partial class Simulation
             }
             if (facility.Stock[resource] > port.BufferCapacity)
                 blockers.Add($"InputBufferExceeded:{resource}");
+            if (required > port.MaxTransferPerOperation)
+                blockers.Add($"InputTransferLimitExceeded:{resource}:required={required}:limit={port.MaxTransferPerOperation}");
             if (facility.Stock[resource] < required)
                 blockers.Add($"InsufficientInput:{resource}:required={required}:available={facility.Stock[resource]}");
         }
@@ -200,6 +208,8 @@ public sealed partial class Simulation
                 continue;
             }
             var available = Math.Max(0, port.BufferCapacity - facility.Stock[resource]);
+            if (required > port.MaxTransferPerOperation)
+                blockers.Add($"OutputTransferLimitExceeded:{resource}:required={required}:limit={port.MaxTransferPerOperation}");
             if (required > available)
                 blockers.Add($"OutputBufferFull:{resource}:required={required}:available={available}");
         }
