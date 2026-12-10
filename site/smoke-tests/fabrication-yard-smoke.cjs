@@ -193,7 +193,9 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       timeout: 30000
     });
     assert(reportResponse && reportResponse.ok(), "main scenario report did not return HTTP success");
-    await page.locator('[data-testid="junction-recovery-timeline"]').waitFor({ state: "attached", timeout: 30000 });
+    await page.locator('button[data-screen="4"]').click();
+    await page.locator("#evidence").waitFor({ state: "visible", timeout: 30000 });
+    await page.locator('[data-testid="junction-recovery-timeline"]').waitFor({ state: "visible", timeout: 30000 });
     const recoveryText = await readText(page, '[data-testid="junction-recovery-timeline"]');
     assert(recoveryText.includes("CANCELLED") && recoveryText.includes("RE-REQUESTED")
       && recoveryText.includes("Granted / vehicle enters junction") && recoveryText.includes("RESUMED"),
