@@ -38,6 +38,26 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert(heading.toLowerCase().includes("build the road"), "unexpected Fabrication Yard heading: " + heading);
     await page.screenshot({ path: "_site/fabrication-yard/smoke-start.png", fullPage: true });
 
+    await page.locator('[data-testid="corridor-via-x"]').fill("1");
+    await page.locator('[data-testid="corridor-via-y"]').fill("1");
+    await page.locator('[data-testid="corridor-end-x"]').fill("2");
+    await page.locator('[data-testid="corridor-end-y"]').fill("0");
+    await page.locator('[data-testid="corridor-technology-input"]').selectOption("Asphalt");
+    await page.locator('[data-testid="corridor-lanes-input"]').fill("2");
+    await page.locator('[data-testid="draft-corridor"]').click();
+    assert.equal(await readText(page, '[data-testid="corridor-revision"]'), "REVISION 1");
+    assert.equal(await readText(page, '[data-testid="corridor-segment-count"]'), "2");
+    assert.equal(await readText(page, '[data-testid="corridor-technology"]'), "Asphalt");
+    assert((await readText(page, '[data-testid="corridor-design-state"]')).includes("DESIGN INTENT ONLY"));
+
+    await page.locator('[data-testid="corridor-via-y"]').fill("2");
+    await page.locator('[data-testid="corridor-technology-input"]').selectOption("MagLev");
+    await page.locator('[data-testid="corridor-lanes-input"]').fill("3");
+    await page.locator('[data-testid="draft-corridor"]').click();
+    assert.equal(await readText(page, '[data-testid="corridor-revision"]'), "REVISION 2");
+    assert.equal(await readText(page, '[data-testid="corridor-technology"]'), "MagLev");
+    assert.equal(await readText(page, '[data-testid="corridor-segment-count"]'), "2");
+
     await page.locator('[data-testid="dispatch-bridgekit"]').click();
     await page.locator('[data-testid="dispatch-rawore"]').click();
     await advanceUntilComplete(page, '[data-testid="bridgekit-status"]', '[data-testid="advance-bridgekit"]', "BridgeKit");
@@ -60,7 +80,20 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
 
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
     await page.screenshot({ path: "_site/fabrication-yard/smoke-preview.png", fullPage: true });
-    console.log("PASS: Chromium captured the initial yard, material-hold checkpoint, and completed yard after the full dispatch/construction/delivery flow.");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const hasHorizontalOverflow = await page.evaluate(() =>
+      document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    assert.equal(hasHorizontalOverflow, false, "mobile layout must not introduce horizontal page overflow");
+
+    await page.locator(".reset-button").click();
+    await page.waitForLoadState("networkidle");
+    assert.equal(await readText(page, '[data-testid="bridgekit-status"]'), "NOT DISPATCHED",
+      "reset must create a fresh volatile simulation session");
+    assert((await readText(page, '[data-testid="corridor-design-state"]')).includes("NO DESIGN"),
+      "reset must discard the browser-local corridor draft as well as simulation state");
+    assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
+    console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout, and reset the volatile session.");
   } finally {
     await browser.close();
   }
