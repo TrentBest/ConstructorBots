@@ -312,7 +312,7 @@ function appendJunctionInterruptionRecoveryScene(root, recovery) {
       || recovery.cancellationObservedPendingId !== null
       || !recovery.firstReservationId || !recovery.replacementReservationId
       || recovery.firstReservationId === recovery.replacementReservationId
-      || recovery.grantedReservationStatus !== "Granted"
+      || recovery.grantedReservationStatus !== "Occupied" || recovery.vehicleNodeAfterGrant !== "interrupt-center"
       || recovery.finalStatus !== "Completed" || recovery.finalVehicleNode !== "interrupt-start"
       || recovery.deliveredQuantity <= 0
       || recovery.cargoDuringCancellation !== recovery.deliveredQuantity
@@ -343,7 +343,7 @@ function appendJunctionInterruptionRecoveryScene(root, recovery) {
   const stages = [
     { label: "REQUESTED", detail: recovery.firstReservationId, note: "Right-of-way requested" },
     { label: "CANCELLED", detail: "Cancelled before grant", note: "Vehicle and cargo remain held" },
-    { label: "RE-REQUESTED", detail: recovery.replacementReservationId, note: "Fresh reservation granted" },
+    { label: "RE-REQUESTED", detail: recovery.replacementReservationId, note: "Granted / vehicle enters junction" },
     { label: "RESUMED", detail: "2 passages cleared", note: "Delivery and return completed" }
   ];
   stages.forEach((stage, index) => {
@@ -386,7 +386,7 @@ function appendJunctionInterruptionRecoveryScene(root, recovery) {
   figure.append(proof);
 
   const caption = document.createElement("figcaption");
-  caption.textContent = "The first reservation was cancelled while still Requested, before any traffic tick granted it. The order retained its delivery phase, acquired cargo, source debit, vehicle position, and energy; it then requested a fresh reservation. Once granted, that reservation could no longer be cancelled and had to complete traversal before delivery and return. This is source-derived recovery evidence, not live traffic telemetry.";
+  caption.textContent = "The first reservation was cancelled while still Requested, before any traffic tick granted it. The order retained its delivery phase, acquired cargo, source debit, vehicle position, and energy; it then requested a fresh reservation. A traffic tick granted and occupied the conflict zone, moving the vehicle to the junction center and charging the incoming segment. Cancellation was then rejected; traversal had to clear normally before delivery and return. This is source-derived recovery evidence, not live traffic telemetry.";
   figure.append(caption);
   root.append(figure);
 }
