@@ -97,9 +97,9 @@
                     </defs>
                     <rect width="720" height="400" fill="url(#yard-grid)" />
                     <path class="haul-route" d="M162 195 L350 195 L532 195" />
-                    <path class="mine-route @(State.LaneSurface == "Pavement" ? "paved" : "dirt")" d="M532 278 L162 278" />
+                    <path class="mine-route @(State.LaneSurface == "Pavement" ? "paved" : "dirt")" d="M590 300 L590 278 L532 278 L162 278" />
                     <text x="350" y="115" class="route-label" text-anchor="middle">MATERIAL HAUL CIRCUIT</text>
-                    <text x="350" y="312" class="route-label" text-anchor="middle">MINE SERVICE LANE / @State.LaneSurface.ToUpperInvariant()</text>
+                    <text x="350" y="330" class="route-label" text-anchor="middle">MINE SERVICE LANE / @State.LaneSurface.ToUpperInvariant()</text>
 
                     <g class="map-node yard-node">
                         <rect x="48" y="125" width="114" height="98" rx="7" />
@@ -111,8 +111,8 @@
                     <g class="map-node deposit-node">
                         <circle cx="350" cy="195" r="49" />
                         <path d="M319 204 L337 174 L353 192 L369 166 L385 204 Z" />
-                        <text x="350" y="267" text-anchor="middle">FINITE DEPOSIT</text>
-                        <text x="350" y="285" text-anchor="middle" class="node-sub">BK @State.BridgeKitSourceRemaining / ORE @State.RawOreSourceRemaining</text>
+                        <text x="350" y="255" text-anchor="middle">FINITE DEPOSIT</text>
+                        <text x="350" y="272" text-anchor="middle" class="node-sub">BK @State.BridgeKitSourceRemaining / ORE @State.RawOreSourceRemaining</text>
                     </g>
                     <g class="map-node site-node">
                         <rect x="532" y="125" width="116" height="98" rx="7" />
@@ -133,8 +133,8 @@
                         }
                     </g>
                     <g class="mine-status">
-                        <circle cx="590" cy="278" r="20" />
-                        <path d="M578 282 L590 263 L602 282" />
+                        <circle cx="590" cy="300" r="20" />
+                        <path d="M578 304 L590 285 L602 304" />
                         <text x="590" y="352" text-anchor="middle">MINE LEVEL @State.MineLevel</text>
                         <text x="590" y="370" text-anchor="middle" class="node-sub">STOCK @State.MineStock</text>
                     </g>
