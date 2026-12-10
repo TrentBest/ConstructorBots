@@ -70,6 +70,7 @@ The current deterministic headless fixture exercises:
 - Co-located loading/unloading with typed inventory and cargo-capacity checks.
 - Transfer through dump and freight interchange.
 - Fixture-defined refinery recipe conversion and warehouse delivery.
+- Immutable multi-input recipes with multiple primary outputs and separately declared byproducts; batch processing preflights all input stock, output quantities, and aggregate inventory capacity before committing any inventory change.
 - Coordinate/layer-aware topology, same-layer crossing rejection, bridge-required upper-layer crossing, bridge material/work gating, and deterministic minimum-energy route planning.
 - A stable event trace and full-scenario replay comparison.
 
