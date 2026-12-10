@@ -45,6 +45,8 @@ public sealed record FabricationYardSnapshot(
     ResourceDeliveryOrderSnapshot? RawOreOrder,
     IReadOnlyList<FabricationYardVehicleSnapshot> Vehicles,
     IReadOnlyList<string> RecentEvents,
+    int LiveTrackNodeCount,
+    int LiveTrackSegmentCount,
     FabricationYardCorridorSnapshot? CorridorDesign)
 {
     public bool CanAdvanceBridgeKitOrder =>
@@ -293,6 +295,8 @@ public sealed class FabricationYardSession
             _bridgeKitSource.RemainingStock, _rawOreSource.RemainingStock,
             warehouse.Stock[ResourceKind.RawOre], bridgeOrder, rawOreOrder,
             vehicles, _simulation.Events.TakeLast(12).ToArray(),
+            _simulation.Tracks.Nodes.Count,
+            _simulation.Tracks.Segments.Count,
             _corridorDesign is not null
                 ? CreateCorridorSnapshot(_corridorDesign, _corridorTechnology, _corridorLaneCount)
                 : null);
