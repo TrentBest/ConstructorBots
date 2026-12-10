@@ -433,6 +433,29 @@ jobs:
           assert map_by_id["map:starfall-archive"]["availability"] == "Available"
           assert map_by_id["map:starfall-archive"]["retainedInventory"] == {"BridgeKit": 7}
           print("PASS: Pages world registry projection proves three independent map fixtures, access gates, active selection, and retained inventories.")
+          construction_delivery = report["constructionDeliveryOrder"]
+          timeline = construction_delivery["timeline"]
+          assert [stage["id"] for stage in timeline] == [
+              "dispatch", "bridge-kit", "manifest-block", "manifest-ready",
+              "work-started", "paved", "operational"
+          ]
+          assert timeline[0]["orderStatus"] == "Accepted"
+          assert timeline[1]["bridgeKitAtSite"] == 2 and timeline[1]["rawOreAtSite"] == 0
+          assert timeline[1]["projectState"] == "WaitingForMaterials"
+          assert timeline[2]["projectState"] == "WaitingForMaterials"
+          assert timeline[2]["workCompleted"] == 0 and timeline[2]["laneSurface"] == "Dirt"
+          assert timeline[2]["materialsCommitted"] is False
+          assert timeline[3]["bridgeKitAtSite"] == 2 and timeline[3]["rawOreAtSite"] == 1
+          assert timeline[3]["projectState"] == "WaitingForMaterials"
+          assert timeline[4]["projectState"] == "InProgress"
+          assert timeline[4]["workCompleted"] == 1 and timeline[4]["laneSurface"] == "Dirt"
+          assert timeline[4]["materialsCommitted"] is True
+          assert timeline[5]["projectState"] == "WorkComplete"
+          assert timeline[5]["laneSurface"] == "Pavement"
+          assert timeline[6]["mineLevel"] == 1 and timeline[6]["yardRawOre"] == 1
+          assert timeline[1]["bridgeKitSourceRemaining"] == 3
+          assert timeline[3]["rawOreSourceRemaining"] == 2
+          print("PASS: Pages construction replay contains seven ordered C# snapshots with manifest gating, material commitment, paving, and operational mine delivery.")
           assert report["sourceSha"]
           assert report["eventCount"] == len(report["events"])
           assert len(report["nodes"]) == 8
