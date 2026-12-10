@@ -70,7 +70,8 @@ internal static class LiftBridgeExperienceAssertions
             && raised.Vehicles.Single(item => item.Id == "convoy-01").Energy == 17
             && raised.Vehicles.Single(item => item.Id == "convoy-01").CargoCount == 2
             && raised.QueuedCount == 2
-            && raised.CanCompleteVesselPassage,
+            && raised.CanCompleteVesselPassage
+            && !raised.CanAdvanceTrafficTick,
             "the bridge raises only after safe clearance and charges the completed transit exactly once");
 
         session.CompleteVesselPassage();
