@@ -96,9 +96,9 @@
                         <pattern id="yard-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M 28 0 L 0 0 0 28" fill="none" stroke="#263a43" stroke-width="1" opacity=".48" /></pattern>
                     </defs>
                     <rect width="720" height="400" fill="url(#yard-grid)" />
-                    <path class="haul-route" d="M105 195 L350 195 L590 195" />
-                    <path class="mine-route @(State.LaneSurface == "Pavement" ? "paved" : "dirt")" d="M590 278 L105 278" />
-                    <text x="350" y="168" class="route-label" text-anchor="middle">MATERIAL HAUL CIRCUIT</text>
+                    <path class="haul-route" d="M162 195 L350 195 L532 195" />
+                    <path class="mine-route @(State.LaneSurface == "Pavement" ? "paved" : "dirt")" d="M532 278 L162 278" />
+                    <text x="350" y="115" class="route-label" text-anchor="middle">MATERIAL HAUL CIRCUIT</text>
                     <text x="350" y="312" class="route-label" text-anchor="middle">MINE SERVICE LANE / @State.LaneSurface.ToUpperInvariant()</text>
 
                     <g class="map-node yard-node">
@@ -169,7 +169,7 @@
                 @foreach (var vehicle in State.Vehicles)
                 {
                     <div class="fleet-row">
-                        <div><strong>@vehicle.Id</strong><span>@vehicle.NodeId</span></div>
+                        <div><strong>@FriendlyVehicle(vehicle.Id)</strong><span>@FriendlyNode(vehicle.NodeId)</span></div>
                         <div class="fleet-meter"><span>BATTERY</span><b>@vehicle.Energy / @vehicle.BatteryCapacity</b></div>
                         <div class="fleet-meter"><span>CARGO</span><b>@vehicle.CargoCount</b></div>
                     </div>
@@ -195,7 +195,7 @@
     </section>
 
     <section class="event-panel panel">
-        <div class="panel-heading"><div><p class="eyebrow">AUTHORITATIVE EVENT TRACE</p><h2>Recent simulation events</h2></div><span class="panel-index">LAST 12</span></div>
+        <div class="panel-heading"><div><p class="eyebrow">AUTHORITATIVE EVENT TRACE</p><h2>Recent simulation events</h2></div><span class="panel-index">LAST 12 / NEWEST FIRST</span></div>
         <ol class="event-list">
             @foreach (var item in State.RecentEvents.Reverse())
             {
@@ -227,9 +227,9 @@
 
     private static int VehicleX(string nodeId) => nodeId switch
     {
-        "yard" => 105,
-        "deposit" => 350,
-        "construction-site" => 590,
+        "yard" => 170,
+        "deposit" => 410,
+        "construction-site" => 524,
         _ => 105
     };
 
@@ -238,6 +238,21 @@
         "yard-bridgekit-hauler" => 178,
         "yard-rawore-hauler" => 195,
         _ => 212
+    };
+
+    private static string FriendlyVehicle(string id) => id switch
+    {
+        "yard-bridgekit-hauler" => "BridgeKit Hauler",
+        "yard-rawore-hauler" => "RawOre Hauler",
+        _ => "Mine Service Hauler"
+    };
+
+    private static string FriendlyNode(string nodeId) => nodeId switch
+    {
+        "yard" => "Yard Warehouse",
+        "deposit" => "Finite Deposit",
+        "construction-site" => "Fabrication Site / Mine",
+        _ => nodeId
     };
 
     private static string ShortVehicle(string id) => id switch
