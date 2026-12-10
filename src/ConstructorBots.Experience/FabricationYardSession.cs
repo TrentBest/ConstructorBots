@@ -50,18 +50,16 @@ public sealed record FabricationYardSnapshot(
     FabricationYardCorridorSnapshot? CorridorDesign)
 {
     public bool CanAdvanceBridgeKitOrder =>
-        BridgeKitOrder is not null && BridgeKitOrder.Status != ResourceDeliveryOrderStatus.Completed
-        && BridgeKitOrder.Status != ResourceDeliveryOrderStatus.Blocked;
+        BridgeKitOrder is not null && BridgeKitOrder.Status != ResourceDeliveryOrderStatus.Completed;
 
     public bool CanAdvanceRawOreOrder =>
-        RawOreOrder is not null && RawOreOrder.Status != ResourceDeliveryOrderStatus.Completed
-        && RawOreOrder.Status != ResourceDeliveryOrderStatus.Blocked;
+        RawOreOrder is not null && RawOreOrder.Status != ResourceDeliveryOrderStatus.Completed;
 
     public bool CanAdvanceConstruction =>
         ProjectState != ConstructionProjectState.WorkComplete.ToString();
 
     public bool CanAssignServiceHauler =>
-        LaneSurface == RoadSurface.Pavement.ToString() && !LaneIsOperational;
+        LaneSurface == RoadSurface.Pavement.ToString() && !LaneIsUpgrading && !LaneIsOperational;
 
     public bool CanDeliverMineOre => LaneIsOperational && MineStock > 0;
 }
