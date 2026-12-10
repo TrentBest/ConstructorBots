@@ -163,3 +163,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .bridge-boundary{margin:14px 0 0;color:#738b8d;text-align:right}
 @media(max-width:720px){.bridge-diagram{grid-template-columns:1fr;gap:6px}.bridge-bank,.bridge-span{min-height:88px}.bridge-vehicle-list,.bridge-reservations ol{grid-template-columns:1fr}.bridge-readouts{grid-template-columns:repeat(3,minmax(0,1fr))}.bridge-actions .command-button{flex:1 1 100%}}
 @media(max-width:420px){.bridge-control{padding:14px}.bridge-readouts strong{font-size:12px}.bridge-reservations-heading{font-size:6px}}
+
+.expansion-panel{border-color:rgba(115,218,205,.22)}
+.expansion-readout{margin-top:14px}
+.dual-lane-results{display:grid;gap:6px;list-style:none;margin:12px 0 0;padding:0}
+.dual-lane-results li{display:flex;justify-content:space-between;gap:12px;padding:9px 11px;border:1px solid rgba(115,218,205,.2);background:rgba(6,21,27,.6);font:8px var(--mono);color:#9bb5b1}
+.dual-lane-results strong{color:#82e1d5}
+.mine-route-secondary{stroke-width:5;stroke-dasharray:4 5;opacity:.9}
