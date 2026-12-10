@@ -238,13 +238,6 @@
                     }
                     <text x="350" y="115" class="route-label" text-anchor="middle">MATERIAL HAUL CIRCUIT</text>
                     <text x="350" y="330" class="route-label" text-anchor="middle">MINE LANE 01 / @State.LaneSurface.ToUpperInvariant()</text>
-                    @if (State.SecondLaneProjectCreated)
-                    {
-                        <g class="secondary-lane-label">
-                            <text x="350" y="348" class="route-label" text-anchor="middle">MINE LANE 02 / @State.SecondLaneSurface?.ToUpperInvariant()</text>
-                        </g>
-                    }
-
                     <g class="map-node yard-node">
                         <rect x="48" y="125" width="114" height="98" rx="7" />
                         <path d="M68 157 L105 137 L142 157" />
