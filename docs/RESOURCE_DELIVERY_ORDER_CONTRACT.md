@@ -60,3 +60,10 @@ Simulation #314 verifies the project-bound vertical slice: unapproved dispatch r
 Still required: targeted interruption/recovery tests around pending reservations and route changes; concurrency policy; cancellation/compensation; a single atomic multi-resource order transaction (projects can currently be supplied with separate single-resource orders); durable recovery; and a consequential player-controlled scenario. Active inbound quantities remain reserved until an order completes because cancellation is not implemented. The global traffic tick remains the shared traffic authority and may advance other registered traffic systems in the same Simulation tick. The current Pages diagram is a deterministic process schematic, not a live player session or a spatial map.
 
 Do not create a second route graph, traffic manager, inventory ledger, or construction lifecycle to fill these gaps. Extend the existing domain owners and keep every documented claim tied to executable evidence.
+
+
+## Browser command recovery boundary
+
+The browser Experience adapter now treats `Blocked` orders as retryable because `Simulation.AdvanceResourceDeliveryOrder` resumes the recorded phase when a new operation ID is supplied. The visitor sees the stored `BlockReason` and a `RETRY ORDER` action. This is an explicit UI over the existing single-simulation retry semantics, not a second queue or retry authority. It does not add cancellation, compensation, durable restart recovery, or a guarantee that a retry succeeds while the underlying blocker remains.
+
+Simulation [#357](https://github.com/TrentBest/ConstructorBots/actions/runs/48450853097) passed at exact source `d7536671d7696b03788cd2c195d429c9fad36222`; Pages [#599](https://github.com/TrentBest/ConstructorBots/actions/runs/48450853342) passed the browser experience at the same source and uploaded artifact `16356856614`. The Experience assertions cover blocked-order retry eligibility and prevent service-hauler assignment while a lane upgrade is in progress.
