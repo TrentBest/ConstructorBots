@@ -394,7 +394,13 @@ function appendConstructionTimeline(root, project) {
     throw new Error("Verified construction timeline is missing or incomplete");
   }
   const stages = project.timeline;
-  const required = ["id", "title", "detail", "projectState", "laneSurface", "workCompleted",
+  const expectedStageIds = ["dispatch", "bridge-kit", "manifest-block", "manifest-ready",
+    "work-started", "paved", "operational"];
+  if (stages.length !== expectedStageIds.length
+      || stages.some((stage, index) => stage.id !== expectedStageIds[index])) {
+    throw new Error("Verified construction timeline is not the expected ordered seven-stage contract");
+  }
+  const required = ["id", "title", "detail", "orderStatus", "projectState", "laneSurface", "workCompleted",
     "mineLevel", "bridgeKitAtSite", "rawOreAtSite", "bridgeKitSourceRemaining",
     "rawOreSourceRemaining", "yardRawOre", "materialsCommitted"];
   if (stages.some(stage => required.some(key => !(key in stage)))) {
