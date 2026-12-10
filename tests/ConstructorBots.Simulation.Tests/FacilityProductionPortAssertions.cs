@@ -167,7 +167,7 @@ public static class FacilityProductionPortAssertions
             blockedInputBatchPreservedInventory = inputFailurePreserved,
             blockedOutputBatchPreservedInventory = outputFailurePreserved,
             cargoReceiptsCreated = fixture.Simulation.CargoTransfers.Count,
-            boundary = "Explicit synchronous atomic batch command with replay-safe production receipt. Inventory changes locally; no cargo dispatch/transfer, reservation, shared inventory, production clock, queue, or autonomous factory behavior."
+            boundary = "Explicit synchronous atomic batch command with replay-safe production receipt. Inventory changes locally; no cargo dispatch/transfer, reservation, shared inventory, production clock, queue, No production clock, queue, or autonomous factory behavior."
         };
     }
 
