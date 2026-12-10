@@ -816,6 +816,7 @@ if (args.Length > 0)
         resourceDeliveryOrder = ResourceDeliveryOrderAssertions.Projection,
         resourceDeliveryOrderJunction = ResourceDeliveryOrderAssertions.JunctionProjection,
         constructionDeliveryOrder = ConstructionDeliveryOrderAssertions.Projection,
+        fabricationYardExpansion = FabricationYardSessionAssertions.Projection,
         worldMaps = WorldMapCatalogAssertions.CreateProjection(),
         layoutReconfiguration,
         mineRoadReconfiguration,
