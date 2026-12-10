@@ -230,7 +230,7 @@ internal static class ResourceAcquisitionAssertions
             craneWorld.UnloadOneBlockWithCrane("yard-crane", "another-hauler", "pick-place-001"),
             "a crane operation ID cannot be replayed for a different vehicle");
         Throws<InvalidOperationException>(() =>
-            craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-002"),
+            craneWorld.UnloadOneBlockWithCrane("yard-crane", "another-hauler", "pick-place-002"),
             "one crane cannot service another vehicle while its current unloading session is active");
         var craneReceipts = new List<CargoTransferReceipt> { firstCraneReceipt };
         for (var index = 2; index <= 4; index++)
