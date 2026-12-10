@@ -3,6 +3,8 @@ using ConstructorBots.Simulation;
 
 internal static class FabricationYardSessionAssertions
 {
+    public static object? Projection { get; private set; }
+
     private static void Check(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException($"FAIL: {message}");
@@ -235,6 +237,49 @@ internal static class FabricationYardSessionAssertions
             && dualDelivered.MineStock == 7
             && dualDelivered.YardRawOre == 3,
             "the shared lane tick coordinator completes both trips in stable order and delivers two more ore units");
+
+        Projection = new
+        {
+            fixture = "fabrication-yard-session-second-lane-expansion",
+            secondLaneProject = new
+            {
+                id = FabricationYardSession.SecondLaneProjectId,
+                state = dualDelivered.SecondLaneProjectState,
+                workCompleted = dualDelivered.SecondLaneWorkCompleted,
+                workRequired = dualDelivered.SecondLaneWorkRequired,
+                materialsCommitted = dualDelivered.SecondLaneMaterialsCommitted
+            },
+            lanes = new[]
+            {
+                new
+                {
+                    id = "yard-mine-lane",
+                    surface = dualDelivered.LaneSurface,
+                    operational = dualDelivered.LaneIsOperational,
+                    assignedVehicleId = "yard-service-hauler"
+                },
+                new
+                {
+                    id = FabricationYardSession.SecondLaneId,
+                    surface = dualDelivered.SecondLaneSurface,
+                    operational = dualDelivered.SecondLaneIsOperational,
+                    assignedVehicleId = "yard-service-hauler-2"
+                }
+            },
+            mine = new { level = dualDelivered.MineLevel, stock = dualDelivered.MineStock },
+            warehouse = new { rawOre = dualDelivered.YardRawOre },
+            deliveries = dualDelivered.LastDualLaneDeliveries.Select(item => new
+            {
+                laneId = item.LaneId,
+                vehicleId = item.VehicleId,
+                delivered = item.Delivered,
+                travelTicks = item.TravelTicks,
+                remainingMineStock = item.RemainingMineStock,
+                transferPointId = item.TransferPointId
+            }).ToArray(),
+            deliveredQuantity = dualDelivered.DualLaneDeliveredQuantity,
+            semantics = "Fixed authored logical mine-road service lanes and shared lane tick; not surveyed road geometry or a collision/junction scheduler."
+        };
 
         Console.WriteLine("PASS: FabricationYardSession visitor commands use the authoritative delivery, construction, and multi-lane mine-road authorities.");
     }
