@@ -104,8 +104,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
 
     const reportResponse = await page.goto("http://127.0.0.1:4173/", {
-      waitUntil: "networkidle",
-      timeout: 120000
+      waitUntil: "domcontentloaded",
+      timeout: 30000
     });
     assert(reportResponse && reportResponse.ok(), "main scenario report did not return HTTP success");
     await page.locator('[data-testid="junction-recovery-timeline"]').waitFor({ state: "attached", timeout: 30000 });
