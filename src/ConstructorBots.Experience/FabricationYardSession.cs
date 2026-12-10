@@ -85,7 +85,8 @@ public sealed class FabricationYardSession
     private readonly Vehicle _serviceHauler;
     private bool _serviceHaulerAssigned;
     private CorridorAlignment? _corridorDesign;
-    private RoadCorridorBuildPlan? _corridorBuildPlan;
+    private RoadTechnology _corridorTechnology;
+    private int _corridorLaneCount;
 
     public FabricationYardSession()
     {
@@ -187,30 +188,27 @@ public sealed class FabricationYardSession
             ? new CorridorAlignment("yard-player-corridor", CorridorMode.Road,
                 "yard-port", "mine-port", world, waypoints)
             : _corridorDesign.Revise(_corridorDesign.Revision, waypoints, world);
-        var specifications = candidate.Segments.Select(segment =>
-            new RoadSegmentBuildSpecification(segment.Id, candidate.Revision,
-                technology, laneCount, RoadVerticalPlacement.AtGrade, 0, 0m, "scenario-credit"));
-        var plan = new RoadCorridorBuildPlan(candidate, specifications);
-        var snapshot = CreateCorridorSnapshot(candidate, plan);
+        var snapshot = CreateCorridorSnapshot(candidate, technology, laneCount);
 
-        // Publish the new design revision only after every segment specification validates.
+        // Publish the new design revision only after alignment and declared attributes validate.
         _corridorDesign = candidate;
-        _corridorBuildPlan = plan;
+        _corridorTechnology = technology;
+        _corridorLaneCount = laneCount;
         return snapshot;
     }
 
     private static FabricationYardCorridorSnapshot CreateCorridorSnapshot(
-        CorridorAlignment corridor, RoadCorridorBuildPlan plan) => new(
+        CorridorAlignment corridor, RoadTechnology technology, int laneCount) => new(
         corridor.Id,
         corridor.Revision,
         corridor.Mode.ToString(),
         corridor.World.SnapshotId,
         corridor.World.CoordinateFrameId,
         corridor.World.LengthUnitId,
-        plan.Segments[0].Technology.ToString(),
-        plan.Segments[0].LaneCount,
+        technology.ToString(),
+        laneCount,
         corridor.Waypoints,
-        plan.Segments.Select(segment => segment.SegmentId).ToArray(),
+        corridor.Segments.Select(segment => segment.Id).ToArray(),
         "DesignIntentOnly",
         "NotEvaluated");
 
@@ -295,8 +293,8 @@ public sealed class FabricationYardSession
             _bridgeKitSource.RemainingStock, _rawOreSource.RemainingStock,
             warehouse.Stock[ResourceKind.RawOre], bridgeOrder, rawOreOrder,
             vehicles, _simulation.Events.TakeLast(12).ToArray(),
-            _corridorDesign is not null && _corridorBuildPlan is not null
-                ? CreateCorridorSnapshot(_corridorDesign, _corridorBuildPlan)
+            _corridorDesign is not null
+                ? CreateCorridorSnapshot(_corridorDesign, _corridorTechnology, _corridorLaneCount)
                 : null);
     }
 
