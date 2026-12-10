@@ -304,6 +304,19 @@ jobs:
           assert financial["ledgerEntryCount"] == 5
           assert len(financial["operationReceipts"]) == 5
           assert sum(1 for receipt in financial["operationReceipts"] if receipt["replay"]) == 2
+          ports = report["facilityProductionPorts"]
+          assert ports["schema"] == "constructorbots.facility-production-ports.v1"
+          assert ports["fixture"] == "two-supplier-refinery-with-primary-output-and-byproduct"
+          assert len(ports["connections"]) == 4
+          assert ports["ready"]["canStartBatch"] is True
+          assert ports["ready"]["connectedInputPorts"] == ["bridgekit-in", "ore-in"]
+          assert ports["ready"]["connectedOutputPorts"] == ["alloy-out", "ore-byproduct-out"]
+          assert ports["blockedByInputs"]["canStartBatch"] is False
+          assert any(item.startswith("InsufficientInput:RawOre:") for item in ports["blockedByInputs"]["blockers"])
+          assert ports["blockedByOutputBuffer"]["canStartBatch"] is False
+          assert any(item.startswith("OutputBufferFull:RefinedAlloy:") for item in ports["blockedByOutputBuffer"]["blockers"])
+          assert ports["cargoReceiptsCreated"] == 0
+          assert "no production clock" in ports["boundary"].lower()
           assert report["scenarioId"] == "mine-to-warehouse"
           corridor = report["corridor"]
           assert corridor["schema"] == "constructorbots.corridor-design-projection.v1"
