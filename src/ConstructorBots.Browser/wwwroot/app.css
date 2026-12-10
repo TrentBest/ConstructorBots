@@ -120,3 +120,5 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .corridor-empty{color:#829a9a;font:8px var(--mono)}
 .corridor-boundary{margin:12px 0 0;color:#9a805d;font-size:7px;line-height:1.65}
 @media(max-width:600px){.corridor-input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.corridor-network-boundary{margin-top:10px;color:#819b99;font:7px var(--mono);letter-spacing:.06em}
