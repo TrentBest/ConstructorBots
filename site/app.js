@@ -16,8 +16,8 @@ const stations = [
   },
   {
     title: "Refine & store",
-    copy: "The refinery transforms raw resources into refined materials using explicit recipes. A delivery route carries outputs to a warehouse, where inventory becomes available for construction and upgrades.",
-    question: "What inputs are consumed, what outputs are created, and where are they stored?"
+    copy: "The refinery applies immutable, scenario-defined recipes with multiple material inputs, multiple primary outputs, and separately declared byproducts. Every batch preflights its inputs and aggregate storage capacity before inventory changes; a delivery route then carries outputs to a warehouse.",
+    question: "Which materials enter the batch, which products and byproducts emerge, and can the whole result fit?"
   },
   {
     title: "Bridge & expand",
@@ -750,6 +750,15 @@ function loadScenarioProjection() {
         ...(report.cargoTransfers ?? []).map((receipt) => ({ ...receipt, scope: "MINE-TO-WAREHOUSE" })),
         ...(report.mineRoads?.cargoTransfers ?? []).map((receipt) => ({ ...receipt, scope: "MINE-ROAD SERVICE" }))
       ];
+      const recipeProcessing = report.recipeProcessing;
+      if (!recipeProcessing || recipeProcessing.schema !== "constructorbots.recipe-processing-projection.v1"
+          || recipeProcessing.fixture !== "atomic-multi-resource-refinery-batch"
+          || !recipeProcessing.inputs || !recipeProcessing.primaryOutputs || !recipeProcessing.byproducts
+          || !recipeProcessing.resultingInventory
+          || recipeProcessing.insufficientInputFailurePreservedInventory !== true
+          || recipeProcessing.outputCapacityFailurePreservedInventory !== true) {
+        throw new Error("Atomic recipe-processing projection is missing or failed its inventory-preservation checks");
+      }
       const designPlan = report.designPlan ?? { elements: [], connections: [], footprintConflicts: [] };
       const construction = report.construction ?? { factories: [], units: [], projects: [] };
       const designElements = designPlan.elements ?? [];
@@ -906,7 +915,34 @@ function loadScenarioProjection() {
       cargoNote.className = "scenario-finance-note";
       cargoNote.textContent = "PHYSICAL INVENTORY HANDOFFS · MODE-NEUTRAL MANIFEST · NOT FINANCIAL SETTLEMENT";
       cargoPanel.append(cargoNote);
-      detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel);
+      const recipePanel = document.createElement("section");
+      recipePanel.className = "scenario-detail-panel scenario-recipe-panel";
+      const recipeHeading = document.createElement("h4");
+      recipeHeading.textContent = "INDUSTRIAL PROCESSING / MULTI-RESOURCE RECIPE";
+      recipePanel.append(recipeHeading);
+      const recipeRows = [
+        ["BATCH INPUTS", recipeProcessing.inputs],
+        ["PRIMARY OUTPUTS", recipeProcessing.primaryOutputs],
+        ["BYPRODUCTS", recipeProcessing.byproducts],
+        ["RESULTING REFINERY STOCK", recipeProcessing.resultingInventory]
+      ];
+      recipeRows.forEach(([label, manifest]) => {
+        const row = document.createElement("div");
+        row.className = "scenario-finance-row";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const value = document.createElement("strong");
+        value.textContent = Object.entries(manifest).map(([resource, quantity]) => resource + " × " + quantity).join(" · ") || "NONE";
+        row.append(name, value);
+        recipePanel.append(row);
+      });
+      const recipeNote = document.createElement("p");
+      recipeNote.className = "scenario-finance-note";
+      recipeNote.textContent = "BATCH " + recipeProcessing.batches
+        + " · ALL INPUTS PREFLIGHTED · PRIMARY OUTPUTS + BYPRODUCTS COMMITTED ATOMICALLY"
+        + " · INSUFFICIENT INPUT AND OUTPUT-CAPACITY FAILURES PRESERVE INVENTORY";
+      recipePanel.append(recipeNote);
+      detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel, recipePanel);
       root.append(detailGrid);
 
       const traffic = report.atGradeTraffic;
