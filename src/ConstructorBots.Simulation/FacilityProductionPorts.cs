@@ -94,11 +94,10 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(port);
         _ = FacilityById(facilityId);
-        if (_facilityPorts.Values.Any(existing =>
-            _facilityPorts.Keys.Any(key => StringComparer.Ordinal.Equals(key.FacilityId, facilityId)
-                && existing == _facilityPorts[key]
-                && existing.Resource == port.Resource
-                && existing.Direction == port.Direction)))
+        if (_facilityPorts.Any(item =>
+            StringComparer.Ordinal.Equals(item.Key.FacilityId, facilityId)
+            && item.Value.Resource == port.Resource
+            && item.Value.Direction == port.Direction))
             throw new InvalidOperationException($"Facility {facilityId} already declares a {port.Direction} port for {port.Resource}.");
         var key = (facilityId, port.Id);
         if (!_facilityPorts.TryAdd(key, port))
@@ -207,7 +206,11 @@ public sealed partial class Simulation
                 blockers.Add($"MissingOutputPort:{resource}");
                 continue;
             }
-            var available = Math.Max(0, port.BufferCapacity - facility.Stock[resource]);
+            var consumedBeforeOutput = recipe.Inputs.TryGetValue(resource, out var inputQuantity)
+                ? checked(inputQuantity * batches)
+                : 0;
+            var projectedBeforeOutput = Math.Max(0, facility.Stock[resource] - consumedBeforeOutput);
+            var available = Math.Max(0, port.BufferCapacity - projectedBeforeOutput);
             if (required > port.MaxTransferPerOperation)
                 blockers.Add($"OutputTransferLimitExceeded:{resource}:required={required}:limit={port.MaxTransferPerOperation}");
             if (required > available)
