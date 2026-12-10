@@ -803,7 +803,9 @@ public sealed partial class Simulation
         ArgumentNullException.ThrowIfNull(recipe);
         if (batches <= 0) throw new ArgumentOutOfRangeException(nameof(batches));
         var refinery = FacilityAt(refineryId, FacilityKind.Refinery);
-        var outputs = new SortedDictionary<ResourceKind, int>(recipe.Outputs);
+        var outputs = new SortedDictionary<ResourceKind, int>();
+        foreach (var (resource, quantity) in recipe.Outputs)
+            outputs.Add(resource, quantity);
         foreach (var (resource, quantity) in recipe.Byproducts)
             outputs.Add(resource, quantity);
         refinery.Stock.ApplyRecipe(recipe.Inputs, outputs, batches);
