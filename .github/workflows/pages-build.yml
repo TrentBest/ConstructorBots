@@ -568,9 +568,11 @@ jobs:
         run: |
           set -euo pipefail
           dotnet publish src/ConstructorBots.Browser/ConstructorBots.Browser.csproj --configuration Release --output /tmp/constructorbots-browser-publish
-          test -s /tmp/constructorbots-browser-publish/wwwroot/index.html
+          publish_root=/tmp/constructorbots-browser-publish
+          if [ -d "$publish_root/wwwroot" ]; then publish_root="$publish_root/wwwroot"; fi
+          test -s "$publish_root/index.html"
           mkdir -p _site/fabrication-yard
-          cp -R /tmp/constructorbots-browser-publish/wwwroot/. _site/fabrication-yard/
+          cp -R "$publish_root"/. _site/fabrication-yard/
           test -s _site/fabrication-yard/index.html
           test -s _site/fabrication-yard/_framework/blazor.boot.json
           test -s _site/fabrication-yard/app.css
