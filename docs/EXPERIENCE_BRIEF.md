@@ -488,3 +488,7 @@ Exact-revision verification for this slice: Simulation [#398](https://github.com
 
 
 Exact-revision verification for the committed-batch exhibit: Simulation [#404](https://github.com/TrentBest/ConstructorBots/actions/runs/48477292749) and Pages [#682](https://github.com/TrentBest/ConstructorBots/actions/runs/48477293428) passed at source `e5c609de309712bb3bfd7859649375c659570397`. Chromium acceptance verified the industrial-network panel, committed batch manifest/result, replay evidence, and zero-cargo-receipt boundary alongside the existing Fabrication Yard controls. Artifact [16369396715](https://github.com/TrentBest/ConstructorBots/actions/runs/48477293428#artifacts) uploaded; deployment was skipped.
+
+## New source-backed exhibit candidate: the four-block underground seam
+
+The Simulation now has an explicit spatial deposit foundation: stable resource-block IDs and scenario coordinates, deterministic removal on successful acquisition, and extracted-block history. A four-unit starter miner test proves that four one-block work cycles remove four deposit records and that a full cargo hold preserves the remaining deposit. This is suitable for a future underground/surface split-screen exhibit once the Pages projection is wired to these records. Do not depict a moving miner, surface emergence, HQ delivery, return trip, or autonomous repeat loop as live behavior yet; those transitions are not part of this slice.
