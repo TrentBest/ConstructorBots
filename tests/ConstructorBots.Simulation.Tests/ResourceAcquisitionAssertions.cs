@@ -218,7 +218,6 @@ internal static class ResourceAcquisitionAssertions
         craneWorld.RegisterFacilityCargoCrane("yard-crane", "crane-storage");
         var firstCraneReceipt = craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-001");
         if (firstCraneReceipt.Manifest.TotalQuantity != 1
-            || firstCraneReceipt.Manifest.TotalQuantity != 1
             || craneVehicle.CargoCount != 3 || craneStorage.Stock.TotalQuantity != 1
             || craneWorld.CargoTransfers.Count != 1)
             throw new InvalidOperationException("A crane pick-and-place operation must transfer exactly one physical block and emit one receipt.");
