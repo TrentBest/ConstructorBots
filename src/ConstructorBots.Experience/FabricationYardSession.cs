@@ -1,4 +1,5 @@
 using ConstructorBots.Simulation;
+using SimulationWorld = ConstructorBots.Simulation.Simulation;
 
 namespace ConstructorBots.Experience;
 
@@ -59,7 +60,7 @@ public sealed class FabricationYardSession
     public const string BridgeKitOrderId = "yard-bridge-kit-order";
     public const string RawOreOrderId = "yard-raw-ore-order";
 
-    private readonly Simulation _simulation;
+    private readonly SimulationWorld _simulation;
     private readonly ConstructionSystem _construction;
     private readonly MineRoadSystem _roads;
     private readonly ResourceSource _bridgeKitSource;
@@ -71,7 +72,7 @@ public sealed class FabricationYardSession
 
     public FabricationYardSession()
     {
-        _simulation = new Simulation();
+        _simulation = new SimulationWorld();
         _simulation.Tracks.AddNode(new TrackNode("yard", 0, 0));
         _simulation.Tracks.AddNode(new TrackNode("deposit", 1, 0));
         _simulation.Tracks.AddNode(new TrackNode("construction-site", 2, 0));
