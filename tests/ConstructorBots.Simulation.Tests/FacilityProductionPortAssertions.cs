@@ -41,10 +41,11 @@ public static class FacilityProductionPortAssertions
         duplicateInput.Tracks.AddNode(new TrackNode("one", 0, 0));
         duplicateInput.AddFacility(new Facility("one", "one", FacilityKind.Refinery, new Inventory()));
         duplicateInput.AddFacilityPort("one", new FacilityPort("ore-a", ResourceKind.RawOre, FacilityPortDirection.Input, 8, 4));
-        duplicateInput.AddFacilityPort("one", new FacilityPort("ore-b", ResourceKind.RawOre, FacilityPortDirection.Input, 8, 4));
         AssertThrows<InvalidOperationException>(
-            () => duplicateInput.EvaluateProductionReadiness("one", new Recipe(ResourceKind.RawOre, 1, ResourceKind.RefinedAlloy, 1)),
-            "ambiguous duplicate typed ports fail closed instead of selecting an arbitrary endpoint");
+            () => duplicateInput.AddFacilityPort("one", new FacilityPort("ore-b", ResourceKind.RawOre, FacilityPortDirection.Input, 8, 4)),
+            "duplicate resource/direction ports are rejected at registration");
+        Assert(duplicateInput.GetFacilityPorts("one").Count == 1,
+            "a rejected duplicate port leaves the facility declaration unchanged");
 
         var noRoute = new Simulation();
         noRoute.Tracks.AddNode(new TrackNode("left", 0, 0));
