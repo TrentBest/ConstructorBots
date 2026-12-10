@@ -102,6 +102,43 @@ internal static class ResourceAcquisitionAssertions
             || overflowSource.RemainingStock != 7 || overflowJob.WorkTicksIntoCycle != 1)
             throw new InvalidOperationException("A blocked completed cycle must retry atomically without charging an extra work tick.");
 
+        // Spatial deposit proof: a four-unit starter hold removes four individually
+        // inspectable underground blocks in deterministic order, not just a stock counter.
+        var spatialProfile = new ResourceAcquisitionProfile("starter-underground-seam", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill, new ResourceCaptureRate(1, 1));
+        var spatialBlocks = new[]
+        {
+            new ResourceDepositBlock("ore-04", ResourceKind.RawOre, 1, 0, -1),
+            new ResourceDepositBlock("ore-02", ResourceKind.RawOre, 0, 0, -1),
+            new ResourceDepositBlock("ore-03", ResourceKind.RawOre, 1, 0, 0),
+            new ResourceDepositBlock("ore-01", ResourceKind.RawOre, 0, 0, 0),
+            new ResourceDepositBlock("ore-05", ResourceKind.RawOre, 2, 0, -1),
+            new ResourceDepositBlock("ore-06", ResourceKind.RawOre, 2, 0, 0)
+        };
+        var spatialSource = new ResourceSource(spatialProfile, spatialBlocks);
+        var spatialWorld = new Simulation();
+        spatialWorld.Tracks.AddNode(new TrackNode("starter-mine", 0, 0));
+        spatialWorld.RegisterResourceSource(spatialSource, "starter-mine");
+        var starterMiner = new Vehicle("starter-miner", VehicleRole.Miner, "starter-mine", 20, 4,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling);
+        spatialWorld.AddVehicle(starterMiner);
+        if (!spatialSource.IsSpatiallyInspectable || spatialSource.RemainingDepositBlocks.Count != 6)
+            throw new InvalidOperationException("A spatially modeled mine must expose every remaining underground block.");
+        if (spatialWorld.AcquireResource("starter-miner", "starter-underground-seam", 4) != 4
+            || starterMiner.CargoCount != 4 || spatialSource.RemainingStock != 2
+            || spatialSource.RemainingDepositBlocks.Count != 2
+            || spatialSource.ExtractedDepositBlocks.Count != 4
+            || spatialSource.ExtractedDepositBlocks.Select(block => block.Id)
+                .SequenceEqual(new[] { "ore-01", "ore-02", "ore-03", "ore-04" }) is false)
+            throw new InvalidOperationException("A four-block starter miner must remove four deterministic cells from the visible underground deposit.");
+        var remainingSpatialIds = spatialSource.RemainingDepositBlocks.Select(block => block.Id).ToArray();
+        Throws<InvalidOperationException>(() => spatialWorld.AcquireResource("starter-miner", "starter-underground-seam", 1),
+            "a full four-block starter hold must block another underground extraction");
+        if (spatialSource.RemainingStock != 2
+            || !spatialSource.RemainingDepositBlocks.Select(block => block.Id).SequenceEqual(remainingSpatialIds)
+            || spatialSource.ExtractedDepositBlocks.Count != 4)
+            throw new InvalidOperationException("A blocked full-hold capture must leave every underground block in place.");
+
         var world = new Simulation();
         world.Tracks.AddNode(new TrackNode("resource-node", 0, 0));
         world.Tracks.AddNode(new TrackNode("remote-node", 1, 0));
