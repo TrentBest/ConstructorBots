@@ -566,13 +566,16 @@ jobs:
 
       - name: Publish the player-operated Fabrication Yard WebAssembly app
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           dotnet publish src/ConstructorBots.Browser/ConstructorBots.Browser.csproj --configuration Release --output /tmp/constructorbots-browser-publish
           publish_root=/tmp/constructorbots-browser-publish
           if [ -d "$publish_root/wwwroot" ]; then publish_root="$publish_root/wwwroot"; fi
+          echo "Blazor publish root: $publish_root"
+          find "$publish_root" -maxdepth 2 -type f | sort | head -80
           test -s "$publish_root/index.html"
           mkdir -p _site/fabrication-yard
           cp -R "$publish_root"/. _site/fabrication-yard/
+          find _site/fabrication-yard -maxdepth 2 -type f | sort | head -80
           test -s _site/fabrication-yard/index.html
           test -s _site/fabrication-yard/_framework/blazor.boot.json
           test -s _site/fabrication-yard/app.css
@@ -582,9 +585,11 @@ jobs:
           from pathlib import Path
           root = Path("_site/fabrication-yard")
           boot = json.loads((root / "_framework" / "blazor.boot.json").read_text(encoding="utf-8"))
-          assert boot.get("resources", {}).get("assembly")
-          assert any("ConstructorBots.Browser" in name for name in boot["resources"]["assembly"])
-          assert any("ConstructorBots.Experience" in name for name in boot["resources"]["assembly"])
+          assembly_names = sorted(boot.get("resources", {}).get("assembly", {}))
+          print("Blazor assembly resources:", assembly_names)
+          assert assembly_names
+          assert any("ConstructorBots.Browser" in name for name in assembly_names)
+          assert any("ConstructorBots.Experience" in name for name in assembly_names)
           assert (root / "index.html").is_file()
           print("PASS: browser-hosted Fabrication Yard includes its Blazor runtime and authoritative Simulation/Experience assemblies.")
           PY
