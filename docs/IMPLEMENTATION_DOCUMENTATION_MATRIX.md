@@ -260,3 +260,10 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 |---|---|---|
 | Spatial resource deposit blocks | ResourceDepositBlock records, ResourceSource spatial constructor, deterministic extraction history, four-unit capacity assertion in ResourceAcquisitionAssertions | Implemented simulation data and deterministic extraction proof. No terrain/voxel renderer, underground camera, Physics geology, or visible excavation animation yet. |
 | Four-block mining trip loop | Existing finite-source acquisition and vehicle cargo foundations | Partial: four-block deposit depletion is proven; emergence, assigned-route delivery to HQ, return-to-face, and repeated cycle are not implemented. |
+
+
+| Capability | Current implementation evidence | Status / boundary |
+|---|---|---|
+| Storage crane one-block unloading | FacilityCargoCrane.cs; Simulation.RegisterFacilityCargoCrane, UnloadOneBlockWithCrane, CancelCraneUnload; ResourceAcquisitionAssertions; craneHandling Pages projection | Implemented command foundation: one unit and one CargoTransferReceipt per pick/place, idempotent operation replay, one active vehicle per crane, and fail-closed storage capacity. No crane movement, reach geometry, animation, durable journal, or autonomous fleet scheduling. |
+| Storage traversal progression | StorageTraversalProgression.cs; deterministic configuration assertion; storageTraversalProgression Pages projection | Owner-authored 16-step configuration from dirt to asphalt to mag-lev, then three empty slots. No executable storage upgrade, road construction, route mutation, or player route editor. |
+| Player placement of late-game lane slots | Owner direction recorded in issue #25 and Experience Brief | Planned: drag empty slots to connect and click-drag bends. No runtime editor or geometry/Physics validation yet. |
