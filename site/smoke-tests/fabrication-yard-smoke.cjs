@@ -198,8 +198,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert(expansionText.includes("2 PAVED / STAFFED LANES") && expansionText.includes("2 RAWORE DELIVERED"),
       "main Pages report must expose the C#-derived second-lane and mine-level-two payoff");
     assert.equal(await page.locator('[data-testid="mine-expansion-timeline"] li').count(), 5);
-    await page.screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery.png", fullPage: true });
-    await page.screenshot({ path: "_site/fabrication-yard/smoke-mine-level-two.png", fullPage: true });
+    await page.locator(".junction-recovery-scene").screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery-exhibit.png" });
+    await page.locator(".mine-expansion-scene").screenshot({ path: "_site/fabrication-yard/smoke-mine-level-two-exhibit.png" });
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
   } finally {
