@@ -1,0 +1,12 @@
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" />
+    </Found>
+    <NotFound>
+        <main class="not-found">
+            <p class="eyebrow">EXECUTION / ROUTE NOT FOUND</p>
+            <h1>That yard is not on the map.</h1>
+            <a href="./">Return to the Fabrication Yard</a>
+        </main>
+    </NotFound>
+</Router>
