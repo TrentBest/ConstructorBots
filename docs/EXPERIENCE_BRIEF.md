@@ -113,6 +113,9 @@ The next intended world-building sequence remains: inspect a finite deposit, pla
 
 The visual language can become cinematic—terrain flyover, survey coverage, alignment overlay, bridge assembly, facility commissioning—but all world geometry and progress indicators must be derived from tested source artifacts. Any valley, river, bridge structure, extraction footprint, chassis/part mesh, or cinematic asset not yet backed by implemented and validated mechanics must remain labeled conceptual.
 
+**Route-editor prerequisite:** the current segment IDs are revision-scoped and regenerate after every edit; they do not preserve logical identity for unchanged spans. Before the three empty level-16 slots become a player-operated drag-to-connect / click-drag-bend editor, ConstructorBots must add stable logical segment identity, explicit split/merge lineage, optimistic-revision-bound topology commands, and deterministic receipts/tests. The slots remain empty design affordances until the simulation supports those operations; visitor choreography must not fake an active editor.
+
+
 
 ## 11 — Persistent maps, ancient constructors, and the continuing war
 
