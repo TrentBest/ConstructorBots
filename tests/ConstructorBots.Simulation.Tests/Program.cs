@@ -175,6 +175,57 @@ var knownNodeNetwork = new TrackNetwork();
 knownNodeNetwork.AddNode(new TrackNode("start", 0, 0));
 Throws<InvalidOperationException>(() => knownNodeNetwork.ResolveRoute("start", []), "empty movement routes are rejected");
 
+// Multi-input/output processing recipes preserve all-or-nothing inventory semantics.
+var recipeProbe = new Simulation();
+recipeProbe.Tracks.AddNode(new TrackNode("recipe-refinery", 0, 0));
+var recipeStock = new Inventory(capacity: 5);
+recipeStock.Add(ResourceKind.RawOre, 4);
+recipeStock.Add(ResourceKind.BridgeKit, 1);
+recipeProbe.AddFacility(new Facility("recipe-refinery", "recipe-refinery", FacilityKind.Refinery, recipeStock));
+var industrialRecipe = new Recipe(
+    new Dictionary<ResourceKind, int>
+    {
+        [ResourceKind.RawOre] = 2,
+        [ResourceKind.BridgeKit] = 1
+    },
+    new Dictionary<ResourceKind, int>
+    {
+        [ResourceKind.RefinedAlloy] = 2,
+        [ResourceKind.BridgeKit] = 1
+    },
+    new Dictionary<ResourceKind, int>
+    {
+        [ResourceKind.RawOre] = 1
+    });
+recipeProbe.Refine("recipe-refinery", industrialRecipe, batches: 1);
+Check(recipeStock[ResourceKind.RawOre] == 3
+    && recipeStock[ResourceKind.BridgeKit] == 1
+    && recipeStock[ResourceKind.RefinedAlloy] == 2,
+    "multi-input recipes consume every input and commit primary outputs plus byproducts together");
+
+var insufficientRecipeStock = new Inventory();
+insufficientRecipeStock.Add(ResourceKind.RawOre, 2);
+recipeProbe.AddFacility(new Facility("insufficient-refinery", "recipe-refinery", FacilityKind.Refinery, insufficientRecipeStock));
+Throws<InvalidOperationException>(
+    () => recipeProbe.Refine("insufficient-refinery", industrialRecipe),
+    "multi-input recipe rejects missing secondary inputs");
+Check(insufficientRecipeStock[ResourceKind.RawOre] == 2
+    && insufficientRecipeStock[ResourceKind.BridgeKit] == 0
+    && insufficientRecipeStock[ResourceKind.RefinedAlloy] == 0,
+    "failed multi-input recipe leaves every inventory line unchanged");
+
+var boundedRecipeStock = new Inventory(capacity: 3);
+boundedRecipeStock.Add(ResourceKind.RawOre, 2);
+boundedRecipeStock.Add(ResourceKind.BridgeKit, 1);
+recipeProbe.AddFacility(new Facility("bounded-refinery", "recipe-refinery", FacilityKind.Refinery, boundedRecipeStock));
+Throws<InvalidOperationException>(
+    () => recipeProbe.Refine("bounded-refinery", industrialRecipe),
+    "multi-output recipe preflights aggregate inventory capacity");
+Check(boundedRecipeStock[ResourceKind.RawOre] == 2
+    && boundedRecipeStock[ResourceKind.BridgeKit] == 1
+    && boundedRecipeStock[ResourceKind.RefinedAlloy] == 0,
+    "capacity failure leaves all recipe inputs and outputs unchanged");
+
 var simulation = RunScenario();
 Check(simulation.Design.Elements.Count == 3 && simulation.Design.Connections.Count == 1 && simulation.Design.FindFootprintConflicts().Count == 1, "deterministic scenario preserves alternative unbuilt layouts, their planned connection, and the footprint conflict");
 var plannedMineToWarehouse = simulation.Tracks.FindRoute("mine", "warehouse");
