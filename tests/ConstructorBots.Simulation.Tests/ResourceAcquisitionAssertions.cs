@@ -321,6 +321,52 @@ internal static class ResourceAcquisitionAssertions
         };
     }
 
+    public static object CreateCraneProjection()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("crane-storage-node", 0, 0));
+        var storage = new Facility("crane-storage", "crane-storage-node", FacilityKind.Warehouse,
+            new Inventory(capacity: 8));
+        simulation.AddFacility(storage);
+        var vehicle = new Vehicle("crane-delivery-vehicle", VehicleRole.Transfer,
+            "crane-storage-node", 12, 4, VehicleTool.CargoHandling);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        simulation.AddVehicle(vehicle);
+        simulation.RegisterFacilityCargoCrane("storage-crane-01", storage.Id);
+
+        var stages = new List<object>();
+        for (var index = 1; index <= 4; index++)
+        {
+            var receipt = simulation.UnloadOneBlockWithCrane(
+                "storage-crane-01", vehicle.Id, $"crane-pick-place-{index:D3}");
+            var resource = receipt.Manifest.Items.Single().Key;
+            stages.Add(new
+            {
+                step = index,
+                resource = resource.ToString(),
+                quantity = receipt.TotalQuantity,
+                receiptId = receipt.Id,
+                vehicleCargoRemaining = vehicle.CargoCount,
+                storageQuantity = storage.Stock.TotalQuantity
+            });
+        }
+
+        return new
+        {
+            schema = "constructorbots.crane-unloading-projection.v1",
+            fixture = "four-block-one-receipt-per-pick-place",
+            evidenceKind = "deterministic-simulation-fixture",
+            craneId = "storage-crane-01",
+            vehicleId = vehicle.Id,
+            storageId = storage.Id,
+            transferReceiptCount = simulation.CargoTransfers.Count,
+            stages,
+            finalVehicleCargo = vehicle.CargoCount,
+            finalStorageRawOre = storage.Stock[ResourceKind.RawOre],
+            boundary = "Each crane step commits exactly one unit through the existing cargo transfer authority and emits its own receipt. This is a deterministic fixture, not a live crane animation, persistent fleet scheduler, or real-time world."
+        };
+    }
+
     public static object CreateTripPlanningProjection()
     {
         var simulation = new Simulation();
