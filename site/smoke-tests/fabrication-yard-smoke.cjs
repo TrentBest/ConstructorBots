@@ -102,7 +102,20 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert((await readText(page, '[data-testid="corridor-design-state"]')).includes("NO DESIGN"),
       "reset must discard the browser-local corridor draft as well as simulation state");
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
-    console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout, and reset the volatile session.");
+
+    const reportResponse = await page.goto("http://127.0.0.1:4173/", {
+      waitUntil: "networkidle",
+      timeout: 120000
+    });
+    assert(reportResponse && reportResponse.ok(), "main scenario report did not return HTTP success");
+    await page.locator('[data-testid="junction-recovery-timeline"]').waitFor({ state: "attached", timeout: 30000 });
+    const recoveryText = await readText(page, '[data-testid="junction-recovery-timeline"]');
+    assert(recoveryText.includes("CANCELLED") && recoveryText.includes("RE-REQUESTED") && recoveryText.includes("RESUMED"),
+      "main Pages report must expose the source-derived reservation interruption/recovery timeline");
+    assert.equal(await page.locator('[data-testid="junction-recovery-timeline"] li').count(), 4);
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery.png", fullPage: true });
+    assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
+    console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
   } finally {
     await browser.close();
   }
