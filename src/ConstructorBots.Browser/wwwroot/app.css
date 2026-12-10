@@ -126,3 +126,5 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .corridor-preview{display:block;width:100%;height:auto;margin-top:14px;border:1px solid var(--line-soft);background:#08151c}
 .corridor-preview-line{fill:none;stroke:var(--cyan);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 5}
 .corridor-preview-node{fill:#0c1e25;stroke:var(--amber);stroke-width:2}
+
+.order-block-reason{margin:9px 0 0;padding:8px 10px;border-left:2px solid var(--amber);background:rgba(90,61,27,.18);color:#d6b47c;font:8px/1.5 var(--mono);overflow-wrap:anywhere}
