@@ -105,10 +105,12 @@ public static class FacilityProductionPortAssertions
         var replay = fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 1, "projection-refinery-batch");
         var inputFailureBefore = fixture.Processor.Stock.Items.ToDictionary(item => item.Key, item => item.Value);
         var inputFailurePreserved = ThrowsFailure(() =>
-            fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 2, "projection-blocked-input"));
+            fixture.Simulation.ProcessFacilityBatch(fixture.Processor.Id, fixture.Recipe, 2, "projection-blocked-input"))
+            && fixture.Processor.Stock.Items.OrderBy(item => item.Key).SequenceEqual(inputFailureBefore.OrderBy(item => item.Key));
         var outputFailureBefore = fixture.OutputBlockedFacility.Stock.Items.ToDictionary(item => item.Key, item => item.Value);
         var outputFailurePreserved = ThrowsFailure(() =>
-            fixture.OutputBlockedSimulation.ProcessFacilityBatch(fixture.OutputBlockedFacility.Id, fixture.Recipe, 1, "projection-blocked-output"));
+            fixture.OutputBlockedSimulation.ProcessFacilityBatch(fixture.OutputBlockedFacility.Id, fixture.Recipe, 1, "projection-blocked-output"))
+            && fixture.OutputBlockedFacility.Stock.Items.OrderBy(item => item.Key).SequenceEqual(outputFailureBefore.OrderBy(item => item.Key));
         return new
         {
             schema = "constructorbots.facility-production-ports.v1",
@@ -162,7 +164,8 @@ public static class FacilityProductionPortAssertions
                 resultingInventory = batch.ResultingInventory.ToDictionary(item => item.Key.ToString(), item => item.Value),
                 receiptCount = fixture.Simulation.FacilityProductionBatchReceipts.Count
             },
-            blockedBatchFailuresPreservedInventory = inputFailurePreserved && outputFailurePreserved,
+            blockedInputBatchPreservedInventory = inputFailurePreserved,
+            blockedOutputBatchPreservedInventory = outputFailurePreserved,
             cargoReceiptsCreated = fixture.Simulation.CargoTransfers.Count,
             boundary = "Explicit synchronous atomic batch command with replay-safe production receipt. Inventory changes locally; no cargo dispatch/transfer, reservation, shared inventory, production clock, queue, or autonomous factory behavior."
         };
