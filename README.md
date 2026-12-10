@@ -336,3 +336,12 @@ Blocked delivery orders can now be retried from the browser command surface with
 
 
 The Pages report now includes a source-derived controlled-junction recovery timeline: a Requested reservation is cancelled, the order observes cancellation without losing cargo/source debit/vehicle energy/position, a fresh reservation is granted and immediately occupies the conflict zone, and the vehicle must clear normally. Cancellation after occupancy is rejected. This is reservation interruption/recovery, not whole-order cancellation or crash recovery.
+
+
+## Controlled-junction recovery evidence
+
+The source-derived recovery exhibit now distinguishes safe pre-entry cancellation, a fresh reservation request, grant/entry with conflict-zone occupancy, and order resumption after clearance. Occupied reservations cannot be cancelled; the delivery executor reuses the existing intersection reservation and traffic-tick authority. This is a bounded interruption/recovery path, not a durable crash-recovery journal or network-wide traffic scheduler.
+
+Pages [#611](https://github.com/TrentBest/ConstructorBots/actions/runs/48453348582) passed at exact source `138420d396f5a8f676fa6720d294ec9336f29dbb`, running the deterministic .NET assertion harness and headless Chromium acceptance for corridor author/revise, the complete live Fabrication Yard loop, mobile layout, volatile reset, and the recovery timeline. Artifact [16357512683](https://github.com/TrentBest/ConstructorBots/actions/runs/48453348582#artifacts) was uploaded; deployment was skipped.
+
+The corridor bench remains design intent only. Physics owns terrain/material observations; ConstructorBots owns game feasibility policy and build authorization. The current Physics elevation point-query contract does not provide complete ordered corridor coverage, so no buildability claim or live track-network mutation is made from the browser corridor draft.
