@@ -267,7 +267,7 @@
             <div class="bridge-span">
                 <span class="bridge-span-label">RIVER-LIFT / @BridgeState.SegmentId</span>
                 <strong data-testid="bridge-state">@BridgeState.State.ToUpperInvariant()</strong>
-                <small data-testid="bridge-occupant">@(BridgeState.Occupant is null ? "SPAN CLEAR" : $"{BridgeState.Occupant.VehicleId} / {BridgeState.Occupant.RemainingTicks} TICKS")</small>
+                <small data-testid="bridge-occupant">@(BridgeState.Occupant is { } occupant ? $"{occupant.VehicleId} / {occupant.RemainingTicks} TICKS" : "SPAN CLEAR")</small>
                 <div class="bridge-span-track"><i></i><i></i><i></i></div>
             </div>
             <div class="bridge-bank">
