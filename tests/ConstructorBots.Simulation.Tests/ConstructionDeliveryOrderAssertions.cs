@@ -121,6 +121,30 @@ internal static class ConstructionDeliveryOrderAssertions
             && rawOreOrder.Resource == ResourceKind.RawOre,
             "a second resource kind in the same project manifest must be supplied by its own bound order");
 
+        var timeline = new List<object>();
+        void CaptureTimeline(string id, string title, string detail, string orderStatus)
+        {
+            timeline.Add(new
+            {
+                id,
+                title,
+                detail,
+                orderStatus,
+                projectState = project.State.ToString(),
+                workCompleted = project.WorkCompleted,
+                laneSurface = roads.Lanes["project-upgrade-lane"].Surface.ToString(),
+                mineLevel = roads.GetMineLevel(mine.Id),
+                bridgeKitAtSite = simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.BridgeKit],
+                rawOreAtSite = simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.RawOre],
+                bridgeKitSourceRemaining = source.RemainingStock,
+                rawOreSourceRemaining = rawOreSource.RemainingStock,
+                yardRawOre = yard.Stock[ResourceKind.RawOre],
+                materialsCommitted = project.MaterialsCommitted
+            });
+        }
+
+        CaptureTimeline("dispatch", "Dispatch accepted", "Two project-bound orders reserve the exact BridgeKit and RawOre requirements. Construction remains gated.", accepted.Status.ToString());
+
         var order = accepted;
         for (var operation = 1; operation <= 20 && order.Status != ResourceDeliveryOrderStatus.Completed; operation++)
         {
@@ -136,6 +160,7 @@ internal static class ConstructionDeliveryOrderAssertions
             && source.RemainingStock == 3
             && hauler.CargoCount == 0,
             "the exact project manifest must arrive through finite source acquisition and a typed physical handoff");
+        CaptureTimeline("bridge-kit", "BridgeKit delivered", "The first physical handoff is complete. The project still waits because RawOre is missing.", order.Status.ToString());
 
         roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 1);
         Check(project.State == ConstructionProjectState.WaitingForMaterials
@@ -143,6 +168,7 @@ internal static class ConstructionDeliveryOrderAssertions
             && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Dirt
             && !project.MaterialsCommitted,
             "a partial material manifest must block construction without committing any resources or work");
+        CaptureTimeline("manifest-block", "Incomplete manifest blocks work", "No materials are committed and the lane remains dirt while the second resource is outstanding.", order.Status.ToString());
 
         var rawOreDelivery = rawOreOrder;
         for (var operation = 1; operation <= 20 && rawOreDelivery.Status != ResourceDeliveryOrderStatus.Completed; operation++)
@@ -152,6 +178,7 @@ internal static class ConstructionDeliveryOrderAssertions
             && simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.RawOre] == 1
             && rawOreSource.RemainingStock == 2,
             "the remaining resource-kind order must complete the approved project's exact material manifest");
+        CaptureTimeline("manifest-ready", "Full manifest assembled", "Both required resource kinds are physically at the site. The construction authority can now commit the manifest.", rawOreDelivery.Status.ToString());
 
         roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 1);
         Check(project.State == ConstructionProjectState.InProgress
@@ -159,12 +186,14 @@ internal static class ConstructionDeliveryOrderAssertions
             && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Dirt
             && project.MaterialsCommitted,
             "only a complete multi-resource manifest may be committed for partial project work");
+        CaptureTimeline("work-started", "Construction underway", "The manifest is committed and the crane has advanced the project; the lane is not yet operational.", rawOreDelivery.Status.ToString());
         roads.AdvancePavementUpgrade("project-upgrade-lane", construction, workUnits: 2);
         Check(project.State == ConstructionProjectState.WorkComplete
             && roads.Lanes["project-upgrade-lane"].Surface == RoadSurface.Pavement
             && !roads.Lanes["project-upgrade-lane"].IsUpgrading
             && simulation.Facilities[project.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 0,
             "the lane must become paved only when its material- and crew-gated project completes");
+        CaptureTimeline("paved", "Paving complete", "The existing construction lifecycle reaches WorkComplete before the lane surface changes to pavement.", rawOreDelivery.Status.ToString());
 
         var secondOrder = secondProjectOrder;
         for (var operation = 1; operation <= 20 && secondOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
@@ -195,6 +224,7 @@ internal static class ConstructionDeliveryOrderAssertions
             && yard.Stock[ResourceKind.RawOre] == 1
             && roads.GetMineLevel(mine.Id) == 1,
             "the newly operational lane must perform a real mine-to-warehouse delivery");
+        CaptureTimeline("operational", "Mine logistics online", "An eligible hauler uses the completed paved lane and delivers ore to the warehouse.", order.Status.ToString());
 
         Projection = new
         {
@@ -216,7 +246,8 @@ internal static class ConstructionDeliveryOrderAssertions
             },
             secondProjectState = secondProject.State.ToString(),
             yardRawOre = yard.Stock[ResourceKind.RawOre],
-            projectCrew = project.AssignedUnitIds.ToArray()
+            projectCrew = project.AssignedUnitIds.ToArray(),
+            timeline = timeline
         };
     }
 }
