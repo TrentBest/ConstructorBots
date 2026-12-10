@@ -216,6 +216,11 @@
       "claim": "At exact C# source d10319358fb9a496c94163461938bca82e5c2620, Simulation #360 passed with 0 warnings/errors. Pages #611 at site source 138420d396f5a8f676fa6720d294ec9336f29dbb passed the deterministic projection, Blazor WebAssembly publish, and Chromium acceptance, uploading artifact 16357512683. The source-derived controlled-junction recovery fixture proves a Requested reservation can be cancelled and replaced without cargo/source/vehicle/energy loss; the replacement is granted and immediately occupies the junction, after which cancellation is rejected and the crossing must clear. The Pages report renders the four-stage timeline.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48453324969 and https://github.com/TrentBest/ConstructorBots/actions/runs/48453348582"
+    },
+    {
+      "claim": "Simulation #378 and Pages #634 passed at exact source 0eb92d5d5ec08bec6158c51f4ead0b32fb316f85. The live C# browser session now supports a second project-backed logical mine lane: separate BridgeKit/RawOre manifest gating, crane reuse after the first project completes, lane-two paving only at its own WorkComplete, second hauler staffing, mine level two, and two deliveries completed through MineRoadSystem.AdvanceAllLanes. Chromium exercised the flow and uploaded artifact 16358771819 including smoke-dual-lane-expansion.png. The deployment gate was skipped. This is a fixed authored logical service route, not surveyed road geometry or a general collision scheduler.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48455419946 and https://github.com/TrentBest/ConstructorBots/actions/runs/48455420362"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -237,7 +242,8 @@
     "Draft and revise a two-span corridor design with declared waypoints, road technology, and lane count; inspect immutable revision identity",
     "Inspect the normalized SVG plan-view preview of the player-authored corridor; retain Z in the ordered coordinate readout",
     "Retry a blocked delivery order with a new operation ID and inspect the recorded blocker reason",
-    "Inspect the source-derived controlled-junction interruption/recovery timeline, including safe cancellation before grant and non-cancellable occupied traversal"
+    "Inspect the source-derived controlled-junction interruption/recovery timeline, including safe cancellation before grant and non-cancellable occupied traversal",
+    "Authorize the fixed second-lane construction project, deliver its separate material manifest, staff the second hauler, reach mine level two, and advance both lane deliveries through the shared tick"
   ],
   "accessibility": {
     "skip": true,
