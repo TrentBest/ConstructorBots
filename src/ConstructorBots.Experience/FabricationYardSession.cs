@@ -11,6 +11,20 @@ public sealed record FabricationYardVehicleSnapshot(
     int CargoCount,
     IReadOnlyDictionary<ResourceKind, int> Cargo);
 
+public sealed record FabricationYardCorridorSnapshot(
+    string CorridorId,
+    long Revision,
+    string Mode,
+    string WorldSnapshotId,
+    string CoordinateFrameId,
+    string LengthUnitId,
+    string Technology,
+    int LaneCount,
+    IReadOnlyList<CorridorWaypoint> Waypoints,
+    IReadOnlyList<string> SegmentIds,
+    string ConstructionState,
+    string PhysicalFeasibility);
+
 public sealed record FabricationYardSnapshot(
     string ProjectId,
     string ProjectState,
@@ -30,7 +44,8 @@ public sealed record FabricationYardSnapshot(
     ResourceDeliveryOrderSnapshot? BridgeKitOrder,
     ResourceDeliveryOrderSnapshot? RawOreOrder,
     IReadOnlyList<FabricationYardVehicleSnapshot> Vehicles,
-    IReadOnlyList<string> RecentEvents)
+    IReadOnlyList<string> RecentEvents,
+    FabricationYardCorridorSnapshot? CorridorDesign)
 {
     public bool CanAdvanceBridgeKitOrder =>
         BridgeKitOrder is not null && BridgeKitOrder.Status != ResourceDeliveryOrderStatus.Completed
@@ -69,6 +84,8 @@ public sealed class FabricationYardSession
     private readonly Vehicle _rawOreHauler;
     private readonly Vehicle _serviceHauler;
     private bool _serviceHaulerAssigned;
+    private CorridorAlignment? _corridorDesign;
+    private RoadCorridorBuildPlan? _corridorBuildPlan;
 
     public FabricationYardSession()
     {
@@ -136,6 +153,66 @@ public sealed class FabricationYardSession
         _simulation.AddVehicle(_rawOreHauler);
         _simulation.AddVehicle(_serviceHauler);
     }
+
+    /// <summary>
+    /// Creates or revises a player-authored road corridor using the existing immutable
+    /// design and build-plan contracts. This is design intent only: it does not alter
+    /// the live track network, inspect Physics terrain, approve construction, or move vehicles.
+    /// </summary>
+    public FabricationYardCorridorSnapshot DraftRoadCorridor(
+        long viaX, long viaY, long viaZ, long endX, long endY, long endZ,
+        RoadTechnology technology, int laneCount)
+    {
+        if (!Enum.IsDefined(technology))
+            throw new ArgumentOutOfRangeException(nameof(technology));
+        if (laneCount is < 1 or > 8)
+            throw new ArgumentOutOfRangeException(nameof(laneCount), "The design bench supports one through eight declared lanes.");
+
+        var world = _corridorDesign?.World ?? new WorldSnapshotReference(
+            "world:fabrication-yard-design-grid",
+            "region:fabrication-yard",
+            "snapshot:browser-local-design-session",
+            "game-local-z-up",
+            "gameplay-grid-unit",
+            "local-zero",
+            positiveVerticalAxis: 1,
+            revision: 1);
+        var waypoints = new[]
+        {
+            new CorridorWaypoint(0, 0, 0),
+            new CorridorWaypoint(viaX, viaY, viaZ),
+            new CorridorWaypoint(endX, endY, endZ)
+        };
+        var candidate = _corridorDesign is null
+            ? new CorridorAlignment("yard-player-corridor", CorridorMode.Road,
+                "yard-port", "mine-port", world, waypoints)
+            : _corridorDesign.Revise(_corridorDesign.Revision, waypoints, world);
+        var specifications = candidate.Segments.Select(segment =>
+            new RoadSegmentBuildSpecification(segment.Id, candidate.Revision,
+                technology, laneCount, RoadVerticalPlacement.AtGrade, 0, 0m, "scenario-credit"));
+        var plan = new RoadCorridorBuildPlan(candidate, specifications);
+        var snapshot = CreateCorridorSnapshot(candidate, plan);
+
+        // Publish the new design revision only after every segment specification validates.
+        _corridorDesign = candidate;
+        _corridorBuildPlan = plan;
+        return snapshot;
+    }
+
+    private static FabricationYardCorridorSnapshot CreateCorridorSnapshot(
+        CorridorAlignment corridor, RoadCorridorBuildPlan plan) => new(
+        corridor.Id,
+        corridor.Revision,
+        corridor.Mode.ToString(),
+        corridor.World.SnapshotId,
+        corridor.World.CoordinateFrameId,
+        corridor.World.LengthUnitId,
+        plan.Segments[0].Technology.ToString(),
+        plan.Segments[0].LaneCount,
+        corridor.Waypoints,
+        plan.Segments.Select(segment => segment.SegmentId).ToArray(),
+        "DesignIntentOnly",
+        "NotEvaluated");
 
     public ResourceDeliveryOrderSnapshot DispatchBridgeKit()
     {
@@ -217,7 +294,10 @@ public sealed class FabricationYardSession
             site.Stock[ResourceKind.BridgeKit], site.Stock[ResourceKind.RawOre],
             _bridgeKitSource.RemainingStock, _rawOreSource.RemainingStock,
             warehouse.Stock[ResourceKind.RawOre], bridgeOrder, rawOreOrder,
-            vehicles, _simulation.Events.TakeLast(12).ToArray());
+            vehicles, _simulation.Events.TakeLast(12).ToArray(),
+            _corridorDesign is not null && _corridorBuildPlan is not null
+                ? CreateCorridorSnapshot(_corridorDesign, _corridorBuildPlan)
+                : null);
     }
 
     private ResourceDeliveryOrderSnapshot? TryGetOrder(string orderId)
