@@ -1,5 +1,6 @@
 @page "/"
 @inject FabricationYardSession Session
+@inject LiftBridgeExperienceSession BridgeSession
 @inject NavigationManager Navigation
 
 <PageTitle>Fabrication Yard | ConstructorBots Execution</PageTitle>
@@ -249,6 +250,75 @@
         </div>
     </section>
 
+
+    <section class="bridge-control panel" aria-labelledby="bridge-control-title">
+        <div class="panel-heading">
+            <div><p class="eyebrow">05 / CROSSING OPERATIONS</p><h2 id="bridge-control-title">Lift bridge / traffic control</h2></div>
+            <span class="panel-index">LIVE STATE MACHINE</span>
+        </div>
+        <p class="panel-copy">A vessel requests the span while a three-hauler convoy is queued. You control admission, logical traversal ticks, vessel completion, and the return to road traffic. This is the real C# bridge controller in a separate browser-local fixture—not water physics, vessel navigation, structural analysis, or measured clearance.</p>
+
+        <div class="bridge-diagram" aria-live="polite" data-testid="bridge-diagram">
+            <div class="bridge-bank">
+                <span>WEST BANK</span>
+                <strong data-testid="bridge-west-count">@BridgeState.Vehicles.Count(item => item.NodeId == "west")</strong>
+                <small>SAFE HOLDING NODE</small>
+            </div>
+            <div class="bridge-span">
+                <span class="bridge-span-label">RIVER-LIFT / @BridgeState.SegmentId</span>
+                <strong data-testid="bridge-state">@BridgeState.State.ToUpperInvariant()</strong>
+                <small data-testid="bridge-occupant">@(BridgeState.Occupant is null ? "SPAN CLEAR" : $"{BridgeState.Occupant.VehicleId} / {BridgeState.Occupant.RemainingTicks} TICKS")</small>
+                <div class="bridge-span-track"><i></i><i></i><i></i></div>
+            </div>
+            <div class="bridge-bank">
+                <span>EAST BANK</span>
+                <strong data-testid="bridge-east-count">@BridgeState.Vehicles.Count(item => item.NodeId == "east")</strong>
+                <small>SAFE HOLDING NODE</small>
+            </div>
+        </div>
+
+        <div class="bridge-readouts">
+            <div><span>QUEUED TRAFFIC</span><strong data-testid="bridge-queued-count">@BridgeState.QueuedCount</strong></div>
+            <div><span>TRAVERSAL</span><strong>@BridgeState.TraversalTicks TICKS</strong></div>
+            <div><span>RESERVATIONS</span><strong>@BridgeState.Reservations.Count</strong></div>
+        </div>
+
+        <div class="bridge-vehicle-list">
+            @foreach (var vehicle in BridgeState.Vehicles)
+            {
+                <div class="bridge-vehicle" data-testid="bridge-vehicle-position" data-vehicle="@vehicle.Id">
+                    <div><strong>@vehicle.Id.ToUpperInvariant()</strong><span>@vehicle.NodeId.ToUpperInvariant()</span></div>
+                    <small>ENERGY @vehicle.Energy / 20 · CARGO @vehicle.CargoCount</small>
+                    <button class="command-button" data-testid="@($"queue-{vehicle.Id}")" disabled="@(!BridgeState.CanQueueTransit(vehicle.Id))" @onclick="() => QueueBridgeTransit(vehicle.Id)">QUEUE TRANSIT</button>
+                </div>
+            }
+        </div>
+
+        <div class="bridge-actions">
+            <button class="command-button" data-testid="advance-bridge-tick" disabled="@(!BridgeState.CanAdvanceTrafficTick)" @onclick="AdvanceBridgeTick">ADVANCE TRAFFIC TICK →</button>
+            <button class="command-button primary" data-testid="request-vessel" disabled="@(!BridgeState.CanRequestVesselPassage)" @onclick="RequestBridgeVesselPassage">REQUEST VESSEL PASSAGE</button>
+            <button class="command-button" data-testid="complete-vessel" disabled="@(!BridgeState.CanCompleteVesselPassage)" @onclick="CompleteBridgeVesselPassage">VESSEL CLEAR / LOWER</button>
+        </div>
+
+        <div class="bridge-reservations">
+            <div class="bridge-reservations-heading"><span>TRANSIT RESERVATION LEDGER</span><span>FIFO / SOURCE STATE</span></div>
+            @if (BridgeState.Reservations.Count == 0)
+            {
+                <p class="bridge-empty">NO TRANSIT REQUESTS / BRIDGE OPEN TO TRAFFIC</p>
+            }
+            else
+            {
+                <ol>
+                    @foreach (var reservation in BridgeState.Reservations.OrderBy(item => item.Id, StringComparer.Ordinal))
+                    {
+                        <li><strong>@reservation.VehicleId</strong><span>@reservation.Status.ToString().ToUpperInvariant()</span><small>@reservation.OriginNodeId → @reservation.DestinationNodeId · @reservation.RemainingTicks TICKS</small></li>
+                    }
+                </ol>
+            }
+        </div>
+        <p class="bridge-boundary">SYNTHETIC GAMEPLAY SPAN / TWO SAFE ENDPOINTS / NO PHYSICS WATERWAY OR STRUCTURAL CLAIM</p>
+    </section>
+
     <section class="feedback-strip" aria-live="polite">
         @if (!string.IsNullOrWhiteSpace(ErrorMessage))
         {
@@ -283,6 +353,7 @@
 
 @code {
     private FabricationYardSnapshot State = default!;
+    private LiftBridgeExperienceSnapshot BridgeState = default!;
     private string? FeedbackMessage;
     private string? ErrorMessage;
     private long CorridorViaX = 1;
@@ -386,6 +457,34 @@
         Refresh();
     }
 
+    private void ExecuteBridge(Action command, string success)
+    {
+        try
+        {
+            command();
+            FeedbackMessage = success;
+            ErrorMessage = null;
+        }
+        catch (Exception exception)
+        {
+            FeedbackMessage = null;
+            ErrorMessage = exception.Message;
+        }
+        Refresh();
+    }
+
+    private void QueueBridgeTransit(string vehicleId) =>
+        ExecuteBridge(() => BridgeSession.QueueTransit(vehicleId), vehicleId + " queued at the bridge approach.");
+
+    private void AdvanceBridgeTick() =>
+        ExecuteBridge(BridgeSession.AdvanceTrafficTick, "One authoritative traffic tick advanced.");
+
+    private void RequestBridgeVesselPassage() =>
+        ExecuteBridge(BridgeSession.RequestVesselPassage, "Vessel passage requested; traffic admission is closed.");
+
+    private void CompleteBridgeVesselPassage() =>
+        ExecuteBridge(BridgeSession.CompleteVesselPassage, "Vessel passage complete; bridge lowering has begun.");
+
     private void DraftCorridor() => Execute(() => Session.DraftRoadCorridor(
         CorridorViaX, CorridorViaY, CorridorViaZ, CorridorEndX, CorridorEndY, CorridorEndZ,
         CorridorTechnology, CorridorLaneCount), "A new revisioned corridor design was validated. The live yard network is unchanged.");
@@ -403,5 +502,9 @@
         Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
     }
 
-    private void Refresh() => State = Session.Snapshot();
+    private void Refresh()
+    {
+        State = Session.Snapshot();
+        BridgeState = BridgeSession.Snapshot();
+    }
 }
