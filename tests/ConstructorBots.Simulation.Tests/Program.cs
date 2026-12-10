@@ -165,7 +165,7 @@ static object CreateAtGradeTrafficProjection()
 }
 
 ResourceDeliveryPlanningAssertions.Run();
-FacilityProductionPortAssertions.Run();
+ConstructorBots.Simulation.Tests.FacilityProductionPortAssertions.Run();
 CorridorVisualFixtureAssertions.Run();
 ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.Run();
@@ -865,7 +865,7 @@ if (args.Length > 0)
         worldResourceAcquisition = ResourceAcquisitionAssertions.CreateWorldProjection(),
         resourceSourceTripPlanning = ResourceAcquisitionAssertions.CreateTripPlanningProjection(),
         resourceDeliveryPlanning = ResourceDeliveryPlanningAssertions.CreateProjection(),
-        facilityProductionPorts = FacilityProductionPortAssertions.CreateProjection(),
+        facilityProductionPorts = ConstructorBots.Simulation.Tests.FacilityProductionPortAssertions.CreateProjection(),
         recipeProcessing = new
         {
             schema = "constructorbots.recipe-processing-projection.v1",
