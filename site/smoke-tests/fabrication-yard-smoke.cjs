@@ -131,7 +131,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       "reset must create a fresh volatile simulation session");
     assert((await readText(page, '[data-testid="corridor-design-state"]')).includes("NO DESIGN"),
       "reset must discard the browser-local corridor draft as well as simulation state");
-    assert.equal(await readText(page, '[data-testid="bridge-state"]'), "LOWEREDOPENTRAFFIC",
+    assert.equal(await readText(page, '[data-testid="bridge-state"]'), "LOWEREDOPENTOTRAFFIC",
       "reset must create a fresh lift-bridge simulation session");
     assert.equal(await readText(page, '[data-testid="bridge-queued-count"]'), "0",
       "reset must discard every bridge transit reservation");
