@@ -49,6 +49,10 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="corridor-segment-count"]'), "2");
     assert.equal(await readText(page, '[data-testid="corridor-technology"]'), "Asphalt");
     assert((await readText(page, '[data-testid="corridor-design-state"]')).includes("DESIGN INTENT ONLY"));
+    assert.equal(await page.locator('[data-testid="corridor-preview"]').locator("circle").count(), 3);
+    const firstCorridorPreview = await page.locator('[data-testid="corridor-preview-line"]').getAttribute("points");
+    assert(firstCorridorPreview && firstCorridorPreview.split(" ").length === 3,
+      "the authored alignment must render three ordered waypoint markers");
     assert.equal(await readText(page, '[data-testid="live-track-count"]'), "LIVE NETWORK / 3 NODES · 2 SEGMENTS");
 
     await page.locator('[data-testid="corridor-via-y"]').fill("2");
@@ -58,6 +62,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="corridor-revision"]'), "REVISION 2");
     assert.equal(await readText(page, '[data-testid="corridor-technology"]'), "MagLev");
     assert.equal(await readText(page, '[data-testid="corridor-segment-count"]'), "2");
+    assert.notEqual(await page.locator('[data-testid="corridor-preview-line"]').getAttribute("points"), firstCorridorPreview,
+      "revising waypoints must update the visual design projection");
     assert.equal(await readText(page, '[data-testid="live-track-count"]'), "LIVE NETWORK / 3 NODES · 2 SEGMENTS");
 
     await page.locator('[data-testid="dispatch-bridgekit"]').click();
