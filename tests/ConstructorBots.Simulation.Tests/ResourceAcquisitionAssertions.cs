@@ -217,7 +217,7 @@ internal static class ResourceAcquisitionAssertions
         craneWorld.AddVehicle(craneVehicle);
         craneWorld.RegisterFacilityCargoCrane("yard-crane", "crane-storage");
         var firstCraneReceipt = craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", "pick-place-001");
-        if (firstCraneReceipt.TotalQuantity != 1
+        if (firstCraneReceipt.Manifest.TotalQuantity != 1
             || firstCraneReceipt.Manifest.TotalQuantity != 1
             || craneVehicle.CargoCount != 3 || craneStorage.Stock.TotalQuantity != 1
             || craneWorld.CargoTransfers.Count != 1)
@@ -236,7 +236,7 @@ internal static class ResourceAcquisitionAssertions
         var craneReceipts = new List<CargoTransferReceipt> { firstCraneReceipt };
         for (var index = 2; index <= 4; index++)
             craneReceipts.Add(craneWorld.UnloadOneBlockWithCrane("yard-crane", "crane-hauler", $"pick-place-{index:D3}"));
-        if (craneReceipts.Count != 4 || craneReceipts.Any(receipt => receipt.TotalQuantity != 1)
+        if (craneReceipts.Count != 4 || craneReceipts.Any(receipt => receipt.Manifest.TotalQuantity != 1)
             || craneVehicle.CargoCount != 0 || craneStorage.Stock[ResourceKind.RawOre] != 3
             || craneStorage.Stock[ResourceKind.BridgeKit] != 1 || craneWorld.CargoTransfers.Count != 4)
             throw new InvalidOperationException("A four-block mixed manifest must be placed as four separately receipted crane operations.");
@@ -264,7 +264,7 @@ internal static class ResourceAcquisitionAssertions
         blockedCraneStorage.Stock.Remove(ResourceKind.BridgeKit, 1);
         var resumedCraneReceipt = blockedCraneWorld.UnloadOneBlockWithCrane(
             "blocked-yard-crane", "blocked-crane-hauler", "blocked-pick");
-        if (resumedCraneReceipt.TotalQuantity != 1 || blockedCraneVehicle.CargoCount != 0
+        if (resumedCraneReceipt.Manifest.TotalQuantity != 1 || blockedCraneVehicle.CargoCount != 0
             || blockedCraneStorage.Stock[ResourceKind.RawOre] != 1
             || blockedCraneWorld.CargoTransfers.Count != 1)
             throw new InvalidOperationException("A crane must resume a blocked one-block placement without losing or duplicating the cargo unit.");
@@ -366,7 +366,7 @@ internal static class ResourceAcquisitionAssertions
             {
                 step = index,
                 resource = resource.ToString(),
-                quantity = receipt.TotalQuantity,
+                quantity = receipt.Manifest.TotalQuantity,
                 receiptId = receipt.Id,
                 vehicleCargoRemaining = vehicle.CargoCount,
                 storageQuantity = storage.Stock.TotalQuantity
