@@ -1,0 +1,95 @@
+using ConstructorBots.Experience;
+using ConstructorBots.Simulation;
+
+internal static class FabricationYardSessionAssertions
+{
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void Throws<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+
+    public static void Run()
+    {
+        var session = new FabricationYardSession();
+        var initial = session.Snapshot();
+        Check(initial.ProjectState == ConstructionProjectState.WaitingForEquipment.ToString()
+            && initial.LaneSurface == RoadSurface.Dirt.ToString()
+            && initial.MineLevel == 0
+            && initial.BridgeKitOrder is null && initial.RawOreOrder is null,
+            "a fresh Fabrication Yard session starts with an approved project, dirt lane, and no dispatched orders");
+
+        var bridge = session.DispatchBridgeKit();
+        var raw = session.DispatchRawOre();
+        Check(bridge.Status == ResourceDeliveryOrderStatus.Accepted
+            && raw.Status == ResourceDeliveryOrderStatus.Accepted
+            && bridge.ConstructionProjectId == FabricationYardSession.ProjectId
+            && raw.ConstructionProjectId == FabricationYardSession.ProjectId,
+            "visitor dispatch commands must create separate orders bound to the approved project");
+        Throws<InvalidOperationException>(() => session.DispatchBridgeKit(),
+            "the same project resource order cannot be dispatched twice in one session");
+
+        var firstAdvance = session.AdvanceBridgeKitOrder("bridge-op-1");
+        var replay = session.AdvanceBridgeKitOrder("bridge-op-1");
+        Check(firstAdvance == replay,
+            "replaying the same visitor operation ID returns the original authoritative order snapshot");
+
+        var bridgeOrder = firstAdvance;
+        for (var operation = 2; operation <= 20 && bridgeOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+            bridgeOrder = session.AdvanceBridgeKitOrder($"bridge-op-{operation}");
+        Check(bridgeOrder.Status == ResourceDeliveryOrderStatus.Completed,
+            "the visitor can advance the BridgeKit order through the authoritative route/acquisition/handoff/return lifecycle");
+
+        session.AdvanceConstruction();
+        var incomplete = session.Snapshot();
+        Check(incomplete.ProjectState == ConstructionProjectState.WaitingForMaterials.ToString()
+            && incomplete.WorkCompleted == 0
+            && !incomplete.MaterialsCommitted
+            && incomplete.LaneSurface == RoadSurface.Dirt.ToString()
+            && incomplete.BridgeKitAtSite == 2
+            && incomplete.RawOreAtSite == 0,
+            "attempting work with a partial manifest must remain blocked by ConstructionSystem");
+
+        var rawOrder = raw;
+        for (var operation = 1; operation <= 20 && rawOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+            rawOrder = session.AdvanceRawOreOrder($"raw-op-{operation}");
+        Check(rawOrder.Status == ResourceDeliveryOrderStatus.Completed
+            && session.Snapshot().RawOreAtSite == 1,
+            "the second visitor-controlled order must deliver the missing RawOre manifest line");
+
+        session.AdvanceConstruction();
+        var started = session.Snapshot();
+        Check(started.ProjectState == ConstructionProjectState.InProgress.ToString()
+            && started.WorkCompleted == 1
+            && started.MaterialsCommitted
+            && started.LaneSurface == RoadSurface.Dirt.ToString(),
+            "complete material delivery commits the manifest and advances real crane-gated work without prematurely paving");
+
+        session.AdvanceConstruction(2);
+        var paved = session.Snapshot();
+        Check(paved.ProjectState == ConstructionProjectState.WorkComplete.ToString()
+            && paved.LaneSurface == RoadSurface.Pavement.ToString()
+            && paved.MineLevel == 0
+            && paved.CanAssignServiceHauler,
+            "the lane changes to pavement only at WorkComplete and still needs an assigned eligible hauler");
+
+        session.AssignServiceHauler();
+        var operational = session.Snapshot();
+        Check(operational.LaneIsOperational && operational.MineLevel == 1 && operational.CanDeliverMineOre,
+            "the visitor must explicitly staff the completed lane before it contributes mine capacity");
+
+        var delivery = session.DeliverMineOre();
+        var complete = session.Snapshot();
+        Check(delivery.Delivered == 1
+            && complete.MineStock == 9
+            && complete.YardRawOre == 1
+            && complete.MineLevel == 1,
+            "the player-operated scenario must finish with a real mine-to-warehouse delivery through MineRoadSystem");
+    }
+}
