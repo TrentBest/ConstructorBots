@@ -392,6 +392,121 @@ function appendJunctionInterruptionRecoveryScene(root, recovery) {
 }
 
 
+function appendFabricationYardExpansionScene(root, expansion) {
+  const laneOne = expansion?.lanes?.find(item => item.id === "yard-mine-lane");
+  const laneTwo = expansion?.lanes?.find(item => item.id === "yard-mine-lane-2");
+  const deliveries = expansion?.deliveries;
+  if (!expansion || expansion.fixture !== "fabrication-yard-session-second-lane-expansion"
+      || expansion.secondLaneProject?.state !== "WorkComplete"
+      || expansion.secondLaneProject.materialsCommitted !== true
+      || expansion.secondLaneProject.workCompleted !== expansion.secondLaneProject.workRequired
+      || !laneOne || !laneTwo
+      || laneOne.surface !== "Pavement" || laneTwo.surface !== "Pavement"
+      || laneOne.operational !== true || laneTwo.operational !== true
+      || expansion.mine?.level !== 2 || expansion.mine.stock !== 7
+      || expansion.warehouse?.rawOre !== 3
+      || expansion.deliveredQuantity !== 2
+      || !Array.isArray(deliveries) || deliveries.length !== 2
+      || deliveries.reduce((sum, item) => sum + item.delivered, 0) !== 2
+      || !String(expansion.semantics).includes("not surveyed road geometry")) {
+    throw new Error("Fabrication Yard second-lane expansion projection is incomplete");
+  }
+
+  const figure = document.createElement("figure");
+  figure.className = "scenario-scene mine-expansion-scene";
+  figure.setAttribute("data-testid", "mine-level-two-expansion");
+  const header = document.createElement("div");
+  header.className = "scenario-scene-heading";
+  const title = document.createElement("strong");
+  title.textContent = "MINE LEVEL TWO / SECOND-LANE EXPANSION";
+  const classification = document.createElement("span");
+  classification.textContent = "C# SESSION ASSERTION / SOURCE DERIVED";
+  header.append(title, classification);
+  figure.append(header);
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 720 190");
+  svg.setAttribute("class", "mine-expansion-route-svg");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Two paved and staffed logical mine-road service lanes carry ore from a level-two mine to the yard warehouse.");
+  const svgTitle = document.createElementNS("http://www.w3.org/2000/svg", "title");
+  svgTitle.textContent = "Two-lane mine-road expansion process schematic";
+  svg.append(svgTitle);
+  const add = (tag, attributes, textValue) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    if (textValue !== undefined) node.textContent = textValue;
+    svg.append(node);
+    return node;
+  };
+  add("line", { x1: 112, y1: 55, x2: 588, y2: 55, stroke: "#79d9ce", "stroke-width": 7, "stroke-linecap": "round" });
+  add("line", { x1: 112, y1: 132, x2: 588, y2: 132, stroke: "#79d9ce", "stroke-width": 7, "stroke-linecap": "round" });
+  add("circle", { cx: 72, cy: 94, r: 34, fill: "#0c2730", stroke: "#79d9ce", "stroke-width": 2 });
+  add("text", { x: 72, y: 90, fill: "#e1f0eb", "font-size": 11, "text-anchor": "middle", "font-family": "monospace" }, "MINE");
+  add("text", { x: 72, y: 106, fill: "#79d9ce", "font-size": 9, "text-anchor": "middle", "font-family": "monospace" }, "LEVEL " + expansion.mine.level);
+  add("rect", { x: 588, y: 63, width: 100, height: 62, rx: 7, fill: "#142e36", stroke: "#d0a46c", "stroke-width": 2 });
+  add("text", { x: 638, y: 88, fill: "#f0e4d0", "font-size": 10, "text-anchor": "middle", "font-family": "monospace" }, "YARD");
+  add("text", { x: 638, y: 104, fill: "#d0a46c", "font-size": 9, "text-anchor": "middle", "font-family": "monospace" }, "RAWORE " + expansion.warehouse.rawOre);
+  add("rect", { x: 272, y: 36, width: 116, height: 38, rx: 6, fill: "#102d35", stroke: "#79d9ce" });
+  add("text", { x: 330, y: 59, fill: "#e1f0eb", "font-size": 9, "text-anchor": "middle", "font-family": "monospace" }, "HAULER 01");
+  add("rect", { x: 272, y: 113, width: 116, height: 38, rx: 6, fill: "#102d35", stroke: "#79d9ce" });
+  add("text", { x: 330, y: 136, fill: "#e1f0eb", "font-size": 9, "text-anchor": "middle", "font-family": "monospace" }, "HAULER 02");
+  add("text", { x: 450, y: 43, fill: "#9cc4bc", "font-size": 8, "text-anchor": "middle", "font-family": "monospace" }, laneOne.id.toUpperCase() + " / PAVED");
+  add("text", { x: 450, y: 166, fill: "#9cc4bc", "font-size": 8, "text-anchor": "middle", "font-family": "monospace" }, laneTwo.id.toUpperCase() + " / PAVED");
+  figure.append(svg);
+
+  const timeline = document.createElement("ol");
+  timeline.className = "mine-expansion-timeline";
+  timeline.setAttribute("data-testid", "mine-expansion-timeline");
+  timeline.setAttribute("aria-label", "Verified second-lane construction and commissioning stages");
+  const stages = [
+    ["01 / PROJECT", expansion.secondLaneProject.id, "Approved second-lane project"],
+    ["02 / MANIFEST", "1 BRIDGEKIT + 1 RAWORE", "Separate orders; partial manifest held"],
+    ["03 / PAVING", expansion.secondLaneProject.workCompleted + "/" + expansion.secondLaneProject.workRequired + " WORK", "Lane two paved at WorkComplete"],
+    ["04 / STAFFING", "2 PAVED / STAFFED LANES", "Mine level derived as " + expansion.mine.level],
+    ["05 / SHARED TICK", expansion.deliveredQuantity + " RAWORE DELIVERED", "Both lane trips completed"]
+  ];
+  stages.forEach(([label, detail, note]) => {
+    const item = document.createElement("li");
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+    const value = document.createElement("span");
+    value.textContent = detail;
+    const small = document.createElement("small");
+    small.textContent = note;
+    item.append(strong, value, small);
+    timeline.append(item);
+  });
+  figure.append(timeline);
+
+  const metrics = document.createElement("div");
+  metrics.className = "mine-expansion-metrics";
+  const metricValues = [
+    ["MINE LEVEL", expansion.mine.level],
+    ["ACTIVE LANES", expansion.lanes.length],
+    ["ORE DELIVERED", expansion.deliveredQuantity],
+    ["MINE REMAINING", expansion.mine.stock],
+    ["YARD RAWORE", expansion.warehouse.rawOre],
+    ["PROJECT WORK", expansion.secondLaneProject.workCompleted + "/" + expansion.secondLaneProject.workRequired]
+  ];
+  metricValues.forEach(([label, value]) => {
+    const cell = document.createElement("div");
+    const caption = document.createElement("span");
+    caption.textContent = label;
+    const strong = document.createElement("strong");
+    strong.textContent = String(value);
+    cell.append(caption, strong);
+    metrics.append(cell);
+  });
+  figure.append(metrics);
+
+  const caption = document.createElement("figcaption");
+  caption.textContent = "Two separately staffed, paved logical service lanes each completed one mine-to-warehouse delivery through the shared MineRoadSystem tick coordinator. The second project used its own BridgeKit/RawOre manifest and reused the crane after the first project completed. This is a deterministic C# session projection, not live telemetry, surveyed road geometry, or a collision/junction scheduler.";
+  figure.append(caption);
+  root.append(figure);
+}
+
+
 function appendConstructionDeliveryScene(root, project) {
   if (!project || project.orderStatus !== "Completed"
       || project.projectState !== "WorkComplete" || project.laneSurface !== "Pavement"
@@ -666,6 +781,7 @@ function loadScenarioProjection() {
       appendJunctionInterruptionRecoveryScene(root, report.resourceDeliveryOrderJunction.interruptionRecovery);
       appendConstructionDeliveryScene(root, report.constructionDeliveryOrder);
       appendConstructionTimeline(root, report.constructionDeliveryOrder);
+      appendFabricationYardExpansionScene(root, report.fabricationYardExpansion);
 
       const grid = document.createElement("div");
       grid.className = "scenario-metrics";
