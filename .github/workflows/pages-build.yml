@@ -573,11 +573,11 @@ jobs:
           publish_root=/tmp/constructorbots-browser-publish
           if [ -d "$publish_root/wwwroot" ]; then publish_root="$publish_root/wwwroot"; fi
           echo "Blazor publish root: $publish_root"
-          find "$publish_root" -maxdepth 2 -type f | sort | head -80
+          find "$publish_root" -maxdepth 2 -type f | sort | sed -n '1,80p'
           test -s "$publish_root/index.html"
           mkdir -p _site/fabrication-yard
           cp -R "$publish_root"/. _site/fabrication-yard/
-          find _site/fabrication-yard -maxdepth 2 -type f | sort | head -80
+          find _site/fabrication-yard -maxdepth 2 -type f | sort | sed -n '1,80p'
           test -s _site/fabrication-yard/index.html
           test -s _site/fabrication-yard/_framework/blazor.webassembly.js
           test -s _site/fabrication-yard/app.css
