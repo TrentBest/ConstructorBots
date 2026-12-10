@@ -585,11 +585,12 @@ jobs:
           from pathlib import Path
           root = Path("_site/fabrication-yard")
           boot = json.loads((root / "_framework" / "blazor.boot.json").read_text(encoding="utf-8"))
-          assembly_names = sorted(boot.get("resources", {}).get("assembly", {}))
-          print("Blazor assembly resources:", assembly_names)
-          assert assembly_names
-          assert any("ConstructorBots.Browser" in name for name in assembly_names)
-          assert any("ConstructorBots.Experience" in name for name in assembly_names)
+          boot_manifest = json.dumps(boot)
+          print("Blazor boot manifest sections:", sorted(boot))
+          print("Blazor resource sections:", sorted(boot.get("resources", {})))
+          assert "ConstructorBots.Browser" in boot_manifest
+          assert "ConstructorBots.Experience" in boot_manifest
+          assert "ConstructorBots.Simulation" in boot_manifest
           assert (root / "index.html").is_file()
           print("PASS: browser-hosted Fabrication Yard includes its Blazor runtime and authoritative Simulation/Experience assemblies.")
           PY
