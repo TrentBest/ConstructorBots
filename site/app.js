@@ -765,6 +765,10 @@ function loadScenarioProjection() {
           || facilityProductionPorts.ready?.canStartBatch !== true
           || facilityProductionPorts.blockedByInputs?.canStartBatch !== false
           || facilityProductionPorts.blockedByOutputBuffer?.canStartBatch !== false
+          || facilityProductionPorts.processedBatch?.receiptCount !== 1
+          || facilityProductionPorts.processedBatch?.replayedOperation !== true
+          || facilityProductionPorts.blockedInputBatchPreservedInventory !== true
+          || facilityProductionPorts.blockedOutputBatchPreservedInventory !== true
           || facilityProductionPorts.cargoReceiptsCreated !== 0) {
         throw new Error("Typed facility-port projection is missing or failed its readiness/boundary checks");
       }
@@ -984,9 +988,33 @@ function loadScenarioProjection() {
         + " / " + facilityProductionPorts.blockedByOutputBuffer.blockers.join(" · ");
       blockerRow.append(blockerLabel, blockerValue);
       portPanel.append(blockerRow);
+      const batch = facilityProductionPorts.processedBatch;
+      const batchHeading = document.createElement("h5");
+      batchHeading.textContent = "EXPLICIT REFINERY BATCH / COMMITTED INVENTORY RECEIPT";
+      portPanel.append(batchHeading);
+      [
+        ["CONSUMED INPUTS", batch.consumedInputs],
+        ["PRIMARY OUTPUTS", batch.primaryOutputs],
+        ["BYPRODUCTS", batch.byproducts],
+        ["RESULTING INVENTORY", batch.resultingInventory]
+      ].forEach(([label, manifest]) => {
+        const row = document.createElement("div");
+        row.className = "scenario-finance-row";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const value = document.createElement("strong");
+        value.textContent = Object.entries(manifest).map(([resource, quantity]) => resource + " × " + quantity).join(" · ") || "NONE";
+        row.append(name, value);
+        portPanel.append(row);
+      });
+      const batchStatus = document.createElement("p");
+      batchStatus.className = "scenario-finance-note";
+      batchStatus.textContent = "BATCH COMMITTED · " + batch.operationId
+        + " · " + batch.batches + " BATCH · REPLAY RETURNS ORIGINAL RECEIPT";
+      portPanel.append(batchStatus);
       const portNote = document.createElement("p");
       portNote.className = "scenario-finance-note";
-      portNote.textContent = "LOGICAL PORT TOPOLOGY + READ-ONLY BATCH PREFLIGHT · NO CARGO TELEPORT · NO PRODUCTION CLOCK · VEHICLE DELIVERY REMAINS AUTHORITATIVE";
+      portNote.textContent = "BLOCKED INPUT / OUTPUT BATCHES PRESERVE INVENTORY · 0 CARGO RECEIPTS CREATED · NO PRODUCTION CLOCK OR QUEUE · VEHICLE DELIVERY REMAINS AUTHORITATIVE";
       portPanel.append(portNote);
       detailGrid.append(facilityPanel, vehiclePanel, financePanel, cargoPanel, recipePanel, portPanel);
       root.append(detailGrid);
