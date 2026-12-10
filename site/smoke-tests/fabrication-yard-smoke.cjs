@@ -36,6 +36,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     const heading = await page.locator("h1").innerText();
     console.log("Fabrication Yard heading:", heading);
     assert(heading.toLowerCase().includes("build the road"), "unexpected Fabrication Yard heading: " + heading);
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-start.png", fullPage: true });
 
     await page.locator('[data-testid="dispatch-bridgekit"]').click();
     await page.locator('[data-testid="dispatch-rawore"]').click();
@@ -44,6 +45,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator('[data-testid="advance-construction"]').click();
     assert.equal(await readText(page, '[data-testid="project-state"]'), "WaitingForMaterials",
       "construction must hold while the RawOre manifest line is absent");
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-manifest-hold.png", fullPage: true });
 
     await advanceUntilComplete(page, '[data-testid="rawore-status"]', '[data-testid="advance-rawore"]', "RawOre");
     for (let unit = 0; unit < 3; unit++) {
@@ -58,7 +60,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
 
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
     await page.screenshot({ path: "_site/fabrication-yard/smoke-preview.png", fullPage: true });
-    console.log("PASS: headless browser dispatched both finite orders, observed the manifest hold, completed crane-gated paving, commissioned the lane, and delivered mine ore.");
+    console.log("PASS: Chromium captured the initial yard, material-hold checkpoint, and completed yard after the full dispatch/construction/delivery flow.");
   } finally {
     await browser.close();
   }
