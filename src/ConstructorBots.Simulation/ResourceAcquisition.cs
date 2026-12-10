@@ -120,13 +120,28 @@ public sealed record ResourceSourceTripPlan(
 }
 
 /// <summary>
+/// One discrete, inspectable material block in a spatially modeled underground deposit.
+/// Coordinates are scenario/world data; extraction ordering is deterministic and independent
+/// of the rendering implementation.
+/// </summary>
+public sealed record ResourceDepositBlock(string Id, ResourceKind Resource, int X, int Y, int Z);
+
+/// <summary>
 /// A finite, scenario-owned world source. Stock is distinct from inventory material:
-/// it is debited only when a capture transaction succeeds.
+/// it is debited only when a capture transaction succeeds. A source may additionally
+/// expose its reserve as individual spatial blocks for underground inspection.
 /// </summary>
 public sealed class ResourceSource
 {
+    private readonly bool _hasSpatialDeposit;
+    private readonly List<ResourceDepositBlock> _remainingDepositBlocks = new();
+    private readonly List<ResourceDepositBlock> _extractedDepositBlocks = new();
+
     public ResourceAcquisitionProfile Profile { get; }
     public int RemainingStock { get; private set; }
+    public bool IsSpatiallyInspectable => _hasSpatialDeposit;
+    public IReadOnlyList<ResourceDepositBlock> RemainingDepositBlocks => _remainingDepositBlocks.AsReadOnly();
+    public IReadOnlyList<ResourceDepositBlock> ExtractedDepositBlocks => _extractedDepositBlocks.AsReadOnly();
 
     public ResourceSource(ResourceAcquisitionProfile profile, int initialStock)
     {
@@ -136,15 +151,49 @@ public sealed class ResourceSource
         RemainingStock = initialStock;
     }
 
+    /// <summary>
+    /// Creates a finite deposit whose stock is represented by discrete world blocks.
+    /// Each successful capture removes the same number of blocks from the inspectable
+    /// deposit and records them in deterministic extraction order.
+    /// </summary>
+    public ResourceSource(ResourceAcquisitionProfile profile, IEnumerable<ResourceDepositBlock> depositBlocks)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(depositBlocks);
+        var blocks = depositBlocks.ToArray();
+        if (blocks.Any(block => block is null
+            || string.IsNullOrWhiteSpace(block.Id)
+            || block.Resource != profile.Resource))
+            throw new ArgumentException("Every deposit block must have an ID and match the source resource.", nameof(depositBlocks));
+        if (blocks.Select(block => block.Id).Distinct(StringComparer.Ordinal).Count() != blocks.Length)
+            throw new ArgumentException("Deposit block IDs must be unique.", nameof(depositBlocks));
+
+        Profile = profile;
+        _hasSpatialDeposit = true;
+        _remainingDepositBlocks.AddRange(blocks
+            .OrderBy(block => block.Z)
+            .ThenBy(block => block.Y)
+            .ThenBy(block => block.X)
+            .ThenBy(block => block.Id, StringComparer.Ordinal));
+        RemainingStock = _remainingDepositBlocks.Count;
+    }
+
     internal int CaptureInto(Inventory destination, int maximumQuantity)
     {
         ArgumentNullException.ThrowIfNull(destination);
         if (maximumQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(maximumQuantity));
         if (RemainingStock == 0) return 0;
         var quantity = Math.Min(Math.Min(Profile.CaptureRate.UnitsPerWorkCycle, RemainingStock), maximumQuantity);
-        // Preflight the destination before consuming the source reserve.
+        if (_hasSpatialDeposit && _remainingDepositBlocks.Count < quantity)
+            throw new InvalidOperationException("Spatial deposit block count no longer matches its finite stock.");
+        // Preflight the destination before consuming the source reserve or removing blocks.
         destination.EnsureCanAdd(Profile.Resource, quantity);
         destination.Add(Profile.Resource, quantity);
+        if (_hasSpatialDeposit)
+        {
+            _extractedDepositBlocks.AddRange(_remainingDepositBlocks.Take(quantity));
+            _remainingDepositBlocks.RemoveRange(0, quantity);
+        }
         RemainingStock -= quantity;
         return quantity;
     }
