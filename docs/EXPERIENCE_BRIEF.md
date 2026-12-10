@@ -492,3 +492,12 @@ Exact-revision verification for the committed-batch exhibit: Simulation [#404](h
 ## New source-backed exhibit candidate: the four-block underground seam
 
 The Simulation now has an explicit spatial deposit foundation: stable resource-block IDs and scenario coordinates, deterministic removal on successful acquisition, and extracted-block history. A four-unit starter miner test proves that four one-block work cycles remove four deposit records and that a full cargo hold preserves the remaining deposit. This is suitable for a future underground/surface split-screen exhibit once the Pages projection is wired to these records. Do not depict a moving miner, surface emergence, HQ delivery, return trip, or autonomous repeat loop as live behavior yet; those transitions are not part of this slice.
+
+
+## Crane handling and storage-driven network progression
+
+The evidence panel now has a candidate crane sequence: one arriving vehicle carries four blocks; the fixed storage crane commits four separate one-unit transfers, each with its own physical cargo receipt. This is a source-derived deterministic simulation fixture, not a live animated crane or real-time fleet.
+
+The owner-authored storage progression is displayed as configuration: one, two, then three dirt lanes; progressive asphalt conversion and expansion to six asphalt lanes; one-lane-at-a-time conversion to six mag-lev lanes; then three empty player-placeable slots. The panel explicitly labels this as progression data, not an executable upgrade system. The player-authored drag-to-connect and bend-editing experience remains roadmap.
+
+The crane's visible pick/carry/place motion must be driven by committed transfer receipts. A blocked storage-capacity operation must leave the block on the vehicle. Do not present empty lane slots as roads, or claim that a storage upgrade has changed a live route, until the upgrade and route-editing authorities are implemented and tested.
