@@ -91,6 +91,68 @@
                     <button class="command-button" data-testid="deliver-ore" disabled="@(!State.CanDeliverMineOre)" @onclick="DeliverMineOre">DELIVER ORE <span>→</span></button>
                 </div>
             </section>
+            <section class="panel command-panel expansion-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">04 / CAPACITY EXPANSION</p><h2>Build a second mine lane</h2></div>
+                    <span class="panel-index">LEVEL 2</span>
+                </div>
+                @if (!State.SecondLaneProjectCreated)
+                {
+                    <p class="panel-copy">The first paved and staffed lane has brought the mine to level one. Authorize a second independent lane project, deliver its own BridgeKit and RawOre manifest, reuse the crane, then staff a second service hauler.</p>
+                    <button class="command-button primary wide" data-testid="create-second-lane" disabled="@(!State.CanCreateSecondLaneProject)" @onclick="CreateSecondLaneProject">AUTHORIZE SECOND LANE PROJECT</button>
+                }
+                else
+                {
+                    <div class="work-readout">
+                        <div><span>PROJECT STATE</span><strong data-testid="second-lane-project-state">@State.SecondLaneProjectState</strong></div>
+                        <div><span>LANE 02 SURFACE</span><strong data-testid="second-lane-surface">@State.SecondLaneSurface</strong></div>
+                    </div>
+                    <div class="work-track"><span style="width:@SecondLaneWorkPercent%"></span></div>
+                    <div class="order-block">
+                        <div class="order-topline"><span>BRIDGEKIT / 01 UNIT</span><strong class="order-state" data-testid="second-lane-bridgekit-status">@OrderStatus(State.SecondLaneBridgeKitOrder)</strong></div>
+                        <div class="order-actions">
+                            <button class="command-button primary" data-testid="dispatch-second-bridgekit" disabled="@(!State.CanDispatchSecondLaneBridgeKit)" @onclick="DispatchSecondLaneBridgeKit">DISPATCH HAULER</button>
+                            <button class="command-button" data-testid="advance-second-bridgekit" disabled="@(!State.CanAdvanceSecondLaneBridgeKitOrder)" @onclick="AdvanceSecondLaneBridgeKit">@AdvanceOrderLabel(State.SecondLaneBridgeKitOrder) <span>→</span></button>
+                        </div>
+                        @if (State.SecondLaneBridgeKitOrder is { Status: ResourceDeliveryOrderStatus.Blocked } blockedSecondBridge)
+                        {
+                            <p class="order-block-reason">RETRY AVAILABLE / @blockedSecondBridge.BlockReason</p>
+                        }
+                    </div>
+                    <div class="order-block">
+                        <div class="order-topline"><span>RAW ORE / 01 UNIT</span><strong class="order-state" data-testid="second-lane-rawore-status">@OrderStatus(State.SecondLaneRawOreOrder)</strong></div>
+                        <div class="order-actions">
+                            <button class="command-button primary" data-testid="dispatch-second-rawore" disabled="@(!State.CanDispatchSecondLaneRawOre)" @onclick="DispatchSecondLaneRawOre">DISPATCH HAULER</button>
+                            <button class="command-button" data-testid="advance-second-rawore" disabled="@(!State.CanAdvanceSecondLaneRawOreOrder)" @onclick="AdvanceSecondLaneRawOre">@AdvanceOrderLabel(State.SecondLaneRawOreOrder) <span>→</span></button>
+                        </div>
+                        @if (State.SecondLaneRawOreOrder is { Status: ResourceDeliveryOrderStatus.Blocked } blockedSecondRaw)
+                        {
+                            <p class="order-block-reason">RETRY AVAILABLE / @blockedSecondRaw.BlockReason</p>
+                        }
+                    </div>
+                    <p class="panel-copy">ConstructionSystem holds work until both project-bound orders complete. The existing crane is reusable because the first project has reached WorkComplete.</p>
+                    <button class="command-button wide" data-testid="advance-second-lane-construction" disabled="@(!State.CanAdvanceSecondLaneConstruction)" @onclick="AdvanceSecondLaneConstruction">ADVANCE LANE 02 / +1 WORK</button>
+                    <div class="order-actions">
+                        <button class="command-button primary" data-testid="assign-second-hauler" disabled="@(!State.CanAssignSecondServiceHauler)" @onclick="AssignSecondServiceHauler">ASSIGN HAULER 02</button>
+                        <button class="command-button" data-testid="start-dual-lane" disabled="@(!State.CanStartDualLaneDelivery)" @onclick="StartDualLaneDelivery">START DUAL-LANE CYCLE <span>→</span></button>
+                    </div>
+                    <button class="command-button wide" data-testid="advance-all-lanes" disabled="@(!State.CanAdvanceAllLanes)" @onclick="AdvanceAllLanes">ADVANCE ALL LANES / +1 TICK</button>
+                    <div class="work-readout expansion-readout">
+                        <div><span>MINE LEVEL</span><strong data-testid="mine-level">@State.MineLevel</strong></div>
+                        <div><span>DUAL-LANE ORE DELIVERED</span><strong data-testid="dual-lane-delivered">@State.DualLaneDeliveredQuantity</strong></div>
+                    </div>
+                    @if (State.LastDualLaneDeliveries.Count > 0)
+                    {
+                        <ol class="dual-lane-results" data-testid="dual-lane-results">
+                            @foreach (var delivery in State.LastDualLaneDeliveries)
+                            {
+                                <li><span>@delivery.LaneId</span><strong>+@delivery.Delivered RAWORE</strong></li>
+                            }
+                        </ol>
+                    }
+                }
+                <p class="command-footnote">Two logical mine-road lanes share MineRoadSystem.AdvanceAllLanes. This is a deterministic lane tick coordinator, not a collision or junction scheduler.</p>
+            </section>
         </div>
 
             <section class="panel command-panel corridor-panel">
@@ -170,8 +232,16 @@
                     <rect width="720" height="400" fill="url(#yard-grid)" />
                     <path class="haul-route" d="M162 195 L350 195 L532 195" />
                     <path class="mine-route @(State.LaneSurface == "Pavement" ? "paved" : "dirt")" d="M590 300 L590 278 L532 278 L162 278" />
+                    @if (State.SecondLaneProjectCreated)
+                    {
+                        <path class="mine-route mine-route-secondary @(State.SecondLaneSurface == "Pavement" ? "paved" : "dirt")" d="M590 300 L590 294 L532 294 L162 294" />
+                    }
                     <text x="350" y="115" class="route-label" text-anchor="middle">MATERIAL HAUL CIRCUIT</text>
-                    <text x="350" y="330" class="route-label" text-anchor="middle">MINE SERVICE LANE / @State.LaneSurface.ToUpperInvariant()</text>
+                    <text x="350" y="330" class="route-label" text-anchor="middle">MINE LANE 01 / @State.LaneSurface.ToUpperInvariant()</text>
+                    @if (State.SecondLaneProjectCreated)
+                    {
+                        <text x="350" y="348" class="route-label" text-anchor="middle">MINE LANE 02 / @State.SecondLaneSurface?.ToUpperInvariant()</text>
+                    }
 
                     <g class="map-node yard-node">
                         <rect x="48" y="125" width="114" height="98" rx="7" />
@@ -366,6 +436,7 @@
     private int CorridorLaneCount = 1;
 
     private int WorkPercent => State.WorkRequired == 0 ? 0 : State.WorkCompleted * 100 / State.WorkRequired;
+    private int SecondLaneWorkPercent => State.SecondLaneWorkRequired == 0 ? 0 : State.SecondLaneWorkCompleted * 100 / State.SecondLaneWorkRequired;
 
     protected override void OnInitialized()
     {
@@ -416,14 +487,16 @@
     {
         "yard-bridgekit-hauler" => 178,
         "yard-rawore-hauler" => 195,
-        _ => 212
+        "yard-service-hauler" => 212,
+        _ => 230
     };
 
     private static string FriendlyVehicle(string id) => id switch
     {
         "yard-bridgekit-hauler" => "BridgeKit Hauler",
         "yard-rawore-hauler" => "RawOre Hauler",
-        _ => "Mine Service Hauler"
+        "yard-service-hauler-2" => "Mine Service Hauler 02",
+        _ => "Mine Service Hauler 01"
     };
 
     private static string FriendlyNode(string nodeId) => nodeId switch
@@ -438,7 +511,8 @@
     {
         "yard-bridgekit-hauler" => "BRIDGEKIT",
         "yard-rawore-hauler" => "RAW ORE",
-        _ => "SERVICE"
+        "yard-service-hauler-2" => "SERVICE 02",
+        _ => "SERVICE 01"
     };
 
     private void Execute(Action command, string success)
@@ -496,6 +570,15 @@
     private void AdvanceConstruction() => Execute(() => Session.AdvanceConstruction(), "ConstructionSystem evaluated the manifest and advanced or held work.");
     private void AssignServiceHauler() => Execute(Session.AssignServiceHauler, "Service hauler assigned to the completed mine lane.");
     private void DeliverMineOre() => Execute(() => Session.DeliverMineOre(), "MineRoadSystem completed one extraction and delivery cycle.");
+    private void CreateSecondLaneProject() => Execute(() => Session.CreateSecondLaneProject(), "Second lane project approved and bound to its own dirt lane.");
+    private void DispatchSecondLaneBridgeKit() => Execute(() => Session.DispatchSecondLaneBridgeKit(), "Second-lane BridgeKit order accepted.");
+    private void DispatchSecondLaneRawOre() => Execute(() => Session.DispatchSecondLaneRawOre(), "Second-lane RawOre order accepted.");
+    private void AdvanceSecondLaneBridgeKit() => Execute(() => Session.AdvanceSecondLaneBridgeKitOrder("second-bridge-" + Guid.NewGuid().ToString("N")), "Second-lane BridgeKit order advanced.");
+    private void AdvanceSecondLaneRawOre() => Execute(() => Session.AdvanceSecondLaneRawOreOrder("second-raw-" + Guid.NewGuid().ToString("N")), "Second-lane RawOre order advanced.");
+    private void AdvanceSecondLaneConstruction() => Execute(() => Session.AdvanceSecondLaneConstruction(), "Second-lane construction advanced or held by its manifest.");
+    private void AssignSecondServiceHauler() => Execute(Session.AssignSecondServiceHauler, "Second service hauler assigned; mine level recalculated.");
+    private void StartDualLaneDelivery() => Execute(Session.StartDualLaneDelivery, "Both service lanes started independent extraction trips.");
+    private void AdvanceAllLanes() => Execute(() => Session.AdvanceAllLanes(1), "Shared mine-lane tick advanced.");
 
     private void ResetSession()
     {
