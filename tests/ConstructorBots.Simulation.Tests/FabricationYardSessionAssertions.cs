@@ -91,5 +91,6 @@ internal static class FabricationYardSessionAssertions
             && complete.YardRawOre == 1
             && complete.MineLevel == 1,
             "the player-operated scenario must finish with a real mine-to-warehouse delivery through MineRoadSystem");
+        Console.WriteLine("PASS: FabricationYardSession visitor commands use the authoritative delivery, construction, and mine-road authorities.");
     }
 }
