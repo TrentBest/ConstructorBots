@@ -1991,9 +1991,9 @@ function loadScenarioProjection() {
         const title = document.createElement("strong");
         title.textContent = "STORAGE LEVEL " + step.upgradeLevel;
         const detail = document.createElement("span");
-        detail.textContent = step.DirtLanes + " DIRT · " + step.AsphaltLanes + " ASPHALT · "
-          + step.MagLevLanes + " MAG-LEV"
-          + (step.EmptyPlayerPlacedLaneSlots ? " · " + step.EmptyPlayerPlacedLaneSlots + " EMPTY PLAYER-PLACED SLOTS" : "");
+        detail.textContent = step.dirtLanes + " DIRT · " + step.asphaltLanes + " ASPHALT · "
+          + step.magLevLanes + " MAG-LEV"
+          + (step.emptyPlayerPlacedLaneSlots ? " · " + step.emptyPlayerPlacedLaneSlots + " EMPTY PLAYER-PLACED SLOTS" : "");
         item.append(title, detail);
         traversalList.append(item);
       });
