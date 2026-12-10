@@ -441,7 +441,7 @@ jobs:
           ]
           assert timeline[0]["orderStatus"] == "Accepted"
           assert timeline[1]["bridgeKitAtSite"] == 2 and timeline[1]["rawOreAtSite"] == 0
-          assert timeline[1]["projectState"] == "WaitingForMaterials"
+          assert timeline[1]["projectState"] == "WaitingForEquipment"
           assert timeline[2]["projectState"] == "WaitingForMaterials"
           assert timeline[2]["workCompleted"] == 0 and timeline[2]["laneSurface"] == "Dirt"
           assert timeline[2]["materialsCommitted"] is False
