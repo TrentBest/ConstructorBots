@@ -28,6 +28,33 @@ internal static class FabricationYardSessionAssertions
             && initial.LiveTrackSegmentCount == 2,
             "a fresh Fabrication Yard session starts with an approved project, dirt lane, and no dispatched orders");
 
+        var blockedBridgeOrder = new ResourceDeliveryOrderSnapshot(
+            "blocked-bridgekit", ResourceDeliveryOrderStatus.Blocked, "bridgekit-hauler",
+            "bridgekit-source", "construction-site", ResourceKind.BridgeKit, 2, 1, "yard",
+            null, "blocked-op-1", "receiver capacity is full", null, null, FabricationYardSession.ProjectId);
+        var blockedRawOrder = blockedBridgeOrder with
+        {
+            OrderId = "blocked-rawore",
+            Resource = ResourceKind.RawOre,
+            PlannedQuantity = 1,
+            AcquiredQuantity = 0
+        };
+        var blockedOrdersSnapshot = initial with
+        {
+            BridgeKitOrder = blockedBridgeOrder,
+            RawOreOrder = blockedRawOrder
+        };
+        Check(blockedOrdersSnapshot.CanAdvanceBridgeKitOrder
+            && blockedOrdersSnapshot.CanAdvanceRawOreOrder,
+            "blocked delivery orders remain retryable because the simulation resumes their prior phase with a new operation ID");
+        var upgradingPavedLane = initial with
+        {
+            LaneSurface = RoadSurface.Pavement.ToString(),
+            LaneIsUpgrading = true
+        };
+        Check(!upgradingPavedLane.CanAssignServiceHauler,
+            "the visitor cannot assign a service hauler while a paved lane is still being upgraded");
+
         var firstCorridor = session.DraftRoadCorridor(
             viaX: 1, viaY: 1, viaZ: 0, endX: 2, endY: 0, endZ: 0,
             RoadTechnology.Asphalt, laneCount: 2);
