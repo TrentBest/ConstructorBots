@@ -1,0 +1,273 @@
+@page "/"
+@inject FabricationYardSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Fabrication Yard | ConstructorBots Execution</PageTitle>
+
+<main class="yard-shell">
+    <header class="yard-header">
+        <a class="brand" href="../../" aria-label="Return to ConstructorBots Execution">
+            <span class="brand-mark">CB</span>
+            <span>CONSTRUCTOR<span class="brand-muted">BOTS</span><small>EXECUTION / FABRICATION YARD</small></span>
+        </a>
+        <div class="runtime-stamp"><span class="runtime-light"></span> LIVE LOCAL SIMULATION <span class="stamp-divider">/</span> IN-MEMORY SESSION</div>
+    </header>
+
+    <section class="yard-intro">
+        <div>
+            <p class="eyebrow">FIELD OPERATIONS // SECTOR 01</p>
+            <h1>Build the road.<br /><span>Bring the mine online.</span></h1>
+            <p class="intro-copy">You command a small construction yard. Dispatch finite materials, keep the manifest honest, advance the crane crew, then staff the completed lane. Every command mutates the C# simulation running in this browser.</p>
+        </div>
+        <div class="intro-readout">
+            <span class="readout-label">SESSION STATE</span>
+            <strong>VOLATILE / LOCAL</strong>
+            <span>Refresh or reset to start a new yard.</span>
+        </div>
+    </section>
+
+    <section class="yard-layout" aria-label="Fabrication Yard operations">
+        <div class="operations-column">
+            <section class="panel command-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">01 / LOGISTICS</p><h2>Dispatch the manifest</h2></div>
+                    <span class="panel-index">ORDERS</span>
+                </div>
+                <p class="panel-copy">The approved paving project requires <b>2 BridgeKit</b> and <b>1 RawOre</b>. Each order uses a separate hauler, a finite source, and the real delivery-order lifecycle.</p>
+
+                <div class="order-block">
+                    <div class="order-topline"><span>BRIDGEKIT / 02 UNITS</span><strong class="order-state">@OrderStatus(State.BridgeKitOrder)</strong></div>
+                    <div class="order-actions">
+                        <button class="command-button primary" disabled="@(State.BridgeKitOrder is not null)" @onclick="DispatchBridgeKit">DISPATCH HAULER</button>
+                        <button class="command-button" disabled="@(!State.CanAdvanceBridgeKitOrder)" @onclick="AdvanceBridgeKit">ADVANCE ORDER <span>→</span></button>
+                    </div>
+                </div>
+
+                <div class="order-block">
+                    <div class="order-topline"><span>RAW ORE / 01 UNIT</span><strong class="order-state">@OrderStatus(State.RawOreOrder)</strong></div>
+                    <div class="order-actions">
+                        <button class="command-button primary" disabled="@(State.RawOreOrder is not null)" @onclick="DispatchRawOre">DISPATCH HAULER</button>
+                        <button class="command-button" disabled="@(!State.CanAdvanceRawOreOrder)" @onclick="AdvanceRawOre">ADVANCE ORDER <span>→</span></button>
+                    </div>
+                </div>
+                <div class="command-footnote">Each ADVANCE applies one idempotent operation to the selected order. You decide which resource moves first.</div>
+            </section>
+
+            <section class="panel command-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">02 / CONSTRUCTION</p><h2>Authorize the work</h2></div>
+                    <span class="panel-index">CRANE</span>
+                </div>
+                <div class="work-readout">
+                    <div><span>PROJECT STATE</span><strong>@State.ProjectState</strong></div>
+                    <div><span>WORK COMPLETED</span><strong>@State.WorkCompleted / @State.WorkRequired</strong></div>
+                </div>
+                <div class="work-track"><span style="width:@WorkPercent%"></span></div>
+                <p class="panel-copy">Try advancing work before the full manifest arrives: ConstructionSystem will hold the project at WaitingForMaterials. The lane remains dirt until the crane completes every work unit.</p>
+                <button class="command-button primary wide" disabled="@(!State.CanAdvanceConstruction)" @onclick="AdvanceConstruction">ADVANCE CONSTRUCTION +1 WORK UNIT</button>
+            </section>
+
+            <section class="panel command-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">03 / OPERATIONS</p><h2>Commission the mine lane</h2></div>
+                    <span class="panel-index">MINE</span>
+                </div>
+                <div class="work-readout">
+                    <div><span>LANE SURFACE</span><strong>@State.LaneSurface</strong></div>
+                    <div><span>DERIVED MINE LEVEL</span><strong>@State.MineLevel</strong></div>
+                </div>
+                <p class="panel-copy">Paving alone does not create production capacity. Assign the service hauler to the completed lane, then run a real extraction and delivery cycle.</p>
+                <div class="order-actions">
+                    <button class="command-button primary" disabled="@(!State.CanAssignServiceHauler)" @onclick="AssignServiceHauler">ASSIGN HAULER</button>
+                    <button class="command-button" disabled="@(!State.CanDeliverMineOre)" @onclick="DeliverMineOre">DELIVER ORE <span>→</span></button>
+                </div>
+            </section>
+        </div>
+
+        <div class="world-column">
+            <section class="panel world-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">LIVE WORLD / SIMULATION STATE</p><h2>Yard operations map</h2></div>
+                    <span class="panel-index">NOT TO SCALE</span>
+                </div>
+                <div class="world-legend"><span><i class="legend-dot source"></i> FINITE DEPOSIT</span><span><i class="legend-dot facility"></i> FACILITY</span><span><i class="legend-dot vehicle"></i> VEHICLE</span></div>
+                <svg class="yard-map" viewBox="0 0 720 400" role="img" aria-label="Live schematic of the yard warehouse, finite material deposit, construction site, mine, and road lane.">
+                    <defs>
+                        <pattern id="yard-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M 28 0 L 0 0 0 28" fill="none" stroke="#263a43" stroke-width="1" opacity=".48" /></pattern>
+                    </defs>
+                    <rect width="720" height="400" fill="url(#yard-grid)" />
+                    <path class="haul-route" d="M105 195 L350 195 L590 195" />
+                    <path class="mine-route @(State.LaneSurface == "Pavement" ? "paved" : "dirt")" d="M590 278 L105 278" />
+                    <text x="350" y="168" class="route-label" text-anchor="middle">MATERIAL HAUL CIRCUIT</text>
+                    <text x="350" y="312" class="route-label" text-anchor="middle">MINE SERVICE LANE / @State.LaneSurface.ToUpperInvariant()</text>
+
+                    <g class="map-node yard-node">
+                        <rect x="48" y="125" width="114" height="98" rx="7" />
+                        <path d="M68 157 L105 137 L142 157" />
+                        <rect x="75" y="159" width="60" height="43" />
+                        <text x="105" y="246" text-anchor="middle">YARD</text>
+                        <text x="105" y="264" text-anchor="middle" class="node-sub">WAREHOUSE</text>
+                    </g>
+                    <g class="map-node deposit-node">
+                        <circle cx="350" cy="195" r="49" />
+                        <path d="M319 204 L337 174 L353 192 L369 166 L385 204 Z" />
+                        <text x="350" y="267" text-anchor="middle">FINITE DEPOSIT</text>
+                        <text x="350" y="285" text-anchor="middle" class="node-sub">BK @State.BridgeKitSourceRemaining / ORE @State.RawOreSourceRemaining</text>
+                    </g>
+                    <g class="map-node site-node">
+                        <rect x="532" y="125" width="116" height="98" rx="7" />
+                        <path d="M548 159 L590 138 L632 159" />
+                        <rect x="554" y="160" width="72" height="42" />
+                        <path d="M572 160 V145 H607 V160" />
+                        <text x="590" y="246" text-anchor="middle">FABRICATION</text>
+                        <text x="590" y="264" text-anchor="middle" class="node-sub">SITE / MINE</text>
+                    </g>
+                    <g class="vehicle-markers">
+                        @foreach (var vehicle in State.Vehicles)
+                        {
+                            <g transform="translate(@VehicleX(vehicle.NodeId), 195)">
+                                <circle r="13" class="vehicle-halo" />
+                                <rect x="-8" y="-5" width="16" height="10" rx="2" class="vehicle-core" />
+                                <text x="0" y="-22" text-anchor="middle" class="vehicle-label">@ShortVehicle(vehicle.Id)</text>
+                            </g>
+                        }
+                    </g>
+                    <g class="mine-status">
+                        <circle cx="590" cy="278" r="20" />
+                        <path d="M578 282 L590 263 L602 282" />
+                        <text x="590" y="352" text-anchor="middle">MINE LEVEL @State.MineLevel</text>
+                        <text x="590" y="370" text-anchor="middle" class="node-sub">STOCK @State.MineStock</text>
+                    </g>
+                    <g class="lane-status">
+                        <rect x="48" y="268" width="114" height="20" rx="3" />
+                        <text x="105" y="334" text-anchor="middle">YARD STOCK</text>
+                        <text x="105" y="352" text-anchor="middle" class="node-sub">RAW ORE @State.YardRawOre</text>
+                    </g>
+                </svg>
+                <div class="world-caption"><span>SIMULATION SNAPSHOT / LIVE IN THIS TAB</span><span>COORDINATE SCHEMATIC / NOT A SPATIAL SURVEY</span></div>
+            </section>
+
+            <section class="panel inventory-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">RESOURCE LEDGER</p><h2>Material balance</h2></div>
+                    <span class="panel-index">LIVE</span>
+                </div>
+                <div class="inventory-grid">
+                    <div><span>SITE / BRIDGEKIT</span><strong>@State.BridgeKitAtSite</strong><small>2 REQUIRED</small></div>
+                    <div><span>SITE / RAW ORE</span><strong>@State.RawOreAtSite</strong><small>1 REQUIRED</small></div>
+                    <div><span>DEPOSIT / BRIDGEKIT</span><strong>@State.BridgeKitSourceRemaining</strong><small>5 INITIAL</small></div>
+                    <div><span>DEPOSIT / RAW ORE</span><strong>@State.RawOreSourceRemaining</strong><small>3 INITIAL</small></div>
+                </div>
+                <div class="commitment-line"><span>MATERIAL COMMITMENT</span><strong>@(State.MaterialsCommitted ? "COMMITTED" : "NOT COMMITTED")</strong></div>
+            </section>
+
+            <section class="panel fleet-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">FLEET STATUS</p><h2>Vehicles in the yard</h2></div>
+                    <span class="panel-index">@State.Vehicles.Count UNITS</span>
+                </div>
+                @foreach (var vehicle in State.Vehicles)
+                {
+                    <div class="fleet-row">
+                        <div><strong>@vehicle.Id</strong><span>@vehicle.NodeId</span></div>
+                        <div class="fleet-meter"><span>BATTERY</span><b>@vehicle.Energy / @vehicle.BatteryCapacity</b></div>
+                        <div class="fleet-meter"><span>CARGO</span><b>@vehicle.CargoCount</b></div>
+                    </div>
+                }
+            </section>
+        </div>
+    </section>
+
+    <section class="feedback-strip" aria-live="polite">
+        @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+        {
+            <span class="feedback-error">COMMAND REJECTED / @ErrorMessage</span>
+        }
+        else if (!string.IsNullOrWhiteSpace(FeedbackMessage))
+        {
+            <span class="feedback-success">COMMAND ACCEPTED / @FeedbackMessage</span>
+        }
+        else
+        {
+            <span>AWAITING COMMAND / ALL STATE CHANGES ARE APPLIED BY THE C# SIMULATION.</span>
+        }
+        <button class="reset-button" @onclick="ResetSession">RESET SESSION ↻</button>
+    </section>
+
+    <section class="event-panel panel">
+        <div class="panel-heading"><div><p class="eyebrow">AUTHORITATIVE EVENT TRACE</p><h2>Recent simulation events</h2></div><span class="panel-index">LAST 12</span></div>
+        <ol class="event-list">
+            @foreach (var item in State.RecentEvents.Reverse())
+            {
+                <li>@item</li>
+            }
+        </ol>
+    </section>
+
+    <footer class="yard-footer">
+        <span>CONSTRUCTORBOTS / EXECUTION</span>
+        <span>THE SIMULATION IS AUTHORITATIVE. THIS BROWSER SESSION IS EPHEMERAL.</span>
+    </footer>
+</main>
+
+@code {
+    private FabricationYardSnapshot State = default!;
+    private string? FeedbackMessage;
+    private string? ErrorMessage;
+
+    private int WorkPercent => State.WorkRequired == 0 ? 0 : State.WorkCompleted * 100 / State.WorkRequired;
+
+    protected override void OnInitialized()
+    {
+        Refresh();
+    }
+
+    private static string OrderStatus(ResourceDeliveryOrderSnapshot? order) =>
+        order?.Status.ToString().ToUpperInvariant() ?? "NOT DISPATCHED";
+
+    private static int VehicleX(string nodeId) => nodeId switch
+    {
+        "yard" => 105,
+        "deposit" => 350,
+        "construction-site" => 590,
+        _ => 105
+    };
+
+    private static string ShortVehicle(string id) => id switch
+    {
+        "yard-bridgekit-hauler" => "BRIDGEKIT",
+        "yard-rawore-hauler" => "RAW ORE",
+        _ => "SERVICE"
+    };
+
+    private void Execute(Action command, string success)
+    {
+        try
+        {
+            command();
+            FeedbackMessage = success;
+            ErrorMessage = null;
+        }
+        catch (Exception exception)
+        {
+            FeedbackMessage = null;
+            ErrorMessage = exception.Message;
+        }
+        Refresh();
+    }
+
+    private void DispatchBridgeKit() => Execute(() => Session.DispatchBridgeKit(), "BridgeKit order accepted by the simulation.");
+    private void DispatchRawOre() => Execute(() => Session.DispatchRawOre(), "RawOre order accepted by the simulation.");
+    private void AdvanceBridgeKit() => Execute(() => Session.AdvanceBridgeKitOrder("bridge-" + Guid.NewGuid().ToString("N")), "BridgeKit order advanced one authoritative operation.");
+    private void AdvanceRawOre() => Execute(() => Session.AdvanceRawOreOrder("raw-" + Guid.NewGuid().ToString("N")), "RawOre order advanced one authoritative operation.");
+    private void AdvanceConstruction() => Execute(() => Session.AdvanceConstruction(), "ConstructionSystem evaluated the manifest and advanced or held work.");
+    private void AssignServiceHauler() => Execute(Session.AssignServiceHauler, "Service hauler assigned to the completed mine lane.");
+    private void DeliverMineOre() => Execute(() => Session.DeliverMineOre(), "MineRoadSystem completed one extraction and delivery cycle.");
+
+    private void ResetSession()
+    {
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+
+    private void Refresh() => State = Session.Snapshot();
+}
