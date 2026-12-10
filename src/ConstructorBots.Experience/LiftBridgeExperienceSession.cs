@@ -30,8 +30,8 @@ public sealed record LiftBridgeExperienceSnapshot(
     public bool CanAdvanceTrafficTick =>
         Occupant is not null
         || QueuedCount > 0
-        || State is nameof(LiftBridgeState.DrainingTraffic)
-            or nameof(LiftBridgeState.LoweringToTraffic);
+        || State == nameof(LiftBridgeState.DrainingTraffic)
+        || State == nameof(LiftBridgeState.LoweringToTraffic);
 
     public bool CanQueueTransit(string vehicleId)
     {
