@@ -217,8 +217,10 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     const portText = await readText(page, ".scenario-port-panel");
     assert(portText.includes("TYPED FACILITY PORTS") && portText.includes("READY")
       && portText.includes("ore-supplier/ore-out") && portText.includes("refinery/ore-in")
-      && portText.includes("NO CARGO TELEPORT") && portText.includes("NO PRODUCTION CLOCK"),
-      "main Pages report must expose source-derived typed port topology, batch readiness, and the physical-transfer boundary");
+      && portText.includes("BATCH COMMITTED") && portText.includes("RefinedAlloy × 2")
+      && portText.includes("RawOre × 1") && portText.includes("0 CARGO RECEIPTS CREATED")
+      && portText.includes("NO PRODUCTION CLOCK"),
+      "main Pages report must expose the committed C# batch receipt, resulting inventory, and physical-transfer boundary");
     await page.locator(".junction-recovery-scene").screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery-exhibit.png" });
     await page.locator(".mine-expansion-scene").screenshot({ path: "_site/fabrication-yard/smoke-mine-level-two-exhibit.png" });
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
