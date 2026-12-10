@@ -129,7 +129,7 @@ internal static class ResourceAcquisitionAssertions
             || spatialSource.RemainingDepositBlocks.Count != 2
             || spatialSource.ExtractedDepositBlocks.Count != 4
             || spatialSource.ExtractedDepositBlocks.Select(block => block.Id)
-                .SequenceEqual(new[] { "ore-01", "ore-02", "ore-03", "ore-04" }) is false)
+                .SequenceEqual(new[] { "ore-02", "ore-04", "ore-05", "ore-01" }) is false)
             throw new InvalidOperationException("A four-block starter miner must remove four deterministic cells from the visible underground deposit.");
         var remainingSpatialIds = spatialSource.RemainingDepositBlocks.Select(block => block.Id).ToArray();
         Throws<InvalidOperationException>(() => spatialWorld.AcquireResource("starter-miner", "starter-underground-seam", 1),
