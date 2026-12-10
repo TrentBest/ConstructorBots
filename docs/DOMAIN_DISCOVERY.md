@@ -465,3 +465,10 @@ Simulation [#378](https://github.com/TrentBest/ConstructorBots/actions/runs/4845
 The first runtime slice is deliberately narrow: one port per resource and direction on a facility, one connection per endpoint, matching-resource edges only, and deterministic TrackNetwork route evidence. Physical deliveries still require the existing vehicle/order/cargo-receipt lifecycle. No automatic inventory sharing, transport dispatch, timed production, or factory output configuration is implied.
 
 Exact-revision verification for this slice: Simulation [#398](https://github.com/TrentBest/ConstructorBots/actions/runs/48469613185) passed the .NET 10 build and deterministic assertions at source `4ef583aca32bda8eb5d6ca50b474f9024901ac48`. Pages [#673](https://github.com/TrentBest/ConstructorBots/actions/runs/48469613578) passed static validation, source-derived C# projection, Blazor WebAssembly publish, and Chromium acceptance at the same source; artifact [16364249825](https://github.com/TrentBest/ConstructorBots/actions/runs/48469613578#artifacts) uploaded (20.5 MB; SHA-256 `79194fdb759dd6762057f1ec161e427c177ac7df39a30c88b363503f63319393`). The deploy job was skipped; public Pages was not changed.
+
+
+## Explicit industrial batch command
+
+Typed facility ports now support an explicit synchronous processing command at a refinery. The caller supplies the facility, immutable recipe, batch count, and operation ID. Readiness enforces input stock, input/output port buffers, per-operation transfer ceilings, and aggregate inventory capacity before the existing atomic recipe mutation is applied. A replay-safe production receipt captures the consumed inputs, primary outputs, byproducts, and resulting local inventory.
+
+This is not an autonomous factory. There is no production clock, queue, scheduler, implicit port transfer, shared inventory, or cargo movement. Suppliers must still be delivered to physically by existing vehicle/delivery-order mechanisms; produced stock must likewise be loaded and delivered through those mechanisms. This keeps ConstructorBots' industrial processing authority distinct from its physical logistics authority.
