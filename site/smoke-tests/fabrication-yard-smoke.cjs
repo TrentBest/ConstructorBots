@@ -110,8 +110,9 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert(reportResponse && reportResponse.ok(), "main scenario report did not return HTTP success");
     await page.locator('[data-testid="junction-recovery-timeline"]').waitFor({ state: "attached", timeout: 30000 });
     const recoveryText = await readText(page, '[data-testid="junction-recovery-timeline"]');
-    assert(recoveryText.includes("CANCELLED") && recoveryText.includes("RE-REQUESTED") && recoveryText.includes("RESUMED"),
-      "main Pages report must expose the source-derived reservation interruption/recovery timeline");
+    assert(recoveryText.includes("CANCELLED") && recoveryText.includes("RE-REQUESTED")
+      && recoveryText.includes("Fresh reservation granted") && recoveryText.includes("RESUMED"),
+      "main Pages report must expose cancellation, safe grant, and reservation recovery stages");
     assert.equal(await page.locator('[data-testid="junction-recovery-timeline"] li').count(), 4);
     await page.screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery.png", fullPage: true });
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
