@@ -36,18 +36,18 @@
                 <p class="panel-copy">The approved paving project requires <b>2 BridgeKit</b> and <b>1 RawOre</b>. Each order uses a separate hauler, a finite source, and the real delivery-order lifecycle.</p>
 
                 <div class="order-block">
-                    <div class="order-topline"><span>BRIDGEKIT / 02 UNITS</span><strong class="order-state">@OrderStatus(State.BridgeKitOrder)</strong></div>
+                    <div class="order-topline"><span>BRIDGEKIT / 02 UNITS</span><strong class="order-state" data-testid="bridgekit-status">@OrderStatus(State.BridgeKitOrder)</strong></div>
                     <div class="order-actions">
-                        <button class="command-button primary" disabled="@(State.BridgeKitOrder is not null)" @onclick="DispatchBridgeKit">DISPATCH HAULER</button>
-                        <button class="command-button" disabled="@(!State.CanAdvanceBridgeKitOrder)" @onclick="AdvanceBridgeKit">ADVANCE ORDER <span>→</span></button>
+                        <button class="command-button primary" data-testid="dispatch-bridgekit" disabled="@(State.BridgeKitOrder is not null)" @onclick="DispatchBridgeKit">DISPATCH HAULER</button>
+                        <button class="command-button" data-testid="advance-bridgekit" disabled="@(!State.CanAdvanceBridgeKitOrder)" @onclick="AdvanceBridgeKit">ADVANCE ORDER <span>→</span></button>
                     </div>
                 </div>
 
                 <div class="order-block">
-                    <div class="order-topline"><span>RAW ORE / 01 UNIT</span><strong class="order-state">@OrderStatus(State.RawOreOrder)</strong></div>
+                    <div class="order-topline"><span>RAW ORE / 01 UNIT</span><strong class="order-state" data-testid="rawore-status">@OrderStatus(State.RawOreOrder)</strong></div>
                     <div class="order-actions">
-                        <button class="command-button primary" disabled="@(State.RawOreOrder is not null)" @onclick="DispatchRawOre">DISPATCH HAULER</button>
-                        <button class="command-button" disabled="@(!State.CanAdvanceRawOreOrder)" @onclick="AdvanceRawOre">ADVANCE ORDER <span>→</span></button>
+                        <button class="command-button primary" data-testid="dispatch-rawore" disabled="@(State.RawOreOrder is not null)" @onclick="DispatchRawOre">DISPATCH HAULER</button>
+                        <button class="command-button" data-testid="advance-rawore" disabled="@(!State.CanAdvanceRawOreOrder)" @onclick="AdvanceRawOre">ADVANCE ORDER <span>→</span></button>
                     </div>
                 </div>
                 <div class="command-footnote">Each ADVANCE applies one idempotent operation to the selected order. You decide which resource moves first.</div>
@@ -59,12 +59,12 @@
                     <span class="panel-index">CRANE</span>
                 </div>
                 <div class="work-readout">
-                    <div><span>PROJECT STATE</span><strong>@State.ProjectState</strong></div>
+                    <div><span>PROJECT STATE</span><strong data-testid="project-state">@State.ProjectState</strong></div>
                     <div><span>WORK COMPLETED</span><strong>@State.WorkCompleted / @State.WorkRequired</strong></div>
                 </div>
                 <div class="work-track"><span style="width:@WorkPercent%"></span></div>
                 <p class="panel-copy">Try advancing work before the full manifest arrives: ConstructionSystem will hold the project at WaitingForMaterials. The lane remains dirt until the crane completes every work unit.</p>
-                <button class="command-button primary wide" disabled="@(!State.CanAdvanceConstruction)" @onclick="AdvanceConstruction">ADVANCE CONSTRUCTION +1 WORK UNIT</button>
+                <button class="command-button primary wide" data-testid="advance-construction" disabled="@(!State.CanAdvanceConstruction)" @onclick="AdvanceConstruction">ADVANCE CONSTRUCTION +1 WORK UNIT</button>
             </section>
 
             <section class="panel command-panel">
@@ -73,13 +73,13 @@
                     <span class="panel-index">MINE</span>
                 </div>
                 <div class="work-readout">
-                    <div><span>LANE SURFACE</span><strong>@State.LaneSurface</strong></div>
+                    <div><span>LANE SURFACE</span><strong data-testid="lane-surface">@State.LaneSurface</strong></div>
                     <div><span>DERIVED MINE LEVEL</span><strong>@State.MineLevel</strong></div>
                 </div>
                 <p class="panel-copy">Paving alone does not create production capacity. Assign the service hauler to the completed lane, then run a real extraction and delivery cycle.</p>
                 <div class="order-actions">
-                    <button class="command-button primary" disabled="@(!State.CanAssignServiceHauler)" @onclick="AssignServiceHauler">ASSIGN HAULER</button>
-                    <button class="command-button" disabled="@(!State.CanDeliverMineOre)" @onclick="DeliverMineOre">DELIVER ORE <span>→</span></button>
+                    <button class="command-button primary" data-testid="assign-hauler" disabled="@(!State.CanAssignServiceHauler)" @onclick="AssignServiceHauler">ASSIGN HAULER</button>
+                    <button class="command-button" data-testid="deliver-ore" disabled="@(!State.CanDeliverMineOre)" @onclick="DeliverMineOre">DELIVER ORE <span>→</span></button>
                 </div>
             </section>
         </div>
@@ -141,7 +141,7 @@
                     <g class="lane-status">
                         <rect x="48" y="268" width="114" height="20" rx="3" />
                         <text x="105" y="334" text-anchor="middle">YARD STOCK</text>
-                        <text x="105" y="352" text-anchor="middle" class="node-sub">RAW ORE @State.YardRawOre</text>
+                        <text x="105" y="352" text-anchor="middle" class="node-sub" data-testid="yard-rawore">@State.YardRawOre</text>
                     </g>
                 </svg>
                 <div class="world-caption"><span>SIMULATION SNAPSHOT / LIVE IN THIS TAB</span><span>COORDINATE SCHEMATIC / NOT A SPATIAL SURVEY</span></div>
