@@ -126,14 +126,16 @@
                             @for (var index = 0; index < corridor.Waypoints.Count; index++)
                             {
                                 var point = corridor.Waypoints[index];
-                                <circle class="corridor-preview-node" cx="@SvgNumber(CorridorX(corridor.Waypoints, index))" cy="@SvgNumber(CorridorY(corridor.Waypoints, index))" r="5" />
-                                <text class="corridor-preview-label" x="@SvgNumber(CorridorX(corridor.Waypoints, index))" y="@SvgNumber(CorridorY(corridor.Waypoints, index) - 11)" text-anchor="middle">@(index == 0 ? "YARD" : index == corridor.Waypoints.Count - 1 ? "MINE" : "VIA")</text>
+                                <g role="img" aria-label="@CorridorPointLabel(index, corridor.Waypoints.Count)">
+                                    <circle class="corridor-preview-node" cx="@SvgNumber(CorridorX(corridor.Waypoints, index))" cy="@SvgNumber(CorridorY(corridor.Waypoints, index))" r="5" />
+                                </g>
                             }
                         </svg>
                         <ol class="corridor-waypoints">
-                            @foreach (var point in corridor.Waypoints)
+                            @for (var index = 0; index < corridor.Waypoints.Count; index++)
                             {
-                                <li><span>@point.X, @point.Y, @point.Z</span></li>
+                                var point = corridor.Waypoints[index];
+                                <li><span>@CorridorPointLabel(index, corridor.Waypoints.Count) · @point.X, @point.Y, @point.Z</span></li>
                             }
                         </ol>
                         <small>TOP-DOWN LOCAL GRID / Z REMAINS IN THE READOUT · @corridor.CoordinateFrameId / @corridor.LengthUnitId · @corridor.PhysicalFeasibility</small>
@@ -306,6 +308,9 @@
         var span = maximum - minimum;
         return span == 0 ? 70 : 112 - (((double)points[index].Y - minimum) / span * 84);
     }
+
+    private static string CorridorPointLabel(int index, int count) =>
+        index == 0 ? "YARD" : index == count - 1 ? "MINE" : "VIA";
 
     private static string SvgNumber(double value) =>
         value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
