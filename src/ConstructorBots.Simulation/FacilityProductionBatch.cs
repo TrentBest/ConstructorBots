@@ -87,7 +87,7 @@ public sealed partial class Simulation
     private static IReadOnlyDictionary<ResourceKind, int> Freeze(
         IReadOnlyDictionary<ResourceKind, int> lines) =>
         new System.Collections.ObjectModel.ReadOnlyDictionary<ResourceKind, int>(
-            new SortedDictionary<ResourceKind, int>(lines));
+            new SortedDictionary<ResourceKind, int>(lines.ToDictionary(item => item.Key, item => item.Value)));
 
     private static bool SameLines(
         IReadOnlyDictionary<ResourceKind, int> left,
