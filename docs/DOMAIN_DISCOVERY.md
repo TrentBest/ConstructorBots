@@ -475,3 +475,9 @@ This is not an autonomous factory. There is no production clock, queue, schedule
 
 
 Exact-revision industrial batch evidence: Simulation [#404](https://github.com/TrentBest/ConstructorBots/actions/runs/48477292749) and Pages [#682](https://github.com/TrentBest/ConstructorBots/actions/runs/48477293428) passed at `e5c609de309712bb3bfd7859649375c659570397`. The Pages artifact [16369396715](https://github.com/TrentBest/ConstructorBots/actions/runs/48477293428#artifacts) was uploaded; deployment was skipped.
+
+## Spatially inspectable mining deposits — implemented foundation
+
+A finite mine may now use discrete ResourceDepositBlock records rather than only an aggregate stock count. Each block has a stable identity, resource kind, and scenario-owned X/Y/Z coordinate. Acquisition removes captured blocks from the remaining underground set only after destination inventory capacity has been preflighted; extracted blocks are retained as an inspectable history. Ordering is deterministic (depth, row, column, then ID). A four-capacity starter-miner fixture proves four one-block work cycles deplete exactly four blocks and that a full hold cannot remove a fifth. Existing scalar-stock sources remain supported.
+
+**Not yet implemented:** generated voxel terrain, geometric excavation/cut surfaces, underground camera/rendering, starter off-road chassis and tool-slot placement, player-drawn route assignment, surface emergence, physical delivery to headquarters, return-to-face routing, or a repeated mining policy. The new records are authoritative simulation data for a future observer; they are not themselves a rendered underground view.
