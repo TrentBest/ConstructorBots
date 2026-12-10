@@ -34,7 +34,7 @@ public static class FacilityProductionPortAssertions
             "readiness evaluation is a pure snapshot and never consumes or creates inventory");
         Assert(fixture.Simulation.CargoTransfers.Count == 0,
             "declaring port topology does not teleport cargo or fabricate physical handoff receipts");
-        Assert(fixture.Simulation.FacilityPortConnections.Single(item => item.Id == "ore-feed").RouteSegmentIds.SequenceEqual(["source-a-processor"]),
+        Assert(fixture.Simulation.FacilityPortConnections.Single(item => item.Id == "ore-feed").RouteSegmentIds.SequenceEqual(["supplier-processor"]),
             "a port edge preserves its deterministic open track route as topology evidence");
 
         var duplicateInput = new Simulation();
@@ -114,16 +114,14 @@ public static class FacilityProductionPortAssertions
     private static Fixture CreateFixture()
     {
         var simulation = new Simulation();
-        simulation.Tracks.AddNode(new TrackNode("source-a", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("supplier-yard", 0, 0));
         simulation.Tracks.AddNode(new TrackNode("processor", 1, 0));
-        simulation.Tracks.AddNode(new TrackNode("source-b", 2, 0));
-        simulation.Tracks.AddNode(new TrackNode("warehouse", 3, 0));
-        simulation.Tracks.Add(new TrackSegment("source-a-processor", "source-a", "processor", 1));
-        simulation.Tracks.Add(new TrackSegment("source-b-processor", "processor", "source-b", 1));
+        simulation.Tracks.AddNode(new TrackNode("warehouse", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("supplier-processor", "supplier-yard", "processor", 1));
         simulation.Tracks.Add(new TrackSegment("processor-warehouse", "processor", "warehouse", 1));
 
-        var sourceA = new Facility("ore-supplier", "source-a", FacilityKind.Warehouse, new Inventory());
-        var sourceB = new Facility("kit-supplier", "source-b", FacilityKind.Warehouse, new Inventory());
+        var sourceA = new Facility("ore-supplier", "supplier-yard", FacilityKind.Warehouse, new Inventory());
+        var sourceB = new Facility("kit-supplier", "supplier-yard", FacilityKind.Warehouse, new Inventory());
         var processorStock = new Inventory(capacity: 12);
         processorStock.Add(ResourceKind.RawOre, 2);
         processorStock.Add(ResourceKind.BridgeKit, 1);
