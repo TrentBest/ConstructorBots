@@ -56,6 +56,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="live-track-count"]'), "LIVE NETWORK / 3 NODES · 2 SEGMENTS");
 
     await page.locator('[data-testid="corridor-via-y"]').fill("2");
+    await page.locator('[data-testid="corridor-end-y"]').fill("1");
     await page.locator('[data-testid="corridor-technology-input"]').selectOption("MagLev");
     await page.locator('[data-testid="corridor-lanes-input"]').fill("3");
     await page.locator('[data-testid="draft-corridor"]').click();
