@@ -170,3 +170,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .dual-lane-results li{display:flex;justify-content:space-between;gap:12px;padding:9px 11px;border:1px solid rgba(115,218,205,.2);background:rgba(6,21,27,.6);font:8px var(--mono);color:#9bb5b1}
 .dual-lane-results strong{color:#82e1d5}
 .mine-route-secondary{stroke-width:5;stroke-dasharray:4 5;opacity:.9}
+
+.bridge-span-track{transition:transform .42s cubic-bezier(.2,.7,.2,1)}
+.bridge-span-track i{transition:transform .42s cubic-bezier(.2,.7,.2,1),opacity .25s;transform-origin:center}
+.bridge-span.raisedopentovessel .bridge-span-track i:first-child{transform:rotate(-38deg) translateY(-7px);transform-origin:right center}
+.bridge-span.raisedopentovessel .bridge-span-track i:nth-child(2){transform:translateY(-15px) scaleX(.78)}
+.bridge-span.raisedopentovessel .bridge-span-track i:last-child{transform:rotate(38deg) translateY(-7px);transform-origin:left center}
+.bridge-span.drainingtraffic .bridge-span-track i{animation:bridge-drain-pulse 1.15s ease-in-out infinite}
+.bridge-span.drainingtraffic .bridge-span-track i:nth-child(2){animation-delay:.16s}
+.bridge-span.drainingtraffic .bridge-span-track i:last-child{animation-delay:.32s}
+@keyframes bridge-drain-pulse{0%,100%{opacity:.38}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.bridge-span-track,.bridge-span-track i{transition:none!important;animation:none!important}}
