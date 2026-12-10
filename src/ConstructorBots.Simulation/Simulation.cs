@@ -50,6 +50,44 @@ public sealed class Inventory
         if (remaining == 0) _items.Remove(resource);
         else _items[resource] = remaining;
     }
+
+    internal void ApplyRecipe(
+        IReadOnlyDictionary<ResourceKind, int> inputs,
+        IReadOnlyDictionary<ResourceKind, int> outputs,
+        int batches)
+    {
+        var consumed = new SortedDictionary<ResourceKind, int>();
+        var produced = new SortedDictionary<ResourceKind, int>();
+        var consumedTotal = 0;
+        var producedTotal = 0;
+
+        foreach (var (resource, quantity) in inputs)
+        {
+            var amount = checked(quantity * batches);
+            EnsureCanRemove(resource, amount);
+            consumed[resource] = amount;
+            consumedTotal = checked(consumedTotal + amount);
+        }
+        foreach (var (resource, quantity) in outputs)
+        {
+            var amount = checked(quantity * batches);
+            produced[resource] = amount;
+            producedTotal = checked(producedTotal + amount);
+        }
+
+        var projectedTotal = checked(TotalQuantity - consumedTotal + producedTotal);
+        if (Capacity is int capacity && projectedTotal > capacity)
+            throw new InvalidOperationException($"Inventory capacity {capacity} would be exceeded by recipe output; projected total is {projectedTotal}.");
+
+        foreach (var resource in consumed.Keys.Union(produced.Keys))
+        {
+            var projectedQuantity = checked(this[resource] - consumed.GetValueOrDefault(resource) + produced.GetValueOrDefault(resource));
+            if (projectedQuantity < 0) throw new InvalidOperationException($"Recipe would make {resource} inventory negative.");
+        }
+
+        foreach (var (resource, quantity) in consumed) Remove(resource, quantity);
+        foreach (var (resource, quantity) in produced) Add(resource, quantity);
+    }
 }
 
 public sealed record Facility(string Id, string NodeId, FacilityKind Kind, Inventory Stock);
@@ -271,19 +309,50 @@ public sealed class TrackNetwork
 
 public sealed record Recipe
 {
-    public ResourceKind Input { get; }
-    public int InputQuantity { get; }
-    public ResourceKind Output { get; }
-    public int OutputQuantity { get; }
+    public IReadOnlyDictionary<ResourceKind, int> Inputs { get; }
+    public IReadOnlyDictionary<ResourceKind, int> Outputs { get; }
+    public IReadOnlyDictionary<ResourceKind, int> Byproducts { get; }
+
+    // Compatibility conveniences for the original one-input/one-output recipe shape.
+    // They intentionally reject multi-line recipes rather than silently selecting a line.
+    public ResourceKind Input => Inputs.Count == 1 ? Inputs.Keys.Single() : throw new InvalidOperationException("This recipe has multiple inputs; use Inputs.");
+    public int InputQuantity => Inputs.Count == 1 ? Inputs.Values.Single() : throw new InvalidOperationException("This recipe has multiple inputs; use Inputs.");
+    public ResourceKind Output => Outputs.Count == 1 ? Outputs.Keys.Single() : throw new InvalidOperationException("This recipe has multiple outputs; use Outputs.");
+    public int OutputQuantity => Outputs.Count == 1 ? Outputs.Values.Single() : throw new InvalidOperationException("This recipe has multiple outputs; use Outputs.");
 
     public Recipe(ResourceKind input, int inputQuantity, ResourceKind output, int outputQuantity)
+        : this(
+            new Dictionary<ResourceKind, int> { [input] = inputQuantity },
+            new Dictionary<ResourceKind, int> { [output] = outputQuantity })
     {
-        if (inputQuantity <= 0 || outputQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(inputQuantity));
-        if (input == output) throw new ArgumentException("A recipe must transform its input resource.");
-        Input = input;
-        InputQuantity = inputQuantity;
-        Output = output;
-        OutputQuantity = outputQuantity;
+    }
+
+    public Recipe(
+        IReadOnlyDictionary<ResourceKind, int> inputs,
+        IReadOnlyDictionary<ResourceKind, int> outputs,
+        IReadOnlyDictionary<ResourceKind, int>? byproducts = null)
+    {
+        Inputs = FreezeLines(inputs, nameof(inputs));
+        Outputs = FreezeLines(outputs, nameof(outputs));
+        Byproducts = FreezeLines(byproducts ?? new Dictionary<ResourceKind, int>(), nameof(byproducts));
+        if (Inputs.Count == 0 || Outputs.Count == 0)
+            throw new ArgumentException("A recipe needs at least one input and one primary output.");
+        if (Outputs.Keys.Intersect(Byproducts.Keys).Any())
+            throw new ArgumentException("A resource cannot be declared as both a primary output and a byproduct.");
+    }
+
+    private static IReadOnlyDictionary<ResourceKind, int> FreezeLines(
+        IReadOnlyDictionary<ResourceKind, int> lines, string parameterName)
+    {
+        ArgumentNullException.ThrowIfNull(lines, parameterName);
+        var copy = new SortedDictionary<ResourceKind, int>();
+        foreach (var (resource, quantity) in lines)
+        {
+            if (!Enum.IsDefined(resource)) throw new ArgumentOutOfRangeException(parameterName, $"Unknown resource kind {resource}.");
+            if (quantity <= 0) throw new ArgumentOutOfRangeException(parameterName, "Recipe quantities must be positive.");
+            if (!copy.TryAdd(resource, quantity)) throw new ArgumentException($"Duplicate recipe line for {resource}.", parameterName);
+        }
+        return new System.Collections.ObjectModel.ReadOnlyDictionary<ResourceKind, int>(copy);
     }
 }
 
@@ -731,14 +800,16 @@ public sealed partial class Simulation
 
     public void Refine(string refineryId, Recipe recipe, int batches = 1)
     {
+        ArgumentNullException.ThrowIfNull(recipe);
         if (batches <= 0) throw new ArgumentOutOfRangeException(nameof(batches));
         var refinery = FacilityAt(refineryId, FacilityKind.Refinery);
-        var input = checked(recipe.InputQuantity * batches);
-        var output = checked(recipe.OutputQuantity * batches);
-        refinery.Stock.EnsureCanAdd(recipe.Output, output);
-        refinery.Stock.Remove(recipe.Input, input);
-        refinery.Stock.Add(recipe.Output, output);
-        _events.Add($"resource.refined:{refineryId}:{recipe.Input}:{input}:{recipe.Output}:{output}");
+        var outputs = new SortedDictionary<ResourceKind, int>(recipe.Outputs);
+        foreach (var (resource, quantity) in recipe.Byproducts)
+            outputs.Add(resource, quantity);
+        refinery.Stock.ApplyRecipe(recipe.Inputs, outputs, batches);
+        var inputsText = string.Join(",", recipe.Inputs.Select(item => $"{item.Key}:{checked(item.Value * batches)}"));
+        var outputsText = string.Join(",", outputs.Select(item => $"{item.Key}:{checked(item.Value * batches)}"));
+        _events.Add($"resource.refined:{refineryId}:batches={batches}:inputs={inputsText}:outputs={outputsText}");
     }
 
     public void BuildBridge(string segmentId, string materialFacilityId, ResourceKind material, int materialCost, int workUnits)
