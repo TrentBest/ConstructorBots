@@ -481,3 +481,16 @@ Exact-revision industrial batch evidence: Simulation [#404](https://github.com/T
 A finite mine may now use discrete ResourceDepositBlock records rather than only an aggregate stock count. Each block has a stable identity, resource kind, and scenario-owned X/Y/Z coordinate. Acquisition removes captured blocks from the remaining underground set only after destination inventory capacity has been preflighted; extracted blocks are retained as an inspectable history. Ordering is deterministic (depth, row, column, then ID). A four-capacity starter-miner fixture proves four one-block work cycles deplete exactly four blocks and that a full hold cannot remove a fifth. Existing scalar-stock sources remain supported.
 
 **Not yet implemented:** generated voxel terrain, geometric excavation/cut surfaces, underground camera/rendering, starter off-road chassis and tool-slot placement, player-drawn route assignment, surface emergence, physical delivery to headquarters, return-to-face routing, or a repeated mining policy. The new records are authoritative simulation data for a future observer; they are not themselves a rendered underground view.
+
+
+## Storage crane and traversal vocabulary
+
+- **Crane pick/place operation:** one explicit command transferring exactly one resource unit from a co-located vehicle to a registered Pallet/Warehouse inventory.
+- **Crane transfer receipt:** the existing physical CargoTransferReceipt emitted for each committed one-unit move; the source of truth for observer animation.
+- **Crane reservation:** a session-level single-vehicle lock held until the vehicle is empty or the session is explicitly cancelled.
+- **Storage traversal composition:** owner-authored per-upgrade counts of dirt, asphalt, and mag-lev lanes, kept distinct from storage capacity, mine service capacity, and road throughput.
+- **Empty player-placeable lane slot:** a design affordance unlocked after six mag-lev lanes; it is not a constructed or operational lane.
+
+The configured progression is level 1 = 1 dirt; level 2 = 2 dirt; level 3 = 3 dirt; level 4 = 1 asphalt + 2 dirt; level 5 = 2 asphalt + 1 dirt; level 6 = 3 asphalt; levels 7–9 = 4, 5, then 6 asphalt; levels 10–15 convert one asphalt lane per level to mag-lev until six mag-lev lanes; level 16 exposes three empty slots.
+
+Implemented on development: one-block crane transactions, per-block receipts, in-memory idempotent replay, single-vehicle crane reservation, capacity-blocked atomicity, and the explicit progression configuration. Not implemented: a moving crane/animation engine, upgrade construction, route editing, drag-to-connect, bend editing, or physical feasibility. The Pages panel labels the progression as configuration rather than an executable upgrade system.
