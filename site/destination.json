@@ -201,6 +201,11 @@
       "claim": "The corridor design bench drafts and revises a two-span CorridorAlignment with local gameplay-grid waypoints and declared road technology/lane count. It is design intent only; it does not alter TrackNetwork, evaluate Physics terrain/crossings, quote a cost, or authorize construction.",
       "classification": "implemented",
       "source": "src/ConstructorBots.Experience/FabricationYardSession.cs and src/ConstructorBots.Simulation/CorridorDesign.cs"
+    },
+    {
+      "claim": "At exact source 8058b4154e5a76d20e0c6b187c94e8e377fdd728, the .NET 10 Simulation build and deterministic assertions passed; Pages #587 packaged the browser-local Blazor app and Chromium verified corridor author/revise, unchanged live TrackNetwork, the full construction/logistics command loop, mobile layout, and volatile reset. Artifact 16356710607 was uploaded; deployment was skipped.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48449179122 and https://github.com/TrentBest/ConstructorBots/actions/runs/48449179713"
     }
   ],
   "interactionMode": "domain-specific-instrument",
