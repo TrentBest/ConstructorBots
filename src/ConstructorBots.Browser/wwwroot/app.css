@@ -26,7 +26,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .intro-readout strong{display:block;margin:8px 0;color:var(--amber);font:600 15px var(--mono)}
 .intro-readout>span:last-child{color:var(--muted);font-size:9px}
 .yard-layout{display:grid;grid-template-columns:minmax(300px,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
-.operations-column,.world-column{display:grid;gap:14px;min-width:0}
+.operations-column,.world-column,.right-column{display:grid;gap:14px;min-width:0}.right-column{align-content:start}
 .panel{border:1px solid var(--line);background:linear-gradient(150deg,rgba(16,36,46,.97),rgba(8,21,29,.98));box-shadow:0 14px 40px rgba(0,0,0,.17)}
 .command-panel,.world-panel,.inventory-panel,.fleet-panel,.event-panel{padding:20px}
 .panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
@@ -98,7 +98,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .boot-screen{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:15px;color:var(--cyan);font:9px var(--mono);letter-spacing:.12em}
 #blazor-error-ui{display:none;position:fixed;bottom:0;left:0;width:100%;padding:14px;background:#451f20;color:#fff;text-align:center;z-index:1000}
 #blazor-error-ui .dismiss{position:absolute;right:12px;top:8px}
-@media(max-width:900px){.yard-layout{grid-template-columns:1fr}.operations-column{order:2}.world-column{order:1}.yard-intro{align-items:flex-start}.intro-readout{margin-top:8px}}
+@media(max-width:900px){.yard-layout{grid-template-columns:1fr}.operations-column{order:2}.right-column{order:1}.yard-intro{align-items:flex-start}.intro-readout{margin-top:8px}}
 @media(max-width:600px){.yard-shell{padding:0 14px 22px}.yard-header{height:auto;min-height:70px;align-items:flex-start;flex-direction:column;justify-content:center;gap:8px;padding:12px 0}.runtime-stamp{font-size:7px}.yard-intro{display:block;padding:32px 0 22px}.intro-readout{margin-top:20px}.command-panel,.world-panel,.inventory-panel,.fleet-panel,.event-panel{padding:15px}.order-actions{flex-wrap:wrap}.command-button{flex:1}.world-caption,.yard-footer{flex-direction:column}.fleet-row{grid-template-columns:minmax(0,1fr) auto;gap:9px}.fleet-meter:last-child{grid-column:2}.feedback-strip{align-items:flex-start;flex-direction:column}.reset-button{align-self:flex-end}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
