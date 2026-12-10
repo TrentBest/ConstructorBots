@@ -84,6 +84,53 @@
             </section>
         </div>
 
+            <section class="panel command-panel corridor-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">04 / PLAYER AUTHORING</p><h2>Draft a road corridor</h2></div>
+                    <span class="panel-index">DESIGN BENCH</span>
+                </div>
+                <p class="panel-copy">Author a two-span alignment from the yard through a waypoint to the mine. Coordinates use the declared local gameplay grid; choose a road technology and lane count for both spans.</p>
+                <div class="corridor-input-grid">
+                    <label>WAYPOINT X<input type="number" data-testid="corridor-via-x" @bind="CorridorViaX" /></label>
+                    <label>WAYPOINT Y<input type="number" data-testid="corridor-via-y" @bind="CorridorViaY" /></label>
+                    <label>WAYPOINT Z<input type="number" data-testid="corridor-via-z" @bind="CorridorViaZ" /></label>
+                    <label>DESTINATION X<input type="number" data-testid="corridor-end-x" @bind="CorridorEndX" /></label>
+                    <label>DESTINATION Y<input type="number" data-testid="corridor-end-y" @bind="CorridorEndY" /></label>
+                    <label>DESTINATION Z<input type="number" data-testid="corridor-end-z" @bind="CorridorEndZ" /></label>
+                    <label>ROAD TECHNOLOGY
+                        <select data-testid="corridor-technology-input" @bind="CorridorTechnology">
+                            <option value="@RoadTechnology.Dirt">DIRT</option>
+                            <option value="@RoadTechnology.Asphalt">ASPHALT</option>
+                            <option value="@RoadTechnology.MagLev">MAGLEV</option>
+                        </select>
+                    </label>
+                    <label>LANE COUNT<input type="number" min="1" max="8" data-testid="corridor-lanes-input" @bind="CorridorLaneCount" /></label>
+                </div>
+                <button class="command-button primary wide" data-testid="draft-corridor" @onclick="DraftCorridor">VALIDATE / SAVE DESIGN REVISION</button>
+                @if (State.CorridorDesign is { } corridor)
+                {
+                    <div class="corridor-result" data-testid="corridor-design-state">
+                        <div class="corridor-result-heading"><strong>DESIGN INTENT ONLY</strong><span data-testid="corridor-revision">REVISION @corridor.Revision</span></div>
+                        <div class="corridor-result-stats">
+                            <span>TECHNOLOGY <b data-testid="corridor-technology">@corridor.Technology</b></span>
+                            <span>LANES <b>@corridor.LaneCount</b></span>
+                            <span>SPANS <b data-testid="corridor-segment-count">@corridor.SegmentIds.Count</b></span>
+                        </div>
+                        <ol class="corridor-waypoints">
+                            @foreach (var point in corridor.Waypoints)
+                            {
+                                <li><span>@point.X, @point.Y, @point.Z</span></li>
+                            }
+                        </ol>
+                        <small>@corridor.CoordinateFrameId / @corridor.LengthUnitId · @corridor.PhysicalFeasibility</small>
+                    </div>
+                }
+                else
+                {
+                    <div class="corridor-result corridor-empty" data-testid="corridor-design-state">NO DESIGN / AWAITING WAYPOINTS</div>
+                }
+                <p class="corridor-boundary">DESIGN-ONLY CONTRACT — this creates a revisioned CorridorAlignment and RoadCorridorBuildPlan. It does not change the live track network, dispatch vehicles, price distance, inspect terrain, or authorize construction. Physics feasibility remains unevaluated.</p>
+            </section>
         <div class="world-column">
             <section class="panel world-panel">
                 <div class="panel-heading">
@@ -214,6 +261,14 @@
     private FabricationYardSnapshot State = default!;
     private string? FeedbackMessage;
     private string? ErrorMessage;
+    private long CorridorViaX = 1;
+    private long CorridorViaY = 1;
+    private long CorridorViaZ;
+    private long CorridorEndX = 2;
+    private long CorridorEndY;
+    private long CorridorEndZ;
+    private RoadTechnology CorridorTechnology = RoadTechnology.Dirt;
+    private int CorridorLaneCount = 1;
 
     private int WorkPercent => State.WorkRequired == 0 ? 0 : State.WorkCompleted * 100 / State.WorkRequired;
 
@@ -277,6 +332,10 @@
         }
         Refresh();
     }
+
+    private void DraftCorridor() => Execute(() => Session.DraftRoadCorridor(
+        CorridorViaX, CorridorViaY, CorridorViaZ, CorridorEndX, CorridorEndY, CorridorEndZ,
+        CorridorTechnology, CorridorLaneCount), "A new revisioned corridor design was validated. The live yard network is unchanged.");
 
     private void DispatchBridgeKit() => Execute(() => Session.DispatchBridgeKit(), "BridgeKit order accepted by the simulation.");
     private void DispatchRawOre() => Execute(() => Session.DispatchRawOre(), "RawOre order accepted by the simulation.");
