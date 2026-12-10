@@ -269,6 +269,28 @@ internal static class ResourceAcquisitionAssertions
             || blockedCraneWorld.CargoTransfers.Count != 1)
             throw new InvalidOperationException("A crane must resume a blocked one-block placement without losing or duplicating the cargo unit.");
 
+        // Storage level is a separate progression contract from mine service capacity.
+        var storageTraversal = StorageTraversalProgression.Compositions;
+        var expectedTraversal = new[]
+        {
+            (1, 1, 0, 0, 0), (2, 2, 0, 0, 0), (3, 3, 0, 0, 0),
+            (4, 2, 1, 0, 0), (5, 1, 2, 0, 0), (6, 0, 3, 0, 0),
+            (7, 0, 4, 0, 0), (8, 0, 5, 0, 0), (9, 0, 6, 0, 0),
+            (10, 0, 5, 1, 0), (11, 0, 4, 2, 0), (12, 0, 3, 3, 0),
+            (13, 0, 2, 4, 0), (14, 0, 1, 5, 0), (15, 0, 0, 6, 0),
+            (16, 0, 0, 6, 3)
+        };
+        var actualTraversal = storageTraversal.Select(step =>
+            (step.UpgradeLevel, step.DirtLanes, step.AsphaltLanes, step.MagLevLanes,
+                step.EmptyPlayerPlacedLaneSlots));
+        if (!actualTraversal.SequenceEqual(expectedTraversal)
+            || storageTraversal.Any(step => step.BuiltLaneCount < 1)
+            || storageTraversal[^1].BuiltLaneCount != 6
+            || storageTraversal[^1].EmptyPlayerPlacedLaneSlots != 3)
+            throw new InvalidOperationException("Storage traversal progression must preserve the owner-defined dirt/asphalt/mag-lev lane ladder and three unbuilt player-placeable slots.");
+        Throws<ArgumentOutOfRangeException>(() => StorageTraversalProgression.AtLevel(17),
+            "unconfigured storage progression levels must fail closed");
+
         var projection = CreateProjection();
         var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
         if (projectedCases.Length != 3)
@@ -366,6 +388,23 @@ internal static class ResourceAcquisitionAssertions
             boundary = "Each crane step commits exactly one unit through the existing cargo transfer authority and emits its own receipt. This is a deterministic fixture, not a live crane animation, persistent fleet scheduler, or real-time world."
         };
     }
+
+    public static object CreateStorageTraversalProgressionProjection() => new
+    {
+        schema = "constructorbots.storage-traversal-progression.v1",
+        fixture = "owner-authored-storage-upgrade-ladder",
+        evidenceKind = "owner-authored-progression-configuration",
+        compositions = StorageTraversalProgression.Compositions.Select(step => new
+        {
+            step.UpgradeLevel,
+            step.DirtLanes,
+            step.AsphaltLanes,
+            step.MagLevLanes,
+            step.BuiltLaneCount,
+            step.EmptyPlayerPlacedLaneSlots
+        }).ToArray(),
+        boundary = "This is the owner-authored progression configuration only. Storage upgrades do not yet construct or upgrade roads, edit player routes, place the three empty slots, or establish Physics feasibility."
+    };
 
     public static object CreateTripPlanningProjection()
     {
