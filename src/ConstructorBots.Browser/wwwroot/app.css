@@ -122,3 +122,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 @media(max-width:600px){.corridor-input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .corridor-network-boundary{margin-top:10px;color:#819b99;font:7px var(--mono);letter-spacing:.06em}
+
+.corridor-preview{display:block;width:100%;height:auto;margin-top:14px;border:1px solid var(--line-soft);background:#08151c}
+.corridor-preview-line{fill:none;stroke:var(--cyan);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 5}
+.corridor-preview-node{fill:#0c1e25;stroke:var(--amber);stroke-width:2}
+.corridor-preview-label{fill:#d7e6df;font:7px var(--mono);letter-spacing:1px}
