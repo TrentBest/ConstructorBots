@@ -21,6 +21,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const browserErrors = [];
   page.on("pageerror", error => browserErrors.push(error.message));
+  page.on("requestfailed", request => browserErrors.push(request.url() + ": " + request.failure()?.errorText));
   page.on("console", message => {
     if (message.type() === "error") browserErrors.push(message.text());
   });
@@ -32,7 +33,9 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     });
     assert(response && response.ok(), "Fabrication Yard route did not return HTTP success");
     await page.locator("h1").waitFor({ state: "visible", timeout: 120000 });
-    assert((await page.locator("h1").innerText()).includes("Build the road"));
+    const heading = await page.locator("h1").innerText();
+    console.log("Fabrication Yard heading:", heading);
+    assert(heading.toLowerCase().includes("build the road"), "unexpected Fabrication Yard heading: " + heading);
 
     await page.locator('[data-testid="dispatch-bridgekit"]').click();
     await page.locator('[data-testid="dispatch-rawore"]').click();
