@@ -331,7 +331,7 @@
                 <strong data-testid="bridge-west-count">@BridgeState.Vehicles.Count(item => item.NodeId == "west")</strong>
                 <small>SAFE HOLDING NODE</small>
             </div>
-            <div class="bridge-span">
+            <div class="bridge-span @BridgeState.State.ToLowerInvariant()" data-state="@BridgeState.State">
                 <span class="bridge-span-label">RIVER-LIFT / @BridgeState.SegmentId</span>
                 <strong data-testid="bridge-state">@BridgeState.State.ToUpperInvariant()</strong>
                 <small data-testid="bridge-occupant">@(BridgeState.Occupant is { } occupant ? $"{occupant.VehicleId} / {occupant.RemainingTicks} TICKS" : "SPAN CLEAR")</small>
