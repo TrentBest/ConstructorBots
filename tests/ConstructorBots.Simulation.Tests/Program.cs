@@ -178,7 +178,7 @@ Throws<InvalidOperationException>(() => knownNodeNetwork.ResolveRoute("start", [
 // Multi-input/output processing recipes preserve all-or-nothing inventory semantics.
 var recipeProbe = new Simulation();
 recipeProbe.Tracks.AddNode(new TrackNode("recipe-refinery", 0, 0));
-var recipeStock = new Inventory(capacity: 5);
+var recipeStock = new Inventory(capacity: 6);
 recipeStock.Add(ResourceKind.RawOre, 4);
 recipeStock.Add(ResourceKind.BridgeKit, 1);
 recipeProbe.AddFacility(new Facility("recipe-refinery", "recipe-refinery", FacilityKind.Refinery, recipeStock));
