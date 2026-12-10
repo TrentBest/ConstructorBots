@@ -34,7 +34,7 @@ jobs:
   build:
     name: Validate and package the Execution experience
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -593,6 +593,27 @@ jobs:
           assert (root / "app.css").is_file()
           print("PASS: browser-hosted Fabrication Yard includes its Blazor runtime and authoritative Simulation/Experience assemblies.")
           PY
+
+      - name: Set up Node for the live browser acceptance test
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Exercise the live C# Fabrication Yard in Chromium
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/yard-smoke
+          printf '{"private":true}\n' > /tmp/yard-smoke/package.json
+          npm install --prefix /tmp/yard-smoke --no-save playwright@1.57.0
+          /tmp/yard-smoke/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 4173 --directory _site >/tmp/constructorbots-pages-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/fabrication-yard/ >/dev/null; then break; fi
+            sleep 1
+          done
+          PLAYWRIGHT_PACKAGE=/tmp/yard-smoke/node_modules/playwright node site/smoke-tests/fabrication-yard-smoke.cjs
 
       - name: Upload the validated Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned action commit
