@@ -211,6 +211,11 @@
       "claim": "At exact source d7536671d7696b03788cd2c195d429c9fad36222, Simulation #357 passed with 0 warnings/errors and Pages #599 passed the Blazor WebAssembly publish and Chromium acceptance. The browser verified the normalized SVG corridor preview follows relative waypoint revisions, Blocked order retry feedback is exposed, the live logistics/construction loop completes, responsive layout holds, and reset clears the volatile session. Artifact 16356856614 was uploaded; deployment was skipped.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48450853097 and https://github.com/TrentBest/ConstructorBots/actions/runs/48450853342"
+    },
+    {
+      "claim": "At exact C# source d10319358fb9a496c94163461938bca82e5c2620, Simulation #360 passed with 0 warnings/errors. Pages #611 at site source 138420d396f5a8f676fa6720d294ec9336f29dbb passed the deterministic projection, Blazor WebAssembly publish, and Chromium acceptance, uploading artifact 16357512683. The source-derived controlled-junction recovery fixture proves a Requested reservation can be cancelled and replaced without cargo/source/vehicle/energy loss; the replacement is granted and immediately occupies the junction, after which cancellation is rejected and the crossing must clear. The Pages report renders the four-stage timeline.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48453324969 and https://github.com/TrentBest/ConstructorBots/actions/runs/48453348582"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -231,7 +236,8 @@
     "Open the live browser-local Fabrication Yard and operate the real C# simulation",
     "Draft and revise a two-span corridor design with declared waypoints, road technology, and lane count; inspect immutable revision identity",
     "Inspect the normalized SVG plan-view preview of the player-authored corridor; retain Z in the ordered coordinate readout",
-    "Retry a blocked delivery order with a new operation ID and inspect the recorded blocker reason"
+    "Retry a blocked delivery order with a new operation ID and inspect the recorded blocker reason",
+    "Inspect the source-derived controlled-junction interruption/recovery timeline, including safe cancellation before grant and non-cancellable occupied traversal"
   ],
   "accessibility": {
     "skip": true,
