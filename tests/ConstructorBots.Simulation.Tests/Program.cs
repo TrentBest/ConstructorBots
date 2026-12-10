@@ -864,6 +864,7 @@ if (args.Length > 0)
         resourceAcquisition = ResourceAcquisitionAssertions.CreateProjection(),
         worldResourceAcquisition = ResourceAcquisitionAssertions.CreateWorldProjection(),
         craneHandling = ResourceAcquisitionAssertions.CreateCraneProjection(),
+        storageTraversalProgression = ResourceAcquisitionAssertions.CreateStorageTraversalProgressionProjection(),
         resourceSourceTripPlanning = ResourceAcquisitionAssertions.CreateTripPlanningProjection(),
         resourceDeliveryPlanning = ResourceDeliveryPlanningAssertions.CreateProjection(),
         facilityProductionPorts = ConstructorBots.Simulation.Tests.FacilityProductionPortAssertions.CreateProjection(),
