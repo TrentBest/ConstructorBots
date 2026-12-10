@@ -1967,6 +1967,43 @@ function loadScenarioProjection() {
       cranePanel.append(craneBoundary);
       root.append(cranePanel);
 
+      const traversal = report.storageTraversalProgression;
+      if (!traversal || traversal.schema !== "constructorbots.storage-traversal-progression.v1"
+          || traversal.fixture !== "owner-authored-storage-upgrade-ladder"
+          || traversal.evidenceKind !== "owner-authored-progression-configuration"
+          || !Array.isArray(traversal.compositions) || traversal.compositions.length !== 16) {
+        throw new Error("Storage traversal progression is missing or incomplete");
+      }
+      const traversalPanel = document.createElement("section");
+      traversalPanel.className = "scenario-detail-panel scenario-mobility-panel";
+      traversalPanel.id = "scenario-storage-traversal-panel";
+      const traversalHeading = document.createElement("h4");
+      traversalHeading.textContent = "STORAGE UPGRADES / TRANSIT TECHNOLOGY LADDER";
+      traversalPanel.append(traversalHeading);
+      const traversalStatus = document.createElement("p");
+      traversalStatus.className = "scenario-dispatch-status";
+      traversalStatus.textContent = "OWNER-AUTHORED PROGRESSION CONFIGURATION · NOT YET AN EXECUTABLE UPGRADE SYSTEM";
+      traversalPanel.append(traversalStatus);
+      const traversalList = document.createElement("ol");
+      traversalList.className = "scenario-dispatch-stages";
+      traversal.compositions.forEach((step) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = "STORAGE LEVEL " + step.upgradeLevel;
+        const detail = document.createElement("span");
+        detail.textContent = step.DirtLanes + " DIRT · " + step.AsphaltLanes + " ASPHALT · "
+          + step.MagLevLanes + " MAG-LEV"
+          + (step.EmptyPlayerPlacedLaneSlots ? " · " + step.EmptyPlayerPlacedLaneSlots + " EMPTY PLAYER-PLACED SLOTS" : "");
+        item.append(title, detail);
+        traversalList.append(item);
+      });
+      traversalPanel.append(traversalList);
+      const traversalBoundary = document.createElement("p");
+      traversalBoundary.className = "scenario-dispatch-boundary";
+      traversalBoundary.textContent = traversal.boundary;
+      traversalPanel.append(traversalBoundary);
+      root.append(traversalPanel);
+
       const tripPlanning = report.resourceSourceTripPlanning;
       if (!tripPlanning || tripPlanning.schema !== "constructorbots.resource-source-trip-plan.v1"
           || tripPlanning.fixture !== "two-segment-quarry-outbound-feasibility"
