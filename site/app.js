@@ -1923,6 +1923,50 @@ function loadScenarioProjection() {
       worldAcquisitionPanel.append(worldAcquisitionBoundary);
       root.append(worldAcquisitionPanel);
 
+      const crane = report.craneHandling;
+      if (!crane || crane.schema !== "constructorbots.crane-unloading-projection.v1"
+          || crane.fixture !== "four-block-one-receipt-per-pick-place"
+          || crane.evidenceKind !== "deterministic-simulation-fixture"
+          || !Array.isArray(crane.stages) || crane.stages.length !== 4
+          || crane.transferReceiptCount !== 4
+          || crane.stages.some((stage, index) => stage.step !== index + 1
+            || stage.quantity !== 1 || !stage.receiptId)) {
+        throw new Error("Receipt-backed crane unloading projection is missing or incomplete");
+      }
+      const cranePanel = document.createElement("section");
+      cranePanel.className = "scenario-detail-panel scenario-mobility-panel";
+      cranePanel.id = "scenario-crane-unloading-panel";
+      const craneHeading = document.createElement("h4");
+      craneHeading.textContent = "STORAGE CRANE / INDIVIDUAL BLOCK HANDLING";
+      cranePanel.append(craneHeading);
+      const craneStatus = document.createElement("p");
+      craneStatus.className = "scenario-dispatch-status";
+      craneStatus.textContent = "FOUR COMMITTED PICK-AND-PLACE OPERATIONS · ONE PHYSICAL TRANSFER RECEIPT EACH";
+      cranePanel.append(craneStatus);
+      const craneIdentity = document.createElement("p");
+      craneIdentity.className = "scenario-dispatch-identity";
+      craneIdentity.textContent = crane.craneId + " · " + crane.vehicleId + " → " + crane.storageId;
+      cranePanel.append(craneIdentity);
+      const craneStages = document.createElement("ol");
+      craneStages.className = "scenario-dispatch-stages";
+      crane.stages.forEach((stage) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = "PICK / PLACE " + String(stage.step).padStart(2, "0") + " · " + stage.resource.toUpperCase();
+        const detail = document.createElement("span");
+        detail.textContent = "1 BLOCK · RECEIPT " + stage.receiptId
+          + " · VEHICLE REMAINING " + stage.vehicleCargoRemaining
+          + " · STORAGE TOTAL " + stage.storageQuantity;
+        item.append(title, detail);
+        craneStages.append(item);
+      });
+      cranePanel.append(craneStages);
+      const craneBoundary = document.createElement("p");
+      craneBoundary.className = "scenario-dispatch-boundary";
+      craneBoundary.textContent = crane.boundary;
+      cranePanel.append(craneBoundary);
+      root.append(cranePanel);
+
       const tripPlanning = report.resourceSourceTripPlanning;
       if (!tripPlanning || tripPlanning.schema !== "constructorbots.resource-source-trip-plan.v1"
           || tripPlanning.fixture !== "two-segment-quarry-outbound-feasibility"
