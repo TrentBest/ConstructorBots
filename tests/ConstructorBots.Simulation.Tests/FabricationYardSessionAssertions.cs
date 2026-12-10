@@ -22,8 +22,43 @@ internal static class FabricationYardSessionAssertions
         Check(initial.ProjectState == ConstructionProjectState.WaitingForEquipment.ToString()
             && initial.LaneSurface == RoadSurface.Dirt.ToString()
             && initial.MineLevel == 0
-            && initial.BridgeKitOrder is null && initial.RawOreOrder is null,
+            && initial.BridgeKitOrder is null && initial.RawOreOrder is null
+            && initial.CorridorDesign is null,
             "a fresh Fabrication Yard session starts with an approved project, dirt lane, and no dispatched orders");
+
+        var firstCorridor = session.DraftRoadCorridor(
+            viaX: 1, viaY: 1, viaZ: 0, endX: 2, endY: 0, endZ: 0,
+            RoadTechnology.Asphalt, laneCount: 2);
+        Check(firstCorridor.CorridorId == "yard-player-corridor"
+            && firstCorridor.Revision == 1
+            && firstCorridor.Mode == CorridorMode.Road.ToString()
+            && firstCorridor.Technology == RoadTechnology.Asphalt.ToString()
+            && firstCorridor.LaneCount == 2
+            && firstCorridor.Waypoints.Count == 3
+            && firstCorridor.SegmentIds.Count == 2
+            && firstCorridor.ConstructionState == "DesignIntentOnly"
+            && firstCorridor.PhysicalFeasibility == "NotEvaluated",
+            "the visitor can author a revision-bound two-span road design without implying construction or Physics feasibility");
+
+        var revisedCorridor = session.DraftRoadCorridor(
+            viaX: 1, viaY: 2, viaZ: 0, endX: 2, endY: 1, endZ: 0,
+            RoadTechnology.MagLev, laneCount: 3);
+        Check(revisedCorridor.Revision == 2
+            && revisedCorridor.Technology == RoadTechnology.MagLev.ToString()
+            && revisedCorridor.LaneCount == 3
+            && revisedCorridor.SegmentIds.All(id => id.Contains(":r2:", StringComparison.Ordinal)),
+            "editing the player corridor must create a new revision and re-identify every span");
+
+        Throws<ArgumentException>(() => session.DraftRoadCorridor(
+            viaX: 1, viaY: 2, viaZ: 0, endX: 1, endY: 2, endZ: 0,
+            RoadTechnology.Asphalt, laneCount: 2),
+            "adjacent duplicate waypoints must be rejected without replacing the last valid design");
+        Throws<ArgumentOutOfRangeException>(() => session.DraftRoadCorridor(
+            viaX: 1, viaY: 1, viaZ: 0, endX: 2, endY: 0, endZ: 0,
+            RoadTechnology.Asphalt, laneCount: 0),
+            "the player design bench must reject a zero-lane corridor");
+        Check(session.Snapshot().CorridorDesign?.Revision == 2,
+            "a rejected corridor edit must leave the last valid design revision intact");
 
         var bridge = session.DispatchBridgeKit();
         var raw = session.DispatchRawOre();
