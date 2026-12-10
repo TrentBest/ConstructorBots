@@ -100,6 +100,8 @@ jobs:
           grep -q 'TheSingularityWorkshop.Economy' _site/destination.json
           grep -q 'data-stage="5"' _site/index.html
           grep -q 'scenario-finance-panel' _site/app.js
+          grep -q 'scenario-recipe-panel' _site/app.js
+          grep -q 'recipeProcessing' tests/ConstructorBots.Simulation.Tests/Program.cs
           grep -q 'scenario-worlds-panel' _site/app.js
           grep -q 'scenario-corridor-panel' _site/app.js
           grep -q 'scenario-lift-bridge-panel' _site/app.js
