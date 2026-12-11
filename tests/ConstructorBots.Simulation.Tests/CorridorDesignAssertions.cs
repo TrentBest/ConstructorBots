@@ -139,5 +139,66 @@ internal static class CorridorDesignAssertions
         if (steepDeclaredGrade.GradePercent != 125m)
             throw new InvalidOperationException("FAIL: grade declarations remain owner data; ConstructorBots does not invent a physical grade limit.");
 
+
+        var initialIdentity = new CorridorSegmentIdentitySet(corridor,
+        [
+            new CorridorSegmentIdentity(corridor.Segments[0].Id, "mine-mainline-west"),
+            new CorridorSegmentIdentity(corridor.Segments[1].Id, "mine-mainline-east")
+        ]);
+        var splitRevision = corridor.Revise(corridor.Revision,
+        [
+            new CorridorWaypoint(0, 0, 0), new CorridorWaypoint(5, 1, 0),
+            new CorridorWaypoint(10, 2, 1), new CorridorWaypoint(20, 8, 2)
+        ]);
+        var splitIdentity = new CorridorSegmentIdentitySet(splitRevision,
+        [
+            new CorridorSegmentIdentity(splitRevision.Segments[0].Id, "mine-mainline-west"),
+            new CorridorSegmentIdentity(splitRevision.Segments[1].Id, "mine-mainline-west-east-spur"),
+            new CorridorSegmentIdentity(splitRevision.Segments[2].Id, "mine-mainline-east")
+        ]);
+        var splitLineage = new CorridorSegmentLineage(initialIdentity, splitIdentity,
+        [
+            new CorridorSegmentLineageLink("mine-mainline-west", "mine-mainline-west"),
+            new CorridorSegmentLineageLink("mine-mainline-east", "mine-mainline-west-east-spur"),
+            new CorridorSegmentLineageLink("mine-mainline-east", "mine-mainline-east")
+        ]);
+        if (splitLineage.Links.Count != 3 || splitLineage.FromRevision != corridor.Revision
+            || splitLineage.ToRevision != splitRevision.Revision)
+            throw new InvalidOperationException("FAIL: explicit split lineage must support fan-out.");
+
+        var mergeSource = new CorridorSegmentIdentitySet(corridor,
+        [
+            new CorridorSegmentIdentity(corridor.Segments[0].Id, "mine-west"),
+            new CorridorSegmentIdentity(corridor.Segments[1].Id, "mine-east")
+        ]);
+        var mergedIdentity = new CorridorSegmentIdentitySet(revised,
+        [
+            new CorridorSegmentIdentity(revised.Segments[0].Id, "mine-west-merged-east"),
+            new CorridorSegmentIdentity(revised.Segments[1].Id, "mine-east-continuation")
+        ]);
+        var mergeLineage = new CorridorSegmentLineage(mergeSource, mergedIdentity,
+        [
+            new CorridorSegmentLineageLink("mine-west", "mine-west-merged-east"),
+            new CorridorSegmentLineageLink("mine-east", "mine-west-merged-east"),
+            new CorridorSegmentLineageLink("mine-east", "mine-east-continuation")
+        ]);
+        if (mergeLineage.Links.Count != 3)
+            throw new InvalidOperationException("FAIL: explicit merge lineage must support fan-in.");
+
+        AssertThrows<ArgumentException>(() => new CorridorSegmentIdentitySet(corridor,
+        [
+            new CorridorSegmentIdentity(corridor.Segments[0].Id, "duplicate"),
+            new CorridorSegmentIdentity(corridor.Segments[1].Id, "duplicate")
+        ]), "logical identities must be unique within one revision");
+        AssertThrows<ArgumentException>(() => new CorridorSegmentLineage(initialIdentity, splitIdentity,
+        [
+            new CorridorSegmentLineageLink("mine-mainline-west", "unknown")
+        ]), "lineage must reference exact source and destination identity sets");
+        AssertThrows<ArgumentException>(() => new CorridorSegmentLineage(initialIdentity, splitIdentity,
+        [
+            new CorridorSegmentLineageLink("mine-mainline-west", "mine-mainline-west"),
+            new CorridorSegmentLineageLink("mine-mainline-west", "mine-mainline-west")
+        ]), "duplicate lineage edges must be rejected");
+
     }
 }
