@@ -504,3 +504,8 @@ The evidence panel now has a candidate crane sequence: one arriving vehicle carr
 The owner-authored storage progression is displayed as configuration: one, two, then three dirt lanes; progressive asphalt conversion and expansion to six asphalt lanes; one-lane-at-a-time conversion to six mag-lev lanes; then three empty player-placeable slots. The panel explicitly labels this as progression data, not an executable upgrade system. The player-authored drag-to-connect and bend-editing experience remains roadmap.
 
 The crane's visible pick/carry/place motion must be driven by committed transfer receipts. A blocked storage-capacity operation must leave the block on the vehicle. Do not present empty lane slots as roads, or claim that a storage upgrade has changed a live route, until the upgrade and route-editing authorities are implemented and tested.
+
+
+## Next gameplay reveal — roads instruct, vehicles execute (conceptual)
+
+The owner has defined the intended next experience: create a route ghost from an HQ or resource edge slot, reshape it by dragging selected segments perpendicular to their direction, and inspect the resulting road instructions as a vehicle follows them. The vehicle FSM is intentionally small and resource work repeats until capacity is reached before return/unload. Segment signs will eventually express speed and grade policy, while Physics evaluates braking, traction, curve safety, and crossings. This is not yet a live editor or vehicle behavior. The authoritative domain contract, ownership boundaries, and exact implementation gaps are documented in [ROAD_AUTHORED_VEHICLE_EXECUTION.md](ROAD_AUTHORED_VEHICLE_EXECUTION.md).
