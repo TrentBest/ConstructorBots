@@ -17,7 +17,7 @@ A future segment instruction needs:
 - Operating policy such as a speed limit and optional signs/drive overrides.
 - A validated connection to its predecessor/successor and endpoint port.
 
-The existing TrackSegment is an endpoint graph edge with energy cost and bridge metadata. CorridorDesignSegment is an ordered waypoint span whose ID is scoped to a corridor revision. Neither is yet an executable geometric instruction or a Physics-evaluated road.
+The existing TrackSegment is an endpoint graph edge with energy cost and bridge metadata. CorridorDesignSegment is an ordered waypoint span whose ID is scoped to a corridor revision. `RoadSegmentInstruction` and `RoadSegmentInstructionSet` now add a road-authored, ordered instruction contract over those spans. Each instruction binds the exact corridor ID/revision, revision-scoped segment ID, start/end waypoints, a Straight/Curve function, and a signed owner-declared grade percentage (positive uphill, negative downhill). The set requires exactly one instruction per segment in traversal order and rejects stale revisions or mismatched endpoints. This is a source-level design contract, not yet vehicle execution or a Physics-evaluated road.
 
 ## Vehicle state and task loop
 
@@ -89,8 +89,8 @@ Recommended slices:
 
 ## Current evidence boundary
 
-**Implemented:** TrackSegment graph edges, corridor waypoint spans, revision-scoped corridor segment IDs, stale corridor revision checks, build-plan specifications, bounded resource acquisition/delivery, controlled-intersection reservation/tick behavior, and the separate source-derived Pages experience.
+**Implemented:** TrackSegment graph edges, corridor waypoint spans, revision-scoped corridor segment IDs, stale corridor revision checks, `RoadSegmentInstruction` / `RoadSegmentInstructionSet` with typed Straight/Curve function, signed declared grade, exact endpoint/revision binding, and ordered completeness validation; build-plan specifications; bounded resource acquisition/delivery; controlled-intersection reservation/tick behavior; and the separate source-derived Pages experience. Deterministic assertions now cover ordered instructions, stale-revision rejection, missing segments, and out-of-range grade declarations.
 
-**Not implemented:** executable straight/curve/grade segment instructions; stable logical segment identity across corridor revisions; route ghost generation from HQ/resource slots; perpendicular segment dragging; zig-zag editing; split/merge lineage; vehicle FSM states listed above; work-until-capacity loop; destroyed-road safe-stop/yield; road signs/speed policies; grade/curve vehicle dynamics; and owner-described layer capacity rules.
+**Not implemented:** vehicle consumption/execution of the instruction set; stable logical segment identity across corridor revisions; route ghost generation from HQ/resource slots; perpendicular segment dragging; zig-zag editing; split/merge lineage; vehicle FSM states listed above; work-until-capacity loop; destroyed-road safe-stop/yield; road signs/speed policies; grade/curve vehicle dynamics; and owner-described layer capacity rules.
 
 A visual demonstration of any unimplemented behavior must be labeled conceptual. Build and test the authoritative contract before exposing a live interaction.
