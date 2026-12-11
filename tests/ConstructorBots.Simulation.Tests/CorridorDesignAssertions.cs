@@ -99,5 +99,36 @@ internal static class CorridorDesignAssertions
         catch (ArgumentOutOfRangeException)
         {
         }
+        var roadInstructions = new RoadSegmentInstructionSet(corridor,
+        [
+            RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight, 0m),
+            RoadSegmentInstruction.For(corridor.Segments[1], RoadSegmentFunction.Curve, -3m)
+        ]);
+        if (roadInstructions.CorridorRevision != corridor.Revision
+            || roadInstructions.Instructions.Count != 2
+            || roadInstructions.Instructions[1].SegmentId != corridor.Segments[1].Id
+            || roadInstructions.Instructions[1].GradePercent != -3m
+            || roadInstructions.Instructions[1].Function != RoadSegmentFunction.Curve)
+            throw new InvalidOperationException("FAIL: road instructions must preserve ordered segment identity, function, and signed owner-declared grade.");
+
+        Throws<ArgumentException>(() => new RoadSegmentInstructionSet(revised,
+        [
+            RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight),
+            RoadSegmentInstruction.For(corridor.Segments[1], RoadSegmentFunction.Straight)
+        ]), "instructions from an older corridor revision cannot be reused after a geometry edit");
+        Throws<ArgumentException>(() => new RoadSegmentInstructionSet(corridor,
+        [
+            RoadSegmentInstruction.For(corridor.Segments[1], RoadSegmentFunction.Straight),
+            RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight)
+        ]), "instruction order must match corridor traversal order");
+        Throws<ArgumentException>(() => new RoadSegmentInstructionSet(corridor,
+        [
+            RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight)
+        ]), "every corridor segment must have exactly one instruction");
+        Throws<ArgumentOutOfRangeException>(() => new RoadSegmentInstruction(
+            corridor.Id, corridor.Revision, corridor.Segments[0].Id,
+            corridor.Segments[0].Start, corridor.Segments[0].End,
+            RoadSegmentFunction.Straight, 101m), "grade declarations outside the signed percentage domain are rejected");
+
     }
 }
