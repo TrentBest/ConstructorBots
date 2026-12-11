@@ -2,6 +2,13 @@ using ConstructorBots.Simulation;
 
 internal static class CorridorDesignAssertions
 {
+    private static void AssertThrows<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+
     public static void Run()
     {
         var world = new WorldSnapshotReference("world-01", "basin-west", "snapshot-42",
@@ -111,21 +118,21 @@ internal static class CorridorDesignAssertions
             || roadInstructions.Instructions[1].Function != RoadSegmentFunction.Curve)
             throw new InvalidOperationException("FAIL: road instructions must preserve ordered segment identity, function, and signed owner-declared grade.");
 
-        Throws<ArgumentException>(() => new RoadSegmentInstructionSet(revised,
+        AssertThrows<ArgumentException>(() => new RoadSegmentInstructionSet(revised,
         [
             RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight),
             RoadSegmentInstruction.For(corridor.Segments[1], RoadSegmentFunction.Straight)
         ]), "instructions from an older corridor revision cannot be reused after a geometry edit");
-        Throws<ArgumentException>(() => new RoadSegmentInstructionSet(corridor,
+        AssertThrows<ArgumentException>(() => new RoadSegmentInstructionSet(corridor,
         [
             RoadSegmentInstruction.For(corridor.Segments[1], RoadSegmentFunction.Straight),
             RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight)
         ]), "instruction order must match corridor traversal order");
-        Throws<ArgumentException>(() => new RoadSegmentInstructionSet(corridor,
+        AssertThrows<ArgumentException>(() => new RoadSegmentInstructionSet(corridor,
         [
             RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight)
         ]), "every corridor segment must have exactly one instruction");
-        Throws<ArgumentOutOfRangeException>(() => new RoadSegmentInstruction(
+        AssertThrows<ArgumentOutOfRangeException>(() => new RoadSegmentInstruction(
             corridor.Id, corridor.Revision, corridor.Segments[0].Id,
             corridor.Segments[0].Start, corridor.Segments[0].End,
             RoadSegmentFunction.Straight, 101m), "grade declarations outside the signed percentage domain are rejected");
