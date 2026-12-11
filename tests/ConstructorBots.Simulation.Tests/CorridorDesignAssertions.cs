@@ -132,10 +132,12 @@ internal static class CorridorDesignAssertions
         [
             RoadSegmentInstruction.For(corridor.Segments[0], RoadSegmentFunction.Straight)
         ]), "every corridor segment must have exactly one instruction");
-        AssertThrows<ArgumentOutOfRangeException>(() => new RoadSegmentInstruction(
+        var steepDeclaredGrade = new RoadSegmentInstruction(
             corridor.Id, corridor.Revision, corridor.Segments[0].Id,
             corridor.Segments[0].Start, corridor.Segments[0].End,
-            RoadSegmentFunction.Straight, 101m), "grade declarations outside the signed percentage domain are rejected");
+            RoadSegmentFunction.Straight, 125m);
+        if (steepDeclaredGrade.GradePercent != 125m)
+            throw new InvalidOperationException("FAIL: grade declarations remain owner data; ConstructorBots does not invent a physical grade limit.");
 
     }
 }
