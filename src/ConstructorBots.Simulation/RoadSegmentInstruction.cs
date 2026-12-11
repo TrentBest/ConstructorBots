@@ -35,9 +35,6 @@ public sealed record RoadSegmentInstruction
             throw new ArgumentException("A road instruction must have distinct endpoints.");
         if (!Enum.IsDefined(function))
             throw new ArgumentOutOfRangeException(nameof(function));
-        if (gradePercent is < -100m or > 100m)
-            throw new ArgumentOutOfRangeException(nameof(gradePercent),
-                "Declared grade percentage must be between -100 and 100.");
 
         CorridorId = corridorId;
         CorridorRevision = corridorRevision;
