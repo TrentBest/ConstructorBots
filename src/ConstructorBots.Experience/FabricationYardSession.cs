@@ -26,7 +26,8 @@ public sealed record FabricationYardCorridorSnapshot(
     string PhysicalFeasibility,
     long? InstructionRevision,
     int InstructionCount,
-    IReadOnlyList<string> InstructionFunctions);
+    IReadOnlyList<string> InstructionFunctions,
+    IReadOnlyList<decimal> InstructionGradesPercent);
 
 public sealed record FabricationYardSnapshot(
     string ProjectId,
@@ -283,7 +284,8 @@ public sealed class FabricationYardSession
         "NotEvaluated",
         instructions?.CorridorRevision,
         instructions?.Instructions.Count ?? 0,
-        instructions?.Instructions.Select(item => item.Function.ToString()).ToArray() ?? []);
+        instructions?.Instructions.Select(item => item.Function.ToString()).ToArray() ?? [],
+        instructions?.Instructions.Select(item => item.GradePercent).ToArray() ?? []);
 
     public ResourceDeliveryOrderSnapshot DispatchBridgeKit()
     {
