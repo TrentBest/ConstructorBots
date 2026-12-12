@@ -42,6 +42,67 @@ internal static class VehicleMobilityAssertions
         if (roads.Lanes["mobility-lane"].AssignedVehicleId != "large-wheel-miner")
             throw new InvalidOperationException("FAIL: an explicitly compatible large-wheel vehicle should be assignable.");
 
+
+        // A chassis-owned bipedal build can enter the existing mine-road assignment and delivery
+        // lifecycle only through an explicit Walking interface and mounted work transactors.
+        var walkerGame = new Simulation();
+        walkerGame.Tracks.AddNode(new TrackNode("walker-mine", 0, 0));
+        walkerGame.Tracks.AddNode(new TrackNode("walker-receiver-node", 2, 0));
+        walkerGame.AddFacility(new Facility("walker-receiver", "walker-receiver-node",
+            FacilityKind.ResourceDump, new Inventory()));
+        walkerGame.AddVehicle(new Vehicle("walker-constructor", VehicleRole.Miner, "walker-mine", 20, 4,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+        var walkerChassis = new VehicleChassisArchitecture("walker-road-chassis", 10, 4, 30,
+            new VehicleLocomotionProfile(LocomotionMode.Bipedal, 2,
+                TravelEnvironment.Road | TravelEnvironment.OffRoad),
+        [
+            new VehicleMountPoint("legs", VehicleMountKind.Locomotion, 10, [VehicleModuleKind.WalkingLegSet]),
+            new VehicleMountPoint("drill", VehicleMountKind.Transactor, 10, [VehicleModuleKind.Drill]),
+            new VehicleMountPoint("cargo", VehicleMountKind.Transactor, 10, [VehicleModuleKind.CargoManipulator]),
+            new VehicleMountPoint("power", VehicleMountKind.Powertrain, 10, [VehicleModuleKind.Engine])
+        ]);
+        var walkerBuild = VehicleArchitecture.Assemble(walkerChassis,
+        [
+            new VehicleMountedModule("legs", new VehicleModuleDefinition("walker-legs",
+                VehicleModuleKind.WalkingLegSet, VehicleMountKind.Locomotion, 4)),
+            new VehicleMountedModule("drill", new VehicleModuleDefinition("walker-drill",
+                VehicleModuleKind.Drill, VehicleMountKind.Transactor, 2,
+                transactor: VehicleTransactorKind.Drill)),
+            new VehicleMountedModule("cargo", new VehicleModuleDefinition("walker-cargo-hand",
+                VehicleModuleKind.CargoManipulator, VehicleMountKind.Transactor, 2,
+                transactor: VehicleTransactorKind.CargoManipulator)),
+            new VehicleMountedModule("power", new VehicleModuleDefinition("walker-engine",
+                VehicleModuleKind.Engine, VehicleMountKind.Powertrain, 2, propulsionContribution: 5))
+        ]);
+        var walkerRoads = new MineRoadSystem(walkerGame,
+            new RoadClassSpecification(RoadSurface.Dirt, 30, 20, 2,
+                new RoadMobilityRequirement(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
+            new RoadClassSpecification(RoadSurface.Pavement, 40, 30, 1));
+        var walkerMine = walkerRoads.RegisterMine("walker-resource", "walker-mine",
+            ResourceKind.RawOre, 6, 3);
+        walkerRoads.ConnectDirtRoad("walker-lane", walkerMine.Id, "walker-receiver", 4);
+        walkerRoads.RegisterVehicleProfile("walker-constructor",
+            new RoadVehicleProfile(walkerBuild.DryMass, 1,
+                new VehicleMobilityProfile(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
+            walkerBuild);
+        walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
+        var walkerTrip = walkerRoads.BeginDeliveryCycle("walker-lane");
+        Check(walkerTrip.Delivered == 3,
+            "a commissioned bipedal chassis with explicit walking interface and mounted drill/cargo transactors can accept a bounded mine delivery duty");
+        walkerRoads.AdvanceLane("walker-lane", walkerTrip.TravelTicks);
+        Check(walkerGame.Facilities["walker-receiver"].Stock.Get(ResourceKind.RawOre) == 3,
+            "the commissioned walking chassis completes the existing outbound/return mine delivery cycle");
+
+        var nonRoadChassis = new VehicleArchitectureResultant("airframe",
+            new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
+            Array.Empty<VehicleMountedModule>(), 4, 4, 10, 5,
+            Array.Empty<VehicleTransactorKind>(), null, null, null);
+        Throws(() => walkerRoads.RegisterVehicleProfile("walker-constructor",
+            new RoadVehicleProfile(4, 1,
+                new VehicleMobilityProfile(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
+            nonRoadChassis),
+            "air-only chassis cannot be registered as a road vehicle");
+
         var maglevRequirement = new RoadMobilityRequirement(MobilityInterfaceKind.Maglev,
             MobilityInterfaceSize.Medium, MobilityInterfaceSize.Large);
         if (!maglevRequirement.Accepts(new VehicleMobilityProfile(MobilityInterfaceKind.Maglev, MobilityInterfaceSize.Large))
