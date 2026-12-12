@@ -107,6 +107,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .corridor-input-grid input,.corridor-input-grid select{width:100%;min-width:0;padding:10px 9px;border:1px solid var(--line);border-radius:2px;background:#08151c;color:#dce9e3;font:10px var(--mono);color-scheme:dark}
 .corridor-input-grid input:focus-visible,.corridor-input-grid select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .corridor-result{margin-top:14px;padding:13px;border:1px solid rgba(110,224,212,.35);background:rgba(5,24,29,.7)}
+.corridor-instruction-editor{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.corridor-instruction-editor>.panel-copy{margin:8px 0;color:#9bb2ad;font-size:8px;line-height:1.6}
+.corridor-instruction-editor .command-button{margin-top:10px}
+.corridor-instruction-editor .corridor-waypoints{margin-bottom:6px}
 .corridor-result-heading,.corridor-result-stats{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .corridor-result-heading strong{color:var(--cyan);font:9px var(--mono);letter-spacing:.08em}
 .corridor-result-heading span,.corridor-result small{color:#819b99;font:7px var(--mono)}
