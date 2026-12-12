@@ -54,6 +54,16 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert(firstCorridorPreview && firstCorridorPreview.split(" ").length === 3,
       "the authored alignment must render three ordered waypoint markers");
     assert.equal(await readText(page, '[data-testid="live-track-count"]'), "LIVE NETWORK / 3 NODES · 2 SEGMENTS");
+    assert.equal(await readText(page, '[data-testid="corridor-instruction-state"]'), "NOT AUTHORED");
+    await page.locator('[data-testid="corridor-span-1-function"]').selectOption("Curve");
+    await page.locator('[data-testid="corridor-span-1-grade"]').fill("-1.5");
+    await page.locator('[data-testid="corridor-span-2-function"]').selectOption("Straight");
+    await page.locator('[data-testid="corridor-span-2-grade"]').fill("2.5");
+    await page.locator('[data-testid="author-corridor-instructions"]').click();
+    assert.equal(await readText(page, '[data-testid="corridor-instruction-state"]'), "AUTHORED / REV 1");
+    assert.equal(await page.locator('[data-testid="corridor-instruction-list"] li').count(), 2);
+    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("CURVE"));
+    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("STRAIGHT"));
 
     await page.locator('[data-testid="corridor-via-y"]').fill("2");
     await page.locator('[data-testid="corridor-end-y"]').fill("1");
@@ -63,6 +73,12 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="corridor-revision"]'), "REVISION 2");
     assert.equal(await readText(page, '[data-testid="corridor-technology"]'), "MagLev");
     assert.equal(await readText(page, '[data-testid="corridor-segment-count"]'), "2");
+    assert.equal(await readText(page, '[data-testid="corridor-instruction-state"]'), "NOT AUTHORED",
+      "a new geometry revision must invalidate the prior instruction set");
+    assert.equal(await page.locator('[data-testid="corridor-instruction-list"]').count(), 0);
+    await page.locator('[data-testid="author-corridor-instructions"]').click();
+    assert.equal(await readText(page, '[data-testid="corridor-instruction-state"]'), "AUTHORED / REV 2");
+    assert.equal(await page.locator('[data-testid="corridor-instruction-list"] li').count(), 2);
     assert.notEqual(await page.locator('[data-testid="corridor-preview-line"]').getAttribute("points"), firstCorridorPreview,
       "revising waypoints must update the visual design projection");
     assert.equal(await readText(page, '[data-testid="live-track-count"]'), "LIVE NETWORK / 3 NODES · 2 SEGMENTS");
