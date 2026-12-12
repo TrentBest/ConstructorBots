@@ -64,6 +64,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await page.locator('[data-testid="corridor-instruction-list"] li').count(), 2);
     assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("CURVE"));
     assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("STRAIGHT"));
+    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("GRADE -1.5%"));
+    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("GRADE 2.5%"));
 
     await page.locator('[data-testid="corridor-via-y"]').fill("2");
     await page.locator('[data-testid="corridor-end-y"]').fill("1");
