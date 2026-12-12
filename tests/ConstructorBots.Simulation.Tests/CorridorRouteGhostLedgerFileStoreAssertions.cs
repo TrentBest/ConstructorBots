@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Reflection;
 using ConstructorBots.Persistence;
 using ConstructorBots.Simulation;
 
@@ -13,6 +15,7 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
             VerifyBackupRecovery(Path.Combine(root, "recovery.json"));
             VerifyBothCorruptFailClosed(Path.Combine(root, "corrupt.json"));
             VerifyCompetingWriters(Path.Combine(root, "concurrent.json"));
+            VerifyCrossProcessCompetingWriters(Path.Combine(root, "cross-process.json"));
             VerifyInjectedFailures(root);
         }
         finally
@@ -105,6 +108,49 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
             "two in-process writers using one digest produce one commit and one stale rejection");
     }
 
+    private static void VerifyCrossProcessCompetingWriters(string path)
+    {
+        var store = new FileCorridorRouteGhostLedgerStore(path);
+        var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
+        var digest = store.Create(ledger);
+        var assemblyPath = Assembly.GetEntryAssembly()?.Location;
+        if (string.IsNullOrWhiteSpace(assemblyPath))
+            throw new InvalidOperationException("The assertion entry assembly path is unavailable for cross-process testing.");
+
+        Process StartWriter()
+        {
+            var start = new ProcessStartInfo("dotnet")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            start.ArgumentList.Add(assemblyPath);
+            start.ArgumentList.Add("--ledger-writer");
+            start.ArgumentList.Add(path);
+            start.ArgumentList.Add(digest);
+            return Process.Start(start)
+                ?? throw new InvalidOperationException("Could not start a competing ledger writer process.");
+        }
+
+        using var first = StartWriter();
+        using var second = StartWriter();
+        if (!first.WaitForExit(30000) || !second.WaitForExit(30000))
+        {
+            if (!first.HasExited) first.Kill(entireProcessTree: true);
+            if (!second.HasExited) second.Kill(entireProcessTree: true);
+            throw new TimeoutException("Cross-process ledger writers did not finish within 30 seconds.");
+        }
+
+        var exitCodes = new[] { first.ExitCode, second.ExitCode };
+        Check(exitCodes.Count(code => code == 0) == 1
+            && exitCodes.Count(code => code != 0) == 1,
+            "independent writer processes produce exactly one commit and one stale-digest rejection");
+        var final = new FileCorridorRouteGhostLedgerStore(path).Load();
+        Check(final.Snapshot is { RecoveredFromBackup: false },
+            "cross-process writer contention leaves a valid primary ledger");
+    }
+
     private static void VerifyInjectedFailures(string root)
     {
         VerifyFailure(root, "before-temp", FailurePoint.BeforeTemporaryFileCreation);
@@ -182,8 +228,11 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
 
         public void WriteAndFlushNewFile(string path, byte[] bytes)
         {
-            var isPrimaryCandidate = Path.GetFileName(path).StartsWith(
-                "." + Path.GetFileName(primaryPath) + ".", StringComparison.Ordinal);
+            var temporaryName = Path.GetFileName(path);
+            var primaryPrefix = "." + Path.GetFileName(primaryPath) + ".";
+            var backupPrefix = primaryPrefix + "bak.";
+            var isPrimaryCandidate = temporaryName.StartsWith(primaryPrefix, StringComparison.Ordinal)
+                && !temporaryName.StartsWith(backupPrefix, StringComparison.Ordinal);
             if (!_failureInjected && isPrimaryCandidate
                 && failurePoint == FailurePoint.BeforeTemporaryFileCreation)
             {
