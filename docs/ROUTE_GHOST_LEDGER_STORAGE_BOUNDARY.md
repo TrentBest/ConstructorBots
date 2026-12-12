@@ -24,15 +24,15 @@ The codec owns the meaning and validation of a versioned ledger document. A stor
 
 The adapter is local host-file persistence for the route-ghost ledger only. It is not general world save/load, durable simulation sessions, cloud synchronization, distributed consensus, or a multiplayer storage service.
 
-## Original contract requirements (qualification still open):
+## Remaining qualification before broader durability claims
 
-1. **Load:** return the reconstructed ledger plus storage metadata (document digest, schema version, and whether recovery was used). An absent document is distinct from a corrupt document.
-2. **Create:** write only when no current document exists; never silently overwrite an existing ledger.
-3. **Compare-and-save:** accept an expected current document digest. Reject a stale writer if the stored digest differs; do not use last-writer-wins.
-4. **Atomic replacement:** write a complete candidate to a temporary file in the destination directory, flush the candidate, then replace the primary using the strongest atomic primitive supported by the host filesystem. Never expose a partially serialized primary as a successful save.
-5. **Backup/recovery:** preserve one known-good prior document before replacement. On load, validate the primary through the codec; if invalid, validate the backup. Report recovery explicitly and preserve/quarantine corrupt bytes for diagnosis rather than silently discarding them.
-6. **Failure semantics:** a failed save must report failure and must not report the candidate digest as committed. A recovered load must identify the recovered document and its digest so the caller can decide whether to restore it.
-7. **Concurrency:** serialize writers within the adapter and perform the digest comparison while holding the same cross-process coordination primitive used for replacement. If a host cannot provide that guarantee, it must declare itself single-process/single-writer rather than imply cross-process safety.
+The current regression suite verifies the core read/write/recovery path on Ubuntu, but the adapter is not yet qualified as a general durable storage service. The following work remains:
+
+- Add an injectable file-operation boundary and tests for failures before temporary-file creation, during write, after flush, during backup replacement, and during primary replacement.
+- Add true cross-process competing-writer tests. The current two-writer assertion uses in-process tasks.
+- Run adapter tests on each supported host OS. Current CI evidence is Ubuntu only.
+- Document the actual atomic-replacement and flush guarantees for each supported filesystem/platform; do not claim power-loss durability beyond those guarantees.
+- Add an explicit restore operation only if callers need automatic repair after a recovered load. Current behavior reports the backup and preserves corrupt primary bytes rather than repairing automatically.
 
 ## Deliberate non-goals for the first adapter
 
