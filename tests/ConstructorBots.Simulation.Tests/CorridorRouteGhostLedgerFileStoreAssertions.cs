@@ -38,7 +38,8 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
         Throws<InvalidOperationException>(() => store.CompareAndSave(ledger, "stale-digest"),
             "compare-and-save rejects a stale digest");
 
-        var nextDigest = store.CompareAndSave(ledger, digest);
+        var replacement = new CorridorRouteGhostCommitLedger(ledger.Current, ledger.CurrentIdentities);
+        var nextDigest = store.CompareAndSave(replacement, digest);
         Check(nextDigest != digest, "compare-and-save commits a replacement document digest");
         var afterSave = store.Load();
         Check(afterSave.Snapshot?.DocumentDigest == nextDigest
@@ -51,7 +52,8 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
         var store = new FileCorridorRouteGhostLedgerStore(path);
         var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
         var originalDigest = store.Create(ledger);
-        store.CompareAndSave(ledger, originalDigest);
+        var replacement = new CorridorRouteGhostCommitLedger(ledger.Current, ledger.CurrentIdentities);
+        store.CompareAndSave(replacement, originalDigest);
         File.WriteAllText(path, "{corrupt-primary");
 
         var recovered = store.Load();
@@ -80,6 +82,7 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
         var store = new FileCorridorRouteGhostLedgerStore(path);
         var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
         var digest = store.Create(ledger);
+        var replacement = new CorridorRouteGhostCommitLedger(ledger.Current, ledger.CurrentIdentities);
         var successes = 0;
         var stale = 0;
 
@@ -87,7 +90,7 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
         {
             try
             {
-                store.CompareAndSave(ledger, digest);
+                store.CompareAndSave(replacement, digest);
                 Interlocked.Increment(ref successes);
             }
             catch (InvalidOperationException)

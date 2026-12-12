@@ -166,11 +166,23 @@ public sealed class FileCorridorRouteGhostLedgerStore
         Directory.CreateDirectory(directory);
         // FileShare.None is enforced by the runtime/OS across processes on supported
         // local filesystems. Contention fails closed; callers may retry explicitly.
-        return new FileStream(
-            _lockPath,
-            FileMode.OpenOrCreate,
-            FileAccess.ReadWrite,
-            FileShare.None);
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(
+                    _lockPath,
+                    FileMode.OpenOrCreate,
+                    FileAccess.ReadWrite,
+                    FileShare.None);
+            }
+            catch (IOException) when (attempt < 99)
+            {
+                // Another cooperating process currently owns the lock. Wait briefly,
+                // then re-open; after the bounded wait, fail closed to the caller.
+                Thread.Sleep(10);
+            }
+        }
     }
 
     private static void WriteAtomically(string destinationPath, byte[] bytes)
