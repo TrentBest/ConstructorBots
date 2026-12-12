@@ -24,6 +24,30 @@ public static class CorridorRouteGhostEditor
     public static CorridorRouteGhost ApplyPerpendicularOffset(
         CorridorRouteGhost ghost,
         long expectedRevision,
+        string selectedSegmentId,
+        CorridorCoordinateAxis perpendicularAxis,
+        long offset)
+    {
+        ArgumentNullException.ThrowIfNull(ghost);
+        if (string.IsNullOrWhiteSpace(selectedSegmentId))
+            throw new ArgumentException("A revision-scoped route segment ID is required.", nameof(selectedSegmentId));
+        if (expectedRevision != ghost.Revision)
+            throw new InvalidOperationException(
+                $"Stale route-ghost revision: expected {ghost.Revision}, received {expectedRevision}.");
+        var selected = ghost.Segments.SingleOrDefault(segment =>
+            StringComparer.Ordinal.Equals(segment.Id, selectedSegmentId));
+        if (selected is null)
+            throw new ArgumentException("The selected segment does not belong to the exact route-ghost revision.", nameof(selectedSegmentId));
+        return ApplyPerpendicularOffset(ghost, expectedRevision, selected.Ordinal, perpendicularAxis, offset);
+    }
+
+    /// <summary>
+    /// Convenience overload for a 1-based segment ordinal. Interactive callers should
+    /// prefer the revision-scoped segment ID overload so stale selections fail closed.
+    /// </summary>
+    public static CorridorRouteGhost ApplyPerpendicularOffset(
+        CorridorRouteGhost ghost,
+        long expectedRevision,
         int selectedSegmentOrdinal,
         CorridorCoordinateAxis perpendicularAxis,
         long offset)
