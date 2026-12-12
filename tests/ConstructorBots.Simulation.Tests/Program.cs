@@ -169,6 +169,7 @@ ConstructorBots.Simulation.Tests.FacilityProductionPortAssertions.Run();
 CorridorVisualFixtureAssertions.Run();
 CorridorRouteGhostCommitAssertions.Run();
 CorridorRouteGhostLedgerCodecAssertions.Run();
+CorridorRouteGhostLedgerFileStoreAssertions.Run();
 ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.Run();
 

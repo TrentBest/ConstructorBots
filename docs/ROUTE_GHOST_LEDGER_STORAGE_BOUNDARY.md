@@ -1,6 +1,6 @@
 # Route-ghost ledger storage boundary
 
-**Status:** Architecture contract; implementation not yet started  
+**Status:** First host-side file adapter implemented on `development`; verification is in progress  
 **Owner:** ConstructorBots  
 **Date:** 2026-12-12
 

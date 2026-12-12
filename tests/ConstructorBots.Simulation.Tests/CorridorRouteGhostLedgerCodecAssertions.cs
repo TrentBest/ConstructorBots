@@ -47,7 +47,7 @@ internal static class CorridorRouteGhostLedgerCodecAssertions
             "tampered receipts must be rejected during deterministic reconstruction");
     }
 
-    private static CorridorRouteGhostCommitLedger CreateTwoRevisionLedger()
+    internal static CorridorRouteGhostCommitLedger CreateTwoRevisionLedger()
     {
         var world = new WorldSnapshotReference(
             "codec-world", "north-basin", "snapshot-4",
