@@ -5,9 +5,20 @@ namespace ConstructorBots.Simulation;
 /// authoring input: this type validates its endpoints and axis-aligned spans but does not
 /// generate bends, reserve slots, mutate a road network, or claim physical feasibility.
 /// </summary>
+public sealed record CorridorRouteGhostSegment(
+    string Id,
+    string RouteGhostId,
+    long Revision,
+    int Ordinal,
+    int StartWaypointIndex,
+    int EndWaypointIndex,
+    CorridorWaypoint Start,
+    CorridorWaypoint End);
+
 public sealed class CorridorRouteGhost
 {
     private readonly CorridorWaypoint[] _waypoints;
+    private readonly CorridorRouteGhostSegment[] _segments;
 
     public CorridorRouteGhost(string id, long revision, WorldSnapshotReference world,
         CorridorEndpointSlot startSlot, CorridorEndpointSlot targetSlot,
@@ -53,6 +64,17 @@ public sealed class CorridorRouteGhost
         StartSlot = startSlot;
         TargetSlot = targetSlot;
         _waypoints = points;
+        _segments = Enumerable.Range(0, points.Length - 1)
+            .Select(index => new CorridorRouteGhostSegment(
+                $"{id}:r{revision}:segment:{index + 1:D4}",
+                id,
+                revision,
+                index + 1,
+                index,
+                index + 1,
+                points[index],
+                points[index + 1]))
+            .ToArray();
     }
 
     public string Id { get; }
@@ -61,6 +83,8 @@ public sealed class CorridorRouteGhost
     public CorridorEndpointSlot StartSlot { get; }
     public CorridorEndpointSlot TargetSlot { get; }
     public IReadOnlyList<CorridorWaypoint> Waypoints => Array.AsReadOnly(_waypoints.ToArray());
+    /// <summary>Ordered, revision-scoped spans suitable for stable selection within this candidate revision.</summary>
+    public IReadOnlyList<CorridorRouteGhostSegment> Segments => Array.AsReadOnly(_segments.ToArray());
 
     private static CorridorEdgeDirection GetHorizontalDirection(CorridorWaypoint from, CorridorWaypoint to)
     {
