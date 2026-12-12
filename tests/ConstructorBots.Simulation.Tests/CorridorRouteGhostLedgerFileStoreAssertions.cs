@@ -142,10 +142,14 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
             throw new TimeoutException("Cross-process ledger writers did not finish within 30 seconds.");
         }
 
+        var firstOutput = first.StandardOutput.ReadToEnd();
+        var firstError = first.StandardError.ReadToEnd();
+        var secondOutput = second.StandardOutput.ReadToEnd();
+        var secondError = second.StandardError.ReadToEnd();
         var exitCodes = new[] { first.ExitCode, second.ExitCode };
         Check(exitCodes.Count(code => code == 0) == 1
             && exitCodes.Count(code => code != 0) == 1,
-            "independent writer processes produce exactly one commit and one stale-digest rejection");
+            $"independent writer processes produce exactly one commit and one stale-digest rejection; exit codes [{first.ExitCode}, {second.ExitCode}], stdout [{firstOutput} | {secondOutput}], stderr [{firstError} | {secondError}]");
         var final = new FileCorridorRouteGhostLedgerStore(path).Load();
         Check(final.Snapshot is { RecoveredFromBackup: false },
             "cross-process writer contention leaves a valid primary ledger");
