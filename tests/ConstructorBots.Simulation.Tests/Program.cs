@@ -185,6 +185,7 @@ CorridorRouteGhostLedgerCodecAssertions.Run();
 CorridorRouteGhostLedgerFileStoreAssertions.Run();
 ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.Run();
+RoadSegmentInstructionExecutionAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleAssemblyAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleArchitectureAssertions.Run();
 
