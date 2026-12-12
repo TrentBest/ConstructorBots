@@ -168,10 +168,10 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
     private static void VerifyFailure(string root, string name, FailurePoint failurePoint)
     {
         var path = Path.Combine(root, name + ".json");
+        var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
+        var originalDigest = new FileCorridorRouteGhostLedgerStore(path).Create(ledger);
         var operations = new FaultInjectingFileOperations(path, failurePoint);
         var store = new FileCorridorRouteGhostLedgerStore(path, operations);
-        var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
-        var originalDigest = store.Create(ledger);
         var replacement = new CorridorRouteGhostCommitLedger(ledger.Current, ledger.CurrentIdentities);
 
         Throws<IOException>(() => store.CompareAndSave(replacement, originalDigest),
