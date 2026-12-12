@@ -294,8 +294,14 @@ internal static class CorridorDesignAssertions
                 new CorridorWaypoint(12, 4, 0),
                 new CorridorWaypoint(12, 6, 0)
             ]);
+        if (editableGhost.Segments.Count != 4
+            || editableGhost.Segments[1].Id != "editable-route:r4:segment:0002"
+            || editableGhost.Segments[1].Ordinal != 2
+            || editableGhost.Segments[1].Start != new CorridorWaypoint(8, 2, 0)
+            || editableGhost.Segments[1].End != new CorridorWaypoint(8, 4, 0))
+            throw new InvalidOperationException("FAIL: route-ghost segments must expose ordered, revision-scoped identities and exact endpoints.");
         var offsetGhost = CorridorRouteGhostEditor.ApplyPerpendicularOffset(
-            editableGhost, 4, 2, CorridorCoordinateAxis.Z, 3);
+            editableGhost, 4, editableGhost.Segments[1].Id, CorridorCoordinateAxis.Z, 3);
         if (offsetGhost.Revision != 5 || editableGhost.Revision != 4
             || offsetGhost.Waypoints.Count != 7
             || offsetGhost.Waypoints[2] != new CorridorWaypoint(8, 2, 3)
@@ -306,8 +312,10 @@ internal static class CorridorDesignAssertions
             || offsetGhost.World != editableGhost.World)
             throw new InvalidOperationException("FAIL: perpendicular editing must create an immutable three-span dogleg while preserving endpoint and world bindings.");
         var zigZagGhost = CorridorRouteGhostEditor.ApplyPerpendicularOffset(
-            offsetGhost, 5, 3, CorridorCoordinateAxis.X, -2);
-        if (zigZagGhost.Revision != 6
+            offsetGhost, 5, offsetGhost.Segments[2].Id, CorridorCoordinateAxis.X, -2);
+        if (offsetGhost.Segments.Count != 6
+            || offsetGhost.Segments[1].Id != "editable-route:r5:segment:0002"
+            || zigZagGhost.Revision != 6
             || zigZagGhost.Waypoints.Count != 9
             || zigZagGhost.Waypoints[3] != new CorridorWaypoint(6, 2, 3)
             || zigZagGhost.Waypoints[4] != new CorridorWaypoint(6, 4, 3))
@@ -315,6 +323,12 @@ internal static class CorridorDesignAssertions
         AssertThrows<InvalidOperationException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
             editableGhost, 3, 2, CorridorCoordinateAxis.Z, 1),
             "stale route-ghost revisions cannot be edited");
+        AssertThrows<ArgumentException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 4, "editable-route:r3:segment:0002", CorridorCoordinateAxis.Z, 1),
+            "a segment ID from another revision cannot be selected");
+        AssertThrows<ArgumentException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 4, "unknown-segment", CorridorCoordinateAxis.Z, 1),
+            "unknown route segment IDs cannot be selected");
         AssertThrows<ArgumentException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
             editableGhost, 4, 2, CorridorCoordinateAxis.Y, 1),
             "the offset axis cannot be parallel to the selected segment");
