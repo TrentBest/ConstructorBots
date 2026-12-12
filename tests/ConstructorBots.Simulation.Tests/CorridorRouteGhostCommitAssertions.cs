@@ -11,18 +11,20 @@ internal static class CorridorRouteGhostCommitAssertions
             "hq-east", "hq", CorridorEndpointKind.HeadquartersEntrance,
             new CorridorWaypoint(0, 0, 0), CorridorEdgeDirection.East, true);
         var target = new CorridorEndpointSlot(
-            "ore-south", "ore", CorridorEndpointKind.ResourceEdge,
-            new CorridorWaypoint(4, 2, 0), CorridorEdgeDirection.South, true);
+            "ore-west", "ore", CorridorEndpointKind.ResourceEdge,
+            new CorridorWaypoint(8, 2, 0), CorridorEdgeDirection.West, true);
         var original = new CorridorRouteGhost("commit-route", 1, world, start, target,
         [
             new CorridorWaypoint(0, 0, 0),
             new CorridorWaypoint(4, 0, 0),
-            new CorridorWaypoint(4, 2, 0)
+            new CorridorWaypoint(4, 2, 0),
+            new CorridorWaypoint(8, 2, 0)
         ]);
         var originalIds = new CorridorSegmentIdentitySet(original,
         [
             new CorridorSegmentIdentity(original.Segments[0].Id, "main-west"),
-            new CorridorSegmentIdentity(original.Segments[1].Id, "main-south")
+            new CorridorSegmentIdentity(original.Segments[1].Id, "main-south"),
+            new CorridorSegmentIdentity(original.Segments[2].Id, "east-out")
         ]);
         var ledger = new CorridorRouteGhostCommitLedger(original, originalIds);
 
@@ -33,43 +35,47 @@ internal static class CorridorRouteGhostCommitAssertions
             new CorridorSegmentIdentity(candidate.Segments[0].Id, "main-west"),
             new CorridorSegmentIdentity(candidate.Segments[1].Id, "main-south-entry"),
             new CorridorSegmentIdentity(candidate.Segments[2].Id, "main-south-raised"),
-            new CorridorSegmentIdentity(candidate.Segments[3].Id, "main-south-exit")
+            new CorridorSegmentIdentity(candidate.Segments[3].Id, "main-south-exit"),
+            new CorridorSegmentIdentity(candidate.Segments[4].Id, "east-out")
         ]);
         var lineage = new CorridorSegmentLineage(originalIds, candidateIds,
         [
             new CorridorSegmentLineageLink("main-west", "main-west"),
             new CorridorSegmentLineageLink("main-south", "main-south-entry"),
             new CorridorSegmentLineageLink("main-south", "main-south-raised"),
-            new CorridorSegmentLineageLink("main-south", "main-south-exit")
+            new CorridorSegmentLineageLink("main-south", "main-south-exit"),
+            new CorridorSegmentLineageLink("east-out", "east-out")
         ]);
         var preview = ledger.Preview(candidate, candidateIds, lineage);
         if (preview.BaseRevision != 1 || preview.CandidateRevision != 2
-            || preview.Candidate.Waypoints.Count != 5
+            || preview.Candidate.Waypoints.Count != 6
             || ledger.Current.Revision != 1)
             throw new InvalidOperationException("FAIL: route preview must be read-only and bound to the exact base and candidate revisions.");
 
         var competingCandidate = CorridorRouteGhostEditor.ApplyPerpendicularOffset(
-            original, 1, original.Segments[0].Id, CorridorCoordinateAxis.Z, 3);
+            original, 1, original.Segments[1].Id, CorridorCoordinateAxis.X, 2);
         var competingIds = new CorridorSegmentIdentitySet(competingCandidate,
         [
-            new CorridorSegmentIdentity(competingCandidate.Segments[0].Id, "main-west-entry"),
-            new CorridorSegmentIdentity(competingCandidate.Segments[1].Id, "main-west-raised"),
-            new CorridorSegmentIdentity(competingCandidate.Segments[2].Id, "main-west-exit"),
-            new CorridorSegmentIdentity(competingCandidate.Segments[3].Id, "main-south")
+            new CorridorSegmentIdentity(competingCandidate.Segments[0].Id, "main-west"),
+            new CorridorSegmentIdentity(competingCandidate.Segments[1].Id, "main-south-entry-alt"),
+            new CorridorSegmentIdentity(competingCandidate.Segments[2].Id, "main-south-shifted-alt"),
+            new CorridorSegmentIdentity(competingCandidate.Segments[3].Id, "main-south-exit-alt"),
+            new CorridorSegmentIdentity(competingCandidate.Segments[4].Id, "east-out")
         ]);
         var competingLineage = new CorridorSegmentLineage(originalIds, competingIds,
         [
-            new CorridorSegmentLineageLink("main-west", "main-west-entry"),
-            new CorridorSegmentLineageLink("main-west", "main-west-raised"),
-            new CorridorSegmentLineageLink("main-west", "main-west-exit"),
-            new CorridorSegmentLineageLink("main-south", "main-south")
+            new CorridorSegmentLineageLink("main-west", "main-west"),
+            new CorridorSegmentLineageLink("main-south", "main-south-entry-alt"),
+            new CorridorSegmentLineageLink("main-south", "main-south-shifted-alt"),
+            new CorridorSegmentLineageLink("main-south", "main-south-exit-alt"),
+            new CorridorSegmentLineageLink("east-out", "east-out")
         ]);
         var stalePreview = ledger.Preview(competingCandidate, competingIds, competingLineage);
 
         var receipt = ledger.Commit(preview);
         if (receipt.SourceRevision != 1 || receipt.CommittedRevision != 2
-            || receipt.SegmentCount != 4 || receipt.LogicalIdentityCount != 4
-            || receipt.LineageEdgeCount != 4 || ledger.Current.Revision != 2
+            || receipt.SegmentCount != 5 || receipt.LogicalIdentityCount != 5
+            || receipt.LineageEdgeCount != 5 || ledger.Current.Revision != 2
             || ledger.CurrentIdentities.CorridorRevision != 2)
             throw new InvalidOperationException("FAIL: commit must atomically advance the current design and issue a receipt for its exact revision and lineage.");
 
