@@ -132,6 +132,7 @@ public static class VehicleTestDrive
             && run.CompletedCheckpoints >= course.RequiredCheckpoints
             && assembly.Propulsion >= course.MinimumPropulsion
             && run.ObservedLoad <= assembly.PayloadCapacity
+            && checked(assembly.DryMass + run.ObservedLoad) <= assembly.MaximumGrossMass
             && run.ObservedLoad <= course.MaximumTestLoad;
         return new VehicleTestDriveReceipt(assembly.ChassisId, assembly.PartIds, course.Id,
             passed ? VehicleTestDriveStatus.Passed : VehicleTestDriveStatus.Failed,
