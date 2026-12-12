@@ -201,8 +201,6 @@ internal static class CorridorDesignAssertions
         ]), "duplicate lineage edges must be rejected");
         AssertThrows<ArgumentException>(() => new CorridorSegmentIdentitySet(corridor,
             new CorridorSegmentIdentity[] { null! }), "identity collections must reject null entries");
-        AssertThrows<ArgumentException>(() => new CorridorSegmentIdentitySet(routeGhost,
-            new CorridorSegmentIdentity[] { null! }), "route-ghost identity collections must reject null entries");
         AssertThrows<ArgumentException>(() => new CorridorSegmentLineage(initialIdentity, splitIdentity,
             new CorridorSegmentLineageLink[] { null! }), "lineage collections must reject null entries");
 
@@ -265,6 +263,8 @@ internal static class CorridorDesignAssertions
             || routeGhost.StartSlot.Id != "hq-east-01"
             || routeGhost.TargetSlot.Id != "vein-south-01")
             throw new InvalidOperationException("FAIL: route ghosts must preserve an immutable explicit path bound to the selected endpoint slots.");
+        AssertThrows<ArgumentException>(() => new CorridorSegmentIdentitySet(routeGhost,
+            new CorridorSegmentIdentity[] { null! }), "route-ghost identity collections must reject null entries");
 
         AssertThrows<ArgumentException>(() => new CorridorRouteGhost("wrong-start-direction", 1, world,
             hqSlots.AvailableSlots[0], resourceSouthSlot,
