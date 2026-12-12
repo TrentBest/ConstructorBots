@@ -1,3 +1,4 @@
+using System.Globalization;
 using ConstructorBots.Simulation;
 
 internal static class CorridorRouteGhostCommitAssertions
@@ -51,6 +52,20 @@ internal static class CorridorRouteGhostCommitAssertions
             .Preview(candidate, candidateIds, lineage);
         if (!StringComparer.Ordinal.Equals(preview.PreviewId, independentlyRecreatedPreview.PreviewId))
             throw new InvalidOperationException("FAIL: identical source, candidate, identity, and lineage inputs must produce a deterministic preview digest.");
+
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");
+            var cultureIndependentPreview = new CorridorRouteGhostCommitLedger(original, originalIds)
+                .Preview(candidate, candidateIds, lineage);
+            if (!StringComparer.Ordinal.Equals(preview.PreviewId, cultureIndependentPreview.PreviewId))
+                throw new InvalidOperationException("FAIL: route preview digests must be invariant across process cultures.");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
 
         var substitutedStart = new CorridorEndpointSlot(
             "hq-east", "different-owner", CorridorEndpointKind.HeadquartersEntrance,
