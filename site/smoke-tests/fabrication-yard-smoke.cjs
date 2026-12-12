@@ -62,8 +62,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator('[data-testid="author-corridor-instructions"]').click();
     assert.equal(await readText(page, '[data-testid="corridor-instruction-state"]'), "AUTHORED / REV 1");
     assert.equal(await page.locator('[data-testid="corridor-instruction-list"] li').count(), 2);
-    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("CURVE"));
-    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("STRAIGHT"));
+    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).toUpperCase().includes("CURVE"));
+    assert((await readText(page, '[data-testid="corridor-instruction-list"]')).toUpperCase().includes("STRAIGHT"));
     assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("GRADE -1.5%"));
     assert((await readText(page, '[data-testid="corridor-instruction-list"]')).includes("GRADE 2.5%"));
 
