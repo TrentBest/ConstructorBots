@@ -87,21 +87,27 @@ internal static class VehicleMobilityAssertions
             walkerBuild);
         walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
         var walkerTrip = walkerRoads.BeginDeliveryCycle("walker-lane");
-        Check(walkerTrip.Delivered == 3,
-            "a commissioned bipedal chassis with explicit walking interface and mounted drill/cargo transactors can accept a bounded mine delivery duty");
+        if (walkerTrip.Delivered != 3)
+            throw new InvalidOperationException("FAIL: a commissioned bipedal chassis with explicit walking interface and mounted drill/cargo transactors can accept a bounded mine delivery duty.");
         walkerRoads.AdvanceLane("walker-lane", walkerTrip.TravelTicks);
-        Check(walkerGame.Facilities["walker-receiver"].Stock[ResourceKind.RawOre] == 3,
-            "the commissioned walking chassis completes the existing outbound/return mine delivery cycle");
+        if (walkerGame.Facilities["walker-receiver"].Stock[ResourceKind.RawOre] != 3)
+            throw new InvalidOperationException("FAIL: the commissioned walking chassis completes the existing outbound/return mine delivery cycle.");
 
         var nonRoadChassis = new VehicleArchitectureResultant("airframe",
             new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
             Array.Empty<VehicleMountedModule>(), 4, 4, 10, 5,
             Array.Empty<VehicleTransactorKind>(), null, null, null);
-        Throws(() => walkerRoads.RegisterVehicleProfile("walker-constructor",
-            new RoadVehicleProfile(4, 1,
-                new VehicleMobilityProfile(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
-            nonRoadChassis),
-            "air-only chassis cannot be registered as a road vehicle");
+        var rejectedAirframe = false;
+        try
+        {
+            walkerRoads.RegisterVehicleProfile("walker-constructor",
+                new RoadVehicleProfile(4, 1,
+                    new VehicleMobilityProfile(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
+                nonRoadChassis);
+        }
+        catch (InvalidOperationException) { rejectedAirframe = true; }
+        if (!rejectedAirframe)
+            throw new InvalidOperationException("FAIL: air-only chassis cannot be registered as a road vehicle.");
 
         var maglevRequirement = new RoadMobilityRequirement(MobilityInterfaceKind.Maglev,
             MobilityInterfaceSize.Medium, MobilityInterfaceSize.Large);
