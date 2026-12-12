@@ -8,7 +8,10 @@ if (args.Length == 3 && args[0] == "--ledger-writer")
 {
     var childStore = new FileCorridorRouteGhostLedgerStore(args[1]);
     var childLedger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
-    childStore.CompareAndSave(childLedger, args[2]);
+    var childReplacement = new CorridorRouteGhostCommitLedger(
+        childLedger.Current,
+        childLedger.CurrentIdentities);
+    childStore.CompareAndSave(childReplacement, args[2]);
     Console.WriteLine("LEDGER WRITER COMMITTED");
     return;
 }
