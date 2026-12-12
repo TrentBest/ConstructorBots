@@ -167,6 +167,7 @@ static object CreateAtGradeTrafficProjection()
 ResourceDeliveryPlanningAssertions.Run();
 ConstructorBots.Simulation.Tests.FacilityProductionPortAssertions.Run();
 CorridorVisualFixtureAssertions.Run();
+CorridorRouteGhostCommitAssertions.Run();
 ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.Run();
 
