@@ -1,5 +1,10 @@
 # Road-authored vehicle execution contract
 
+## Latest verified revision-history increment — 2026-12-12
+
+Simulation [#456](https://github.com/TrentBest/ConstructorBots/actions/runs/49010896817) and Pages [#737](https://github.com/TrentBest/ConstructorBots/actions/runs/49010897158) passed at the same exact development source, `e2ed64de0cb849cb7d3d5ccc835db19a21bf4b2a`. The simulation regression accepts two consecutive route-ghost edits and verifies the first accepted candidate becomes the second commit's exact source, the original baseline remains available, identity sets and declared lineage remain revision-bound, both receipts are retained in order, and a wrong-world candidate is rejected against the current revision. Pages passed static assembly, deterministic source-derived scenario projection, .NET WebAssembly Fabrication Yard packaging, live Chromium acceptance, and artifact upload. Artifact `16632492685`: 20,525,671 bytes; SHA-256 `882de423b3dba4bcf37477c5880dc9a015f99fe68bb514ff6221f94c42412122`. The deployment guard and deploy job were skipped on `development`; no live Pages publication is claimed. The ledger is still in-memory and single-writer; versioned durable persistence and restart recovery remain future work.
+
+
 **Status:** Owner-established gameplay direction · conceptual contract, not implemented runtime behavior  
 **Owner:** ConstructorBots  
 **Physics boundary:** Physics owns physical feasibility and vehicle/road dynamics  
