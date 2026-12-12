@@ -30,7 +30,7 @@ The current regression suite verifies the core read/write/recovery path, and tha
 
 - Add an injectable file-operation boundary and tests for failures before temporary-file creation, during write, after flush, during backup replacement, and during primary replacement.
 - Add true cross-process competing-writer tests. The current two-writer assertion uses in-process tasks.
-- Run the existing simulation build and deterministic assertion harness on Ubuntu 24.04, macOS 15, and Windows 2025. This establishes cross-OS execution of the current suite, not filesystem-specific atomicity or crash guarantees.
+- Re-run the expanded adapter suite on Ubuntu 24.04, macOS 15, and Windows 2025 after fault-injection and cross-process cases are added; current multi-OS execution does not establish filesystem-specific atomicity or crash guarantees.
 - Document the actual atomic-replacement and flush guarantees for each supported filesystem/platform; do not claim power-loss durability beyond those guarantees.
 - Add an explicit restore operation only if callers need automatic repair after a recovered load. Current behavior reports the backup and preserves corrupt primary bytes rather than repairing automatically.
 
@@ -50,7 +50,7 @@ The current regression suite verifies the core read/write/recovery path, and tha
 - Inject failures before temp write, during write, after flush, during backup, and during replacement; prove the prior committed document remains recoverable.
 - Corrupt the primary and prove explicit backup recovery; corrupt both and prove a hard failure with no empty-ledger substitution.
 - Exercise two competing writers and prove exactly one compare-and-save succeeds.
-- Run the adapter tests on each supported host OS; do not infer cross-platform atomicity from one environment.
+- Run the expanded adapter tests on each supported host OS; do not infer cross-platform atomicity from one environment.
 - Keep browser acceptance green and verify the browser project has no reference to the host persistence assembly.
 
 ## Verification evidence
