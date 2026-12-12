@@ -198,8 +198,8 @@ internal static class CorridorRouteGhostCommitAssertions
             "commit-world", "north-basin", "snapshot-8",
             "world-local-z-up", "game-unit", "sea-level", 1, 8);
         var wrongWorldCandidate = new CorridorRouteGhost(
-            "commit-route", 3, wrongWorld, candidate.StartSlot, candidate.TargetSlot,
-            candidate.Waypoints);
+            "commit-route", 4, wrongWorld, secondCandidate.StartSlot, secondCandidate.TargetSlot,
+            secondCandidate.Waypoints);
         var wrongWorldIds = new CorridorSegmentIdentitySet(wrongWorldCandidate,
             wrongWorldCandidate.Segments.Select((segment, index) =>
                 new CorridorSegmentIdentity(segment.Id, $"world-change-{index}")));
