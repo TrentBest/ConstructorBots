@@ -305,3 +305,10 @@ Verification for this increment: Simulation [#48236778402](https://github.com/Tr
 
 
 | Host-side route-ghost ledger storage boundary | [Route-Ghost Ledger Storage Boundary](ROUTE_GHOST_LEDGER_STORAGE_BOUNDARY.md) | Exact-source Simulation #473 and Pages #752 at `099331f17b0d65fba52c32c0811f371b855a1667`; three-OS CI, injected failure boundaries, and independent-process contention passed. | Implemented and qualified as a host-side route-ledger file adapter. Remaining limits: filesystem-specific atomicity/crash/power-loss semantics and untested environments. No cloud sync, distributed consensus, general world save/load, or browser filesystem dependency. |
+
+
+## Modular vehicle assembly and test-drive acceptance — 2026-12-12
+
+Implemented in `src/ConstructorBots.Simulation/VehicleAssembly.cs`: Ground/Air/Water domain vocabulary; typed chassis archetypes and required slots; domain-bound part definitions; deterministic assembly validation; formal mass, payload, gross-mass ceiling, propulsion, and mobility-interface resultants; and a shared test-drive course/run/receipt evaluator. Regression coverage is registered through `VehicleAssemblyAssertions.Run()` and includes valid kart assembly, resultant aggregation, exact-build receipt binding, overload, incomplete and unsafe run rejection, missing/duplicate slot rejection, and domain mismatch.
+
+Not yet implemented: persistent parts catalog/inventory/economy, player-facing selection and assembly UI, per-archetype slot schemas beyond caller-authored chassis specs, airframe/hull propulsion and handling models, Physics-backed drive simulation, measured telemetry ingestion, and mandatory receipt enforcement in dispatch or production workflows. The evaluator currently assesses caller-supplied run evidence; do not describe this as a live physical test-drive simulator.
