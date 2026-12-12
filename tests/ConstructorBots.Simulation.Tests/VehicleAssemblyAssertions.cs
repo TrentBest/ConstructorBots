@@ -33,6 +33,18 @@ internal static class VehicleAssemblyAssertions
             || unsafeRun.Status != VehicleTestDriveStatus.Failed)
             throw new InvalidOperationException("FAIL: overload, incomplete course, and unsafe runs must fail the mandatory test-drive gate.");
 
+        var oversizedPayloadPart = new VehiclePartDefinition("oversized-payload-rack", VehicleDomain.Ground,
+            VehiclePartSlot.CargoSystem, 1, payloadCapacity: 50);
+        var expandedChassis = new VehicleChassisSpecification("expanded-kart-frame", VehicleChassisKind.Kart,
+            VehicleDomain.Ground, 40, 10, 100,
+            [VehiclePartSlot.Mobility, VehiclePartSlot.Powertrain, VehiclePartSlot.Control, VehiclePartSlot.CargoSystem]);
+        var expanded = VehicleAssembly.Assemble(expandedChassis, [wheels, motor, controls, oversizedPayloadPart]);
+        var grossMassExceeded = VehicleTestDrive.Evaluate(expanded,
+            new VehicleTestDriveCourse("heavy-load-course", VehicleDomain.Ground, 1, 1, 60),
+            new VehicleTestDriveRun(1, 50, true));
+        if (grossMassExceeded.Status != VehicleTestDriveStatus.Failed)
+            throw new InvalidOperationException("FAIL: test drive must enforce chassis gross-mass ceiling as well as payload capacity.");
+
         Throws(() => VehicleAssembly.Assemble(chassis, [wheels, controls]), "missing required slots are rejected");
         Throws(() => VehicleAssembly.Assemble(chassis, [wheels, motor,
             new VehiclePartDefinition("duplicate-motor", VehicleDomain.Ground, VehiclePartSlot.Powertrain, 1, propulsion: 1), controls]),
