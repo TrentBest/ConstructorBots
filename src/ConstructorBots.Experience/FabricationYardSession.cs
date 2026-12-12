@@ -474,7 +474,7 @@ public sealed class FabricationYardSession
             _simulation.Tracks.Nodes.Count,
             _simulation.Tracks.Segments.Count,
             _corridorDesign is not null
-                ? CreateCorridorSnapshot(_corridorDesign, _corridorTechnology, _corridorLaneCount)
+                ? CreateCorridorSnapshot(_corridorDesign, _corridorTechnology, _corridorLaneCount, _corridorInstructions)
                 : null,
             secondProject is not null,
             secondProject?.State.ToString(),
