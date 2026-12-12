@@ -1,3 +1,7 @@
+## Latest verified route-ghost ledger reconstruction — 2026-12-12
+
+Simulation [#460](https://github.com/TrentBest/ConstructorBots/actions/runs/49011427305) and Pages [#741](https://github.com/TrentBest/ConstructorBots/actions/runs/49011427604) passed at exact development source `dc0fb08727236477575b3def07a9a08ecf5a2feb`. The version-1 JSON codec captures the baseline, revision snapshots, revision-scoped identities, declared lineage, and commit receipts. Deterministic assertions verify two-revision round-trip reconstruction, preservation of the current tip and receipt history, rejection of malformed JSON and unknown schema versions, and rejection of a tampered commit receipt. Pages passed static assembly, deterministic scenario projection, .NET WebAssembly Fabrication Yard packaging, live Chromium acceptance, and artifact upload `16632691380` (20,553,190 bytes; SHA-256 `c684aaf73f5a5f7448a43f26fc2e67ac44c64d2380580202ef5e6455ee1b5097`). Deployment was skipped on `development`; this is not a live Pages publication. The codec provides serialization and deterministic reconstruction only: file I/O, atomic replacement, backups, locking, crash recovery, and multi-writer coordination are not implemented.
+
 # Road-authored vehicle execution contract
 
 ## Latest verified revision-history increment — 2026-12-12
