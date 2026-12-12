@@ -199,6 +199,12 @@ internal static class CorridorDesignAssertions
             new CorridorSegmentLineageLink("mine-mainline-west", "mine-mainline-west"),
             new CorridorSegmentLineageLink("mine-mainline-west", "mine-mainline-west")
         ]), "duplicate lineage edges must be rejected");
+        AssertThrows<ArgumentException>(() => new CorridorSegmentIdentitySet(corridor,
+            new CorridorSegmentIdentity[] { null! }), "identity collections must reject null entries");
+        AssertThrows<ArgumentException>(() => new CorridorSegmentIdentitySet(routeGhost,
+            new CorridorSegmentIdentity[] { null! }), "route-ghost identity collections must reject null entries");
+        AssertThrows<ArgumentException>(() => new CorridorSegmentLineage(initialIdentity, splitIdentity,
+            new CorridorSegmentLineageLink[] { null! }), "lineage collections must reject null entries");
 
         var slotInput = new List<CorridorEndpointSlot>
         {
