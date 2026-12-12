@@ -1,6 +1,6 @@
 # Route-ghost ledger storage boundary
 
-**Status:** Host-side file adapter implemented with injectable fault tests and a separate-process writer test; expanded qualification pending  
+**Status:** Host-side file adapter and injectable failure tests qualified on Ubuntu 24.04, macOS 15, and Windows 2025; filesystem crash guarantees remain unqualified  
 **Owner:** ConstructorBots  
 **Date:** 2026-12-12
 
@@ -26,11 +26,11 @@ The adapter is local host-file persistence for the route-ghost ledger only. It i
 
 ## Remaining qualification before broader durability claims
 
-The earlier core adapter suite passed on Ubuntu 24.04, macOS 15, and Windows 2025. The first cross-process test attempt failed because both child processes submitted a byte-identical replacement document; both commits were valid under digest-based compare-and-save, so that result did not demonstrate a locking failure. The child writer now submits a distinct one-revision candidate, allowing the second process to be rejected as stale. The named OS mutex has been retained as an explicit same-host coordination primitive; this corrected test and mutex implementation are not yet qualified by CI. The adapter is not qualified as a general durable storage service. Remaining work:
+The expanded adapter suite, including fault injection and independent-process competing writers, passed on Ubuntu 24.04, macOS 15, and Windows 2025 at exact source `748181d00be658835639513cc7c9bc34331fb3ff`. The first cross-process test attempt used byte-identical replacement documents; both saves were valid under digest-based compare-and-save. The corrected child writer submits a distinct one-revision candidate. The named OS mutex is retained as the same-host coordination primitive. The adapter is still not qualified as a general durable storage service. Remaining work:
 
 - The adapter exposes an injectable `ICorridorRouteGhostLedgerFileOperations` boundary. Assertions inject failure before temporary-file creation, during a partial write, after flush but before rename, during backup replacement, and during primary replacement. They verify the last committed primary remains readable, failed saves do not produce a digest, temporary files are cleaned up, and backup recovery preserves both the good backup and corrupt primary.
 - A separate-process test launches two independent .NET writer processes with the same expected digest but a different candidate document, and requires exactly one commit and one stale-writer rejection. This tests cooperating processes on the CI host; it does not establish behavior on network filesystems or across machines.
-- Re-run the expanded adapter suite on Ubuntu 24.04, macOS 15, and Windows 2025; the new cases remain pending CI qualification. Multi-OS execution does not establish filesystem-specific atomicity or crash guarantees.
+- Multi-OS CI now verifies the expanded adapter assertions on Ubuntu 24.04, macOS 15, and Windows 2025. This does not establish filesystem-specific atomicity or crash guarantees.
 - Document the actual atomic-replacement and flush guarantees for each supported filesystem/platform; do not claim power-loss durability beyond those guarantees.
 - Add an explicit restore operation only if callers need automatic repair after a recovered load. Current behavior reports the backup and preserves corrupt primary bytes rather than repairing automatically.
 
@@ -55,7 +55,7 @@ The earlier core adapter suite passed on Ubuntu 24.04, macOS 15, and Windows 202
 
 ## Current qualification candidate
 
-Development source `43090e28e360e9c79f8be9272453db52be984284` includes the injectable file-operation boundary, five failure-injection points, recovery-preservation checks, independent-process competing writers, and named OS mutex coordination. Earlier candidate `4dfc5d010f1f95770968c3ae08ae2306084b9473` exposed a test-fixture flaw: both processes submitted an identical document, so both successful compare-and-save operations were valid. The child writer now submits a distinct candidate; the named-mutex coordination and corrected test are awaiting CI qualification. No Pages artifact or deployment is claimed from the corrected candidate.
+At exact source `748181d00be658835639513cc7c9bc34331fb3ff`, Simulation [#472](https://github.com/TrentBest/ConstructorBots/actions/runs/49023309622) passed the expanded .NET 10 assertion suite on Ubuntu 24.04, macOS 15, and Windows 2025. Pages [#751](https://github.com/TrentBest/ConstructorBots/actions/runs/49023309963) passed static validation, source-derived scenario projection, WebAssembly publishing, and live Chromium acceptance; artifact [16637697439](https://github.com/TrentBest/ConstructorBots/actions/runs/49023309963#artifacts) uploaded (20,549,047 bytes; SHA-256 `31c624089205cf960c67426daed1a4d7b1f4a7814c80f1d6fdfcec98b8340c20d`). The deployment gate and deploy job were skipped on `development`; public Pages was not changed. The cross-process test now uses distinct candidate bytes and passed on all three CI hosts. These results do not prove power-loss durability or filesystem-specific crash semantics.
 
 ## Verification evidence
 
