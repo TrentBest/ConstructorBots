@@ -213,22 +213,59 @@ public sealed class FileCorridorRouteGhostLedgerStore
         }
     }
 
-    private FileStream AcquireCoordinationLock()
+    private IDisposable AcquireCoordinationLock()
     {
         var directory = Path.GetDirectoryName(_primaryPath)!;
         _files.CreateDirectory(directory);
-        // FileShare.None is enforced by the runtime/OS across processes on supported
-        // local filesystems. Contention fails closed; callers may retry explicitly.
-        for (var attempt = 0; ; attempt++)
+
+        // FileShare.None alone is not a sufficient cross-process exclusion primitive
+        // on every supported Unix host. A named OS mutex supplies the process boundary;
+        // the sibling lock file remains as an inspectable coordination artifact.
+        var mutexIdentity = Convert.ToHexString(
+            SHA256.HashData(new UTF8Encoding(false, true).GetBytes(_primaryPath)));
+        var mutex = new Mutex(initiallyOwned: false, name: "ConstructorBots.RouteGhostLedger." + mutexIdentity);
+        var acquired = false;
+        try
         {
-            try
+            for (var attempt = 0; attempt < 200; attempt++)
             {
-                return _files.OpenLock(_lockPath);
+                try
+                {
+                    acquired = mutex.WaitOne(TimeSpan.FromMilliseconds(10));
+                }
+                catch (AbandonedMutexException)
+                {
+                    // The previous owner exited without releasing. WaitOne transfers
+                    // ownership to this process, so the ledger can be revalidated safely.
+                    acquired = true;
+                }
+
+                if (acquired)
+                    break;
             }
-            catch (IOException) when (attempt < 99)
-            {
-                Thread.Sleep(10);
-            }
+
+            if (!acquired)
+                throw new IOException("Timed out waiting for the route-ghost ledger coordination mutex.");
+
+            var lockFile = _files.OpenLock(_lockPath);
+            return new CoordinationLease(mutex, lockFile);
+        }
+        catch
+        {
+            if (acquired)
+                mutex.ReleaseMutex();
+            mutex.Dispose();
+            throw;
+        }
+    }
+
+    private sealed class CoordinationLease(Mutex mutex, FileStream lockFile) : IDisposable
+    {
+        public void Dispose()
+        {
+            lockFile.Dispose();
+            mutex.ReleaseMutex();
+            mutex.Dispose();
         }
     }
 
