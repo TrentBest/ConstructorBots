@@ -172,3 +172,18 @@ Pages [#766](https://github.com/TrentBest/ConstructorBots/actions/runs/490339952
 At exact development source `94f12e85406cd074c1edf51e8dbaf84a9f40269d`, Simulation [#49035158033](https://github.com/TrentBest/ConstructorBots/actions/runs/49035158033) passed the .NET 10 build and deterministic assertions on Ubuntu 24.04, macOS 15, and Windows 2025. The integration adds explicit `Walking` and `Treads` road mobility interface kinds alongside existing `Wheels` and `Maglev`; the chassis-to-road adapter requires the commissioned locomotion mode to map to the supplied interface, requires `TravelEnvironment.Road`, and requires road empty weight to match chassis dry mass. The mine-road delivery path checks the assembled build for Drill and CargoManipulator transactors and caps the load by its payload and gross-mass envelope. A bipedal constructor fixture is assigned to a scenario-configured Walking/Medium dirt lane, starts a bounded mine duty, and completes the existing outbound/return trip. An air-only chassis is rejected by the road adapter.
 
 This is a headless compatibility and duty-execution contract, not physical locomotion. It does not consume `RoadSegmentInstructionSet`, execute a vehicle FSM, or prove gait, foot placement, balance, traction, braking, clearance, or terrain feasibility. Physics-owned evaluation is still required before calling the walker physically road-capable. Existing wheel/maglev compatibility remains scenario-authored and unchanged. Pages [#49035158233](https://github.com/TrentBest/ConstructorBots/actions/runs/49035158233) passed source-derived scenario projection, WebAssembly packaging, and live Chromium acceptance at the same exact source `94f12e85406cd074c1edf51e8dbaf84a9f40269d`. Artifact [16643006244](https://github.com/TrentBest/ConstructorBots/actions/runs/49035158233#artifacts) uploaded (20,601,141 bytes; SHA-256 `f9efd941b3d47b4a0388539f44d91e4b13016e86019536b48114ece1a2df24ca`). The branch-pair deployment gate and deploy job were skipped; no public Pages deployment occurred.
+
+## Revision-bound instruction execution cursor — 2026-12-12
+
+RoadSegmentInstructionExecution is the deterministic handoff between a complete authored instruction set and a future vehicle/task consumer. It exposes the next ordered segment through BeginNext(activeCorridorRevision) and advances only when the caller explicitly acknowledges that exact active segment with CompleteCurrent(segmentId, activeCorridorRevision).
+
+- The cursor is permanently bound to the instruction set's corridor ID and revision.
+- Repeated begin requests while a segment is active return the same instruction; they do not skip or duplicate progression.
+- Out-of-order completion and completion without an active segment are rejected without changing state.
+- Repeating the immediately preceding completion acknowledgement is idempotent.
+- Every begin/completion operation checks the caller's active corridor revision and rejects stale design state.
+- Completion is reached only after every authored segment has been acknowledged in order.
+
+The deterministic assertion fixture verifies ordering, begin retry, rejected out-of-order completion, duplicate completion acknowledgement, stale-revision rejection without state mutation, preservation of function/grade metadata, and terminal completion.
+
+This cursor is a progression protocol, not a vehicle movement solver, task FSM, route planner, road-construction operation, or Physics evaluation. It does not decide when a physical segment has been traversed; a future vehicle/task integration must supply a trustworthy completion signal and handle occupancy, obstacles, destroyed roads, reservations, and recovery through their owning contracts.
