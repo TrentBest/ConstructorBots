@@ -1,4 +1,5 @@
 using ConstructorBots.Persistence;
+using ConstructorBots.Simulation;
 
 internal static class CorridorRouteGhostLedgerFileStoreAssertions
 {
