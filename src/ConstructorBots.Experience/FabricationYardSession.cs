@@ -23,7 +23,10 @@ public sealed record FabricationYardCorridorSnapshot(
     IReadOnlyList<CorridorWaypoint> Waypoints,
     IReadOnlyList<string> SegmentIds,
     string ConstructionState,
-    string PhysicalFeasibility);
+    string PhysicalFeasibility,
+    long? InstructionRevision,
+    int InstructionCount,
+    IReadOnlyList<string> InstructionFunctions);
 
 public sealed record FabricationYardSnapshot(
     string ProjectId,
@@ -132,6 +135,7 @@ public sealed class FabricationYardSession
     private CorridorAlignment? _corridorDesign;
     private RoadTechnology _corridorTechnology;
     private int _corridorLaneCount;
+    private RoadSegmentInstructionSet? _corridorInstructions;
 
     public FabricationYardSession()
     {
@@ -242,11 +246,29 @@ public sealed class FabricationYardSession
         _corridorDesign = candidate;
         _corridorTechnology = technology;
         _corridorLaneCount = laneCount;
+        _corridorInstructions = null;
         return snapshot;
     }
 
+    /// <summary>
+    /// Authors a complete, ordered instruction set for the current road revision.
+    /// A later geometry edit invalidates this set; declared grade/function remain design
+    /// metadata and do not establish terrain, construction, or traversal feasibility.
+    /// </summary>
+    public FabricationYardCorridorSnapshot AuthorRoadInstructions(
+        IEnumerable<RoadSegmentInstruction> instructions)
+    {
+        ArgumentNullException.ThrowIfNull(instructions);
+        var corridor = _corridorDesign
+            ?? throw new InvalidOperationException("Draft a road corridor before authoring its segment instructions.");
+        var candidate = new RoadSegmentInstructionSet(corridor, instructions);
+        _corridorInstructions = candidate;
+        return CreateCorridorSnapshot(corridor, _corridorTechnology, _corridorLaneCount, candidate);
+    }
+
     private static FabricationYardCorridorSnapshot CreateCorridorSnapshot(
-        CorridorAlignment corridor, RoadTechnology technology, int laneCount) => new(
+        CorridorAlignment corridor, RoadTechnology technology, int laneCount,
+        RoadSegmentInstructionSet? instructions = null) => new(
         corridor.Id,
         corridor.Revision,
         corridor.Mode.ToString(),
@@ -258,7 +280,10 @@ public sealed class FabricationYardSession
         corridor.Waypoints,
         corridor.Segments.Select(segment => segment.Id).ToArray(),
         "DesignIntentOnly",
-        "NotEvaluated");
+        "NotEvaluated",
+        instructions?.CorridorRevision,
+        instructions?.Instructions.Count ?? 0,
+        instructions?.Instructions.Select(item => item.Function.ToString()).ToArray() ?? []);
 
     public ResourceDeliveryOrderSnapshot DispatchBridgeKit()
     {
