@@ -162,3 +162,6 @@ Simulation [#487](https://github.com/TrentBest/ConstructorBots/actions/runs/4903
 
 
 Pages [#766](https://github.com/TrentBest/ConstructorBots/actions/runs/49033995226) passed at the same exact source cd526b17eec1e00a95ffd96dfbfac523cdcf3d92: source-derived scenario projection, WebAssembly packaging, and live Chromium acceptance all succeeded. Artifact [16642297817](https://github.com/TrentBest/ConstructorBots/actions/runs/49033995226#artifacts) uploaded (20,597,402 bytes; SHA-256 08a278065a7219801559c37f82c97a07c5b1a80dc958e26f2701dad875142647). The deployment gate and deploy job were skipped; public Pages was not changed. This is a validated build artifact, not a public deployment.
+
+
+**Integration boundary:** the new chassis locomotion profiles are not yet connected to the existing MineRoadSystem vehicle mobility profile or road assignment/work-order execution. In particular, a bipedal/tripedal constructor is not yet proven to walk an assigned road and perform a work duty. The existing road mobility compatibility remains its own contract. A follow-on integration must add a walking-compatible interface without weakening owner-authored wheel/magnet compatibility, then connect Physics-owned gait/terrain evidence to the same assigned-road work lifecycle.
