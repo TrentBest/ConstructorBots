@@ -39,8 +39,9 @@ public sealed record VehicleChassisSpecification
         if (dryMass <= 0 || basePayloadCapacity < 0 || maximumGrossMass < dryMass + basePayloadCapacity)
             throw new ArgumentOutOfRangeException(nameof(dryMass));
         ArgumentNullException.ThrowIfNull(requiredSlots);
-        var slots = requiredSlots.Distinct().OrderBy(x => x).ToArray();
-        if (slots.Length == 0 || slots.Length != requiredSlots.Count())
+        var declaredSlots = requiredSlots.ToArray();
+        var slots = declaredSlots.Distinct().OrderBy(x => x).ToArray();
+        if (slots.Length == 0 || slots.Length != declaredSlots.Length)
             throw new ArgumentException("A chassis requires a non-empty set of unique part slots.", nameof(requiredSlots));
         Id = id; Kind = kind; Domain = domain; DryMass = dryMass;
         BasePayloadCapacity = basePayloadCapacity; MaximumGrossMass = maximumGrossMass;
@@ -93,15 +94,22 @@ public static class VehicleAssembly
 }
 
 public enum VehicleTestDriveStatus { Passed, Failed }
-public sealed record VehicleTestDriveCourse(string Id, VehicleDomain Domain, int RequiredCheckpoints,
-    int MinimumPropulsion, int MaximumTestLoad)
+public sealed record VehicleTestDriveCourse
 {
-    public VehicleTestDriveCourse
+    public VehicleTestDriveCourse(string id, VehicleDomain domain, int requiredCheckpoints,
+        int minimumPropulsion, int maximumTestLoad)
     {
-        if (string.IsNullOrWhiteSpace(Id)) throw new ArgumentException("A test-drive course ID is required.");
-        if (RequiredCheckpoints <= 0 || MinimumPropulsion <= 0 || MaximumTestLoad < 0)
-            throw new ArgumentOutOfRangeException(nameof(RequiredCheckpoints));
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A test-drive course ID is required.", nameof(id));
+        if (requiredCheckpoints <= 0 || minimumPropulsion <= 0 || maximumTestLoad < 0)
+            throw new ArgumentOutOfRangeException(nameof(requiredCheckpoints));
+        Id = id; Domain = domain; RequiredCheckpoints = requiredCheckpoints;
+        MinimumPropulsion = minimumPropulsion; MaximumTestLoad = maximumTestLoad;
     }
+    public string Id { get; }
+    public VehicleDomain Domain { get; }
+    public int RequiredCheckpoints { get; }
+    public int MinimumPropulsion { get; }
+    public int MaximumTestLoad { get; }
 }
 public sealed record VehicleTestDriveRun(int CompletedCheckpoints, int ObservedLoad, bool CompletedSafely);
 public sealed record VehicleTestDriveReceipt(string ChassisId, IReadOnlyList<string> PartIds,
