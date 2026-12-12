@@ -33,6 +33,8 @@ public sealed class CorridorSegmentIdentitySet
         ArgumentNullException.ThrowIfNull(corridor);
         ArgumentNullException.ThrowIfNull(identities);
         var items = identities.ToArray();
+        if (items.Any(item => item is null))
+            throw new ArgumentException("Identity assignments cannot contain null entries.", nameof(identities));
         var segments = corridor.Segments;
         if (items.Length != segments.Count
             || items.Select(x => x.SegmentId).Distinct(StringComparer.Ordinal).Count() != items.Length
@@ -56,6 +58,8 @@ public sealed class CorridorSegmentIdentitySet
         ArgumentNullException.ThrowIfNull(routeGhost);
         ArgumentNullException.ThrowIfNull(identities);
         var items = identities.ToArray();
+        if (items.Any(item => item is null))
+            throw new ArgumentException("Identity assignments cannot contain null entries.", nameof(identities));
         var segments = routeGhost.Segments;
         if (items.Length != segments.Count
             || items.Select(x => x.SegmentId).Distinct(StringComparer.Ordinal).Count() != items.Length
@@ -108,6 +112,8 @@ public sealed class CorridorSegmentLineage
             || to.CorridorRevision <= from.CorridorRevision)
             throw new ArgumentException("Lineage must connect increasing revisions of the same corridor.");
         var items = links.ToArray();
+        if (items.Any(item => item is null))
+            throw new ArgumentException("Lineage collections cannot contain null entries.", nameof(links));
         var fromIds = from.Identities.Select(x => x.LogicalSegmentId).ToHashSet(StringComparer.Ordinal);
         var toIds = to.Identities.Select(x => x.LogicalSegmentId).ToHashSet(StringComparer.Ordinal);
         if (items.Any(x => !fromIds.Contains(x.FromLogicalSegmentId) || !toIds.Contains(x.ToLogicalSegmentId)))
