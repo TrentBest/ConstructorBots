@@ -1,0 +1,216 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace ConstructorBots.Simulation;
+
+/// <summary>
+/// Immutable, deterministic preview of one proposed route-ghost revision.
+/// It captures the exact base revision, candidate geometry, segment identities,
+/// and caller-declared lineage. It is design intent only: no Physics evaluation,
+/// construction approval, cost quote, or live track-network mutation is implied.
+/// </summary>
+public sealed class CorridorRouteGhostPreview
+{
+    internal CorridorRouteGhostPreview(
+        string previewId,
+        long baseRevision,
+        CorridorRouteGhost candidate,
+        CorridorSegmentIdentitySet identities,
+        CorridorSegmentLineage lineage)
+    {
+        PreviewId = previewId;
+        BaseRevision = baseRevision;
+        Candidate = candidate;
+        Identities = identities;
+        Lineage = lineage;
+    }
+
+    public string PreviewId { get; }
+    public string RouteGhostId => Candidate.Id;
+    public long BaseRevision { get; }
+    public long CandidateRevision => Candidate.Revision;
+    public CorridorRouteGhost Candidate { get; }
+    public CorridorSegmentIdentitySet Identities { get; }
+    public CorridorSegmentLineage Lineage { get; }
+}
+
+/// <summary>
+/// Immutable receipt for one accepted design commit. The receipt identifies the exact
+/// candidate revision and preview digest; it is not a construction authorization.
+/// </summary>
+public sealed record CorridorRouteGhostCommitReceipt(
+    string CommitId,
+    string RouteGhostId,
+    long SourceRevision,
+    long CommittedRevision,
+    string WorldSnapshotId,
+    int SegmentCount,
+    int LogicalIdentityCount,
+    int LineageEdgeCount);
+
+/// <summary>
+/// In-memory, single-writer commit boundary for route-ghost design revisions.
+/// A preview is accepted only against the ledger's current revision, and the
+/// candidate's complete segment identity and lineage declarations must match it.
+/// This ledger is not durable and does not claim concurrent-caller safety.
+/// </summary>
+public sealed class CorridorRouteGhostCommitLedger
+{
+    private CorridorRouteGhost _current;
+    private CorridorSegmentIdentitySet _currentIdentities;
+    private readonly Dictionary<string, CorridorRouteGhostCommitReceipt> _receipts =
+        new(StringComparer.Ordinal);
+
+    public CorridorRouteGhostCommitLedger(
+        CorridorRouteGhost initial,
+        CorridorSegmentIdentitySet initialIdentities)
+    {
+        ArgumentNullException.ThrowIfNull(initial);
+        ArgumentNullException.ThrowIfNull(initialIdentities);
+        ValidateIdentitySet(initial, initialIdentities, nameof(initialIdentities));
+        _current = initial;
+        _currentIdentities = initialIdentities;
+    }
+
+    public CorridorRouteGhost Current => _current;
+    public CorridorSegmentIdentitySet CurrentIdentities => _currentIdentities;
+
+    /// <summary>
+    /// Creates a read-only preview for exactly the next revision. The supplied lineage
+    /// must connect the ledger's current identity set to the candidate identity set.
+    /// </summary>
+    public CorridorRouteGhostPreview Preview(
+        CorridorRouteGhost candidate,
+        CorridorSegmentIdentitySet candidateIdentities,
+        CorridorSegmentLineage lineage)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        ArgumentNullException.ThrowIfNull(candidateIdentities);
+        ArgumentNullException.ThrowIfNull(lineage);
+
+        if (!StringComparer.Ordinal.Equals(candidate.Id, _current.Id))
+            throw new ArgumentException("A preview must target the ledger's exact route-ghost identity.", nameof(candidate));
+        if (candidate.Revision != checked(_current.Revision + 1))
+            throw new InvalidOperationException("A preview must be exactly one revision beyond the current committed route ghost.");
+        ValidateIdentitySet(candidate, candidateIdentities, nameof(candidateIdentities));
+        if (lineage.CorridorId != _current.Id
+            || lineage.FromRevision != _current.Revision
+            || lineage.ToRevision != candidate.Revision)
+            throw new ArgumentException("Lineage must connect the current committed revision to this exact candidate revision.", nameof(lineage));
+        if (!WorldMatches(_current.World, candidate.World))
+            throw new ArgumentException("A route-ghost edit cannot silently change its world snapshot or coordinate conventions.", nameof(candidate));
+
+        var digest = ComputePreviewId(_current, candidate, candidateIdentities, lineage);
+        return new CorridorRouteGhostPreview(digest, _current.Revision, candidate, candidateIdentities, lineage);
+    }
+
+    /// <summary>
+    /// Commits a previously created preview if its base revision is still current.
+    /// Replaying an already committed preview returns its original immutable receipt.
+    /// </summary>
+    public CorridorRouteGhostCommitReceipt Commit(CorridorRouteGhostPreview preview)
+    {
+        ArgumentNullException.ThrowIfNull(preview);
+        if (_receipts.TryGetValue(preview.PreviewId, out var existing))
+            return existing;
+
+        if (!StringComparer.Ordinal.Equals(preview.RouteGhostId, _current.Id)
+            || preview.BaseRevision != _current.Revision
+            || preview.CandidateRevision != checked(_current.Revision + 1))
+            throw new InvalidOperationException("Stale route-ghost preview: the committed route revision has changed.");
+
+        ValidateIdentitySet(preview.Candidate, preview.Identities, nameof(preview));
+        if (preview.Lineage.CorridorId != _current.Id
+            || preview.Lineage.FromRevision != _current.Revision
+            || preview.Lineage.ToRevision != preview.CandidateRevision)
+            throw new InvalidOperationException("The preview lineage no longer matches the current committed route revision.");
+        var expectedId = ComputePreviewId(_current, preview.Candidate, preview.Identities, preview.Lineage);
+        if (!StringComparer.Ordinal.Equals(expectedId, preview.PreviewId))
+            throw new InvalidOperationException("The preview content digest does not match its immutable candidate data.");
+
+        var receipt = new CorridorRouteGhostCommitReceipt(
+            preview.PreviewId,
+            preview.RouteGhostId,
+            preview.BaseRevision,
+            preview.CandidateRevision,
+            preview.Candidate.World.SnapshotId,
+            preview.Candidate.Segments.Count,
+            preview.Identities.Identities.Count,
+            preview.Lineage.Links.Count);
+
+        _current = preview.Candidate;
+        _currentIdentities = preview.Identities;
+        _receipts.Add(preview.PreviewId, receipt);
+        return receipt;
+    }
+
+    private static void ValidateIdentitySet(
+        CorridorRouteGhost ghost,
+        CorridorSegmentIdentitySet identities,
+        string parameterName)
+    {
+        if (!StringComparer.Ordinal.Equals(ghost.Id, identities.CorridorId)
+            || ghost.Revision != identities.CorridorRevision
+            || identities.Identities.Count != ghost.Segments.Count)
+            throw new ArgumentException("The identity set must cover every segment in the exact candidate route-ghost revision.", parameterName);
+        for (var i = 0; i < ghost.Segments.Count; i++)
+            if (!StringComparer.Ordinal.Equals(ghost.Segments[i].Id, identities.Identities[i].SegmentId))
+                throw new ArgumentException("The identity set must preserve the candidate's exact ordered segment identities.", parameterName);
+    }
+
+    private static bool WorldMatches(WorldSnapshotReference left, WorldSnapshotReference right) =>
+        left.WorldId == right.WorldId
+        && left.RegionId == right.RegionId
+        && left.SnapshotId == right.SnapshotId
+        && left.CoordinateFrameId == right.CoordinateFrameId
+        && left.LengthUnitId == right.LengthUnitId
+        && left.ElevationDatumId == right.ElevationDatumId
+        && left.PositiveVerticalAxis == right.PositiveVerticalAxis
+        && left.Revision == right.Revision;
+
+    private static string ComputePreviewId(
+        CorridorRouteGhost source,
+        CorridorRouteGhost candidate,
+        CorridorSegmentIdentitySet identities,
+        CorridorSegmentLineage lineage)
+    {
+        var builder = new StringBuilder();
+        static void Add(StringBuilder target, string value) =>
+            target.Append(value.Length).Append(':').Append(value).Append('|');
+        static void AddNumber(StringBuilder target, long value) =>
+            target.Append(value).Append('|');
+
+        Add(builder, source.Id);
+        AddNumber(builder, source.Revision);
+        Add(builder, candidate.Id);
+        AddNumber(builder, candidate.Revision);
+        Add(builder, candidate.World.WorldId);
+        Add(builder, candidate.World.RegionId);
+        Add(builder, candidate.World.SnapshotId);
+        Add(builder, candidate.World.CoordinateFrameId);
+        Add(builder, candidate.World.LengthUnitId);
+        Add(builder, candidate.World.ElevationDatumId);
+        AddNumber(builder, candidate.World.PositiveVerticalAxis);
+        AddNumber(builder, candidate.World.Revision);
+        Add(builder, candidate.StartSlot.Id);
+        Add(builder, candidate.TargetSlot.Id);
+        foreach (var point in candidate.Waypoints)
+        {
+            AddNumber(builder, point.X);
+            AddNumber(builder, point.Y);
+            AddNumber(builder, point.Z);
+        }
+        foreach (var identity in identities.Identities)
+        {
+            Add(builder, identity.SegmentId);
+            Add(builder, identity.LogicalSegmentId);
+        }
+        foreach (var link in lineage.Links)
+        {
+            Add(builder, link.FromLogicalSegmentId);
+            Add(builder, link.ToLogicalSegmentId);
+        }
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+    }
+}
