@@ -61,7 +61,7 @@ public sealed record VehicleModuleDefinition
 {
     public VehicleModuleDefinition(string id, VehicleModuleKind kind, VehicleMountKind mountKind,
         int mass, int payloadContribution = 0, int propulsionContribution = 0,
-        VehicleTransactorKind? transactor = null)
+        VehicleTransactorKind? transactor = null, string? interfaceId = null)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A module ID is required.", nameof(id));
         if (mass <= 0 || payloadContribution < 0 || propulsionContribution < 0)
@@ -69,8 +69,12 @@ public sealed record VehicleModuleDefinition
         if ((kind is VehicleModuleKind.Drill or VehicleModuleKind.Backhoe or VehicleModuleKind.TractorBlade
             or VehicleModuleKind.MechanicalHand or VehicleModuleKind.CargoManipulator) != (transactor is not null))
             throw new ArgumentException("Work transactor modules must declare exactly one transactor capability.", nameof(transactor));
+        if ((kind == VehicleModuleKind.CombinationCoupler) != !string.IsNullOrWhiteSpace(interfaceId))
+            throw new ArgumentException("Combination couplers require a nonblank docking interface ID, and other modules cannot declare one.", nameof(interfaceId));
+        if (kind == VehicleModuleKind.CombinationCoupler && mountKind != VehicleMountKind.Combination)
+            throw new ArgumentException("Combination couplers must use a combination mount.", nameof(mountKind));
         Id = id; Kind = kind; MountKind = mountKind; Mass = mass;
-        PayloadContribution = payloadContribution; PropulsionContribution = propulsionContribution; Transactor = transactor;
+        PayloadContribution = payloadContribution; PropulsionContribution = propulsionContribution; Transactor = transactor; InterfaceId = interfaceId;
     }
     public string Id { get; }
     public VehicleModuleKind Kind { get; }
@@ -79,6 +83,7 @@ public sealed record VehicleModuleDefinition
     public int PayloadContribution { get; }
     public int PropulsionContribution { get; }
     public VehicleTransactorKind? Transactor { get; }
+    public string? InterfaceId { get; }
 }
 
 public sealed record VehicleChassisArchitecture
@@ -100,6 +105,9 @@ public sealed record VehicleChassisArchitecture
             throw new ArgumentException("Combination standard and role must be declared together.");
         if (combinationStandard is not null && string.IsNullOrWhiteSpace(combinationStandard))
             throw new ArgumentException("Combination standard cannot be blank.", nameof(combinationStandard));
+        if (combinationRole is not null && !mounts.Any(x => x.Required && x.Kind == VehicleMountKind.Combination
+            && x.AcceptedModules.Contains(VehicleModuleKind.CombinationCoupler)))
+            throw new ArgumentException("A combination-role chassis requires a mandatory mount that accepts a combination coupler.", nameof(mountPoints));
         Id = id; DryMass = dryMass; BasePayloadCapacity = basePayloadCapacity;
         MaximumGrossMass = maximumGrossMass; Locomotion = locomotion;
         MountPoints = Array.AsReadOnly(mounts); CombinationStandard = combinationStandard; CombinationRole = combinationRole;
@@ -117,7 +125,8 @@ public sealed record VehicleChassisArchitecture
 public sealed record VehicleMountedModule(string MountPointId, VehicleModuleDefinition Module);
 public sealed record VehicleArchitectureResultant(string ChassisId, VehicleLocomotionProfile Locomotion,
     IReadOnlyList<VehicleMountedModule> Modules, int DryMass, int PayloadCapacity,
-    int MaximumGrossMass, int Propulsion, IReadOnlyList<VehicleTransactorKind> Transactors);
+    int MaximumGrossMass, int Propulsion, IReadOnlyList<VehicleTransactorKind> Transactors,
+    string? CombinationStandard, AncientCombinationRole? CombinationRole, string? DockingInterfaceId);
 
 /// <summary>Validates chassis-defined mounting mechanics and computes deterministic build accounting.</summary>
 public static class VehicleArchitecture
@@ -150,16 +159,40 @@ public static class VehicleArchitecture
         var payload = checked(chassis.BasePayloadCapacity + modules.Sum(x => x.Module.PayloadContribution));
         var propulsion = checked(modules.Sum(x => x.Module.PropulsionContribution));
         if (propulsion <= 0) throw new InvalidOperationException("A mobile build requires positive propulsion contribution.");
+        var couplers = modules.Where(x => x.Module.Kind == VehicleModuleKind.CombinationCoupler).ToArray();
+        if (chassis.CombinationRole is not null && couplers.Length != 1)
+            throw new InvalidOperationException("A combination-role chassis requires exactly one mounted combination coupler.");
+        if (chassis.CombinationRole is null && couplers.Length != 0)
+            throw new InvalidOperationException("A non-relic chassis cannot mount an ancient combination coupler.");
         return new VehicleArchitectureResultant(chassis.Id, chassis.Locomotion,
             Array.AsReadOnly(modules), mass, payload, chassis.MaximumGrossMass, propulsion,
             Array.AsReadOnly(modules.Where(x => x.Module.Transactor is not null)
-                .Select(x => x.Module.Transactor!.Value).Distinct().OrderBy(x => x).ToArray()));
+                .Select(x => x.Module.Transactor!.Value).Distinct().OrderBy(x => x).ToArray()),
+            chassis.CombinationStandard, chassis.CombinationRole, couplers.SingleOrDefault()?.Module.InterfaceId);
     }
 }
 
-public sealed record AncientRelicParticipant(string PlayerId, bool IsAiPlayer,
-    string ChassisId, string CombinationStandard, AncientCombinationRole Role,
-    string DockingInterfaceId);
+public sealed record AncientRelicParticipant
+{
+    public AncientRelicParticipant(string playerId, bool isAiPlayer, VehicleArchitectureResultant commissionedBuild)
+    {
+        if (string.IsNullOrWhiteSpace(playerId)) throw new ArgumentException("A pilot identity is required.", nameof(playerId));
+        ArgumentNullException.ThrowIfNull(commissionedBuild);
+        if (commissionedBuild.CombinationRole is null || string.IsNullOrWhiteSpace(commissionedBuild.CombinationStandard)
+            || string.IsNullOrWhiteSpace(commissionedBuild.DockingInterfaceId))
+            throw new ArgumentException("The selected build is not a fully mounted ancient relic chassis.", nameof(commissionedBuild));
+        PlayerId = playerId; IsAiPlayer = isAiPlayer; ChassisId = commissionedBuild.ChassisId;
+        CombinationStandard = commissionedBuild.CombinationStandard;
+        Role = commissionedBuild.CombinationRole.Value;
+        DockingInterfaceId = commissionedBuild.DockingInterfaceId;
+    }
+    public string PlayerId { get; }
+    public bool IsAiPlayer { get; }
+    public string ChassisId { get; }
+    public string CombinationStandard { get; }
+    public AncientCombinationRole Role { get; }
+    public string DockingInterfaceId { get; }
+}
 
 public sealed record AncientWarformResultant(string CombinationStandard,
     IReadOnlyList<AncientRelicParticipant> Participants, int PlayerCount, int AiPlayerCount);
