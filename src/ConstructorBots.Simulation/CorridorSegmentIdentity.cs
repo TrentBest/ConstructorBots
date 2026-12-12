@@ -46,6 +46,29 @@ public sealed class CorridorSegmentIdentitySet
         _identities = items.ToArray();
     }
 
+    /// <summary>
+    /// Assigns explicit logical identities to every revision-scoped segment in one route-ghost revision.
+    /// Identity continuity across later edits remains caller-declared through CorridorSegmentLineage.
+    /// </summary>
+    public CorridorSegmentIdentitySet(CorridorRouteGhost routeGhost,
+        IEnumerable<CorridorSegmentIdentity> identities)
+    {
+        ArgumentNullException.ThrowIfNull(routeGhost);
+        ArgumentNullException.ThrowIfNull(identities);
+        var items = identities.ToArray();
+        var segments = routeGhost.Segments;
+        if (items.Length != segments.Count
+            || items.Select(x => x.SegmentId).Distinct(StringComparer.Ordinal).Count() != items.Length
+            || items.Select(x => x.LogicalSegmentId).Distinct(StringComparer.Ordinal).Count() != items.Length)
+            throw new ArgumentException("Every route-ghost segment must have exactly one unique logical identity.", nameof(identities));
+        for (var i = 0; i < segments.Count; i++)
+            if (!StringComparer.Ordinal.Equals(items[i].SegmentId, segments[i].Id))
+                throw new ArgumentException("Identity assignments must follow the exact route-ghost segment order and revision.", nameof(identities));
+        CorridorId = routeGhost.Id;
+        CorridorRevision = routeGhost.Revision;
+        _identities = items.ToArray();
+    }
+
     public string CorridorId { get; }
     public long CorridorRevision { get; }
     public IReadOnlyList<CorridorSegmentIdentity> Identities => Array.AsReadOnly(_identities.ToArray());
