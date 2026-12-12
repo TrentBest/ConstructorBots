@@ -82,7 +82,7 @@ internal static class VehicleArchitectureAssertions
         var incompatibleDock = participants.Take(4).Append(Relic(AncientCombinationRole.RightLeg, "pilot-5", false, "incompatible-dock"));
         Throws(() => AncientWarformAssembly.Combine(incompatibleDock),
             "incompatible docking interfaces cannot be combined");
-        Throws(() => new AncientRelicParticipant("pilot-uncommissioned", false, build),
+        ThrowsArgument(() => new AncientRelicParticipant("pilot-uncommissioned", false, build),
             "ordinary constructor builds cannot impersonate an ancient relic chassis");
     }
 
@@ -114,6 +114,13 @@ internal static class VehicleArchitectureAssertions
     {
         try { action(); }
         catch (InvalidOperationException) { return; }
+        throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void ThrowsArgument(Action action, string message)
+    {
+        try { action(); }
+        catch (ArgumentException) { return; }
         throw new InvalidOperationException($"FAIL: {message}");
     }
 }
