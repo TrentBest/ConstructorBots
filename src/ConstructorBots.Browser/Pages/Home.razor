@@ -243,7 +243,7 @@
                                 <ol class="corridor-waypoints" data-testid="corridor-instruction-list">
                                     @for (var index = 0; index < corridor.InstructionFunctions.Count; index++)
                                     {
-                                        <li><span>SPAN @(index + 1) · @corridor.InstructionFunctions[index]</span></li>
+                                        <li><span>SPAN @(index + 1) · @corridor.InstructionFunctions[index] · GRADE @corridor.InstructionGradesPercent[index].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%</span></li>
                                     }
                                 </ol>
                                 <small>INSTRUCTION REVISION @corridor.InstructionRevision · @corridor.InstructionCount / @corridor.SegmentIds.Count SPANS · GRADES ARE OWNER DATA</small>
