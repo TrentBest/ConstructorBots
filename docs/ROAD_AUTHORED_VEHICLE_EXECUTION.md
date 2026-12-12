@@ -152,3 +152,10 @@ The architecture resultant reports the chassis-owned locomotion profile, exact m
 The same file adds a five-role ancient combination contract: Core, LeftArm, RightArm, LeftLeg, and RightLeg. Five distinct pilot identities must each supply one relic chassis; AI pilots count as players. The current validator requires a shared combination standard and shared docking-interface identifier. It produces a five-member resultant only; it does not animate docking, simulate combined locomotion, merge inventories, transfer control, or implement combat.
 
 The next game-design layer is deliberately separate: player starter chassis and earnable module/chassis unlocks; resource-backed fabrication and repair; operational commissioning with Physics-derived test evidence; relic discovery across a seeded multi-world search; and boss encounter/combat systems. Those are not claimed as implemented by this increment.
+
+
+## Vehicle architecture and relic assembly verification — 2026-12-12
+
+The expanded VehicleArchitecture.cs contract now binds ancient relic identity to actual chassis configuration: a relic-role chassis must declare a mandatory combination mount, assembly must include exactly one mounted CombinationCoupler, and that module carries the docking-interface identifier. AncientRelicParticipant can only be constructed from the resulting relic build, so a normal constructor cannot claim an ancient role by supplying arbitrary strings. The five-role combiner verifies five unique pilot identities, roles, standards, and the shared docking interface; AI pilots count toward the five.
+
+Simulation [#487](https://github.com/TrentBest/ConstructorBots/actions/runs/49033994893) passed at exact source cd526b17eec1e00a95ffd96dfbfac523cdcf3d92 on Ubuntu 24.04, macOS 15, and Windows 2025. Tests cover chassis mount compatibility, walking locomotion metadata, work-transactor resultants, mount mass limits, five-role assembly, AI participation, duplicate pilots/roles, incompatible docking, and rejection of non-relic builds. The result remains a headless assembly/compatibility contract; it does not physically dock vehicles or simulate combined movement/combat.
