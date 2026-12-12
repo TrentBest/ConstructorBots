@@ -53,6 +53,12 @@ internal static class CorridorRouteGhostCommitAssertions
         if (!StringComparer.Ordinal.Equals(preview.PreviewId, independentlyRecreatedPreview.PreviewId))
             throw new InvalidOperationException("FAIL: identical source, candidate, identity, and lineage inputs must produce a deterministic preview digest.");
 
+        var reorderedLineage = new CorridorSegmentLineage(originalIds, candidateIds, lineage.Links.Reverse());
+        var reorderedLineagePreview = new CorridorRouteGhostCommitLedger(original, originalIds)
+            .Preview(candidate, candidateIds, reorderedLineage);
+        if (!StringComparer.Ordinal.Equals(preview.PreviewId, reorderedLineagePreview.PreviewId))
+            throw new InvalidOperationException("FAIL: equivalent lineage relations must produce the same preview digest regardless of input enumeration order.");
+
         var originalCulture = CultureInfo.CurrentCulture;
         try
         {
