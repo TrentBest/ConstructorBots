@@ -119,6 +119,28 @@ internal static class CorridorRouteGhostCommitAssertions
         if (replay != receipt)
             throw new InvalidOperationException("FAIL: replaying the same preview must return its original immutable commit receipt.");
 
+        var history = ledger.RevisionHistory;
+        if (history.Count != 1
+            || !ReferenceEquals(ledger.Initial, original)
+            || !ReferenceEquals(ledger.InitialIdentities, originalIds)
+            || !ReferenceEquals(history[0].Source, original)
+            || !ReferenceEquals(history[0].SourceIdentities, originalIds)
+            || !ReferenceEquals(history[0].Candidate, candidate)
+            || !ReferenceEquals(history[0].CandidateIdentities, candidateIds)
+            || !ReferenceEquals(history[0].Lineage, lineage)
+            || history[0].Receipt != receipt
+            || !ReferenceEquals(history[0].Source, ledger.Initial)
+            || !ReferenceEquals(history[0].Candidate, ledger.Current))
+            throw new InvalidOperationException("FAIL: the ledger must retain the complete committed revision transition, identities, lineage, and receipt.");
+        try
+        {
+            ((IList<CorridorRouteGhostRevisionRecord>)history).Clear();
+            throw new InvalidOperationException("FAIL: callers must not mutate the ledger's revision-history collection.");
+        }
+        catch (NotSupportedException)
+        {
+        }
+
         try
         {
             ledger.Commit(stalePreview);
