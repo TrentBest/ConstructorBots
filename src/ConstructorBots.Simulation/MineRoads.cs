@@ -1,7 +1,7 @@
 namespace ConstructorBots.Simulation;
 
 public enum RoadSurface { Dirt, Pavement }
-public enum MobilityInterfaceKind { Wheels, Maglev }
+public enum MobilityInterfaceKind { Wheels, Treads, Walking, Maglev }
 public enum MobilityInterfaceSize { Small, Medium, Large, ExtraLarge }
 
 /// <summary>Vehicle mobility hardware; size is a declared interface tier, not a physical measurement.</summary>
@@ -222,6 +222,7 @@ public sealed class MineRoadSystem
     private readonly SortedDictionary<string, PalletWarehouseUpgrade> _warehouseUpgrades = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, MineRoadReconfigurationProject> _reconfigurations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RoadVehicleProfile> _profiles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VehicleArchitectureResultant> _architectures = new(StringComparer.Ordinal);
 
     private readonly RoadClassSpecification _dirt;
     private readonly RoadClassSpecification _paved;
@@ -477,6 +478,42 @@ public sealed class MineRoadSystem
         if (!_profiles.TryAdd(vehicleId, profile)) throw new InvalidOperationException($"Vehicle profile already exists for {vehicleId}.");
     }
 
+    /// <summary>
+    /// Registers a commissioned chassis build against an explicitly scenario-sized road interface.
+    /// Walking/tread declarations are compatibility metadata only; Physics gait and terrain evidence
+    /// remain a separate prerequisite and are not inferred by this adapter.
+    /// </summary>
+    public void RegisterVehicleProfile(string vehicleId, RoadVehicleProfile profile,
+        VehicleArchitectureResultant commissionedBuild)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(commissionedBuild);
+        if (profile.EmptyWeight != commissionedBuild.DryMass)
+            throw new InvalidOperationException("Road vehicle empty weight must match the commissioned chassis dry mass.");
+
+        var expectedInterface = commissionedBuild.Locomotion.Mode switch
+        {
+            LocomotionMode.Wheels => MobilityInterfaceKind.Wheels,
+            LocomotionMode.Treads => MobilityInterfaceKind.Treads,
+            LocomotionMode.Bipedal or LocomotionMode.Tripedal or LocomotionMode.Quadrupedal
+                or LocomotionMode.Hexapedal => MobilityInterfaceKind.Walking,
+            _ => throw new InvalidOperationException(
+                $"Locomotion mode {commissionedBuild.Locomotion.Mode} is not supported by the mine-road service adapter.")
+        };
+        if ((commissionedBuild.Locomotion.Environments & TravelEnvironment.Road) == 0)
+            throw new InvalidOperationException("The commissioned chassis does not declare road travel.");
+        if (profile.Mobility?.Kind != expectedInterface)
+            throw new InvalidOperationException(
+                $"Chassis locomotion {commissionedBuild.Locomotion.Mode} requires explicit road interface {expectedInterface}.");
+        if (!_simulation.Vehicles.ContainsKey(vehicleId))
+            throw new InvalidOperationException($"Unknown vehicle {vehicleId}.");
+        if (_profiles.ContainsKey(vehicleId) || _architectures.ContainsKey(vehicleId))
+            throw new InvalidOperationException($"Vehicle profile already exists for {vehicleId}.");
+
+        _profiles.Add(vehicleId, profile);
+        _architectures.Add(vehicleId, commissionedBuild);
+    }
+
     private void EnsureVehicleMobilityCompatible(MineRoadLane lane, RoadVehicleProfile profile, string vehicleId)
     {
         var requirement = (lane.Surface == RoadSurface.Dirt ? lane.DirtSpecification : lane.PavedSpecification).MobilityRequirement;
@@ -540,8 +577,21 @@ public sealed class MineRoadSystem
             throw new InvalidOperationException($"Vehicle {vehicle.Id} exceeds road gross-weight limit.");
         var payloadByRoad = lane.MaximumPayloadWeight / profile.WeightPerCargoUnit;
         var payloadByGross = (lane.MaximumGrossWeight - profile.EmptyWeight) / profile.WeightPerCargoUnit;
+        var architecturePayload = int.MaxValue;
+        var architectureGross = int.MaxValue;
+        if (_architectures.TryGetValue(vehicle.Id, out var commissionedBuild))
+        {
+            if (!commissionedBuild.Transactors.Contains(VehicleTransactorKind.Drill)
+                || !commissionedBuild.Transactors.Contains(VehicleTransactorKind.CargoManipulator))
+                throw new InvalidOperationException(
+                    $"Commissioned build {commissionedBuild.ChassisId} requires Drill and CargoManipulator transactors for mine delivery.");
+            architecturePayload = commissionedBuild.PayloadCapacity / profile.WeightPerCargoUnit;
+            architectureGross = (commissionedBuild.MaximumGrossMass - commissionedBuild.DryMass)
+                / profile.WeightPerCargoUnit;
+        }
         var quantity = Math.Min(Math.Min(mine.Stock, mine.ExtractionPerCycle),
-            Math.Min(vehicle.CargoCapacity, Math.Min(lane.ReceiverThroughputPerCycle, Math.Min(payloadByRoad, payloadByGross))));
+            Math.Min(vehicle.CargoCapacity, Math.Min(lane.ReceiverThroughputPerCycle,
+                Math.Min(payloadByRoad, Math.Min(payloadByGross, Math.Min(architecturePayload, architectureGross))))));
         if (quantity <= 0) throw new InvalidOperationException($"No deliverable load fits mine {mine.Id} and road {lane.Id}.");
         if (lane.DestinationId is { } destinationId)
         {
