@@ -320,6 +320,34 @@ internal static class CorridorDesignAssertions
             || zigZagGhost.Waypoints[3] != new CorridorWaypoint(6, 2, 3)
             || zigZagGhost.Waypoints[4] != new CorridorWaypoint(6, 4, 3))
             throw new InvalidOperationException("FAIL: successive signed perpendicular edits must preserve deterministic zig-zag waypoints.");
+
+        var ghostIdentity = new CorridorSegmentIdentitySet(editableGhost,
+            editableGhost.Segments.Select((segment, index) =>
+                new CorridorSegmentIdentity(segment.Id, $"ghost-segment-{index + 1}")));
+        var offsetGhostIdentity = new CorridorSegmentIdentitySet(offsetGhost,
+        [
+            new CorridorSegmentIdentity(offsetGhost.Segments[0].Id, "ghost-segment-1"),
+            new CorridorSegmentIdentity(offsetGhost.Segments[1].Id, "ghost-segment-2-entry"),
+            new CorridorSegmentIdentity(offsetGhost.Segments[2].Id, "ghost-segment-2-shifted"),
+            new CorridorSegmentIdentity(offsetGhost.Segments[3].Id, "ghost-segment-2-exit"),
+            new CorridorSegmentIdentity(offsetGhost.Segments[4].Id, "ghost-segment-3"),
+            new CorridorSegmentIdentity(offsetGhost.Segments[5].Id, "ghost-segment-4")
+        ]);
+        var ghostEditLineage = new CorridorSegmentLineage(ghostIdentity, offsetGhostIdentity,
+        [
+            new CorridorSegmentLineageLink("ghost-segment-1", "ghost-segment-1"),
+            new CorridorSegmentLineageLink("ghost-segment-2", "ghost-segment-2-entry"),
+            new CorridorSegmentLineageLink("ghost-segment-2", "ghost-segment-2-shifted"),
+            new CorridorSegmentLineageLink("ghost-segment-2", "ghost-segment-2-exit"),
+            new CorridorSegmentLineageLink("ghost-segment-3", "ghost-segment-3"),
+            new CorridorSegmentLineageLink("ghost-segment-4", "ghost-segment-4")
+        ]);
+        if (ghostIdentity.CorridorId != editableGhost.Id
+            || ghostIdentity.CorridorRevision != editableGhost.Revision
+            || offsetGhostIdentity.CorridorRevision != offsetGhost.Revision
+            || ghostEditLineage.Links.Count != 6
+            || ghostEditLineage.Links.Count(link => link.FromLogicalSegmentId == "ghost-segment-2") != 3)
+            throw new InvalidOperationException("FAIL: route-ghost edits must support explicit logical segment identity and caller-declared split lineage across immutable revisions.");
         AssertThrows<InvalidOperationException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
             editableGhost, 3, 2, CorridorCoordinateAxis.Z, 1),
             "stale route-ghost revisions cannot be edited");
