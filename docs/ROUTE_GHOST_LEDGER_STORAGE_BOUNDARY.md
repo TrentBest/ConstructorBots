@@ -1,6 +1,6 @@
 # Route-ghost ledger storage boundary
 
-**Status:** First host-side file adapter implemented and CI-verified on `development`  
+**Status:** First host-side file adapter implemented; existing deterministic assertions qualified on Ubuntu 24.04, macOS 15, and Windows 2025  
 **Owner:** ConstructorBots  
 **Date:** 2026-12-12
 
@@ -30,7 +30,7 @@ The current regression suite verifies the core read/write/recovery path on Ubunt
 
 - Add an injectable file-operation boundary and tests for failures before temporary-file creation, during write, after flush, during backup replacement, and during primary replacement.
 - Add true cross-process competing-writer tests. The current two-writer assertion uses in-process tasks.
-- Run adapter tests on each supported host OS. Current CI evidence is Ubuntu only.
+- Run the existing simulation build and deterministic assertion harness on Ubuntu 24.04, macOS 15, and Windows 2025. This establishes cross-OS execution of the current suite, not filesystem-specific atomicity or crash guarantees.
 - Document the actual atomic-replacement and flush guarantees for each supported filesystem/platform; do not claim power-loss durability beyond those guarantees.
 - Add an explicit restore operation only if callers need automatic repair after a recovered load. Current behavior reports the backup and preserves corrupt primary bytes rather than repairing automatically.
 
@@ -55,6 +55,6 @@ The current regression suite verifies the core read/write/recovery path on Ubunt
 
 ## Verification evidence
 
-At exact development source `235d4153bc3c22ad51164fe051be0ca1f15c3a4c`, Simulation [#49014194191](https://github.com/TrentBest/ConstructorBots/actions/runs/49014194191) passed the .NET 10 build and deterministic assertions, including multi-revision file round-trip, create-only refusal, stale-digest rejection, corrupt-primary backup recovery, both-corrupt fail-closed behavior, and competing in-process writers. Pages [#49014194414](https://github.com/TrentBest/ConstructorBots/actions/runs/49014194414) passed static experience validation, source-derived scenario projection, WebAssembly Fabrication Yard packaging, live Chromium acceptance, and artifact upload [16634011233](https://github.com/TrentBest/ConstructorBots/actions/runs/49014194414#artifacts) (20,554,885 bytes; SHA-256 `c14eccdf8be5879588ac831022907f833ebd2b47b1d73babce78b489e8a8910e`). Deployment was skipped on `development`.
+At exact development source `235d4153bc3c22ad51164fe051be0ca1f15c3a4c`, Simulation [#49014194191](https://github.com/TrentBest/ConstructorBots/actions/runs/49014194191) passed the .NET 10 build and deterministic assertions, including multi-revision file round-trip, create-only refusal, stale-digest rejection, corrupt-primary backup recovery, both-corrupt fail-closed behavior, and competing in-process writers. The unchanged assertion suite then passed on all three CI hosts at exact development source `f22c5dca9f0add5e9f821413a76c82218a8cc10b`: Simulation [#465](https://github.com/TrentBest/ConstructorBots/actions/runs/49015777563), with Ubuntu 24.04, macOS 15, and Windows 2025 jobs all successful. Pages [#49014194414](https://github.com/TrentBest/ConstructorBots/actions/runs/49014194414) passed static experience validation, source-derived scenario projection, WebAssembly Fabrication Yard packaging, live Chromium acceptance, and artifact upload [16634011233](https://github.com/TrentBest/ConstructorBots/actions/runs/49014194414#artifacts) (20,554,885 bytes; SHA-256 `c14eccdf8be5879588ac831022907f833ebd2b47b1d73babce78b489e8a8910e`). Deployment was skipped on `development`.
 
-The Browser project does not reference ConstructorBots.Persistence; Persistence references Simulation only. The Pages artifact contains Browser/Experience/Simulation, not the host adapter. Cross-process tests, multi-OS qualification, injected I/O failure tests, and filesystem-specific power-loss guarantees remain open. See [the codec verification record](CORRIDOR_ROUTE_GHOST_LEDGER_CODEC_VERIFICATION.md) for the earlier codec-only validation.
+The Browser project does not reference ConstructorBots.Persistence; Persistence references Simulation only. The Pages artifact contains Browser/Experience/Simulation, not the host adapter. Cross-process tests, injected I/O failure tests, and filesystem-specific power-loss guarantees remain open. Multi-OS execution of the existing deterministic suite is now verified, but it does not establish platform-specific atomic replacement or power-loss guarantees. See [the codec verification record](CORRIDOR_ROUTE_GHOST_LEDGER_CODEC_VERIFICATION.md) for the earlier codec-only validation.
