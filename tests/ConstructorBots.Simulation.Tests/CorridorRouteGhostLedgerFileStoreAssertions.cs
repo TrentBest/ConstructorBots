@@ -147,9 +147,12 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
         var secondOutput = second.StandardOutput.ReadToEnd();
         var secondError = second.StandardError.ReadToEnd();
         var exitCodes = new[] { first.ExitCode, second.ExitCode };
+        var staleRejections = new[] { firstError, secondError }.Count(error =>
+            error.Contains("Stale route-ghost ledger writer", StringComparison.Ordinal));
         Check(exitCodes.Count(code => code == 0) == 1
-            && exitCodes.Count(code => code != 0) == 1,
-            $"independent writer processes produce exactly one commit and one stale-digest rejection; exit codes [{first.ExitCode}, {second.ExitCode}], stdout [{firstOutput} | {secondOutput}], stderr [{firstError} | {secondError}]");
+            && exitCodes.Count(code => code != 0) == 1
+            && staleRejections == 1,
+            $"independent writer processes produce exactly one commit and one stale-digest rejection; exit codes [{first.ExitCode}, {second.ExitCode}], stale rejections [{staleRejections}], stdout [{firstOutput} | {secondOutput}], stderr [{firstError} | {secondError}]");
         var final = new FileCorridorRouteGhostLedgerStore(path).Load();
         Check(final.Snapshot is { RecoveredFromBackup: false },
             "cross-process writer contention leaves a valid primary ledger");
