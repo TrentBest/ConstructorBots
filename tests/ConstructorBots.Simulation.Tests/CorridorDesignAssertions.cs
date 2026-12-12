@@ -200,5 +200,49 @@ internal static class CorridorDesignAssertions
             new CorridorSegmentLineageLink("mine-mainline-west", "mine-mainline-west")
         ]), "duplicate lineage edges must be rejected");
 
+        var slotInput = new List<CorridorEndpointSlot>
+        {
+            new("hq-east-01", "headquarters", CorridorEndpointKind.HeadquartersEntrance,
+                new CorridorWaypoint(4, 2, 0), CorridorEdgeDirection.East, true),
+            new("hq-east-02", "headquarters", CorridorEndpointKind.HeadquartersEntrance,
+                new CorridorWaypoint(4, 4, 0), CorridorEdgeDirection.East, false)
+        };
+        var hqSlots = new CorridorEndpointSlotSet("headquarters",
+            CorridorEndpointKind.HeadquartersEntrance, slotInput);
+        slotInput.Clear();
+        if (hqSlots.Slots.Count != 2 || hqSlots.AvailableSlots.Count != 1
+            || hqSlots.AvailableSlots[0].Id != "hq-east-01"
+            || hqSlots.Slots[1].OutwardDirection != CorridorEdgeDirection.East)
+            throw new InvalidOperationException("FAIL: endpoint slot sets must preserve explicit owner, role, position, direction, and caller-declared availability.");
+
+        var resourceSlots = new CorridorEndpointSlotSet("iron-vein-07",
+            CorridorEndpointKind.ResourceEdge,
+        [
+            new CorridorEndpointSlot("vein-north-01", "iron-vein-07", CorridorEndpointKind.ResourceEdge,
+                new CorridorWaypoint(20, 8, 0), CorridorEdgeDirection.North, true),
+            new CorridorEndpointSlot("vein-west-01", "iron-vein-07", CorridorEndpointKind.ResourceEdge,
+                new CorridorWaypoint(18, 6, 0), CorridorEdgeDirection.West, true)
+        ]);
+        if (resourceSlots.OwnerId != "iron-vein-07" || resourceSlots.AvailableSlots.Count != 2)
+            throw new InvalidOperationException("FAIL: resource edge slots must retain their exact resource owner and explicit approach edges.");
+
+        AssertThrows<ArgumentException>(() => new CorridorEndpointSlotSet("headquarters",
+            CorridorEndpointKind.HeadquartersEntrance,
+        [
+            new CorridorEndpointSlot("duplicate", "headquarters", CorridorEndpointKind.HeadquartersEntrance,
+                new CorridorWaypoint(0, 0, 0), CorridorEdgeDirection.North, true),
+            new CorridorEndpointSlot("duplicate", "headquarters", CorridorEndpointKind.HeadquartersEntrance,
+                new CorridorWaypoint(1, 0, 0), CorridorEdgeDirection.South, true)
+        ]), "slot IDs must be unique within an owner slot set");
+        AssertThrows<ArgumentException>(() => new CorridorEndpointSlotSet("headquarters",
+            CorridorEndpointKind.HeadquartersEntrance,
+        [
+            new CorridorEndpointSlot("foreign", "another-owner", CorridorEndpointKind.HeadquartersEntrance,
+                new CorridorWaypoint(0, 0, 0), CorridorEdgeDirection.North, true)
+        ]), "slot sets cannot silently mix endpoint owners");
+        AssertThrows<ArgumentOutOfRangeException>(() => new CorridorEndpointSlot("bad-direction",
+            "headquarters", CorridorEndpointKind.HeadquartersEntrance, new CorridorWaypoint(0, 0, 0),
+            (CorridorEdgeDirection)99, true), "endpoint direction must be a declared cardinal value");
+
     }
 }
