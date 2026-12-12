@@ -26,7 +26,7 @@ The adapter is local host-file persistence for the route-ghost ledger only. It i
 
 ## Remaining qualification before broader durability claims
 
-The current regression suite verifies the core read/write/recovery path on Ubuntu, but the adapter is not yet qualified as a general durable storage service. The following work remains:
+The current regression suite verifies the core read/write/recovery path, and that unchanged suite now executes successfully on Ubuntu 24.04, macOS 15, and Windows 2025. The adapter is still not qualified as a general durable storage service. The following work remains:
 
 - Add an injectable file-operation boundary and tests for failures before temporary-file creation, during write, after flush, during backup replacement, and during primary replacement.
 - Add true cross-process competing-writer tests. The current two-writer assertion uses in-process tasks.
