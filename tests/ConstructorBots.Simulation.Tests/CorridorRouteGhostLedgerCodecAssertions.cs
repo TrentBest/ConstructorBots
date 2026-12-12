@@ -15,8 +15,19 @@ internal static class CorridorRouteGhostLedgerCodecAssertions
             || restored.Current.Waypoints.Count != ledger.Current.Waypoints.Count
             || restored.CurrentIdentities.Identities.Count != ledger.CurrentIdentities.Identities.Count
             || restored.RevisionHistory[0].Receipt != ledger.RevisionHistory[0].Receipt
-            || restored.RevisionHistory[1].Receipt != ledger.RevisionHistory[1].Receipt)
-            throw new InvalidOperationException("FAIL: versioned ledger round-trip must reconstruct the baseline, current tip, identities, receipts, and complete revision chain.");
+            || restored.RevisionHistory[1].Receipt != ledger.RevisionHistory[1].Receipt
+            || !StringComparer.Ordinal.Equals(
+                CorridorRouteGhostLedgerCodec.Serialize(restored),
+                json)
+            || !restored.RevisionHistory[0].Candidate.Waypoints
+                .Select(point => $"{point.X},{point.Y},{point.Z}")
+                .SequenceEqual(restored.RevisionHistory[1].Source.Waypoints
+                    .Select(point => $"{point.X},{point.Y},{point.Z}"))
+            || !restored.RevisionHistory[0].CandidateIdentities.Identities
+                .Select(identity => $"{identity.SegmentId}:{identity.LogicalSegmentId}")
+                .SequenceEqual(restored.RevisionHistory[1].SourceIdentities.Identities
+                    .Select(identity => $"{identity.SegmentId}:{identity.LogicalSegmentId}")))
+            throw new InvalidOperationException("FAIL: versioned ledger round-trip must deterministically reconstruct the baseline, current tip, identities, receipts, and contiguous revision chain.");
 
         Throws<JsonException>(
             () => CorridorRouteGhostLedgerCodec.Deserialize("{"),
