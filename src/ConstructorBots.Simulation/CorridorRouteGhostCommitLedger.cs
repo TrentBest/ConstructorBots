@@ -183,6 +183,7 @@ public sealed class CorridorRouteGhostCommitLedger
 
         static void AddWorld(StringBuilder target, WorldSnapshotReference world)
         {
+            Add(target, "world");
             Add(target, world.WorldId);
             Add(target, world.RegionId);
             Add(target, world.SnapshotId);
@@ -195,6 +196,7 @@ public sealed class CorridorRouteGhostCommitLedger
 
         static void AddEndpoint(StringBuilder target, CorridorEndpointSlot slot)
         {
+            Add(target, "endpoint");
             Add(target, slot.Id);
             Add(target, slot.OwnerId);
             AddNumber(target, (int)slot.Kind);
@@ -207,11 +209,16 @@ public sealed class CorridorRouteGhostCommitLedger
 
         static void AddRouteGhost(StringBuilder target, CorridorRouteGhost ghost)
         {
+            Add(target, "route-ghost");
             Add(target, ghost.Id);
             AddNumber(target, ghost.Revision);
             AddWorld(target, ghost.World);
+            Add(target, "start-slot");
             AddEndpoint(target, ghost.StartSlot);
+            Add(target, "target-slot");
             AddEndpoint(target, ghost.TargetSlot);
+            Add(target, "waypoints");
+            AddNumber(target, ghost.Waypoints.Count);
             foreach (var point in ghost.Waypoints)
             {
                 AddNumber(target, point.X);
@@ -222,11 +229,15 @@ public sealed class CorridorRouteGhostCommitLedger
 
         AddRouteGhost(builder, source);
         AddRouteGhost(builder, candidate);
+        Add(builder, "segment-identities");
+        AddNumber(builder, identities.Identities.Count);
         foreach (var identity in identities.Identities)
         {
             Add(builder, identity.SegmentId);
             Add(builder, identity.LogicalSegmentId);
         }
+        Add(builder, "lineage-links");
+        AddNumber(builder, lineage.Links.Count);
         foreach (var link in lineage.Links)
         {
             Add(builder, link.FromLogicalSegmentId);
