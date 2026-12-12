@@ -331,3 +331,6 @@ At exact source `55588808135d1e5359ca11b4574af4cb58652825`, Simulation [#4902907
 ## Vehicle architecture verification — 2026-12-12
 
 Simulation [#487](https://github.com/TrentBest/ConstructorBots/actions/runs/49033994893) passed at exact source cd526b17eec1e00a95ffd96dfbfac523cdcf3d92 on Ubuntu 24.04, macOS 15, and Windows 2025. The regression suite covers chassis mount contracts, locomotion metadata, transactor resultants, module mass limits, and five-pilot ancient relic formation. Relic role/standard/interface now derive from the assembled chassis and its required combination-coupler module. This validates domain contracts only, not Physics movement, physical docking, combined controls, or combat.
+
+
+Pages [#766](https://github.com/TrentBest/ConstructorBots/actions/runs/49033995226) passed at the same exact source cd526b17eec1e00a95ffd96dfbfac523cdcf3d92: source-derived scenario projection, WebAssembly packaging, and live Chromium acceptance all succeeded. Artifact [16642297817](https://github.com/TrentBest/ConstructorBots/actions/runs/49033995226#artifacts) uploaded (20,597,402 bytes; SHA-256 08a278065a7219801559c37f82c97a07c5b1a80dc958e26f2701dad875142647). The deployment gate and deploy job were skipped; public Pages was not changed. This is a validated build artifact, not a public deployment.
