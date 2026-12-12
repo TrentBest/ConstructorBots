@@ -19,17 +19,17 @@ The codec owns the meaning and validation of a versioned ledger document. A stor
 3. **Compare-and-save:** `CompareAndSave(ledger, expectedCurrentDigest)` validates the current document and compares its digest while holding the coordination lock. A stale writer is rejected; there is no last-writer-wins path.
 4. **Replacement:** candidate bytes are written to a unique temporary file in the destination directory, flushed with `Flush(true)`, and moved over the destination. Same-directory replacement avoids exposing a partially written destination; exact atomicity and crash behavior remain filesystem/platform dependent.
 5. **Backup/recovery:** when the primary is valid, its exact bytes are atomically written to the backup before replacing the primary. If a load recovered from backup, a subsequent save preserves that known-good backup rather than copying corrupt primary bytes over it. Corrupt primary bytes are left untouched during recovery for diagnosis.
-6. **Coordination:** the adapter opens a sibling lock file with `FileShare.None`, retrying briefly on contention before failing closed. Digest comparison, backup rotation, and primary replacement occur while the lock is held.
+6. **Coordination:** the adapter acquires a named OS mutex derived from the canonical primary path, then opens a sibling `.lock` file while holding the mutex. The mutex provides same-host cross-process exclusion; the file is an inspectable coordination artifact, not the exclusion primitive. Waits are bounded and fail closed. Digest comparison, backup rotation, and primary replacement occur while the mutex is held.
 7. **Failure semantics:** save methods return the candidate digest only after replacement completes. I/O exceptions propagate; a failed operation is not reported as committed.
 
 The adapter is local host-file persistence for the route-ghost ledger only. It is not general world save/load, durable simulation sessions, cloud synchronization, distributed consensus, or a multiplayer storage service.
 
 ## Remaining qualification before broader durability claims
 
-The earlier core adapter suite passed on Ubuntu 24.04, macOS 15, and Windows 2025. The latest development candidate adds deterministic fault injection and a separate-process competing-writer assertion; those new cases are not yet qualified by CI. The adapter is not qualified as a general durable storage service. Remaining work:
+The earlier core adapter suite passed on Ubuntu 24.04, macOS 15, and Windows 2025. The latest candidate replaces the insufficient file-share-only lock with a named OS mutex after the Ubuntu cross-process test demonstrated that both writers could commit. The mutex implementation and expanded tests are not yet qualified by CI. The adapter is not qualified as a general durable storage service. Remaining work:
 
 - The adapter exposes an injectable `ICorridorRouteGhostLedgerFileOperations` boundary. Assertions inject failure before temporary-file creation, during a partial write, after flush but before rename, during backup replacement, and during primary replacement. They verify the last committed primary remains readable, failed saves do not produce a digest, temporary files are cleaned up, and backup recovery preserves both the good backup and corrupt primary.
-- A separate-process test launches two independent .NET writer processes with the same expected digest and requires exactly one commit and one stale-writer rejection. This tests cooperating processes on the CI host; it does not establish behavior on network filesystems or across machines.
+- A separate-process test launches two independent .NET writer processes with the same expected digest and requires exactly one commit and one stale-writer rejection. This test exposed that `FileShare.None` alone did not exclude the two Ubuntu processes; the current named-mutex correction must pass the expanded CI matrix before the cross-process claim is accepted. Even then, this tests cooperating processes on one host, not network filesystems or multiple machines.
 - Re-run the expanded adapter suite on Ubuntu 24.04, macOS 15, and Windows 2025; the new cases remain pending CI qualification. Multi-OS execution does not establish filesystem-specific atomicity or crash guarantees.
 - Document the actual atomic-replacement and flush guarantees for each supported filesystem/platform; do not claim power-loss durability beyond those guarantees.
 - Add an explicit restore operation only if callers need automatic repair after a recovered load. Current behavior reports the backup and preserves corrupt primary bytes rather than repairing automatically.
@@ -55,7 +55,7 @@ The earlier core adapter suite passed on Ubuntu 24.04, macOS 15, and Windows 202
 
 ## Current qualification candidate
 
-Development source `4dfc5d010f1f95770968c3ae08ae2306084b9473` adds the injectable file-operation boundary, the five failure-injection points, recovery-preservation checks, and independent-process competing writers. Simulation and Pages workflows have been triggered for this exact source; their results are pending. No Pages artifact or deployment is claimed from this candidate.
+Development source `43090e28e360e9c79f8be9272453db52be984284` includes the injectable file-operation boundary, five failure-injection points, recovery-preservation checks, independent-process competing writers, and named OS mutex coordination. Earlier source `4dfc5d010f1f95770968c3ae08ae2306084b9473` failed the cross-process assertion on Ubuntu because both writers committed under the file-share-only lock. The named-mutex correction is awaiting CI qualification. No Pages artifact or deployment is claimed from the corrected candidate.
 
 ## Verification evidence
 
