@@ -47,6 +47,10 @@ internal static class CorridorRouteGhostCommitAssertions
             new CorridorSegmentLineageLink("east-out", "east-out")
         ]);
         var preview = ledger.Preview(candidate, candidateIds, lineage);
+        var independentlyRecreatedPreview = new CorridorRouteGhostCommitLedger(original, originalIds)
+            .Preview(candidate, candidateIds, lineage);
+        if (!StringComparer.Ordinal.Equals(preview.PreviewId, independentlyRecreatedPreview.PreviewId))
+            throw new InvalidOperationException("FAIL: identical source, candidate, identity, and lineage inputs must produce a deterministic preview digest.");
         if (preview.BaseRevision != 1 || preview.CandidateRevision != 2
             || preview.Candidate.Waypoints.Count != 6
             || ledger.Current.Revision != 1)
