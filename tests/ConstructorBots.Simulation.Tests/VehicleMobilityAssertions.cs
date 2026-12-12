@@ -90,7 +90,7 @@ internal static class VehicleMobilityAssertions
         Check(walkerTrip.Delivered == 3,
             "a commissioned bipedal chassis with explicit walking interface and mounted drill/cargo transactors can accept a bounded mine delivery duty");
         walkerRoads.AdvanceLane("walker-lane", walkerTrip.TravelTicks);
-        Check(walkerGame.Facilities["walker-receiver"].Stock.Get(ResourceKind.RawOre) == 3,
+        Check(walkerGame.Facilities["walker-receiver"].Stock[ResourceKind.RawOre] == 3,
             "the commissioned walking chassis completes the existing outbound/return mine delivery cycle");
 
         var nonRoadChassis = new VehicleArchitectureResultant("airframe",
