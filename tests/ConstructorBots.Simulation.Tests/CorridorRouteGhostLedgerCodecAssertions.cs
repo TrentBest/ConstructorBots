@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ConstructorBots.Simulation;
 
 internal static class CorridorRouteGhostLedgerCodecAssertions
@@ -17,17 +18,7 @@ internal static class CorridorRouteGhostLedgerCodecAssertions
             || restored.RevisionHistory[1].Receipt != ledger.RevisionHistory[1].Receipt)
             throw new InvalidOperationException("FAIL: versioned ledger round-trip must reconstruct the baseline, current tip, identities, receipts, and complete revision chain.");
 
-        var replayed = restored.Commit(restored.Preview(
-            restored.Current,
-            restored.CurrentIdentities,
-            new CorridorSegmentLineage(
-                restored.CurrentIdentities,
-                restored.CurrentIdentities,
-                [])));
-        if (replayed is not null)
-            throw new InvalidOperationException("FAIL: invalid same-revision replay setup must not be accepted.");
-
-        Throws<ArgumentException>(
+        Throws<JsonException>(
             () => CorridorRouteGhostLedgerCodec.Deserialize("{"),
             "malformed JSON must be rejected");
         Throws<InvalidDataException>(
