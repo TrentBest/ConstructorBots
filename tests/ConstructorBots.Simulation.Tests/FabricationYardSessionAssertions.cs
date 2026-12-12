@@ -70,6 +70,30 @@ internal static class FabricationYardSessionAssertions
             && firstCorridor.ConstructionState == "DesignIntentOnly"
             && firstCorridor.PhysicalFeasibility == "NotEvaluated",
             "the visitor can author a revision-bound two-span road design without implying construction or Physics feasibility");
+        Check(firstCorridor.InstructionCount == 0 && firstCorridor.InstructionRevision is null,
+            "a new geometry revision starts without inherited road instructions");
+
+        var authoredInstructions = session.AuthorRoadInstructions(
+        [
+            new RoadSegmentInstruction(firstCorridor.CorridorId, firstCorridor.Revision,
+                firstCorridor.SegmentIds[0], firstCorridor.Waypoints[0], firstCorridor.Waypoints[1],
+                RoadSegmentFunction.Straight, 0m),
+            new RoadSegmentInstruction(firstCorridor.CorridorId, firstCorridor.Revision,
+                firstCorridor.SegmentIds[1], firstCorridor.Waypoints[1], firstCorridor.Waypoints[2],
+                RoadSegmentFunction.Curve, -2m)
+        ]);
+        Check(authoredInstructions.InstructionRevision == firstCorridor.Revision
+            && authoredInstructions.InstructionCount == 2
+            && authoredInstructions.InstructionFunctions.SequenceEqual(
+                [RoadSegmentFunction.Straight.ToString(), RoadSegmentFunction.Curve.ToString()])
+            && session.Snapshot().CorridorDesign?.InstructionCount == 2,
+            "the visitor's complete ordered instruction set is retained and projected with its exact corridor revision");
+        Throws<ArgumentException>(() => session.AuthorRoadInstructions(
+        [
+            new RoadSegmentInstruction(firstCorridor.CorridorId, firstCorridor.Revision,
+                firstCorridor.SegmentIds[1], firstCorridor.Waypoints[1], firstCorridor.Waypoints[2],
+                RoadSegmentFunction.Curve, 0m)
+        ]), "incomplete instruction sets must not replace the current authored set");
 
         var revisedCorridor = session.DraftRoadCorridor(
             viaX: 1, viaY: 2, viaZ: 0, endX: 2, endY: 1, endZ: 0,
@@ -77,8 +101,11 @@ internal static class FabricationYardSessionAssertions
         Check(revisedCorridor.Revision == 2
             && revisedCorridor.Technology == RoadTechnology.MagLev.ToString()
             && revisedCorridor.LaneCount == 3
-            && revisedCorridor.SegmentIds.All(id => id.Contains(":r2:", StringComparison.Ordinal)),
-            "editing the player corridor must create a new revision and re-identify every span");
+            && revisedCorridor.SegmentIds.All(id => id.Contains(":r2:", StringComparison.Ordinal))
+            && revisedCorridor.InstructionCount == 0
+            && revisedCorridor.InstructionRevision is null
+            && session.Snapshot().CorridorDesign?.InstructionCount == 0,
+            "editing the player corridor must create a new revision, re-identify every span, and invalidate prior instructions");
 
         Throws<ArgumentException>(() => session.DraftRoadCorridor(
             viaX: 1, viaY: 2, viaZ: 0, endX: 1, endY: 2, endZ: 0,
