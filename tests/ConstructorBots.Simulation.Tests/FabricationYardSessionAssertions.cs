@@ -86,6 +86,7 @@ internal static class FabricationYardSessionAssertions
             && authoredInstructions.InstructionCount == 2
             && authoredInstructions.InstructionFunctions.SequenceEqual(
                 [RoadSegmentFunction.Straight.ToString(), RoadSegmentFunction.Curve.ToString()])
+            && authoredInstructions.InstructionGradesPercent.SequenceEqual([0m, -2m])
             && session.Snapshot().CorridorDesign?.InstructionCount == 2,
             "the visitor's complete ordered instruction set is retained and projected with its exact corridor revision");
         Throws<ArgumentException>(() => session.AuthorRoadInstructions(
