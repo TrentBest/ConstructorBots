@@ -238,7 +238,11 @@ public sealed class CorridorRouteGhostCommitLedger
         }
         Add(builder, "lineage-links");
         AddNumber(builder, lineage.Links.Count);
-        foreach (var link in lineage.Links)
+        // Lineage is a relation, not a traversal sequence. Canonical ordering makes
+        // equivalent link sets produce the same preview digest regardless of caller order.
+        foreach (var link in lineage.Links
+            .OrderBy(item => item.FromLogicalSegmentId, StringComparer.Ordinal)
+            .ThenBy(item => item.ToLogicalSegmentId, StringComparer.Ordinal))
         {
             Add(builder, link.FromLogicalSegmentId);
             Add(builder, link.ToLogicalSegmentId);
