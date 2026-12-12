@@ -50,6 +50,19 @@ public sealed record CorridorRouteGhostCommitReceipt(
     int LineageEdgeCount);
 
 /// <summary>
+/// One accepted route-ghost revision transition, retaining both sides of the edit,
+/// exact identity assignments, declared lineage, and immutable commit receipt.
+/// This is an in-memory audit record, not a durable journal entry.
+/// </summary>
+public sealed record CorridorRouteGhostRevisionRecord(
+    CorridorRouteGhost Source,
+    CorridorSegmentIdentitySet SourceIdentities,
+    CorridorRouteGhost Candidate,
+    CorridorSegmentIdentitySet CandidateIdentities,
+    CorridorSegmentLineage Lineage,
+    CorridorRouteGhostCommitReceipt Receipt);
+
+/// <summary>
 /// In-memory, single-writer commit boundary for route-ghost design revisions.
 /// A preview is accepted only against the ledger's current revision, and the
 /// candidate's complete segment identity and lineage declarations must match it.
@@ -61,6 +74,7 @@ public sealed class CorridorRouteGhostCommitLedger
     private CorridorSegmentIdentitySet _currentIdentities;
     private readonly Dictionary<string, CorridorRouteGhostCommitReceipt> _receipts =
         new(StringComparer.Ordinal);
+    private readonly List<CorridorRouteGhostRevisionRecord> _revisionHistory = [];
 
     public CorridorRouteGhostCommitLedger(
         CorridorRouteGhost initial,
@@ -71,7 +85,23 @@ public sealed class CorridorRouteGhostCommitLedger
         ValidateIdentitySet(initial, initialIdentities, nameof(initialIdentities));
         _current = initial;
         _currentIdentities = initialIdentities;
+        Initial = initial;
+        InitialIdentities = initialIdentities;
     }
+
+    /// <summary>The baseline from which this in-memory ledger began.</summary>
+    public CorridorRouteGhost Initial { get; }
+
+    /// <summary>The complete identity assignment for the initial baseline revision.</summary>
+    public CorridorSegmentIdentitySet InitialIdentities { get; }
+
+    /// <summary>
+    /// Accepted transitions in commit order. Each entry retains its source and candidate
+    /// snapshots so callers can inspect the complete revision chain, not just its tip.
+    /// The returned collection is a defensive, read-only snapshot.
+    /// </summary>
+    public IReadOnlyList<CorridorRouteGhostRevisionRecord> RevisionHistory =>
+        Array.AsReadOnly(_revisionHistory.ToArray());
 
     public CorridorRouteGhost Current => _current;
     public CorridorSegmentIdentitySet CurrentIdentities => _currentIdentities;
@@ -139,9 +169,13 @@ public sealed class CorridorRouteGhostCommitLedger
             preview.Identities.Identities.Count,
             preview.Lineage.Links.Count);
 
+        var source = _current;
+        var sourceIdentities = _currentIdentities;
         _current = preview.Candidate;
         _currentIdentities = preview.Identities;
         _receipts.Add(preview.PreviewId, receipt);
+        _revisionHistory.Add(new CorridorRouteGhostRevisionRecord(
+            source, sourceIdentities, preview.Candidate, preview.Identities, preview.Lineage, receipt));
         return receipt;
     }
 
