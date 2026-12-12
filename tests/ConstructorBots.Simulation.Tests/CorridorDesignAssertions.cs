@@ -244,5 +244,43 @@ internal static class CorridorDesignAssertions
             "headquarters", CorridorEndpointKind.HeadquartersEntrance, new CorridorWaypoint(0, 0, 0),
             (CorridorEdgeDirection)99, true), "endpoint direction must be a declared cardinal value");
 
+        var resourceSouthSlot = new CorridorEndpointSlot("vein-south-01", "iron-vein-07",
+            CorridorEndpointKind.ResourceEdge, new CorridorWaypoint(8, 6, 0),
+            CorridorEdgeDirection.South, true);
+        var ghostWaypoints = new List<CorridorWaypoint>
+        {
+            new(4, 2, 0), new(8, 2, 0), new(8, 6, 0)
+        };
+        var routeGhost = new CorridorRouteGhost("hq-to-iron-ghost", 1, world,
+            hqSlots.AvailableSlots[0], resourceSouthSlot, ghostWaypoints);
+        ghostWaypoints[1] = new CorridorWaypoint(999, 999, 999);
+        if (routeGhost.Waypoints.Count != 3
+            || routeGhost.Waypoints[1] != new CorridorWaypoint(8, 2, 0)
+            || routeGhost.StartSlot.Id != "hq-east-01"
+            || routeGhost.TargetSlot.Id != "vein-south-01")
+            throw new InvalidOperationException("FAIL: route ghosts must preserve an immutable explicit path bound to the selected endpoint slots.");
+
+        AssertThrows<ArgumentException>(() => new CorridorRouteGhost("wrong-start-direction", 1, world,
+            hqSlots.AvailableSlots[0], resourceSouthSlot,
+            [new CorridorWaypoint(4, 2, 0), new CorridorWaypoint(4, 6, 0), new CorridorWaypoint(8, 6, 0)]),
+            "the first route span must obey the headquarters slot's declared outward direction");
+        AssertThrows<ArgumentException>(() => new CorridorRouteGhost("diagonal-span", 1, world,
+            hqSlots.AvailableSlots[0], resourceSouthSlot,
+            [new CorridorWaypoint(4, 2, 0), new CorridorWaypoint(6, 4, 0), new CorridorWaypoint(8, 6, 0)]),
+            "diagonal spans must not be accepted as axis-aligned route geometry");
+        AssertThrows<ArgumentException>(() => new CorridorRouteGhost("wrong-target-approach", 1, world,
+            hqSlots.AvailableSlots[0], resourceSlots.AvailableSlots[0],
+            [new CorridorWaypoint(4, 2, 0), new CorridorWaypoint(20, 2, 0), new CorridorWaypoint(20, 8, 0)]),
+            "the final span must approach the selected resource slot from its declared outward side");
+        AssertThrows<ArgumentException>(() => new CorridorRouteGhost("unavailable-start", 1, world,
+            hqSlots.Slots[1], resourceSouthSlot,
+            [new CorridorWaypoint(4, 4, 0), new CorridorWaypoint(8, 4, 0), new CorridorWaypoint(8, 6, 0)]),
+            "unavailable endpoint slots cannot seed a route ghost");
+        AssertThrows<ArgumentException>(() => new CorridorRouteGhost("revisited-waypoint", 1, world,
+            hqSlots.AvailableSlots[0], resourceSouthSlot,
+            [new CorridorWaypoint(4, 2, 0), new CorridorWaypoint(8, 2, 0),
+             new CorridorWaypoint(4, 2, 0), new CorridorWaypoint(8, 6, 0)]),
+            "route ghost paths cannot revisit waypoints");
+
     }
 }
