@@ -180,26 +180,47 @@ public sealed class CorridorRouteGhostCommitLedger
         static void AddNumber(StringBuilder target, long value) =>
             target.Append(value).Append('|');
 
-        Add(builder, source.Id);
-        AddNumber(builder, source.Revision);
-        Add(builder, candidate.Id);
-        AddNumber(builder, candidate.Revision);
-        Add(builder, candidate.World.WorldId);
-        Add(builder, candidate.World.RegionId);
-        Add(builder, candidate.World.SnapshotId);
-        Add(builder, candidate.World.CoordinateFrameId);
-        Add(builder, candidate.World.LengthUnitId);
-        Add(builder, candidate.World.ElevationDatumId);
-        AddNumber(builder, candidate.World.PositiveVerticalAxis);
-        AddNumber(builder, candidate.World.Revision);
-        Add(builder, candidate.StartSlot.Id);
-        Add(builder, candidate.TargetSlot.Id);
-        foreach (var point in candidate.Waypoints)
+        static void AddWorld(StringBuilder target, WorldSnapshotReference world)
         {
-            AddNumber(builder, point.X);
-            AddNumber(builder, point.Y);
-            AddNumber(builder, point.Z);
+            Add(target, world.WorldId);
+            Add(target, world.RegionId);
+            Add(target, world.SnapshotId);
+            Add(target, world.CoordinateFrameId);
+            Add(target, world.LengthUnitId);
+            Add(target, world.ElevationDatumId);
+            AddNumber(target, world.PositiveVerticalAxis);
+            AddNumber(target, world.Revision);
         }
+
+        static void AddEndpoint(StringBuilder target, CorridorEndpointSlot slot)
+        {
+            Add(target, slot.Id);
+            Add(target, slot.OwnerId);
+            AddNumber(target, (int)slot.Kind);
+            AddNumber(target, slot.Position.X);
+            AddNumber(target, slot.Position.Y);
+            AddNumber(target, slot.Position.Z);
+            AddNumber(target, (int)slot.OutwardDirection);
+            AddNumber(target, slot.IsAvailable ? 1 : 0);
+        }
+
+        static void AddRouteGhost(StringBuilder target, CorridorRouteGhost ghost)
+        {
+            Add(target, ghost.Id);
+            AddNumber(target, ghost.Revision);
+            AddWorld(target, ghost.World);
+            AddEndpoint(target, ghost.StartSlot);
+            AddEndpoint(target, ghost.TargetSlot);
+            foreach (var point in ghost.Waypoints)
+            {
+                AddNumber(target, point.X);
+                AddNumber(target, point.Y);
+                AddNumber(target, point.Z);
+            }
+        }
+
+        AddRouteGhost(builder, source);
+        AddRouteGhost(builder, candidate);
         foreach (var identity in identities.Identities)
         {
             Add(builder, identity.SegmentId);
