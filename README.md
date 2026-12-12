@@ -411,3 +411,10 @@ Route-ghost editing now has an explicit preview/commit boundary in the simulatio
 
 
 **Persistence boundary design:** the next host-side storage contract is documented in [Route-Ghost Ledger Storage Boundary](docs/ROUTE_GHOST_LEDGER_STORAGE_BOUNDARY.md). It defines create-only writes, digest-based compare-and-save, atomic replacement, explicit backup recovery, and concurrency/failure semantics. This is an architecture contract only; no durable adapter is implemented, and browser-hosted Simulation remains filesystem-independent.
+
+
+## Commissioned walking chassis integration — 2026-12-12
+
+At exact development source `94f12e85406cd074c1edf51e8dbaf84a9f40269d`, Simulation [#49035158033](https://github.com/TrentBest/ConstructorBots/actions/runs/49035158033) passed the .NET 10 build and deterministic assertions on Ubuntu 24.04, macOS 15, and Windows 2025. The integration adds explicit `Walking` and `Treads` road mobility interface kinds alongside existing `Wheels` and `Maglev`; the chassis-to-road adapter requires the commissioned locomotion mode to map to the supplied interface, requires `TravelEnvironment.Road`, and requires road empty weight to match chassis dry mass. The mine-road delivery path checks the assembled build for Drill and CargoManipulator transactors and caps the load by its payload and gross-mass envelope. A bipedal constructor fixture is assigned to a scenario-configured Walking/Medium dirt lane, starts a bounded mine duty, and completes the existing outbound/return trip. An air-only chassis is rejected by the road adapter.
+
+This is a headless compatibility and duty-execution contract, not physical locomotion. It does not consume `RoadSegmentInstructionSet`, execute a vehicle FSM, or prove gait, foot placement, balance, traction, braking, clearance, or terrain feasibility. Physics-owned evaluation is still required before calling the walker physically road-capable. Existing wheel/maglev compatibility remains scenario-authored and unchanged. Pages acceptance is tracked separately; no deployment is authorized or claimed.
