@@ -1,6 +1,6 @@
 # Route-ghost ledger storage boundary
 
-**Status:** First host-side file adapter implemented; existing deterministic assertions qualified on Ubuntu 24.04, macOS 15, and Windows 2025  
+**Status:** Host-side file adapter implemented with injectable fault tests and a separate-process writer test; expanded qualification pending  
 **Owner:** ConstructorBots  
 **Date:** 2026-12-12
 
@@ -26,11 +26,11 @@ The adapter is local host-file persistence for the route-ghost ledger only. It i
 
 ## Remaining qualification before broader durability claims
 
-The current regression suite verifies the core read/write/recovery path, and that unchanged suite now executes successfully on Ubuntu 24.04, macOS 15, and Windows 2025. The adapter is still not qualified as a general durable storage service. Fault-injection coverage has advanced, but the following work remains:
+The earlier core adapter suite passed on Ubuntu 24.04, macOS 15, and Windows 2025. The latest development candidate adds deterministic fault injection and a separate-process competing-writer assertion; those new cases are not yet qualified by CI. The adapter is not qualified as a general durable storage service. Remaining work:
 
-- The adapter now exposes an injectable `ICorridorRouteGhostLedgerFileOperations` boundary. Deterministic fault-injection assertions cover failure before temporary-file creation, during a partial write, after flush but before rename, during backup replacement, and during primary replacement. They verify the last committed primary remains readable, failed saves do not produce a digest, temporary files are cleaned up, and backup recovery preserves both the good backup and corrupt primary.
-- Add true cross-process competing-writer tests. The current two-writer assertion still uses in-process tasks; the file-lock behavior is not yet proven between independent processes.
-- Re-run the expanded adapter suite on Ubuntu 24.04, macOS 15, and Windows 2025 after fault-injection and cross-process cases are added; current multi-OS execution does not establish filesystem-specific atomicity or crash guarantees.
+- The adapter exposes an injectable `ICorridorRouteGhostLedgerFileOperations` boundary. Assertions inject failure before temporary-file creation, during a partial write, after flush but before rename, during backup replacement, and during primary replacement. They verify the last committed primary remains readable, failed saves do not produce a digest, temporary files are cleaned up, and backup recovery preserves both the good backup and corrupt primary.
+- A separate-process test launches two independent .NET writer processes with the same expected digest and requires exactly one commit and one stale-writer rejection. This tests cooperating processes on the CI host; it does not establish behavior on network filesystems or across machines.
+- Re-run the expanded adapter suite on Ubuntu 24.04, macOS 15, and Windows 2025; the new cases remain pending CI qualification. Multi-OS execution does not establish filesystem-specific atomicity or crash guarantees.
 - Document the actual atomic-replacement and flush guarantees for each supported filesystem/platform; do not claim power-loss durability beyond those guarantees.
 - Add an explicit restore operation only if callers need automatic repair after a recovered load. Current behavior reports the backup and preserves corrupt primary bytes rather than repairing automatically.
 
@@ -47,11 +47,15 @@ The current regression suite verifies the core read/write/recovery path, and tha
 
 - Round-trip a multi-revision ledger through the real adapter and compare the reconstructed current tip, full history, identity assignments, and receipts.
 - Verify create-only behavior and stale-digest rejection.
-- Inject failures before temp write, during write, after flush, during backup, and during replacement; prove the prior committed document remains recoverable. The current fault-injection cases now cover these operation boundaries, subject to CI confirmation on the supported hosts.
+- Inject failures before temp write, during write, after flush, during backup, and during replacement; the current candidate contains these cases, pending CI confirmation on the supported hosts.
 - Corrupt the primary and prove explicit backup recovery; corrupt both and prove a hard failure with no empty-ledger substitution.
 - Exercise two competing writers and prove exactly one compare-and-save succeeds.
 - Run the expanded adapter tests on each supported host OS; do not infer cross-platform atomicity from one environment.
 - Keep browser acceptance green and verify the browser project has no reference to the host persistence assembly.
+
+## Current qualification candidate
+
+Development source `4dfc5d010f1f95770968c3ae08ae2306084b9473` adds the injectable file-operation boundary, the five failure-injection points, recovery-preservation checks, and independent-process competing writers. Simulation and Pages workflows have been triggered for this exact source; their results are pending. No Pages artifact or deployment is claimed from this candidate.
 
 ## Verification evidence
 
