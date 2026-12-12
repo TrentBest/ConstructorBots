@@ -513,3 +513,7 @@ The owner has defined the intended next experience: create a route ghost from an
 ## Road endpoint-slot verification — Pages #709
 
 The owner-declared endpoint-slot metadata and its deterministic assertions are now verified together: Simulation [#428](https://github.com/TrentBest/ConstructorBots/actions/runs/48904307347) passed, and Pages [#709](https://github.com/TrentBest/ConstructorBots/actions/runs/48904307661) passed the source-derived scenario projection, WebAssembly packaging, and live Chromium acceptance. The validated artifact [16586620228](https://github.com/TrentBest/ConstructorBots/actions/runs/48904307661#artifacts) is 20.5 MB (SHA-256 `5d0f1e898674ad7c0eadfabdebcb44e846ca00ab50a5757a9cd38a2a3f845c2d`). The deployment job was skipped: this confirms a build/acceptance candidate, not a public deployment. Endpoint slots remain metadata; no route ghost or editor interaction is presented as live.
+
+## Explicit route-ghost path contract — implementation candidate
+
+`CorridorRouteGhost` now records an immutable candidate path tied to an available HQ entrance slot and resource edge slot in a declared world snapshot. It validates endpoint positions and directions, nonzero axis-aligned spans, and no waypoint revisits; callers supply every bend, so an explicit zig-zag can be represented without an invented route heuristic. This is not automatic route generation, endpoint reservation, interactive dragging, network mutation, or Physics approval. Simulation and Pages acceptance are pending for this increment.
