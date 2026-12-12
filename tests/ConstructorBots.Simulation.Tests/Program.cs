@@ -2,6 +2,16 @@ using System.Text.Json;
 using ConstructorBots.Simulation;
 using ConstructorBots.Experience;
 using TheSingularityWorkshop.Economy;
+using ConstructorBots.Persistence;
+
+if (args.Length == 3 && args[0] == "--ledger-writer")
+{
+    var childStore = new FileCorridorRouteGhostLedgerStore(args[1]);
+    var childLedger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
+    childStore.CompareAndSave(childLedger, args[2]);
+    Console.WriteLine("LEDGER WRITER COMMITTED");
+    return;
+}
 
 static void Check(bool condition, string message)
 {

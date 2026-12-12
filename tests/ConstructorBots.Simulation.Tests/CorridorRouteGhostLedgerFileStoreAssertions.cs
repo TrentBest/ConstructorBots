@@ -13,6 +13,7 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
             VerifyBackupRecovery(Path.Combine(root, "recovery.json"));
             VerifyBothCorruptFailClosed(Path.Combine(root, "corrupt.json"));
             VerifyCompetingWriters(Path.Combine(root, "concurrent.json"));
+            VerifyInjectedFailures(root);
         }
         finally
         {
@@ -41,11 +42,10 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
 
         var replacement = new CorridorRouteGhostCommitLedger(ledger.Current, ledger.CurrentIdentities);
         var nextDigest = store.CompareAndSave(replacement, digest);
-        Check(nextDigest != digest, "compare-and-save commits a replacement document digest");
         var afterSave = store.Load();
-        Check(afterSave.Snapshot?.DocumentDigest == nextDigest
+        Check(nextDigest != digest && afterSave.Snapshot?.DocumentDigest == nextDigest
             && afterSave.Snapshot.RecoveredFromBackup == false,
-            "the replacement becomes the validated primary document");
+            "compare-and-save commits a replacement document digest");
     }
 
     private static void VerifyBackupRecovery(string path)
@@ -102,7 +102,132 @@ internal static class CorridorRouteGhostLedgerFileStoreAssertions
 
         Task.WaitAll(RunWriter(), RunWriter());
         Check(successes == 1 && stale == 1,
-            "two writers using the same expected digest produce exactly one commit and one stale-writer rejection");
+            "two in-process writers using one digest produce one commit and one stale rejection");
+    }
+
+    private static void VerifyInjectedFailures(string root)
+    {
+        VerifyFailure(root, "before-temp", FailurePoint.BeforeTemporaryFileCreation);
+        VerifyFailure(root, "partial-write", FailurePoint.PartialWrite);
+        VerifyFailure(root, "after-flush", FailurePoint.AfterFlush);
+        VerifyFailure(root, "backup-move", FailurePoint.BackupReplacement);
+        VerifyFailure(root, "primary-move", FailurePoint.PrimaryReplacement);
+        VerifyRecoveredPrimaryReplacementFailure(root);
+    }
+
+    private static void VerifyFailure(string root, string name, FailurePoint failurePoint)
+    {
+        var path = Path.Combine(root, name + ".json");
+        var operations = new FaultInjectingFileOperations(path, failurePoint);
+        var store = new FileCorridorRouteGhostLedgerStore(path, operations);
+        var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
+        var originalDigest = store.Create(ledger);
+        var replacement = new CorridorRouteGhostCommitLedger(ledger.Current, ledger.CurrentIdentities);
+
+        Throws<IOException>(() => store.CompareAndSave(replacement, originalDigest),
+            $"{failurePoint} is surfaced as a failed save");
+        var loaded = new FileCorridorRouteGhostLedgerStore(path).Load();
+        Check(loaded.Snapshot?.DocumentDigest == originalDigest
+            && !loaded.Snapshot.RecoveredFromBackup,
+            $"{failurePoint} leaves the last committed primary readable");
+        Check(!Directory.EnumerateFiles(root, $".{Path.GetFileName(path)}.*.tmp").Any(),
+            $"{failurePoint} does not leave an orphan temporary file treated as committed data");
+    }
+
+    private static void VerifyRecoveredPrimaryReplacementFailure(string root)
+    {
+        var path = Path.Combine(root, "recovered-primary-move.json");
+        var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
+        var initial = new FileCorridorRouteGhostLedgerStore(path);
+        var digest = initial.Create(ledger);
+        var replacement = new CorridorRouteGhostCommitLedger(ledger.Current, ledger.CurrentIdentities);
+        initial.CompareAndSave(replacement, digest);
+        File.WriteAllText(path, "{diagnostic-corruption");
+
+        var recovered = new FileCorridorRouteGhostLedgerStore(path).Load();
+        Check(recovered.Snapshot is { RecoveredFromBackup: true },
+            "precondition: corrupt primary is recovered from its known-good backup");
+
+        var operations = new FaultInjectingFileOperations(path, FailurePoint.PrimaryReplacement);
+        var store = new FileCorridorRouteGhostLedgerStore(path, operations);
+        Throws<IOException>(() => store.CompareAndSave(replacement, recovered.Snapshot!.DocumentDigest),
+            "primary replacement failure after backup recovery is surfaced");
+        var afterFailure = new FileCorridorRouteGhostLedgerStore(path).Load();
+        Check(afterFailure.Snapshot is { RecoveredFromBackup: true }
+            && afterFailure.Snapshot.DocumentDigest == digest
+            && File.ReadAllText(path) == "{diagnostic-corruption",
+            "failed repair preserves the known-good backup and original corrupt primary bytes");
+    }
+
+    private enum FailurePoint
+    {
+        BeforeTemporaryFileCreation,
+        PartialWrite,
+        AfterFlush,
+        BackupReplacement,
+        PrimaryReplacement
+    }
+
+    private sealed class FaultInjectingFileOperations(
+        string primaryPath,
+        FailurePoint failurePoint) : ICorridorRouteGhostLedgerFileOperations
+    {
+        private readonly PhysicalCorridorRouteGhostLedgerFileOperations _physical = new();
+        private bool _failureInjected;
+
+        public bool Exists(string path) => _physical.Exists(path);
+        public byte[] ReadAllBytes(string path) => _physical.ReadAllBytes(path);
+        public void CreateDirectory(string path) => _physical.CreateDirectory(path);
+        public FileStream OpenLock(string path) => _physical.OpenLock(path);
+
+        public void WriteAndFlushNewFile(string path, byte[] bytes)
+        {
+            var isPrimaryCandidate = Path.GetFileName(path).StartsWith(
+                "." + Path.GetFileName(primaryPath) + ".", StringComparison.Ordinal);
+            if (!_failureInjected && isPrimaryCandidate
+                && failurePoint == FailurePoint.BeforeTemporaryFileCreation)
+            {
+                _failureInjected = true;
+                throw new IOException("Injected failure before temporary-file creation.");
+            }
+
+            if (!_failureInjected && isPrimaryCandidate && failurePoint == FailurePoint.PartialWrite)
+            {
+                _failureInjected = true;
+                using var partial = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                partial.Write(bytes, 0, Math.Max(1, bytes.Length / 2));
+                partial.Flush(flushToDisk: true);
+                throw new IOException("Injected failure during partial write.");
+            }
+
+            _physical.WriteAndFlushNewFile(path, bytes);
+            if (!_failureInjected && isPrimaryCandidate && failurePoint == FailurePoint.AfterFlush)
+            {
+                _failureInjected = true;
+                throw new IOException("Injected failure after flush and before replacement.");
+            }
+        }
+
+        public void MoveFile(string sourcePath, string destinationPath, bool overwrite)
+        {
+            if (!_failureInjected && failurePoint == FailurePoint.BackupReplacement
+                && StringComparer.Ordinal.Equals(destinationPath, primaryPath + ".bak"))
+            {
+                _failureInjected = true;
+                throw new IOException("Injected backup replacement failure.");
+            }
+
+            if (!_failureInjected && failurePoint == FailurePoint.PrimaryReplacement
+                && StringComparer.Ordinal.Equals(destinationPath, primaryPath))
+            {
+                _failureInjected = true;
+                throw new IOException("Injected primary replacement failure.");
+            }
+
+            _physical.MoveFile(sourcePath, destinationPath, overwrite);
+        }
+
+        public void DeleteFile(string path) => _physical.DeleteFile(path);
     }
 
     private static void Check(bool condition, string message)

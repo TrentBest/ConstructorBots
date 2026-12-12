@@ -5,6 +5,51 @@ using ConstructorBots.Simulation;
 
 namespace ConstructorBots.Persistence;
 
+/// <summary>File operations used by the host-side route-ghost ledger adapter.</summary>
+/// <remarks>
+/// This seam keeps storage policy testable against real files while allowing deterministic
+/// failure injection at write/flush and replacement boundaries.
+/// </remarks>
+public interface ICorridorRouteGhostLedgerFileOperations
+{
+    bool Exists(string path);
+    byte[] ReadAllBytes(string path);
+    void CreateDirectory(string path);
+    FileStream OpenLock(string path);
+    void WriteAndFlushNewFile(string path, byte[] bytes);
+    void MoveFile(string sourcePath, string destinationPath, bool overwrite);
+    void DeleteFile(string path);
+}
+
+/// <summary>Default local-filesystem implementation of the ledger file-operation seam.</summary>
+public sealed class PhysicalCorridorRouteGhostLedgerFileOperations : ICorridorRouteGhostLedgerFileOperations
+{
+    public bool Exists(string path) => File.Exists(path);
+    public byte[] ReadAllBytes(string path) => File.ReadAllBytes(path);
+    public void CreateDirectory(string path) => Directory.CreateDirectory(path);
+
+    public FileStream OpenLock(string path) =>
+        new(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+    public void WriteAndFlushNewFile(string path, byte[] bytes)
+    {
+        using var stream = new FileStream(
+            path,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            bufferSize: 81920,
+            options: FileOptions.WriteThrough);
+        stream.Write(bytes);
+        stream.Flush(flushToDisk: true);
+    }
+
+    public void MoveFile(string sourcePath, string destinationPath, bool overwrite) =>
+        File.Move(sourcePath, destinationPath, overwrite);
+
+    public void DeleteFile(string path) => File.Delete(path);
+}
+
 /// <summary>
 /// Result of loading a route-ghost ledger from host storage. A missing document is
 /// represented explicitly and is never replaced with an implicit empty ledger.
@@ -35,13 +80,23 @@ public sealed class FileCorridorRouteGhostLedgerStore
     private readonly string _primaryPath;
     private readonly string _backupPath;
     private readonly string _lockPath;
+    private readonly ICorridorRouteGhostLedgerFileOperations _files;
 
     public FileCorridorRouteGhostLedgerStore(string primaryPath)
+        : this(primaryPath, new PhysicalCorridorRouteGhostLedgerFileOperations())
+    {
+    }
+
+    public FileCorridorRouteGhostLedgerStore(
+        string primaryPath,
+        ICorridorRouteGhostLedgerFileOperations fileOperations)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(primaryPath);
+        ArgumentNullException.ThrowIfNull(fileOperations);
         _primaryPath = Path.GetFullPath(primaryPath);
         _backupPath = _primaryPath + ".bak";
         _lockPath = _primaryPath + ".lock";
+        _files = fileOperations;
     }
 
     /// <summary>Loads the primary, or explicitly reports recovery from the backup.</summary>
@@ -59,7 +114,7 @@ public sealed class FileCorridorRouteGhostLedgerStore
     {
         ArgumentNullException.ThrowIfNull(ledger);
         using var coordination = AcquireCoordinationLock();
-        if (File.Exists(_primaryPath) || File.Exists(_backupPath))
+        if (_files.Exists(_primaryPath) || _files.Exists(_backupPath))
             throw new InvalidOperationException("A route-ghost ledger document already exists; create-only will not overwrite it.");
 
         var bytes = new UTF8Encoding(false, true).GetBytes(CorridorRouteGhostLedgerCodec.Serialize(ledger));
@@ -94,7 +149,7 @@ public sealed class FileCorridorRouteGhostLedgerStore
         // never replace them with the corrupt primary.
         if (!current.Snapshot.RecoveredFromBackup)
         {
-            var previousBytes = File.ReadAllBytes(_primaryPath);
+            var previousBytes = _files.ReadAllBytes(_primaryPath);
             WriteAtomically(_backupPath, previousBytes);
         }
 
@@ -122,9 +177,7 @@ public sealed class FileCorridorRouteGhostLedgerStore
             primary.Failure ?? backup.Failure);
     }
 
-    private static CorridorRouteGhostLedgerLoadResult Found(
-        ReadAttempt attempt,
-        bool recovered)
+    private CorridorRouteGhostLedgerLoadResult Found(ReadAttempt attempt, bool recovered)
     {
         var bytes = attempt.Bytes!;
         return new CorridorRouteGhostLedgerLoadResult(
@@ -136,12 +189,12 @@ public sealed class FileCorridorRouteGhostLedgerStore
                 recovered));
     }
 
-    private static ReadAttempt TryRead(string path)
+    private ReadAttempt TryRead(string path)
     {
-        if (!File.Exists(path))
+        if (!_files.Exists(path))
             return ReadAttempt.Missing;
 
-        var bytes = File.ReadAllBytes(path);
+        var bytes = _files.ReadAllBytes(path);
         try
         {
             var json = new UTF8Encoding(false, true).GetString(bytes);
@@ -163,58 +216,41 @@ public sealed class FileCorridorRouteGhostLedgerStore
     private FileStream AcquireCoordinationLock()
     {
         var directory = Path.GetDirectoryName(_primaryPath)!;
-        Directory.CreateDirectory(directory);
+        _files.CreateDirectory(directory);
         // FileShare.None is enforced by the runtime/OS across processes on supported
         // local filesystems. Contention fails closed; callers may retry explicitly.
         for (var attempt = 0; ; attempt++)
         {
             try
             {
-                return new FileStream(
-                    _lockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None);
+                return _files.OpenLock(_lockPath);
             }
             catch (IOException) when (attempt < 99)
             {
-                // Another cooperating process currently owns the lock. Wait briefly,
-                // then re-open; after the bounded wait, fail closed to the caller.
                 Thread.Sleep(10);
             }
         }
     }
 
-    private static void WriteAtomically(string destinationPath, byte[] bytes)
+    private void WriteAtomically(string destinationPath, byte[] bytes)
     {
         var directory = Path.GetDirectoryName(destinationPath)!;
-        Directory.CreateDirectory(directory);
+        _files.CreateDirectory(directory);
         var temporaryPath = Path.Combine(
             directory,
             $".{Path.GetFileName(destinationPath)}.{Guid.NewGuid():N}.tmp");
 
         try
         {
-            using (var stream = new FileStream(
-                temporaryPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 81920,
-                options: FileOptions.WriteThrough))
-            {
-                stream.Write(bytes);
-                stream.Flush(flushToDisk: true);
-            }
-
+            _files.WriteAndFlushNewFile(temporaryPath, bytes);
             // Same-directory rename avoids exposing a partially written destination.
-            // The exact crash/power-loss guarantee is filesystem/platform dependent.
-            File.Move(temporaryPath, destinationPath, overwrite: true);
+            // Exact atomicity and crash behavior remain filesystem/platform dependent.
+            _files.MoveFile(temporaryPath, destinationPath, overwrite: true);
         }
         finally
         {
-            if (File.Exists(temporaryPath))
-                File.Delete(temporaryPath);
+            if (_files.Exists(temporaryPath))
+                _files.DeleteFile(temporaryPath);
         }
     }
 

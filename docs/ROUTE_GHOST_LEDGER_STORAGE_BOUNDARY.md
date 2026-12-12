@@ -26,10 +26,10 @@ The adapter is local host-file persistence for the route-ghost ledger only. It i
 
 ## Remaining qualification before broader durability claims
 
-The current regression suite verifies the core read/write/recovery path, and that unchanged suite now executes successfully on Ubuntu 24.04, macOS 15, and Windows 2025. The adapter is still not qualified as a general durable storage service. The following work remains:
+The current regression suite verifies the core read/write/recovery path, and that unchanged suite now executes successfully on Ubuntu 24.04, macOS 15, and Windows 2025. The adapter is still not qualified as a general durable storage service. Fault-injection coverage has advanced, but the following work remains:
 
-- Add an injectable file-operation boundary and tests for failures before temporary-file creation, during write, after flush, during backup replacement, and during primary replacement.
-- Add true cross-process competing-writer tests. The current two-writer assertion uses in-process tasks.
+- The adapter now exposes an injectable `ICorridorRouteGhostLedgerFileOperations` boundary. Deterministic fault-injection assertions cover failure before temporary-file creation, during a partial write, after flush but before rename, during backup replacement, and during primary replacement. They verify the last committed primary remains readable, failed saves do not produce a digest, temporary files are cleaned up, and backup recovery preserves both the good backup and corrupt primary.
+- Add true cross-process competing-writer tests. The current two-writer assertion still uses in-process tasks; the file-lock behavior is not yet proven between independent processes.
 - Re-run the expanded adapter suite on Ubuntu 24.04, macOS 15, and Windows 2025 after fault-injection and cross-process cases are added; current multi-OS execution does not establish filesystem-specific atomicity or crash guarantees.
 - Document the actual atomic-replacement and flush guarantees for each supported filesystem/platform; do not claim power-loss durability beyond those guarantees.
 - Add an explicit restore operation only if callers need automatic repair after a recovered load. Current behavior reports the backup and preserves corrupt primary bytes rather than repairing automatically.
@@ -47,7 +47,7 @@ The current regression suite verifies the core read/write/recovery path, and tha
 
 - Round-trip a multi-revision ledger through the real adapter and compare the reconstructed current tip, full history, identity assignments, and receipts.
 - Verify create-only behavior and stale-digest rejection.
-- Inject failures before temp write, during write, after flush, during backup, and during replacement; prove the prior committed document remains recoverable.
+- Inject failures before temp write, during write, after flush, during backup, and during replacement; prove the prior committed document remains recoverable. The current fault-injection cases now cover these operation boundaries, subject to CI confirmation on the supported hosts.
 - Corrupt the primary and prove explicit backup recovery; corrupt both and prove a hard failure with no empty-ledger substitution.
 - Exercise two competing writers and prove exactly one compare-and-save succeeds.
 - Run the expanded adapter tests on each supported host OS; do not infer cross-platform atomicity from one environment.
