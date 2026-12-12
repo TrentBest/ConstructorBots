@@ -211,6 +211,44 @@
                             }
                         </ol>
                         <small>NORMALIZED PLAN VIEW / LOCAL GRID / Z REMAINS IN THE READOUT · @corridor.CoordinateFrameId / @corridor.LengthUnitId · @corridor.PhysicalFeasibility</small>
+                        <div class="corridor-instruction-editor" data-testid="corridor-instruction-editor">
+                            <div class="corridor-result-heading"><strong>ROAD SEGMENT INSTRUCTIONS</strong><span data-testid="corridor-instruction-state">@(corridor.InstructionRevision == corridor.Revision ? "AUTHORED / REV " + corridor.InstructionRevision : "NOT AUTHORED")</span></div>
+                            <p class="panel-copy">Define one ordered function and signed owner-declared grade for each span. These are design instructions—not a physical grade evaluation or vehicle movement command.</p>
+                            @if (corridor.SegmentIds.Count == 2)
+                            {
+                                <div class="corridor-input-grid">
+                                    <label>SPAN 01 / FUNCTION
+                                        <select data-testid="corridor-span-1-function" @bind="CorridorSpanOneFunction">
+                                            <option value="@RoadSegmentFunction.Straight">STRAIGHT</option>
+                                            <option value="@RoadSegmentFunction.Curve">CURVE</option>
+                                        </select>
+                                    </label>
+                                    <label>SPAN 01 / GRADE %
+                                        <input type="number" step="0.1" data-testid="corridor-span-1-grade" @bind="CorridorSpanOneGrade" />
+                                    </label>
+                                    <label>SPAN 02 / FUNCTION
+                                        <select data-testid="corridor-span-2-function" @bind="CorridorSpanTwoFunction">
+                                            <option value="@RoadSegmentFunction.Straight">STRAIGHT</option>
+                                            <option value="@RoadSegmentFunction.Curve">CURVE</option>
+                                        </select>
+                                    </label>
+                                    <label>SPAN 02 / GRADE %
+                                        <input type="number" step="0.1" data-testid="corridor-span-2-grade" @bind="CorridorSpanTwoGrade" />
+                                    </label>
+                                </div>
+                                <button class="command-button primary wide" data-testid="author-corridor-instructions" @onclick="AuthorCorridorInstructions">AUTHOR ORDERED INSTRUCTIONS</button>
+                            }
+                            @if (corridor.InstructionRevision == corridor.Revision)
+                            {
+                                <ol class="corridor-waypoints" data-testid="corridor-instruction-list">
+                                    @for (var index = 0; index < corridor.InstructionFunctions.Count; index++)
+                                    {
+                                        <li><span>SPAN @(index + 1) · @corridor.InstructionFunctions[index]</span></li>
+                                    }
+                                </ol>
+                                <small>INSTRUCTION REVISION @corridor.InstructionRevision · @corridor.InstructionCount / @corridor.SegmentIds.Count SPANS · GRADES ARE OWNER DATA</small>
+                            }
+                        </div>
                     </div>
                 }
                 else
@@ -431,6 +469,10 @@
     private long CorridorEndZ;
     private RoadTechnology CorridorTechnology = RoadTechnology.Dirt;
     private int CorridorLaneCount = 1;
+    private RoadSegmentFunction CorridorSpanOneFunction = RoadSegmentFunction.Straight;
+    private decimal CorridorSpanOneGrade;
+    private RoadSegmentFunction CorridorSpanTwoFunction = RoadSegmentFunction.Curve;
+    private decimal CorridorSpanTwoGrade = -2m;
 
     private int WorkPercent => State.WorkRequired == 0 ? 0 : State.WorkCompleted * 100 / State.WorkRequired;
     private int SecondLaneWorkPercent => State.SecondLaneWorkRequired == 0 ? 0 : State.SecondLaneWorkCompleted * 100 / State.SecondLaneWorkRequired;
@@ -558,7 +600,22 @@
 
     private void DraftCorridor() => Execute(() => Session.DraftRoadCorridor(
         CorridorViaX, CorridorViaY, CorridorViaZ, CorridorEndX, CorridorEndY, CorridorEndZ,
-        CorridorTechnology, CorridorLaneCount), "A new revisioned corridor design was validated. The live yard network is unchanged.");
+        CorridorTechnology, CorridorLaneCount), "A new revisioned corridor design was validated. Prior instructions were invalidated; the live yard network is unchanged.");
+
+    private void AuthorCorridorInstructions() => Execute(() =>
+    {
+        var corridor = State.CorridorDesign
+            ?? throw new InvalidOperationException("Draft a corridor before authoring its instructions.");
+        Session.AuthorRoadInstructions(
+        [
+            new RoadSegmentInstruction(corridor.CorridorId, corridor.Revision,
+                corridor.SegmentIds[0], corridor.Waypoints[0], corridor.Waypoints[1],
+                CorridorSpanOneFunction, CorridorSpanOneGrade),
+            new RoadSegmentInstruction(corridor.CorridorId, corridor.Revision,
+                corridor.SegmentIds[1], corridor.Waypoints[1], corridor.Waypoints[2],
+                CorridorSpanTwoFunction, CorridorSpanTwoGrade)
+        ]);
+    }, "Complete ordered road instructions accepted for the current corridor revision.");
 
     private void DispatchBridgeKit() => Execute(() => Session.DispatchBridgeKit(), "BridgeKit order accepted by the simulation.");
     private void DispatchRawOre() => Execute(() => Session.DispatchRawOre(), "RawOre order accepted by the simulation.");
