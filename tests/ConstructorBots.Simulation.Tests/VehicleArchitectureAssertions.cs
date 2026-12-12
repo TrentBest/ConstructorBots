@@ -61,11 +61,11 @@ internal static class VehicleArchitectureAssertions
 
         var participants = new[]
         {
-            Relic("pilot-core", AncientCombinationRole.Core, "player-1", false),
-            Relic("pilot-left-arm", AncientCombinationRole.LeftArm, "player-2", false),
-            Relic("pilot-right-arm", AncientCombinationRole.RightArm, "ai-1", true),
-            Relic("pilot-left-leg", AncientCombinationRole.LeftLeg, "ai-2", true),
-            Relic("pilot-right-leg", AncientCombinationRole.RightLeg, "ai-3", true)
+            Relic(AncientCombinationRole.Core, "player-1", false),
+            Relic(AncientCombinationRole.LeftArm, "player-2", false),
+            Relic(AncientCombinationRole.RightArm, "ai-1", true),
+            Relic(AncientCombinationRole.LeftLeg, "ai-2", true),
+            Relic(AncientCombinationRole.RightLeg, "ai-3", true)
         };
         var warform = AncientWarformAssembly.Combine(participants);
         Check(warform.Participants.Count == 5 && warform.PlayerCount == 2 && warform.AiPlayerCount == 3,
@@ -73,19 +73,37 @@ internal static class VehicleArchitectureAssertions
 
         Throws(() => AncientWarformAssembly.Combine(participants.Take(4)),
             "four participants cannot complete the five-part relic form");
-        Throws(() => AncientWarformAssembly.Combine(participants.Select((p, i) =>
-            i == 4 ? p with { Role = AncientCombinationRole.LeftLeg } : p)),
+        var duplicateRole = participants.Take(4).Append(Relic(AncientCombinationRole.LeftLeg, "pilot-5", false));
+        Throws(() => AncientWarformAssembly.Combine(duplicateRole),
             "duplicate relic roles cannot substitute for a missing role");
-        Throws(() => AncientWarformAssembly.Combine(participants.Select((p, i) =>
-            i == 4 ? p with { PlayerId = "player-1" } : p)),
+        var duplicatePilot = participants.Take(4).Append(Relic(AncientCombinationRole.RightLeg, "player-1", false));
+        Throws(() => AncientWarformAssembly.Combine(duplicatePilot),
             "one pilot cannot occupy multiple relic stations");
-        Throws(() => AncientWarformAssembly.Combine(participants.Select((p, i) =>
-            i == 4 ? p with { DockingInterfaceId = "incompatible-dock" } : p)),
+        var incompatibleDock = participants.Take(4).Append(Relic(AncientCombinationRole.RightLeg, "pilot-5", false, "incompatible-dock"));
+        Throws(() => AncientWarformAssembly.Combine(incompatibleDock),
             "incompatible docking interfaces cannot be combined");
+        Throws(() => new AncientRelicParticipant("pilot-uncommissioned", false, build),
+            "ordinary constructor builds cannot impersonate an ancient relic chassis");
     }
 
-    private static AncientRelicParticipant Relic(string chassis, AncientCombinationRole role, string player, bool isAi) =>
-        new(player, isAi, chassis, "ancient-fivefold-v1", role, "fivefold-docking-ring");
+    private static AncientRelicParticipant Relic(AncientCombinationRole role, string player, bool isAi,
+        string dockingInterface = "fivefold-docking-ring")
+    {
+        var chassis = new VehicleChassisArchitecture($"relic-{role}", 100, 50, 250,
+            new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4, TravelEnvironment.OffRoad),
+        [
+            new VehicleMountPoint("power", VehicleMountKind.Powertrain, 40, [VehicleModuleKind.Engine]),
+            new VehicleMountPoint("dock", VehicleMountKind.Combination, 40, [VehicleModuleKind.CombinationCoupler])
+        ], "ancient-fivefold-v1", role);
+        var build = VehicleArchitecture.Assemble(chassis,
+        [
+            new VehicleMountedModule("power", new VehicleModuleDefinition("relic-engine", VehicleModuleKind.Engine,
+                VehicleMountKind.Powertrain, 20, propulsionContribution: 25)),
+            new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
+                VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
+        ]);
+        return new AncientRelicParticipant(player, isAi, build);
+    }
 
     private static void Check(bool condition, string message)
     {
