@@ -77,7 +77,7 @@ internal static class VehicleArchitectureAssertions
             i == 4 ? p with { Role = AncientCombinationRole.LeftLeg } : p)),
             "duplicate relic roles cannot substitute for a missing role");
         Throws(() => AncientWarformAssembly.Combine(participants.Select((p, i) =>
-            i == 4 ? p with { PlayerId = "pilot-core" } : p)),
+            i == 4 ? p with { PlayerId = "player-1" } : p)),
             "one pilot cannot occupy multiple relic stations");
         Throws(() => AncientWarformAssembly.Combine(participants.Select((p, i) =>
             i == 4 ? p with { DockingInterfaceId = "incompatible-dock" } : p)),
