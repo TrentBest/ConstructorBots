@@ -186,6 +186,7 @@ CorridorRouteGhostLedgerFileStoreAssertions.Run();
 ConstructorBots.Simulation.Tests.LiftBridgeOperationsAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleAssemblyAssertions.Run();
+ConstructorBots.Simulation.Tests.VehicleArchitectureAssertions.Run();
 
 var invalidPlacement = new Simulation();
 Throws<InvalidOperationException>(() => invalidPlacement.AddVehicle(new Vehicle("orphan", VehicleRole.General, "missing-node", 4, 1)), "vehicles must start at registered track nodes");
