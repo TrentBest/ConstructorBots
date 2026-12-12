@@ -517,3 +517,9 @@ The owner-declared endpoint-slot metadata and its deterministic assertions are n
 ## Explicit route-ghost path contract — implementation candidate
 
 `CorridorRouteGhost` now records an immutable candidate path tied to an available HQ entrance slot and resource edge slot in a declared world snapshot. It validates endpoint positions and directions, nonzero axis-aligned spans, and no waypoint revisits; callers supply every bend, so an explicit zig-zag can be represented without an invented route heuristic. This is not automatic route generation, endpoint reservation, interactive dragging, network mutation, or Physics approval. Simulation and Pages acceptance are pending for this increment.
+
+## Perpendicular route-edit command — candidate
+
+`CorridorRouteGhostEditor.ApplyPerpendicularOffset` now transforms a selected, revision-bound route span using an explicit signed offset on a perpendicular coordinate axis. It inserts a deterministic three-span dogleg and returns a new immutable route revision while retaining the exact endpoint slots and world snapshot. A second signed edit is covered by assertions to prove a zig-zag can be represented. This is a domain command, not a browser drag UI; it does not auto-route, reserve endpoints, test collisions, mutate a road network, or claim Physics feasibility.
+
+Simulation [#432](https://github.com/TrentBest/ConstructorBots/actions/runs/48940711527) and Pages [#713](https://github.com/TrentBest/ConstructorBots/actions/runs/48940711945) are running. Their results must be recorded before this candidate is called accepted.
