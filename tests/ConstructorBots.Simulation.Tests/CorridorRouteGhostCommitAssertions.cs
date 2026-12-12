@@ -154,6 +154,46 @@ internal static class CorridorRouteGhostCommitAssertions
         if (ledger.Current.Revision != 2 || ledger.Current.Waypoints.Count != candidate.Waypoints.Count)
             throw new InvalidOperationException("FAIL: stale commit rejection must preserve the latest committed route unchanged.");
 
+        // A second accepted revision must extend, not replace, the retained audit chain.
+        var secondCandidate = CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            candidate, 2, candidate.Segments[2].Id, CorridorCoordinateAxis.X, 2);
+        var secondIds = new CorridorSegmentIdentitySet(secondCandidate,
+        [
+            new CorridorSegmentIdentity(secondCandidate.Segments[0].Id, "main-west"),
+            new CorridorSegmentIdentity(secondCandidate.Segments[1].Id, "main-south-entry"),
+            new CorridorSegmentIdentity(secondCandidate.Segments[2].Id, "raised-offset-entry"),
+            new CorridorSegmentIdentity(secondCandidate.Segments[3].Id, "raised-offset-run"),
+            new CorridorSegmentIdentity(secondCandidate.Segments[4].Id, "raised-offset-return"),
+            new CorridorSegmentIdentity(secondCandidate.Segments[5].Id, "main-south-exit"),
+            new CorridorSegmentIdentity(secondCandidate.Segments[6].Id, "east-out")
+        ]);
+        var secondLineage = new CorridorSegmentLineage(candidateIds, secondIds,
+        [
+            new CorridorSegmentLineageLink("main-west", "main-west"),
+            new CorridorSegmentLineageLink("main-south-entry", "main-south-entry"),
+            new CorridorSegmentLineageLink("main-south-raised", "raised-offset-entry"),
+            new CorridorSegmentLineageLink("main-south-raised", "raised-offset-run"),
+            new CorridorSegmentLineageLink("main-south-raised", "raised-offset-return"),
+            new CorridorSegmentLineageLink("main-south-exit", "main-south-exit"),
+            new CorridorSegmentLineageLink("east-out", "east-out")
+        ]);
+        var secondPreview = ledger.Preview(secondCandidate, secondIds, secondLineage);
+        var secondReceipt = ledger.Commit(secondPreview);
+        var completeHistory = ledger.RevisionHistory;
+        if (secondReceipt.SourceRevision != 2 || secondReceipt.CommittedRevision != 3
+            || completeHistory.Count != 2
+            || !ReferenceEquals(completeHistory[0].Candidate, completeHistory[1].Source)
+            || !ReferenceEquals(completeHistory[0].CandidateIdentities, completeHistory[1].SourceIdentities)
+            || !ReferenceEquals(completeHistory[1].Source, candidate)
+            || !ReferenceEquals(completeHistory[1].SourceIdentities, candidateIds)
+            || !ReferenceEquals(completeHistory[1].Candidate, secondCandidate)
+            || !ReferenceEquals(completeHistory[1].CandidateIdentities, secondIds)
+            || !ReferenceEquals(completeHistory[1].Lineage, secondLineage)
+            || completeHistory[1].Receipt != secondReceipt
+            || !ReferenceEquals(ledger.Initial, original)
+            || !ReferenceEquals(ledger.Current, secondCandidate))
+            throw new InvalidOperationException("FAIL: consecutive commits must retain a continuous baseline-to-tip revision chain with exact identities, lineage, and receipts.");
+
         var wrongWorld = new WorldSnapshotReference(
             "commit-world", "north-basin", "snapshot-8",
             "world-local-z-up", "game-unit", "sea-level", 1, 8);
