@@ -51,6 +51,17 @@ internal static class CorridorRouteGhostCommitAssertions
             .Preview(candidate, candidateIds, lineage);
         if (!StringComparer.Ordinal.Equals(preview.PreviewId, independentlyRecreatedPreview.PreviewId))
             throw new InvalidOperationException("FAIL: identical source, candidate, identity, and lineage inputs must produce a deterministic preview digest.");
+
+        var substitutedStart = new CorridorEndpointSlot(
+            "hq-east", "different-owner", CorridorEndpointKind.HeadquartersEntrance,
+            new CorridorWaypoint(0, 0, 0), CorridorEdgeDirection.East, true);
+        var endpointSubstitutedCandidate = new CorridorRouteGhost(
+            candidate.Id, candidate.Revision, candidate.World, substitutedStart,
+            candidate.TargetSlot, candidate.Waypoints);
+        var endpointSubstitutedPreview = new CorridorRouteGhostCommitLedger(original, originalIds)
+            .Preview(endpointSubstitutedCandidate, candidateIds, lineage);
+        if (StringComparer.Ordinal.Equals(preview.PreviewId, endpointSubstitutedPreview.PreviewId))
+            throw new InvalidOperationException("FAIL: changing an endpoint owner while preserving its slot ID and route geometry must change the preview digest.");
         if (preview.BaseRevision != 1 || preview.CandidateRevision != 2
             || preview.Candidate.Waypoints.Count != 6
             || ledger.Current.Revision != 1)
