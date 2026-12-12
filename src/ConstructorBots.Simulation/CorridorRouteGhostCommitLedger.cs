@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -176,9 +177,9 @@ public sealed class CorridorRouteGhostCommitLedger
     {
         var builder = new StringBuilder();
         static void Add(StringBuilder target, string value) =>
-            target.Append(value.Length).Append(':').Append(value).Append('|');
+            target.Append(value.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(value).Append('|');
         static void AddNumber(StringBuilder target, long value) =>
-            target.Append(value).Append('|');
+            target.Append(value.ToString(CultureInfo.InvariantCulture)).Append('|');
 
         static void AddWorld(StringBuilder target, WorldSnapshotReference world)
         {
