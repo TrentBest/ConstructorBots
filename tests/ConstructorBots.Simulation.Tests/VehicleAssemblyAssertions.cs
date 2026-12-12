@@ -52,6 +52,34 @@ internal static class VehicleAssemblyAssertions
         Throws(() => VehicleTestDrive.Evaluate(assembly,
             new VehicleTestDriveCourse("flight-check", VehicleDomain.Air, 1, 1, 0),
             new VehicleTestDriveRun(1, 0, true)), "a ground build cannot pass an air course");
+
+        var airframe = new VehicleChassisSpecification("trainer-airframe", VehicleChassisKind.FixedWingAirframe,
+            VehicleDomain.Air, 500, 100, 900, [VehiclePartSlot.Structure, VehiclePartSlot.Powertrain, VehiclePartSlot.Control]);
+        var aircraft = VehicleAssembly.Assemble(airframe,
+        [
+            new VehiclePartDefinition("wing-set", VehicleDomain.Air, VehiclePartSlot.Structure, 100),
+            new VehiclePartDefinition("turboprop", VehicleDomain.Air, VehiclePartSlot.Powertrain, 120, propulsion: 80),
+            new VehiclePartDefinition("flight-controls", VehicleDomain.Air, VehiclePartSlot.Control, 20)
+        ]);
+        var flightTest = VehicleTestDrive.Evaluate(aircraft,
+            new VehicleTestDriveCourse("flight-circuit", VehicleDomain.Air, 4, 60, 50),
+            new VehicleTestDriveRun(4, 40, true));
+        if (flightTest.Status != VehicleTestDriveStatus.Passed)
+            throw new InvalidOperationException("FAIL: aircraft builds must use the same mandatory domain-matched test-drive acceptance protocol.");
+
+        var hull = new VehicleChassisSpecification("workboat-hull", VehicleChassisKind.WorkboatHull,
+            VehicleDomain.Water, 300, 200, 700, [VehiclePartSlot.Structure, VehiclePartSlot.Powertrain, VehiclePartSlot.Control]);
+        var boat = VehicleAssembly.Assemble(hull,
+        [
+            new VehiclePartDefinition("reinforced-hull", VehicleDomain.Water, VehiclePartSlot.Structure, 80),
+            new VehiclePartDefinition("marine-diesel", VehicleDomain.Water, VehiclePartSlot.Powertrain, 70, propulsion: 45),
+            new VehiclePartDefinition("helm-and-rudder", VehicleDomain.Water, VehiclePartSlot.Control, 15)
+        ]);
+        var seaTrial = VehicleTestDrive.Evaluate(boat,
+            new VehicleTestDriveCourse("harbor-trial", VehicleDomain.Water, 3, 30, 100),
+            new VehicleTestDriveRun(3, 90, true));
+        if (seaTrial.Status != VehicleTestDriveStatus.Passed)
+            throw new InvalidOperationException("FAIL: boat builds must use the same mandatory domain-matched test-drive acceptance protocol.");
     }
 
     private static void Throws(Action action, string message)
