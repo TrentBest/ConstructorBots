@@ -282,5 +282,51 @@ internal static class CorridorDesignAssertions
              new CorridorWaypoint(4, 2, 0), new CorridorWaypoint(8, 6, 0)]),
             "route ghost paths cannot revisit waypoints");
 
+        var northResourceSlot = new CorridorEndpointSlot("vein-south-02", "iron-vein-07",
+            CorridorEndpointKind.ResourceEdge, new CorridorWaypoint(12, 6, 0),
+            CorridorEdgeDirection.South, true);
+        var editableGhost = new CorridorRouteGhost("editable-route", 4, world,
+            hqSlots.AvailableSlots[0], northResourceSlot,
+            [
+                new CorridorWaypoint(4, 2, 0),
+                new CorridorWaypoint(8, 2, 0),
+                new CorridorWaypoint(8, 4, 0),
+                new CorridorWaypoint(12, 4, 0),
+                new CorridorWaypoint(12, 6, 0)
+            ]);
+        var offsetGhost = CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 4, 2, CorridorCoordinateAxis.Z, 3);
+        if (offsetGhost.Revision != 5 || editableGhost.Revision != 4
+            || offsetGhost.Waypoints.Count != 7
+            || offsetGhost.Waypoints[2] != new CorridorWaypoint(8, 2, 3)
+            || offsetGhost.Waypoints[3] != new CorridorWaypoint(8, 4, 3)
+            || offsetGhost.Waypoints[4] != new CorridorWaypoint(8, 4, 0)
+            || offsetGhost.StartSlot.Id != editableGhost.StartSlot.Id
+            || offsetGhost.TargetSlot.Id != editableGhost.TargetSlot.Id
+            || offsetGhost.World != editableGhost.World)
+            throw new InvalidOperationException("FAIL: perpendicular editing must create an immutable three-span dogleg while preserving endpoint and world bindings.");
+        var zigZagGhost = CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            offsetGhost, 5, 3, CorridorCoordinateAxis.X, -2);
+        if (zigZagGhost.Revision != 6
+            || zigZagGhost.Waypoints.Count != 9
+            || zigZagGhost.Waypoints[3] != new CorridorWaypoint(6, 2, 3)
+            || zigZagGhost.Waypoints[4] != new CorridorWaypoint(6, 4, 3))
+            throw new InvalidOperationException("FAIL: successive signed perpendicular edits must preserve deterministic zig-zag waypoints.");
+        AssertThrows<InvalidOperationException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 3, 2, CorridorCoordinateAxis.Z, 1),
+            "stale route-ghost revisions cannot be edited");
+        AssertThrows<ArgumentException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 4, 2, CorridorCoordinateAxis.Y, 1),
+            "the offset axis cannot be parallel to the selected segment");
+        AssertThrows<ArgumentOutOfRangeException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 4, 2, CorridorCoordinateAxis.Z, 0),
+            "zero-distance edits are not meaningful");
+        AssertThrows<ArgumentException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 4, 1, CorridorCoordinateAxis.Z, 1),
+            "the headquarters departure direction cannot be displaced by a perpendicular edit");
+        AssertThrows<ArgumentException>(() => CorridorRouteGhostEditor.ApplyPerpendicularOffset(
+            editableGhost, 4, 4, CorridorCoordinateAxis.X, 1),
+            "the resource-edge approach direction cannot be displaced by a perpendicular edit");
+
     }
 }
