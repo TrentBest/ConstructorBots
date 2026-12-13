@@ -138,6 +138,7 @@ public sealed class PrimaryLanderSystem
     private readonly Dictionary<string, (string LanderId, string BayId, string ModuleId)> _projectInstallations = new(StringComparer.Ordinal);
     private readonly Dictionary<(string LanderId, string SourceId), ResourceSource> _acquisitionSources = new();
     private readonly Dictionary<string, PrimaryLanderCommandAuthority> _commandAuthorities = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _vehicleCommandOwners = new(StringComparer.Ordinal);
 
     public PrimaryLanderSystem(Simulation simulation, ConstructionSystem construction)
     {
@@ -185,6 +186,21 @@ public sealed class PrimaryLanderSystem
         if (_projectInstallations.TryGetValue(constructionProjectId, out var previous)
             && (previous.LanderId != landerId || previous.BayId != bayId || previous.ModuleId != moduleId))
             throw new InvalidOperationException($"Construction project {constructionProjectId} has already been consumed by another module installation.");
+        var existing = lander.Modules.FirstOrDefault(item => item.Axis == definition.Axis);
+        if (existing is not null)
+        {
+            var priorDefinition = _definitions[existing.ModuleId];
+            if (definition.OutputBatchMultiplier < priorDefinition.OutputBatchMultiplier
+                || definition.AcquisitionUnitsPerWorkCycleMultiplier < priorDefinition.AcquisitionUnitsPerWorkCycleMultiplier
+                || definition.AdditionalCommandCapacity < priorDefinition.AdditionalCommandCapacity)
+                throw new InvalidOperationException($"A {definition.Axis} tier upgrade cannot reduce an installed capability.");
+        }
+        if (definition.Axis == PrimaryLanderModuleAxis.Overcommand)
+        {
+            var proposedCapacity = checked(lander.BaseCommandCapacity + definition.AdditionalCommandCapacity);
+            if (proposedCapacity < _commandAuthorities[landerId].ActiveCount)
+                throw new InvalidOperationException("An overcommand upgrade cannot reduce capacity below the current active command roster.");
+        }
         var installed = lander.Install(bayId, definition, constructionProjectId);
         _projectInstallations[constructionProjectId] = (landerId, bayId, moduleId);
         return installed;
@@ -247,9 +263,14 @@ public sealed class PrimaryLanderSystem
     /// </summary>
     public IReadOnlyList<string> AssignConstructionBot(string landerId, string vehicleId)
     {
+        _ = LanderById(landerId);
+        if (_vehicleCommandOwners.TryGetValue(vehicleId, out var owner)
+            && !StringComparer.Ordinal.Equals(owner, landerId))
+            throw new InvalidOperationException($"Construction bot {vehicleId} is already under active command of primary lander {owner}.");
         var capacity = CaptureCapabilities(landerId).ActiveConstructionBotCommandCapacity;
         var authority = _commandAuthorities[landerId];
         authority.Assign(vehicleId, capacity);
+        _vehicleCommandOwners[vehicleId] = landerId;
         return authority.ActiveVehicleIds;
     }
 
@@ -257,7 +278,11 @@ public sealed class PrimaryLanderSystem
     public bool ReleaseConstructionBot(string landerId, string vehicleId)
     {
         _ = LanderById(landerId);
-        return _commandAuthorities[landerId].Release(vehicleId);
+        var released = _commandAuthorities[landerId].Release(vehicleId);
+        if (released && _vehicleCommandOwners.TryGetValue(vehicleId, out var owner)
+            && StringComparer.Ordinal.Equals(owner, landerId))
+            _vehicleCommandOwners.Remove(vehicleId);
+        return released;
     }
 
     /// <summary>Returns the stable active command roster for one lander.</summary>
