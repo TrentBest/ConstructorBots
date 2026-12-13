@@ -53,6 +53,10 @@ Design is deliberately separate from construction: players can place arbitrary f
 
 The broader RTS progression includes world construction jobs, specialized tooling, defensive structures (including turrets and launchers), factories, and eventually war-bot production. Logistics is the first system to prove because it supplies the rest.
 
+## 01A — Vehicle fabrication and proving
+
+Vehicle fabrication now has a shared headless assembly contract across ground, air, and water: scenario-defined chassis, interchangeable typed part slots, and a deterministic resultant for mass, payload, gross-mass ceiling, propulsion, and mobility interfaces. Domain-matched test-drive courses evaluate checkpoint completion, safe completion, propulsion, and load limits. The deterministic assertion harness includes a kart, fixed-wing aircraft, and workboat, along with failure cases. This is not yet a player-facing garage or mandatory fleet commissioning: the current evaluator accepts a supplied run summary, and passing evidence is not yet enforced by registration, assignment, or dispatch. The next gate is tracked in [issue #30](https://github.com/TrentBest/ConstructorBots/issues/30). It is game acceptance evidence, not Physics certification.
+
 ## 02 — Why is this its own domain?
 
 - The Workshop Forge introduces artifact and capability composition.
