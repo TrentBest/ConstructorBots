@@ -204,6 +204,28 @@ public sealed class PrimaryLanderSystem
             Array.AsReadOnly(modules.OrderBy(item => item.Axis).ToArray()));
     }
 
+    /// <summary>
+    /// Applies the lander's effective output multiplier to an actual constructor-bot
+    /// manufacture command. The selected factory must be co-located with the lander;
+    /// recipe consumption and replay protection remain owned by ConstructionSystem.
+    /// </summary>
+    public ConstructionManufactureBatchReceipt ManufactureConstructionBots(string landerId,
+        string factoryId, string operationId, IEnumerable<string> vehicleIds,
+        int batteryCapacity, int cargoCapacity, IReadOnlyDictionary<ResourceKind, int> materialCost)
+    {
+        var lander = LanderById(landerId);
+        var factory = _construction.FactoryById(factoryId);
+        if (!StringComparer.Ordinal.Equals(factory.NodeId, lander.NodeId))
+            throw new InvalidOperationException($"Factory {factoryId} is not co-located with primary lander {landerId}.");
+        ArgumentNullException.ThrowIfNull(vehicleIds);
+        var ids = vehicleIds.ToArray();
+        var expectedCount = CaptureCapabilities(landerId).OutputBatchMultiplier;
+        if (ids.Length != expectedCount)
+            throw new InvalidOperationException($"Primary lander {landerId} currently requires exactly {expectedCount} constructor-bot IDs for this manufacture command; received {ids.Length}.");
+        return _construction.ManufactureUnits(operationId, factoryId, ids,
+            ConstructionUnitKind.ConstructionBot, batteryCapacity, cargoCapacity, materialCost);
+    }
+
     private PrimaryLander LanderById(string id) => _landers.TryGetValue(id, out var lander)
         ? lander : throw new InvalidOperationException($"Unknown primary lander {id}.");
 }
