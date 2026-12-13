@@ -137,6 +137,7 @@ public sealed class PrimaryLanderSystem
     private readonly Dictionary<string, PrimaryLanderModuleDefinition> _definitions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string LanderId, string BayId, string ModuleId)> _projectInstallations = new(StringComparer.Ordinal);
     private readonly Dictionary<(string LanderId, string SourceId), ResourceSource> _acquisitionSources = new();
+    private readonly Dictionary<string, PrimaryLanderCommandAuthority> _commandAuthorities = new(StringComparer.Ordinal);
 
     public PrimaryLanderSystem(Simulation simulation, ConstructionSystem construction)
     {
@@ -165,6 +166,7 @@ public sealed class PrimaryLanderSystem
         var lander = new PrimaryLander(id, facilityId, facility.NodeId, baseOutputBatchMultiplier,
             baseAcquisitionUnitsPerWorkCycleMultiplier, baseCommandCapacity, bays);
         _landers.Add(id, lander);
+        _commandAuthorities.Add(id, new PrimaryLanderCommandAuthority(_construction));
         return lander;
     }
 
@@ -236,6 +238,33 @@ public sealed class PrimaryLanderSystem
         var multiplier = CaptureCapabilities(landerId).AcquisitionUnitsPerWorkCycleMultiplier;
         return new ResourceAcquisitionJob(source, destination, equippedTool,
             maximumTotalQuantity, multiplier);
+    }
+
+    /// <summary>
+    /// Assigns a manufactured construction bot to this lander's active command
+    /// authority. Admission reads the current module-derived capacity; manufacturing
+    /// alone never consumes a command slot.
+    /// </summary>
+    public IReadOnlyList<string> AssignConstructionBot(string landerId, string vehicleId)
+    {
+        var capacity = CaptureCapabilities(landerId).ActiveConstructionBotCommandCapacity;
+        var authority = _commandAuthorities[landerId];
+        authority.Assign(vehicleId, capacity);
+        return authority.ActiveVehicleIds;
+    }
+
+    /// <summary>Releases an active command slot without destroying the manufactured bot.</summary>
+    public bool ReleaseConstructionBot(string landerId, string vehicleId)
+    {
+        _ = LanderById(landerId);
+        return _commandAuthorities[landerId].Release(vehicleId);
+    }
+
+    /// <summary>Returns the stable active command roster for one lander.</summary>
+    public IReadOnlyList<string> ActiveConstructionBotIds(string landerId)
+    {
+        _ = LanderById(landerId);
+        return _commandAuthorities[landerId].ActiveVehicleIds;
     }
 
     /// <summary>
