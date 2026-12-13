@@ -85,6 +85,25 @@ public static class PrimaryLanderProgressionAssertions
             "the installed 2x output module manufactures exactly two constructor bots in stable ID order");
         Assert(construction.Factories["lander-factory"].Stock[ResourceKind.RawOre] == stockBeforeBatch - 4,
             "a two-unit batch consumes the configured per-unit recipe exactly twice");
+
+        Assert(system.ActiveConstructionBotIds(lander.Id).Count == 0,
+            "manufacturing constructor bots does not automatically consume active command slots");
+        system.AssignConstructionBot(lander.Id, "starter-constructor-base");
+        system.AssignConstructionBot(lander.Id, "starter-constructor-a");
+        Assert(system.ActiveConstructionBotIds(lander.Id).SequenceEqual(["starter-constructor-a", "starter-constructor-base"]),
+            "active command assignments are tracked in stable vehicle-ID order");
+        AssertThrows<InvalidOperationException>(
+            () => system.AssignConstructionBot(lander.Id, "starter-constructor-b"),
+            "the base command ceiling rejects a third active bot even when it has been manufactured");
+        Assert(system.ReleaseConstructionBot(lander.Id, "starter-constructor-base")
+            && !system.ReleaseConstructionBot(lander.Id, "starter-constructor-base"),
+            "releasing an active bot returns one slot and repeated release is harmless");
+        system.AssignConstructionBot(lander.Id, "starter-constructor-b");
+        Assert(system.ActiveConstructionBotIds(lander.Id).SequenceEqual(["starter-constructor-a", "starter-constructor-b"]),
+            "a released command slot can be assigned to another already-manufactured bot");
+        AssertThrows<InvalidOperationException>(
+            () => system.AssignConstructionBot(lander.Id, "not-a-manufactured-bot"),
+            "active command authority rejects identities that are not registered construction bots");
         var stockAfterBatch = construction.Factories["lander-factory"].Stock[ResourceKind.RawOre];
         var replayedBatch = system.ManufactureConstructionBots(lander.Id, "lander-factory", "lander-output-batch-1",
             ["starter-constructor-a", "starter-constructor-b"], batteryCapacity: 12, cargoCapacity: 3,
@@ -158,6 +177,10 @@ public static class PrimaryLanderProgressionAssertions
             && final.ActiveConstructionBotCommandCapacity == 5
             && final.InstalledModules.Count == 3,
             "overcommand specialization changes only the active command ceiling while preserving the other axes");
+        system.AssignConstructionBot(lander.Id, "starter-constructor-base");
+        Assert(system.ActiveConstructionBotIds(lander.Id).Count == 3
+            && system.ActiveConstructionBotIds(lander.Id).Contains("starter-constructor-base"),
+            "installing the overcommand module raises admission capacity without disturbing existing assignments");
 
         AssertThrows<InvalidOperationException>(
             () => system.InstallModule(lander.Id, "output-bay", "output-tier-2", acquisitionProject.Id),
