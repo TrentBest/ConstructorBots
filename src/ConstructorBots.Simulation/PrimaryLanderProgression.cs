@@ -75,6 +75,7 @@ public sealed class PrimaryLander
         BaseOutputBatchMultiplier = baseOutputBatchMultiplier;
         BaseAcquisitionUnitsPerWorkCycleMultiplier = baseAcquisitionUnitsPerWorkCycleMultiplier;
         BaseCommandCapacity = baseCommandCapacity;
+        ArgumentNullException.ThrowIfNull(bays);
         foreach (var bay in bays)
             if (!_bays.TryAdd(bay.Id, bay)) throw new ArgumentException($"Duplicate primary lander bay {bay.Id}.", nameof(bays));
         if (_bays.Count == 0) throw new ArgumentException("A primary lander needs at least one module bay.", nameof(bays));
@@ -128,10 +129,13 @@ public sealed class PrimaryLander
 /// </summary>
 public sealed class PrimaryLanderSystem
 {
+    public const string ModuleInstallationArchetypeId = "lander.module.installation";
+
     private readonly Simulation _simulation;
     private readonly ConstructionSystem _construction;
     private readonly SortedDictionary<string, PrimaryLander> _landers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PrimaryLanderModuleDefinition> _definitions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string LanderId, string BayId, string ModuleId)> _projectInstallations = new(StringComparer.Ordinal);
 
     public PrimaryLanderSystem(Simulation simulation, ConstructionSystem construction)
     {
@@ -171,9 +175,16 @@ public sealed class PrimaryLanderSystem
             throw new InvalidOperationException($"Unknown construction project {constructionProjectId}.");
         if (project.State != ConstructionProjectState.WorkComplete || !project.IsApproved)
             throw new InvalidOperationException($"Construction project {constructionProjectId} must be approved and work-complete before module installation.");
+        if (!StringComparer.Ordinal.Equals(project.DesignSnapshot.ArchetypeId, ModuleInstallationArchetypeId))
+            throw new InvalidOperationException($"Construction project {constructionProjectId} is not an approved {ModuleInstallationArchetypeId} project.");
         if (!StringComparer.Ordinal.Equals(project.SiteFacilityId, lander.FacilityId))
             throw new InvalidOperationException($"Construction project {constructionProjectId} is not located at primary lander facility {lander.FacilityId}.");
-        return lander.Install(bayId, definition, constructionProjectId);
+        if (_projectInstallations.TryGetValue(constructionProjectId, out var previous)
+            && (previous.LanderId != landerId || previous.BayId != bayId || previous.ModuleId != moduleId))
+            throw new InvalidOperationException($"Construction project {constructionProjectId} has already been consumed by another module installation.");
+        var installed = lander.Install(bayId, definition, constructionProjectId);
+        _projectInstallations[constructionProjectId] = (landerId, bayId, moduleId);
+        return installed;
     }
 
     public PrimaryLanderCapabilitySnapshot CaptureCapabilities(string landerId)
