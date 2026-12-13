@@ -114,6 +114,43 @@ internal static class VehicleAssemblyAssertions
             changedAssembly, commissioningReceipt),
             "a receipt cannot commission a changed assembly");
 
+        var provingGround = new Simulation();
+        provingGround.Tracks.AddNode(new TrackNode("course-start", 0, 0));
+        provingGround.Tracks.AddNode(new TrackNode("course-east", 1, 0));
+        provingGround.Tracks.AddNode(new TrackNode("course-north", 1, 1));
+        provingGround.Tracks.AddNode(new TrackNode("course-finish", 2, 1));
+        provingGround.Tracks.Add(new TrackSegment("course-leg-1", "course-start", "course-east", 1));
+        provingGround.Tracks.Add(new TrackSegment("course-leg-2", "course-east", "course-north", 1));
+        provingGround.Tracks.Add(new TrackSegment("course-leg-3", "course-north", "course-finish", 1));
+        var provingVehicle = new Vehicle("proving-kart", VehicleRole.General, "course-start", 10, 10);
+        provingGround.AddVehicle(provingVehicle);
+        var traversal = new VehicleTestDriveTraversal(provingGround, provingVehicle.Id, assembly, course,
+            ["course-leg-1", "course-leg-2", "course-leg-3"]);
+        Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint()
+            && traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Completed
+            && provingVehicle.NodeId == "course-finish",
+            "a proving-course session advances only by traversing each ordered open track segment");
+        var traversalReceipt = traversal.IssueReceipt();
+        Check(traversalReceipt.BuildFingerprint == VehicleBuildFingerprint.Compute(assembly)
+            && traversalReceipt.CompletedCheckpoints == 3,
+            "a simulation-traversed course issues a receipt bound to the exact assembly");
+
+        var blockedGround = new Simulation();
+        blockedGround.Tracks.AddNode(new TrackNode("blocked-start", 0, 0));
+        blockedGround.Tracks.AddNode(new TrackNode("blocked-finish", 1, 0));
+        blockedGround.Tracks.Add(new TrackSegment("unfinished-bridge", "blocked-start", "blocked-finish", 1,
+            requiresBridge: true, bridgeWorkRequired: 2));
+        var blockedVehicle = new Vehicle("blocked-kart", VehicleRole.General, "blocked-start", 10, 10);
+        blockedGround.AddVehicle(blockedVehicle);
+        var blockedTraversal = new VehicleTestDriveTraversal(blockedGround, blockedVehicle.Id, assembly,
+            new VehicleTestDriveCourse("bridge-course", VehicleDomain.Ground, 1, 15, 8),
+            ["unfinished-bridge"]);
+        Check(!blockedTraversal.AdvanceNextCheckpoint()
+            && blockedTraversal.Status == VehicleTestDriveSessionStatus.Failed
+            && blockedVehicle.NodeId == "blocked-start",
+            "a proving-course traversal fails closed when its next segment is not operational");
+
         var hull = new VehicleChassisSpecification("workboat-hull", VehicleChassisKind.WorkboatHull,
             VehicleDomain.Water, 300, 200, 700, [VehiclePartSlot.Structure, VehiclePartSlot.Powertrain, VehiclePartSlot.Control]);
         var boat = VehicleAssembly.Assemble(hull,
