@@ -40,6 +40,13 @@ public static class PrimaryLanderProgressionAssertions
             () => system.InstallModule(lander.Id, "output-bay", "output-tier-2", blockedProject.Id),
             "an unapproved and unfinished project cannot install a lander module");
 
+        var baseBatch = system.ManufactureConstructionBots(lander.Id, "lander-factory", "lander-output-base-batch",
+            ["starter-constructor-base"], batteryCapacity: 12, cargoCapacity: 3,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
+        Assert(!baseBatch.IsReplay && baseBatch.VehicleIds.SequenceEqual(["starter-constructor-base"])
+            && construction.Units.ContainsKey("starter-constructor-base"),
+            "the base lander manufactures exactly one constructor bot per command at its 1x output multiplier");
+
         var outputProject = CompleteProject("output-install", "output-bot");
         var output = system.InstallModule(lander.Id, "output-bay", "output-tier-2", outputProject.Id);
         Assert(output.Axis == PrimaryLanderModuleAxis.Output && output.Tier == 2,
