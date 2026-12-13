@@ -175,6 +175,7 @@ public sealed partial class Simulation
             if (_consumedVehicleCommissioningReceipts.Contains(receipt.ReceiptId))
                 throw new InvalidOperationException("Commissioning receipt has already been consumed.");
             _consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId);
+            vehicle.IsCommissioned = true;
             _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
         }
     }
@@ -204,6 +205,7 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("Commissioning receipt has already been consumed.");
             AddVehicle(vehicle);
             _consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId);
+            vehicle.IsCommissioned = true;
             _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
         }
     }
