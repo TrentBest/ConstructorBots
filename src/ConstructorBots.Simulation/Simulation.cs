@@ -118,6 +118,7 @@ public sealed class Vehicle
     }
 
     public int CargoCount => Cargo.Items.Values.Sum();
+    public bool IsCommissioned { get; internal set; }
     public void Recharge() => Energy = BatteryCapacity;
 }
 
