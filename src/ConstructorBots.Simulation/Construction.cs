@@ -132,8 +132,15 @@ public sealed class ConstructionSystem
             throw new ArgumentException("A manufacture batch needs distinct, non-empty vehicle IDs.", nameof(vehicleIds));
 
         var recipe = new SortedDictionary<ResourceKind, int>(materialCost.ToDictionary(item => item.Key, item => item.Value));
-        var fingerprint = string.Join("|", factoryId, kind, batteryCapacity, cargoCapacity,
-            string.Join(",", ids), string.Join(",", recipe.Select(item => $"{item.Key}:{item.Value}")));
+        var fingerprint = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            factoryId,
+            kind,
+            batteryCapacity,
+            cargoCapacity,
+            vehicleIds = ids,
+            materialCost = recipe.Select(item => new { resource = item.Key, quantity = item.Value }).ToArray()
+        });
         if (_manufactureBatches.TryGetValue(operationId, out var prior))
         {
             if (!StringComparer.Ordinal.Equals(prior.Fingerprint, fingerprint))
