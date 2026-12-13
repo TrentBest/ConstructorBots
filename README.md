@@ -1,3 +1,9 @@
+## Primary lander output specialization — implementation candidate, CI pending
+
+The primary lander's output specialization now drives real constructor-bot batch manufacture through the existing `ConstructionSystem`. A manufacture command must name a registered factory at the lander's node and supply exactly the number of IDs required by the effective output multiplier. The batch preflights all identities and aggregate recipe inputs, consumes the configured per-unit recipe for every bot, creates units in stable ordinal order, and returns an operation receipt. Identical retries do not consume materials or create duplicates; reusing an operation ID with a changed payload is rejected. Deterministic assertions now cover the 2x output path, recipe scaling, stable ordering, replay, changed-payload rejection, and insufficient-stock atomicity.
+
+This is an implementation candidate on `development`, not yet a verified release or visitor-facing experience. Acquisition specialization is not yet applied to finite-source capture, overcommand is not yet enforced by active assignment admission, and the lander still lacks its complete bootstrap refinery/manufacturing and Fabrication Yard progression loop. No matching CI run has been observed for this candidate; do not treat the assertions as passed until the exact revision is built and executed. No Pages deployment has been made.
+
 ## Latest verified interactive corridor instruction authoring — 2026-12-12
 
 The Fabrication Yard now exposes the complete road-instruction handoff as a visitor-operated design station. After drafting the two-span corridor, visitors choose Straight/Curve and signed owner-declared grade values for each span, author the complete ordered instruction set, and inspect the revision-bound functions and grades. Revising the geometry invalidates the previous instruction set and requires a new authoring pass. Incomplete/stale/mismatched sets are rejected by the Simulation contract.
