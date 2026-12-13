@@ -8,6 +8,12 @@ public enum ConstructionProjectState { AwaitingApproval, WaitingForEquipment, Wa
 public sealed record ConstructionFactory(string Id, string NodeId, Inventory Stock);
 public sealed record ConstructionUnit(string VehicleId, ConstructionUnitKind Kind);
 
+public sealed record ConstructionManufactureBatchReceipt(
+    string OperationId, string FactoryId, ConstructionUnitKind Kind,
+    IReadOnlyList<string> VehicleIds, IReadOnlyDictionary<ResourceKind, int> MaterialCost,
+    bool IsReplay = false);
+
+
 public sealed class ConstructionProject
 {
     internal ConstructionProject(string id, string designElementId, string siteFacilityId,
@@ -63,6 +69,7 @@ public sealed class ConstructionSystem
     private readonly SortedDictionary<string, ConstructionProject> _projects = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, Facility> _realizedFacilities = new(StringComparer.Ordinal);
     private readonly HashSet<string> _relocatingFactories = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Fingerprint, ConstructionManufactureBatchReceipt Receipt)> _manufactureBatches = new(StringComparer.Ordinal);
 
     public ConstructionSystem(Simulation simulation) => _simulation = simulation;
     internal bool IsBoundTo(Simulation simulation) => ReferenceEquals(_simulation, simulation);
@@ -100,6 +107,67 @@ public sealed class ConstructionSystem
         _units.Add(vehicleId, unit);
         _simulation.RecordConstructionEvent($"construction.unit.manufactured:{vehicleId}:{kind}:{factoryId}");
         return unit;
+    }
+
+    /// <summary>
+    /// Manufactures a deterministic multi-unit batch after preflighting every identity,
+    /// recipe input, and vehicle parameter. A stable operation ID makes an identical
+    /// retry return the original receipt without consuming materials or creating units.
+    /// </summary>
+    public ConstructionManufactureBatchReceipt ManufactureUnits(string operationId, string factoryId,
+        IEnumerable<string> vehicleIds, ConstructionUnitKind kind, int batteryCapacity, int cargoCapacity,
+        IReadOnlyDictionary<ResourceKind, int> materialCost)
+    {
+        if (string.IsNullOrWhiteSpace(operationId)) throw new ArgumentException("A manufacture operation ID is required.", nameof(operationId));
+        ArgumentNullException.ThrowIfNull(vehicleIds);
+        ArgumentNullException.ThrowIfNull(materialCost);
+        if (batteryCapacity <= 0 || cargoCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(batteryCapacity));
+        if (!Enum.IsDefined(kind)) throw new ArgumentOutOfRangeException(nameof(kind));
+        if (materialCost.Count == 0 || materialCost.Any(item => item.Value <= 0))
+            throw new ArgumentException("A construction-unit recipe needs positive material quantities.", nameof(materialCost));
+
+        var ids = vehicleIds.OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        if (ids.Length == 0 || ids.Any(string.IsNullOrWhiteSpace)
+            || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length)
+            throw new ArgumentException("A manufacture batch needs distinct, non-empty vehicle IDs.", nameof(vehicleIds));
+
+        var recipe = new SortedDictionary<ResourceKind, int>(materialCost.ToDictionary(item => item.Key, item => item.Value));
+        var fingerprint = string.Join("|", factoryId, kind, batteryCapacity, cargoCapacity,
+            string.Join(",", ids), string.Join(",", recipe.Select(item => $"{item.Key}:{item.Value}")));
+        if (_manufactureBatches.TryGetValue(operationId, out var prior))
+        {
+            if (!StringComparer.Ordinal.Equals(prior.Fingerprint, fingerprint))
+                throw new InvalidOperationException($"Manufacture operation {operationId} was replayed with a different request.");
+            return prior.Receipt with { IsReplay = true };
+        }
+
+        var factory = FactoryById(factoryId);
+        if (_relocatingFactories.Contains(factoryId))
+            throw new InvalidOperationException($"Factory {factoryId} is unavailable while being relocated.");
+        foreach (var id in ids)
+            if (_simulation.Vehicles.ContainsKey(id) || _units.ContainsKey(id))
+                throw new InvalidOperationException($"Construction unit ID {id} is unavailable.");
+
+        foreach (var (resource, quantityPerUnit) in recipe)
+            factory.Stock.EnsureCanRemove(resource, checked(quantityPerUnit * ids.Length));
+
+        // All rejecting conditions are checked before the first inventory mutation.
+        foreach (var (resource, quantityPerUnit) in recipe)
+            factory.Stock.Remove(resource, checked(quantityPerUnit * ids.Length));
+
+        foreach (var id in ids)
+        {
+            var vehicle = new Vehicle(id, VehicleRole.General, factory.NodeId, batteryCapacity, cargoCapacity);
+            _simulation.AddVehicle(vehicle);
+            _units.Add(id, new ConstructionUnit(id, kind));
+            _simulation.RecordConstructionEvent($"construction.unit.manufactured:{id}:{kind}:{factoryId}:batch={operationId}");
+        }
+
+        var receipt = new ConstructionManufactureBatchReceipt(operationId, factoryId, kind,
+            Array.AsReadOnly(ids), new ReadOnlyDictionary<ResourceKind, int>(recipe));
+        _manufactureBatches.Add(operationId, (fingerprint, receipt));
+        _simulation.RecordConstructionEvent($"construction.batch.manufactured:{operationId}:{factoryId}:{kind}:units={string.Join(",", ids)}");
+        return receipt;
     }
 
     public ConstructionProject CreateProject(string id, string designElementId, string siteFacilityId,
