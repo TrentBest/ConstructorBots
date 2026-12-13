@@ -205,6 +205,39 @@ public sealed class PrimaryLanderSystem
     }
 
     /// <summary>
+    /// Binds one explicitly selected finite world source to a lander's acquisition specialization.
+    /// The source retains ownership of stock and capture transactions; duplicate source IDs per
+    /// lander are rejected so an existing job cannot silently change its backing reserve.
+    /// </summary>
+    public void RegisterAcquisitionSource(string landerId, ResourceSource source)
+    {
+        _ = LanderById(landerId);
+        ArgumentNullException.ThrowIfNull(source);
+        var key = (landerId, source.Profile.SourceId);
+        if (!_acquisitionSources.TryAdd(key, source))
+            throw new InvalidOperationException($"Acquisition source {source.Profile.SourceId} is already registered to primary lander {landerId}.");
+    }
+
+    /// <summary>
+    /// Creates a real finite-source acquisition job using the lander's current capability.
+    /// Only a source explicitly registered to this lander can receive its multiplier.
+    /// Tool checks, work-cycle timing, finite stock, job quantity limits, and destination
+    /// inventory capacity remain enforced by ResourceAcquisitionJob and ResourceSource.
+    /// </summary>
+    public ResourceAcquisitionJob CreateAcquisitionJob(string landerId, string sourceId,
+        Inventory destination, ResourceCollectionTool equippedTool,
+        int maximumTotalQuantity = int.MaxValue)
+    {
+        _ = LanderById(landerId);
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!_acquisitionSources.TryGetValue((landerId, sourceId), out var source))
+            throw new InvalidOperationException($"Acquisition source {sourceId} is not registered to primary lander {landerId}.");
+        var multiplier = CaptureCapabilities(landerId).AcquisitionUnitsPerWorkCycleMultiplier;
+        return new ResourceAcquisitionJob(source, destination, equippedTool,
+            maximumTotalQuantity, multiplier);
+    }
+
+    /// <summary>
     /// Applies the lander's effective output multiplier to an actual constructor-bot
     /// manufacture command. The selected factory must be co-located with the lander;
     /// recipe consumption and replay protection remain owned by ConstructionSystem.
