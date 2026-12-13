@@ -129,6 +129,11 @@ internal static class VehicleAssemblyAssertions
             throw new InvalidOperationException("FAIL: boat builds must use the same mandatory domain-matched test-drive acceptance protocol.");
     }
 
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
     private static void Throws(Action action, string message)
     {
         try { action(); }
