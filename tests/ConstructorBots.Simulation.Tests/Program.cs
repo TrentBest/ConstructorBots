@@ -3,6 +3,7 @@ using ConstructorBots.Simulation;
 using ConstructorBots.Experience;
 using TheSingularityWorkshop.Economy;
 using ConstructorBots.Persistence;
+using ConstructorBots.Simulation.Tests;
 
 if (args.Length == 3 && args[0] == "--ledger-writer")
 {
