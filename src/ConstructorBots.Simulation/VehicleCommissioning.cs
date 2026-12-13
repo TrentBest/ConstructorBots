@@ -87,16 +87,31 @@ public sealed class VehicleTestDriveSession
     }
 }
 
-public sealed record VehicleCommissioningReceipt(
-    string ReceiptId,
-    string BuildFingerprint,
-    string ChassisId,
-    VehicleDomain Domain,
-    IReadOnlyList<string> PartIds,
-    string CourseId,
-    int CompletedCheckpoints,
-    int MaximumObservedLoad)
+public sealed class VehicleCommissioningReceipt
 {
+    internal VehicleCommissioningReceipt(string receiptId, string buildFingerprint, string chassisId,
+        VehicleDomain domain, IReadOnlyList<string> partIds, string courseId,
+        int completedCheckpoints, int maximumObservedLoad)
+    {
+        ReceiptId = receiptId;
+        BuildFingerprint = buildFingerprint;
+        ChassisId = chassisId;
+        Domain = domain;
+        PartIds = Array.AsReadOnly(partIds.ToArray());
+        CourseId = courseId;
+        CompletedCheckpoints = completedCheckpoints;
+        MaximumObservedLoad = maximumObservedLoad;
+    }
+
+    public string ReceiptId { get; }
+    public string BuildFingerprint { get; }
+    public string ChassisId { get; }
+    public VehicleDomain Domain { get; }
+    public IReadOnlyList<string> PartIds { get; }
+    public string CourseId { get; }
+    public int CompletedCheckpoints { get; }
+    public int MaximumObservedLoad { get; }
+
     internal static string ComputeId(string fingerprint, string courseId, int checkpoints, int maximumLoad)
     {
         var canonical = $"{fingerprint}|{courseId}|{checkpoints}|{maximumLoad}";
