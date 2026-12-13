@@ -13,7 +13,7 @@ public static class PrimaryLanderProgressionAssertions
 
         var construction = new ConstructionSystem(simulation);
         construction.RegisterFactory(new ConstructionFactory("lander-factory", "lander-node", new Inventory()));
-        construction.Factories["lander-factory"].Stock.Add(ResourceKind.RawOre, 6);
+        construction.Factories["lander-factory"].Stock.Add(ResourceKind.RawOre, 20);
 
         var system = new PrimaryLanderSystem(simulation, construction);
         system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("output-tier-2", PrimaryLanderModuleAxis.Output, 2, outputBatchMultiplier: 2));
@@ -52,6 +52,39 @@ public static class PrimaryLanderProgressionAssertions
             && afterOutput.AcquisitionUnitsPerWorkCycleMultiplier == 1
             && afterOutput.ActiveConstructionBotCommandCapacity == 2,
             "output specialization changes only the output capability and advances the lander revision");
+
+        var stockBeforeBatch = construction.Factories["lander-factory"].Stock[ResourceKind.RawOre];
+        var outputBatch = system.ManufactureConstructionBots(lander.Id, "lander-factory", "lander-output-batch-1",
+            ["starter-constructor-b", "starter-constructor-a"], batteryCapacity: 12, cargoCapacity: 3,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
+        Assert(!outputBatch.IsReplay && outputBatch.VehicleIds.SequenceEqual(["starter-constructor-a", "starter-constructor-b"])
+            && outputBatch.VehicleIds.All(id => construction.Units.ContainsKey(id)
+                && construction.Units[id].Kind == ConstructionUnitKind.ConstructionBot),
+            "the installed 2x output module manufactures exactly two constructor bots in stable ID order");
+        Assert(construction.Factories["lander-factory"].Stock[ResourceKind.RawOre] == stockBeforeBatch - 4,
+            "a two-unit batch consumes the configured per-unit recipe exactly twice");
+        var stockAfterBatch = construction.Factories["lander-factory"].Stock[ResourceKind.RawOre];
+        var replayedBatch = system.ManufactureConstructionBots(lander.Id, "lander-factory", "lander-output-batch-1",
+            ["starter-constructor-a", "starter-constructor-b"], batteryCapacity: 12, cargoCapacity: 3,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
+        Assert(replayedBatch.IsReplay && construction.Factories["lander-factory"].Stock[ResourceKind.RawOre] == stockAfterBatch
+            && construction.Units.Count(id => id.VehicleId.StartsWith("starter-constructor-", StringComparison.Ordinal)) == 2,
+            "an identical batch retry returns a replay receipt without consuming stock or duplicating units");
+        AssertThrows<InvalidOperationException>(() => system.ManufactureConstructionBots(lander.Id, "lander-factory",
+            "lander-output-batch-1", ["different-a", "different-b"], 12, 3,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 }),
+            "a manufacture operation ID cannot be reused with a different payload");
+        AssertThrows<InvalidOperationException>(() => system.ManufactureConstructionBots(lander.Id, "lander-factory",
+            "lander-output-wrong-count", ["only-one"], 12, 3,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 }),
+            "the output multiplier requires the exact configured number of constructor-bot IDs");
+        AssertThrows<InvalidOperationException>(() => system.ManufactureConstructionBots(lander.Id, "lander-factory",
+            "lander-output-insufficient-stock", ["unmade-a", "unmade-b"], 12, 3,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 100 }),
+            "insufficient aggregate recipe stock rejects the complete batch");
+        Assert(construction.Factories["lander-factory"].Stock[ResourceKind.RawOre] == stockAfterBatch
+            && !construction.Units.ContainsKey("unmade-a") && !construction.Units.ContainsKey("unmade-b"),
+            "a rejected batch leaves all factory stock and unit identities unchanged");
 
         var acquisitionProject = CompleteProject("acquisition-install", "acquisition-bot");
         system.InstallModule(lander.Id, "acquisition-bay", "acquisition-tier-2", acquisitionProject.Id);
