@@ -1,11 +1,11 @@
 # Primary Lander — Bootstrap Industry and Modular Progression
 
-**Status:** First implementation slice present: facility-anchored lander identity, typed module bays, project-gated module installation, revisioned capability snapshots, and independent specialization axes. Production/acquisition/overcommand integration and the complete player-facing progression loop remain unimplemented.
+**Status:** Lander identity, typed module bays, project-gated installation, revisioned capability snapshots, and output-driven constructor-bot batch manufacture are implemented on `development`. Acquisition-profile effects, active overcommand admission, complete bootstrap industry, and the player-facing progression loop remain unimplemented.
 
 
 ## Implemented foundation — 2026-12-13
 
-The first authoritative lander slice is now present in `src/ConstructorBots.Simulation/PrimaryLanderProgression.cs`:
+The lander foundation is present in `src/ConstructorBots.Simulation/PrimaryLanderProgression.cs` and reuses `ConstructionSystem` for authoritative manufacturing:
 
 - A primary lander has a stable ID anchored to an existing facility and its network node.
 - Scenario-authored module bays declare the specialization axes they accept.
