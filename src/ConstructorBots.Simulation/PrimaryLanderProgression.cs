@@ -117,18 +117,6 @@ public sealed class PrimaryLander
         return installed;
     }
 
-    public PrimaryLanderCapabilitySnapshot CaptureCapabilities()
-    {
-        var output = _modulesByBay.Values.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Output);
-        var acquisition = _modulesByBay.Values.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Acquisition);
-        var command = _modulesByBay.Values.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Overcommand);
-        // Definitions are immutable scenario records held by the owning system. Snapshot
-        // values are populated there so callers never receive mutable installation state.
-        return new PrimaryLanderCapabilitySnapshot(Id, FacilityId, NodeId, Revision,
-            output?.Tier ?? 0, acquisition?.Tier ?? 0, command?.Tier ?? 0,
-            Array.AsReadOnly(_modulesByBay.Values.ToArray()));
-    }
-
     internal IReadOnlyCollection<InstalledPrimaryLanderModule> Modules => _modulesByBay.Values;
     internal bool HasInstalledProject(string projectId) => _projectInstallations.ContainsKey(projectId);
 }
