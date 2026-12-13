@@ -75,7 +75,7 @@ public static class PrimaryLanderProgressionAssertions
             ["starter-constructor-a", "starter-constructor-b"], batteryCapacity: 12, cargoCapacity: 3,
             new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
         Assert(replayedBatch.IsReplay && construction.Factories["lander-factory"].Stock[ResourceKind.RawOre] == stockAfterBatch
-            && construction.Units.Count(id => id.VehicleId.StartsWith("starter-constructor-", StringComparison.Ordinal)) == 2,
+            && construction.Units.Values.Count(unit => unit.VehicleId.StartsWith("starter-constructor-", StringComparison.Ordinal)) == 2,
             "an identical batch retry returns a replay receipt without consuming stock or duplicating units");
         AssertThrows<InvalidOperationException>(() => system.ManufactureConstructionBots(lander.Id, "lander-factory",
             "lander-output-batch-1", ["different-a", "different-b"], 12, 3,
