@@ -9,6 +9,9 @@ public static class PrimaryLanderProgressionAssertions
         var simulation = new Simulation();
         simulation.Tracks.AddNode(new TrackNode("lander-node", 0, 0));
         simulation.AddFacility(new Facility("primary-lander-facility", "lander-node", FacilityKind.Warehouse, new Inventory()));
+        var starterRefineryStock = new Inventory(capacity: 10);
+        starterRefineryStock.Add(ResourceKind.RawOre, 10);
+        simulation.AddFacility(new Facility("primary-lander-refinery", "lander-node", FacilityKind.Refinery, starterRefineryStock));
         simulation.Design.Place(new DesignElement("lander-module-plan", "lander.module.installation", 0, 0, 1, 1, ["module-bay"]));
 
         var construction = new ConstructionSystem(simulation);
@@ -35,12 +38,43 @@ public static class PrimaryLanderProgressionAssertions
             baseOutputBatchMultiplier: 1, baseAcquisitionUnitsPerWorkCycleMultiplier: 1, baseCommandCapacity: 2,
             [new PrimaryLanderModuleBay("second-command-bay", [PrimaryLanderModuleAxis.Overcommand])]);
 
+        system.RegisterStarterRefinery(lander.Id, "primary-lander-refinery",
+            new Recipe(
+                new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 },
+                new Dictionary<ResourceKind, int> { [ResourceKind.RefinedAlloy] = 1 },
+                new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }));
+
         var initial = system.CaptureCapabilities(lander.Id);
         Assert(initial.Revision == 0 && initial.OutputBatchMultiplier == 1
             && initial.AcquisitionUnitsPerWorkCycleMultiplier == 1
             && initial.ActiveConstructionBotCommandCapacity == 2
             && initial.InstalledModules.Count == 0,
             "a newly registered lander exposes its scenario-authored base capability snapshot");
+
+        var refineryBatch = system.ProcessStarterRefineryBatch(lander.Id, "lander-refinery-batch-1");
+        Assert(!refineryBatch.IsReplay && refineryBatch.Batches == 1
+            && refineryBatch.InputsConsumed[ResourceKind.RawOre] == 2
+            && refineryBatch.OutputsProduced[ResourceKind.RefinedAlloy] == 1
+            && refineryBatch.OutputsProduced[ResourceKind.BridgeKit] == 1
+            && starterRefineryStock[ResourceKind.RawOre] == 8
+            && starterRefineryStock[ResourceKind.RefinedAlloy] == 1
+            && starterRefineryStock[ResourceKind.BridgeKit] == 1,
+            "the registered starter refinery transforms its explicit recipe and records primary output plus byproduct");
+        var refineryReplay = system.ProcessStarterRefineryBatch(lander.Id, "lander-refinery-batch-1");
+        Assert(refineryReplay.IsReplay && starterRefineryStock[ResourceKind.RawOre] == 8
+            && starterRefineryStock[ResourceKind.RefinedAlloy] == 1
+            && starterRefineryStock[ResourceKind.BridgeKit] == 1,
+            "an identical starter-refinery operation retry does not consume or produce inventory twice");
+        AssertThrows<InvalidOperationException>(
+            () => system.ProcessStarterRefineryBatch(lander.Id, "lander-refinery-batch-1", batches: 2),
+            "a starter-refinery operation ID cannot be reused with a different batch count");
+        AssertThrows<InvalidOperationException>(
+            () => system.ProcessStarterRefineryBatch(lander.Id, "lander-refinery-insufficient", batches: 100),
+            "starter refinery refuses a batch whose aggregate recipe inputs exceed available stock");
+        Assert(starterRefineryStock[ResourceKind.RawOre] == 8
+            && starterRefineryStock[ResourceKind.RefinedAlloy] == 1
+            && starterRefineryStock[ResourceKind.BridgeKit] == 1,
+            "a rejected starter-refinery batch leaves all inventory unchanged");
 
         var blockedProject = CreateProject("blocked-install", "blocked-bot");
         AssertThrows<InvalidOperationException>(
