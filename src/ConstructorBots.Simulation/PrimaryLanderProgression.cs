@@ -123,9 +123,9 @@ public sealed class PrimaryLander
 }
 
 /// <summary>
-/// Owns primary-lander identity and project-gated module installation. Module effects
-/// are configuration data in this slice; production/acquisition/command authorities
-/// consume the resulting capability values in subsequent integration increments.
+/// Owns primary-lander identity, project-gated module installation, and explicit
+/// binding of acquisition specializations to finite world sources. Output, acquisition,
+/// and overcommand each integrate with their domain authority in separate increments.
 /// </summary>
 public sealed class PrimaryLanderSystem
 {
@@ -136,6 +136,7 @@ public sealed class PrimaryLanderSystem
     private readonly SortedDictionary<string, PrimaryLander> _landers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PrimaryLanderModuleDefinition> _definitions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string LanderId, string BayId, string ModuleId)> _projectInstallations = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string LanderId, string SourceId), ResourceSource> _acquisitionSources = new();
 
     public PrimaryLanderSystem(Simulation simulation, ConstructionSystem construction)
     {
