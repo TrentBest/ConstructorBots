@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace ConstructorBots.Simulation;
 
 public enum PrimaryLanderModuleAxis { Output, Acquisition, Overcommand }
@@ -60,6 +62,15 @@ public sealed record PrimaryLanderCapabilitySnapshot(
     int OutputBatchMultiplier, int AcquisitionUnitsPerWorkCycleMultiplier,
     int ActiveConstructionBotCommandCapacity,
     IReadOnlyList<InstalledPrimaryLanderModule> InstalledModules);
+
+public sealed record PrimaryLanderRefineryBatchReceipt(
+    string OperationId,
+    string LanderId,
+    string FacilityId,
+    int Batches,
+    IReadOnlyDictionary<ResourceKind, int> InputsConsumed,
+    IReadOnlyDictionary<ResourceKind, int> OutputsProduced,
+    bool IsReplay = false);
 
 public sealed class PrimaryLander
 {
@@ -139,6 +150,8 @@ public sealed class PrimaryLanderSystem
     private readonly Dictionary<(string LanderId, string SourceId), ResourceSource> _acquisitionSources = new();
     private readonly Dictionary<string, PrimaryLanderCommandAuthority> _commandAuthorities = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _vehicleCommandOwners = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string FacilityId, Recipe Recipe)> _starterRefineries = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string LanderId, string OperationId), (string Fingerprint, PrimaryLanderRefineryBatchReceipt Receipt)> _refineryOperations = new();
 
     public PrimaryLanderSystem(Simulation simulation, ConstructionSystem construction)
     {
@@ -221,6 +234,80 @@ public sealed class PrimaryLanderSystem
             checked(lander.BaseAcquisitionUnitsPerWorkCycleMultiplier * (acquisitionDefinition?.AcquisitionUnitsPerWorkCycleMultiplier ?? 1)),
             checked(lander.BaseCommandCapacity + (commandDefinition?.AdditionalCommandCapacity ?? 0)),
             Array.AsReadOnly(modules.OrderBy(item => item.Axis).ToArray()));
+    }
+
+    /// <summary>
+    /// Registers the lander's modest starter refinery against an existing co-located
+    /// Refinery facility and an explicit scenario recipe. The Simulation remains the
+    /// authority for inventory preflight and recipe transformation.
+    /// </summary>
+    public void RegisterStarterRefinery(string landerId, string refineryFacilityId, Recipe recipe)
+    {
+        var lander = LanderById(landerId);
+        ArgumentNullException.ThrowIfNull(recipe);
+        if (!_simulation.Facilities.TryGetValue(refineryFacilityId, out var facility)
+            || facility.Kind != FacilityKind.Refinery
+            || !StringComparer.Ordinal.Equals(facility.NodeId, lander.NodeId))
+            throw new InvalidOperationException($"Starter refinery {refineryFacilityId} must be an existing Refinery facility co-located with primary lander {landerId}.");
+        if (!_starterRefineries.TryAdd(landerId, (refineryFacilityId, recipe)))
+            throw new InvalidOperationException($"Primary lander {landerId} already has a registered starter refinery.");
+    }
+
+    /// <summary>
+    /// Processes an explicit number of starter-refinery batches. This is a deterministic
+    /// command/batch operation, not a timed production queue. The operation ID makes
+    /// successful retries idempotent while Simulation.Refine owns the actual inventory
+    /// transaction and capacity/stock validation.
+    /// </summary>
+    public PrimaryLanderRefineryBatchReceipt ProcessStarterRefineryBatch(
+        string landerId, string operationId, int batches = 1)
+    {
+        var lander = LanderById(landerId);
+        if (string.IsNullOrWhiteSpace(operationId))
+            throw new ArgumentException("A starter-refinery operation ID is required.", nameof(operationId));
+        if (batches <= 0) throw new ArgumentOutOfRangeException(nameof(batches));
+        if (!_starterRefineries.TryGetValue(landerId, out var binding))
+            throw new InvalidOperationException($"Primary lander {landerId} has no registered starter refinery.");
+        if (!_simulation.Facilities.TryGetValue(binding.FacilityId, out var facility)
+            || facility.Kind != FacilityKind.Refinery
+            || !StringComparer.Ordinal.Equals(facility.NodeId, lander.NodeId))
+            throw new InvalidOperationException($"Starter refinery {binding.FacilityId} is no longer available at primary lander {landerId}.");
+
+        var inputs = ScaleRecipeLines(binding.Recipe.Inputs, batches);
+        var outputs = ScaleRecipeLines(binding.Recipe.Outputs, batches);
+        foreach (var (resource, quantity) in ScaleRecipeLines(binding.Recipe.Byproducts, batches))
+            outputs.Add(resource, quantity);
+        var fingerprint = JsonSerializer.Serialize(new
+        {
+            binding.FacilityId,
+            batches,
+            inputs,
+            outputs
+        });
+        var key = (landerId, operationId);
+        if (_refineryOperations.TryGetValue(key, out var previous))
+        {
+            if (!StringComparer.Ordinal.Equals(previous.Fingerprint, fingerprint))
+                throw new InvalidOperationException($"Starter-refinery operation {operationId} was already used with a different payload.");
+            return previous.Receipt with { IsReplay = true };
+        }
+
+        _simulation.Refine(binding.FacilityId, binding.Recipe, batches);
+        var receipt = new PrimaryLanderRefineryBatchReceipt(
+            operationId, landerId, binding.FacilityId, batches,
+            new System.Collections.ObjectModel.ReadOnlyDictionary<ResourceKind, int>(inputs),
+            new System.Collections.ObjectModel.ReadOnlyDictionary<ResourceKind, int>(outputs));
+        _refineryOperations.Add(key, (fingerprint, receipt));
+        return receipt;
+    }
+
+    private static SortedDictionary<ResourceKind, int> ScaleRecipeLines(
+        IReadOnlyDictionary<ResourceKind, int> lines, int batches)
+    {
+        var scaled = new SortedDictionary<ResourceKind, int>();
+        foreach (var (resource, quantity) in lines)
+            scaled.Add(resource, checked(quantity * batches));
+        return scaled;
     }
 
     /// <summary>
