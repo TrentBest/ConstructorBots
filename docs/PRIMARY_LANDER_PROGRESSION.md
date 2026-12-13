@@ -1,6 +1,6 @@
 # Primary Lander — Bootstrap Industry and Modular Progression
 
-**Status:** Owner-established progression direction; design contract only. The primary lander, its upgrade bays, player overcommand capacity, and this complete progression loop are not yet implemented as one authoritative system.
+**Status:** First implementation slice present: facility-anchored lander identity, typed module bays, project-gated module installation, revisioned capability snapshots, and independent specialization axes. Production/acquisition/overcommand integration and the complete player-facing progression loop remain unimplemented.
 
 
 ## Implemented foundation — 2026-12-13
