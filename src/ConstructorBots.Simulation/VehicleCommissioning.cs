@@ -91,7 +91,7 @@ public sealed class VehicleCommissioningReceipt
 {
     internal VehicleCommissioningReceipt(string receiptId, string buildFingerprint, string chassisId,
         VehicleDomain domain, IReadOnlyList<string> partIds, string courseId,
-        int completedCheckpoints, int maximumObservedLoad)
+        int completedCheckpoints, int maximumObservedLoad, string vehicleId = "")
     {
         ReceiptId = receiptId;
         BuildFingerprint = buildFingerprint;
@@ -101,6 +101,7 @@ public sealed class VehicleCommissioningReceipt
         CourseId = courseId;
         CompletedCheckpoints = completedCheckpoints;
         MaximumObservedLoad = maximumObservedLoad;
+        VehicleId = vehicleId;
     }
 
     public string ReceiptId { get; }
@@ -111,10 +112,21 @@ public sealed class VehicleCommissioningReceipt
     public string CourseId { get; }
     public int CompletedCheckpoints { get; }
     public int MaximumObservedLoad { get; }
+    public string VehicleId { get; }
 
-    internal static string ComputeId(string fingerprint, string courseId, int checkpoints, int maximumLoad)
+    internal VehicleCommissioningReceipt BindToVehicle(string vehicleId)
     {
-        var canonical = $"{fingerprint}|{courseId}|{checkpoints}|{maximumLoad}";
+        if (string.IsNullOrWhiteSpace(vehicleId)) throw new ArgumentException("A vehicle identity is required.", nameof(vehicleId));
+        if (!string.IsNullOrEmpty(VehicleId) && VehicleId != vehicleId)
+            throw new InvalidOperationException("This commissioning receipt is already bound to another vehicle.");
+        var id = ComputeId(BuildFingerprint, CourseId, CompletedCheckpoints, MaximumObservedLoad, vehicleId);
+        return new VehicleCommissioningReceipt(id, BuildFingerprint, ChassisId, Domain, PartIds,
+            CourseId, CompletedCheckpoints, MaximumObservedLoad, vehicleId);
+    }
+
+    internal static string ComputeId(string fingerprint, string courseId, int checkpoints, int maximumLoad, string vehicleId = "")
+    {
+        var canonical = $"{fingerprint}|{courseId}|{checkpoints}|{maximumLoad}|{vehicleId}";
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
 }
@@ -150,6 +162,33 @@ public sealed partial class Simulation
     /// Adds a vehicle created from an assembly only when a matching passing receipt is supplied.
     /// Receipt consumption occurs only after normal vehicle registration succeeds.
     /// </summary>
+    /// <summary>Completes commissioning for the exact vehicle that traversed its proving course.</summary>
+    public void CommissionExistingVehicle(string vehicleId, VehicleAssemblyResultant assembly, VehicleCommissioningReceipt receipt)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        ArgumentNullException.ThrowIfNull(receipt);
+        lock (_vehicleCommissioningSync)
+        {
+            if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
+                throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
+            ValidateCommissioningReceipt(vehicle, assembly, receipt);
+            if (_consumedVehicleCommissioningReceipts.Contains(receipt.ReceiptId))
+                throw new InvalidOperationException("Commissioning receipt has already been consumed.");
+            _consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId);
+            _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
+        }
+    }
+
+    private static void ValidateCommissioningReceipt(Vehicle vehicle, VehicleAssemblyResultant assembly, VehicleCommissioningReceipt receipt)
+    {
+        var fingerprint = VehicleBuildFingerprint.Compute(assembly);
+        if (receipt.BuildFingerprint != fingerprint || receipt.ChassisId != assembly.ChassisId
+            || receipt.Domain != assembly.Domain || !receipt.PartIds.SequenceEqual(assembly.PartIds)
+            || receipt.VehicleId != vehicle.Id || receipt.CompletedCheckpoints <= 0
+            || string.IsNullOrWhiteSpace(receipt.CourseId) || string.IsNullOrWhiteSpace(receipt.ReceiptId))
+            throw new InvalidOperationException("Commissioning receipt does not match this exact vehicle assembly and lifecycle.");
+    }
+
     public void AddCommissionedVehicle(
         Vehicle vehicle,
         VehicleAssemblyResultant assembly,
@@ -158,23 +197,14 @@ public sealed partial class Simulation
         ArgumentNullException.ThrowIfNull(vehicle);
         ArgumentNullException.ThrowIfNull(assembly);
         ArgumentNullException.ThrowIfNull(receipt);
-        var fingerprint = VehicleBuildFingerprint.Compute(assembly);
-        if (receipt.BuildFingerprint != fingerprint
-            || receipt.ChassisId != assembly.ChassisId
-            || receipt.Domain != assembly.Domain
-            || !receipt.PartIds.SequenceEqual(assembly.PartIds)
-            || receipt.CompletedCheckpoints <= 0
-            || string.IsNullOrWhiteSpace(receipt.CourseId)
-            || string.IsNullOrWhiteSpace(receipt.ReceiptId))
-            throw new InvalidOperationException("Commissioning receipt does not match this exact vehicle assembly.");
         lock (_vehicleCommissioningSync)
         {
+            ValidateCommissioningReceipt(vehicle, assembly, receipt);
             if (_consumedVehicleCommissioningReceipts.Contains(receipt.ReceiptId))
                 throw new InvalidOperationException("Commissioning receipt has already been consumed.");
-
             AddVehicle(vehicle);
             _consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId);
-            _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{fingerprint}");
+            _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
         }
     }
 }
