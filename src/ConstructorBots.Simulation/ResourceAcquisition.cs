@@ -178,12 +178,14 @@ public sealed class ResourceSource
         RemainingStock = _remainingDepositBlocks.Count;
     }
 
-    internal int CaptureInto(Inventory destination, int maximumQuantity)
+    internal int CaptureInto(Inventory destination, int maximumQuantity, int unitsPerWorkCycleMultiplier = 1)
     {
         ArgumentNullException.ThrowIfNull(destination);
         if (maximumQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(maximumQuantity));
+        if (unitsPerWorkCycleMultiplier <= 0) throw new ArgumentOutOfRangeException(nameof(unitsPerWorkCycleMultiplier));
         if (RemainingStock == 0) return 0;
-        var quantity = Math.Min(Math.Min(Profile.CaptureRate.UnitsPerWorkCycle, RemainingStock), maximumQuantity);
+        var effectiveCycleQuantity = checked(Profile.CaptureRate.UnitsPerWorkCycle * unitsPerWorkCycleMultiplier);
+        var quantity = Math.Min(Math.Min(effectiveCycleQuantity, RemainingStock), maximumQuantity);
         if (_hasSpatialDeposit && _remainingDepositBlocks.Count < quantity)
             throw new InvalidOperationException("Spatial deposit block count no longer matches its finite stock.");
         // Preflight the destination before consuming the source reserve or removing blocks.
@@ -212,6 +214,8 @@ public sealed class ResourceAcquisitionJob
     public int TotalCaptured { get; private set; }
     /// <summary>The hard lifetime quantity limit for this acquisition job.</summary>
     public int MaximumTotalQuantity { get; }
+    /// <summary>Explicit multiplier applied to this job's source capture quantity per completed work cycle.</summary>
+    public int UnitsPerWorkCycleMultiplier { get; }
     public int RemainingQuantity => Math.Max(0, MaximumTotalQuantity - TotalCaptured);
     public bool IsComplete => RemainingQuantity == 0 || Source.RemainingStock == 0;
 
@@ -219,12 +223,14 @@ public sealed class ResourceAcquisitionJob
         ResourceSource source,
         Inventory destination,
         ResourceCollectionTool equippedTool,
-        int maximumTotalQuantity = int.MaxValue)
+        int maximumTotalQuantity = int.MaxValue,
+        int unitsPerWorkCycleMultiplier = 1)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(destination);
         if (!Enum.IsDefined(equippedTool)) throw new ArgumentOutOfRangeException(nameof(equippedTool));
         if (maximumTotalQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(maximumTotalQuantity));
+        if (unitsPerWorkCycleMultiplier <= 0) throw new ArgumentOutOfRangeException(nameof(unitsPerWorkCycleMultiplier));
         if (source.Profile.RequiredTool != equippedTool)
             throw new InvalidOperationException(
                 $"{source.Profile.Method} source {source.Profile.SourceId} requires {source.Profile.RequiredTool}; equipped tool is {equippedTool}.");
@@ -232,6 +238,7 @@ public sealed class ResourceAcquisitionJob
         Destination = destination;
         EquippedTool = equippedTool;
         MaximumTotalQuantity = maximumTotalQuantity;
+        UnitsPerWorkCycleMultiplier = unitsPerWorkCycleMultiplier;
     }
 
     /// <summary>Advances discrete work ticks and returns the quantity captured during this call.</summary>
@@ -245,7 +252,7 @@ public sealed class ResourceAcquisitionJob
         // preflight. Retry that same completed cycle before consuming more work.
         if (WorkTicksIntoCycle >= Source.Profile.CaptureRate.WorkTicksPerCycle)
         {
-            var pendingCapture = Source.CaptureInto(Destination, RemainingQuantity);
+            var pendingCapture = Source.CaptureInto(Destination, RemainingQuantity, UnitsPerWorkCycleMultiplier);
             TotalCaptured = checked(TotalCaptured + pendingCapture);
             capturedThisAdvance = checked(capturedThisAdvance + pendingCapture);
             WorkTicksIntoCycle = 0;
@@ -260,7 +267,7 @@ public sealed class ResourceAcquisitionJob
             // CaptureInto preflights destination inventory before mutating either side.
             // If it throws, the completed work-cycle marker remains at the threshold;
             // the next Advance retries this capture without requiring another work tick.
-            var captured = Source.CaptureInto(Destination, RemainingQuantity);
+            var captured = Source.CaptureInto(Destination, RemainingQuantity, UnitsPerWorkCycleMultiplier);
             TotalCaptured = checked(TotalCaptured + captured);
             capturedThisAdvance = checked(capturedThisAdvance + captured);
             WorkTicksIntoCycle = 0;
