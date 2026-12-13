@@ -47,6 +47,21 @@ public static class PrimaryLanderProgressionAssertions
             && construction.Units.ContainsKey("starter-constructor-base"),
             "the base lander manufactures exactly one constructor bot per command at its 1x output multiplier");
 
+        var starterOre = new ResourceSource(
+            new ResourceAcquisitionProfile("starter-ore", ResourceKind.RawOre,
+                ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill,
+                new ResourceCaptureRate(unitsPerWorkCycle: 2, workTicksPerCycle: 1)),
+            initialStock: 10);
+        system.RegisterAcquisitionSource(lander.Id, starterOre);
+        var baseAcquisitionInventory = new Inventory(capacity: 20);
+        var baseAcquisitionJob = system.CreateAcquisitionJob(lander.Id, "starter-ore",
+            baseAcquisitionInventory, ResourceCollectionTool.MiningDrill);
+        Assert(baseAcquisitionJob.UnitsPerWorkCycleMultiplier == 1
+            && baseAcquisitionJob.Advance(1) == 2
+            && starterOre.RemainingStock == 8
+            && baseAcquisitionInventory[ResourceKind.RawOre] == 2,
+            "the base lander captures the source profile's declared two units per completed work cycle");
+
         var outputProject = CompleteProject("output-install", "output-bot");
         var output = system.InstallModule(lander.Id, "output-bay", "output-tier-2", outputProject.Id);
         Assert(output.Axis == PrimaryLanderModuleAxis.Output && output.Tier == 2,
@@ -100,6 +115,40 @@ public static class PrimaryLanderProgressionAssertions
             && afterAcquisition.AcquisitionUnitsPerWorkCycleMultiplier == 2
             && afterAcquisition.ActiveConstructionBotCommandCapacity == 2,
             "acquisition specialization composes independently without changing output or command capacity");
+
+        var upgradedAcquisitionInventory = new Inventory(capacity: 20);
+        var upgradedAcquisitionJob = system.CreateAcquisitionJob(lander.Id, "starter-ore",
+            upgradedAcquisitionInventory, ResourceCollectionTool.MiningDrill);
+        Assert(upgradedAcquisitionJob.UnitsPerWorkCycleMultiplier == 2
+            && upgradedAcquisitionJob.Advance(1) == 4
+            && starterOre.RemainingStock == 4
+            && upgradedAcquisitionInventory[ResourceKind.RawOre] == 4
+            && baseAcquisitionInventory[ResourceKind.RawOre] + upgradedAcquisitionInventory[ResourceKind.RawOre] == 6,
+            "the installed acquisition module doubles selected-source capture while conserving finite stock");
+
+        AssertThrows<InvalidOperationException>(
+            () => system.CreateAcquisitionJob(lander.Id, "unregistered-source",
+                new Inventory(), ResourceCollectionTool.MiningDrill),
+            "a lander cannot apply its acquisition multiplier to a source it has not explicitly registered");
+        AssertThrows<InvalidOperationException>(
+            () => system.CreateAcquisitionJob(lander.Id, "starter-ore",
+                new Inventory(), ResourceCollectionTool.HandCollection),
+            "the acquisition multiplier cannot bypass the source's required mining drill");
+
+        var constrainedOre = new ResourceSource(
+            new ResourceAcquisitionProfile("constrained-ore", ResourceKind.RawOre,
+                ResourceAcquisitionMethod.Mine, ResourceCollectionTool.MiningDrill,
+                new ResourceCaptureRate(unitsPerWorkCycle: 2, workTicksPerCycle: 1)),
+            initialStock: 5);
+        system.RegisterAcquisitionSource(lander.Id, constrainedOre);
+        var constrainedInventory = new Inventory(capacity: 3);
+        var constrainedJob = system.CreateAcquisitionJob(lander.Id, "constrained-ore",
+            constrainedInventory, ResourceCollectionTool.MiningDrill);
+        AssertThrows<InvalidOperationException>(() => constrainedJob.Advance(1),
+            "an upgraded capture cycle must still respect destination inventory capacity");
+        Assert(constrainedOre.RemainingStock == 5 && constrainedInventory.TotalQuantity == 0
+            && constrainedJob.WorkTicksIntoCycle == 1 && constrainedJob.TotalCaptured == 0,
+            "a blocked upgraded capture preserves finite source stock and the completed work-cycle for safe retry");
 
         var commandProject = CompleteProject("command-install", "command-bot");
         system.InstallModule(lander.Id, "command-bay", "overcommand-tier-1", commandProject.Id);
