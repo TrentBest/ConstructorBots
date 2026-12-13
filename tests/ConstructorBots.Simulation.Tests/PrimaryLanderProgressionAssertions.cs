@@ -1,0 +1,116 @@
+using ConstructorBots.Simulation;
+
+namespace ConstructorBots.Simulation.Tests;
+
+public static class PrimaryLanderProgressionAssertions
+{
+    public static void Run()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("lander-node", 0, 0));
+        simulation.AddFacility(new Facility("primary-lander-facility", "lander-node", FacilityKind.Warehouse, new Inventory()));
+        simulation.Design.Place(new DesignElement("lander-module-plan", "lander.module.installation", 0, 0, 1, 1, ["module-bay"]));
+
+        var construction = new ConstructionSystem(simulation);
+        construction.RegisterFactory(new ConstructionFactory("lander-factory", "lander-node", new Inventory()));
+        construction.Factories["lander-factory"].Stock.Add(ResourceKind.RawOre, 6);
+
+        var system = new PrimaryLanderSystem(simulation, construction);
+        system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("output-tier-2", PrimaryLanderModuleAxis.Output, 2, outputBatchMultiplier: 2));
+        system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("acquisition-tier-2", PrimaryLanderModuleAxis.Acquisition, 2, acquisitionUnitsPerWorkCycleMultiplier: 2));
+        system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("overcommand-tier-1", PrimaryLanderModuleAxis.Overcommand, 1, additionalCommandCapacity: 3));
+
+        var lander = system.RegisterLander("primary-lander", "primary-lander-facility",
+            baseOutputBatchMultiplier: 1, baseAcquisitionUnitsPerWorkCycleMultiplier: 1, baseCommandCapacity: 2,
+            [
+                new PrimaryLanderModuleBay("output-bay", [PrimaryLanderModuleAxis.Output]),
+                new PrimaryLanderModuleBay("acquisition-bay", [PrimaryLanderModuleAxis.Acquisition]),
+                new PrimaryLanderModuleBay("command-bay", [PrimaryLanderModuleAxis.Overcommand])
+            ]);
+
+        var initial = system.CaptureCapabilities(lander.Id);
+        Assert(initial.Revision == 0 && initial.OutputBatchMultiplier == 1
+            && initial.AcquisitionUnitsPerWorkCycleMultiplier == 1
+            && initial.ActiveConstructionBotCommandCapacity == 2
+            && initial.InstalledModules.Count == 0,
+            "a newly registered lander exposes its scenario-authored base capability snapshot");
+
+        var blockedProject = CreateProject("blocked-install", "blocked-bot");
+        AssertThrows<InvalidOperationException>(
+            () => system.InstallModule(lander.Id, "output-bay", "output-tier-2", blockedProject.Id),
+            "an unapproved and unfinished project cannot install a lander module");
+
+        var outputProject = CompleteProject("output-install", "output-bot");
+        var output = system.InstallModule(lander.Id, "output-bay", "output-tier-2", outputProject.Id);
+        Assert(output.Axis == PrimaryLanderModuleAxis.Output && output.Tier == 2,
+            "a completed project installs its declared output specialization");
+        Assert(ReferenceEquals(output, system.InstallModule(lander.Id, "output-bay", "output-tier-2", outputProject.Id)),
+            "replaying the same project installation returns the original installed module");
+
+        var afterOutput = system.CaptureCapabilities(lander.Id);
+        Assert(afterOutput.Revision == 1 && afterOutput.OutputBatchMultiplier == 2
+            && afterOutput.AcquisitionUnitsPerWorkCycleMultiplier == 1
+            && afterOutput.ActiveConstructionBotCommandCapacity == 2,
+            "output specialization changes only the output capability and advances the lander revision");
+
+        var acquisitionProject = CompleteProject("acquisition-install", "acquisition-bot");
+        system.InstallModule(lander.Id, "acquisition-bay", "acquisition-tier-2", acquisitionProject.Id);
+        var afterAcquisition = system.CaptureCapabilities(lander.Id);
+        Assert(afterAcquisition.Revision == 2 && afterAcquisition.OutputBatchMultiplier == 2
+            && afterAcquisition.AcquisitionUnitsPerWorkCycleMultiplier == 2
+            && afterAcquisition.ActiveConstructionBotCommandCapacity == 2,
+            "acquisition specialization composes independently without changing output or command capacity");
+
+        var commandProject = CompleteProject("command-install", "command-bot");
+        system.InstallModule(lander.Id, "command-bay", "overcommand-tier-1", commandProject.Id);
+        var final = system.CaptureCapabilities(lander.Id);
+        Assert(final.Revision == 3 && final.OutputBatchMultiplier == 2
+            && final.AcquisitionUnitsPerWorkCycleMultiplier == 2
+            && final.ActiveConstructionBotCommandCapacity == 5
+            && final.InstalledModules.Count == 3,
+            "overcommand specialization changes only the active command ceiling while preserving the other axes");
+
+        AssertThrows<InvalidOperationException>(
+            () => system.InstallModule(lander.Id, "output-bay", "output-tier-2", acquisitionProject.Id),
+            "one completed construction project cannot be reused to install another module");
+        AssertThrows<InvalidOperationException>(
+            () => system.InstallModule(lander.Id, "command-bay", "output-tier-2", CompleteProject("wrong-bay", "wrong-bay-bot").Id),
+            "a module cannot be installed into a bay that rejects its specialization axis");
+        Assert(lander.Revision == 3 && final.InstalledModules.Count == 3,
+            "rejected module installations leave the lander revision and installed module set unchanged");
+
+        ConstructionProject CreateProject(string projectId, string botId)
+        {
+            var bot = construction.ManufactureUnit("lander-factory", botId, ConstructionUnitKind.ConstructionBot,
+                batteryCapacity: 10, cargoCapacity: 2,
+                new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 });
+            var project = construction.CreateProject(projectId, "lander-module-plan", "primary-lander-facility",
+                new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.ConstructionBot] = 1 },
+                new Dictionary<ResourceKind, int>(), workRequired: 1);
+            _ = bot;
+            return project;
+        }
+
+        ConstructionProject CompleteProject(string projectId, string botId)
+        {
+            var project = CreateProject(projectId, botId);
+            construction.ApproveProject(project.Id);
+            construction.Advance(project.Id, 1);
+            Assert(project.State == ConstructionProjectState.WorkComplete,
+                $"construction project {projectId} must pass the existing approval, equipment, material, and work gates");
+            return project;
+        }
+    }
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void AssertThrows<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+}
