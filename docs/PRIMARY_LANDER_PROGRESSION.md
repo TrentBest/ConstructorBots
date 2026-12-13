@@ -1,0 +1,91 @@
+# Primary Lander — Bootstrap Industry and Modular Progression
+
+**Status:** Owner-established progression direction; design contract only. The primary lander, its upgrade bays, player overcommand capacity, and this complete progression loop are not yet implemented as one authoritative system.
+
+## Purpose
+
+The primary lander is the player's first industrial foothold. It arrives with a deliberately modest refinery and manufacturing capability: enough to turn a small initial resource flow into useful starter materials and a limited number of construction bots, while the player establishes a larger, more capable industrial operation.
+
+It is a bridge from arrival to independence, not a disposable tutorial prop and not a full-scale factory complex. It must remain useful as the player's first expandable structure.
+
+## Three independent progression axes
+
+The lander exposes distinct upgrade paths. They must remain separate game-rule dimensions rather than one generic level number.
+
+### 1. Output / manufacturing capacity
+
+Output modules increase the quantity of configured production that can be completed per production opportunity. The first meaningful milestone doubles output: if the base configuration can manufacture one constructor bot per batch, the upgraded configuration can manufacture two from that batch.
+
+- Production still consumes the full recipe inputs for every unit produced.
+- Every output must fit the configured output buffers and destination inventory capacity before the batch commits.
+- Multi-output recipes and byproducts scale according to their declared recipe quantities; no output is created for free.
+- Production remains deterministic and replay-safe, using the existing recipe/batch authority.
+- Higher tiers may raise the output multiplier beyond 2x. Exact tier schedule and balance are fixture/configuration data pending owner approval; do not hard-code exponential growth or infer costs.
+
+### 2. Input / resource acquisition efficiency
+
+Input modules improve how quickly or efficiently the player's industrial network can obtain required resources. They may affect gathering work rate, mining work cycles, or other explicitly configured acquisition operations.
+
+- The module must name which acquisition profiles it affects; it must not silently accelerate every resource source in the world.
+- Faster work may increase units captured per work cycle or reduce work required per capture, but the chosen rule must be explicit and deterministic.
+- Finite deposit stock, tool eligibility, vehicle capacity, receiver capacity, route/energy constraints, and cargo handoffs remain authoritative.
+- Increased acquisition must not create resources, bypass delivery, or mutate a source before destination capacity is preflighted.
+
+### 3. Command / overcommand capacity
+
+Command modules increase the maximum number of construction bots the player can actively coordinate under the overcommand system.
+
+- This is a player command-authority limit, not factory output, vehicle count, or a mine's service capacity.
+- Manufacturing a bot does not automatically grant an additional command slot.
+- Bots beyond the current command limit may exist in storage, remain unassigned, or be held in a staging state; the eventual player-facing policy must be explicit.
+- Command capacity is checked when a bot is assigned to active overcommand, and is released when it leaves that authority.
+- Exact starting capacity, tier increments, and overflow behavior require a named scenario/balance contract.
+
+## Expandable structure and player choice
+
+The lander is an expandable structure with explicit module bays and typed upgrade installations. The player chooses which capability to prioritize. The architecture should permit specialization and, where the structure has sufficient bays and prerequisites, investment across multiple axes.
+
+Do not assume one mutually exclusive global branch or allow arbitrary unlimited stacking. Model stable lander identity and revision; named module bays and compatibility; installed module identity and tier; explicit upgrade project, costs, work, and prerequisites; resulting capability snapshot; deterministic invalidation/revalidation if the structure is reconfigured or relocated.
+
+The initial visitor scenario should make the trade-off legible: double constructor output, improve resource acquisition, or expand the active construction-bot command ceiling. Later tiers can extend each path without changing the meaning of the axis.
+
+## How this fits the existing domain
+
+Reuse, rather than duplicate, current authorities:
+- ConstructionSystem.ManufactureUnit is the existing factory-manufacturing starting point.
+- Typed industrial ports and recipe readiness/batch processing are the production starting point.
+- ResourceAcquisitionProfile, finite ResourceSource/deposit blocks, capture work, and cargo transfer contracts are the acquisition starting point.
+- Approved ConstructionProject work/material/equipment gating is the upgrade-installation starting point.
+- The new player overcommand capacity contract is a distinct missing domain capability; do not overload MineRoadSystem, mine level, road lane count, or factory stock to represent it.
+
+The existing production system is command/batch-oriented. A lander progression implementation must not claim timed continuous production unless a deterministic production-clock/queue contract is implemented separately.
+
+## Suggested implementation sequence
+
+1. Define PrimaryLander identity, typed module bays, installed module records, revision, and a read-only capability snapshot. No balance constants yet.
+2. Define explicit upgrade project/install lifecycle using the existing construction approval, material, equipment, and work gates.
+3. Connect output modules to recipe batch sizing with atomic input/output/byproduct preflight and replay-safe receipts. Prove 1x and 2x manufacture, blocked capacity, insufficient inputs, and retry behavior.
+4. Connect input modules to selected acquisition profiles with finite-stock and destination-capacity conservation assertions.
+5. Define player overcommand authority and command-slot admission/release; prove manufacturing alone does not bypass the limit.
+6. Add higher tiers as fixture-driven configuration, including mixed specialization and incompatible/occupied bay rejection.
+7. Expose the real C# capability snapshot and commands through the Fabrication Yard. Chromium should demonstrate the base lander, one upgrade decision, its material/work cost, and the resulting change in production, acquisition, or active command limit.
+8. Update StoryBuilder's narrative only after the implementation and browser acceptance prove the behavior.
+
+## Ownership and truth boundaries
+
+- ConstructorBots owns lander rules, upgrade economy, manufacturing, acquisition policy, and overcommand state.
+- Economy owns reusable financial ledger primitives; ConstructorBots owns game authorization and physical fulfillment.
+- Physics owns physical feasibility and world evidence; no lander module may imply terrain/vehicle performance without that evidence.
+- Renderer/Visualize own visual representation and telemetry, not the capability rules.
+- StoryBuilder owns the visitor narrative and continuity, not simulation mechanics.
+
+## Acceptance criteria
+
+- Base lander has a finite, inspectable starter recipe and constrained production capability.
+- Output tier 2 produces exactly twice the configured batch output while consuming proportionate inputs and respecting all output capacity.
+- Input tier changes only the explicitly targeted acquisition profiles and preserves finite-stock/cargo conservation.
+- Command tier changes only the player's active overcommand limit; factory output and mine/road capacities remain independent.
+- Upgrade installation is gated by a real approved project and is revision-bound, deterministic, and replay-safe.
+- Failed or stale upgrades leave inventory, capability snapshot, and active assignments unchanged.
+- Cross-platform deterministic assertions and live Chromium acceptance agree with the same source-derived state.
+- Documentation distinguishes implemented behavior from planned tiers and never presents the lander as already playable before these criteria pass.
