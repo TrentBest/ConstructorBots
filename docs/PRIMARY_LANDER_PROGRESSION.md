@@ -2,6 +2,20 @@
 
 **Status:** Owner-established progression direction; design contract only. The primary lander, its upgrade bays, player overcommand capacity, and this complete progression loop are not yet implemented as one authoritative system.
 
+
+## Implemented foundation — 2026-12-13
+
+The first authoritative lander slice is now present in `src/ConstructorBots.Simulation/PrimaryLanderProgression.cs`:
+
+- A primary lander has a stable ID anchored to an existing facility and its network node.
+- Scenario-authored module bays declare the specialization axes they accept.
+- Module definitions carry explicit axis, tier, and capability values; no tier curve or upgrade cost is inferred.
+- Installation requires a matching, approved, work-complete `ConstructionProject` at the lander's facility, whose captured design archetype is `lander.module.installation`.
+- One project can authorize only one installation; identical retries return the existing installation. A specialization upgrades in its existing bay and must advance its tier.
+- Every accepted installation advances the lander revision. The system exposes an immutable capability snapshot with independent output, acquisition, and overcommand values.
+
+**This is the installation and capability foundation, not the complete progression loop.** The snapshot values are not yet consumed by `ProcessFacilityBatch`, `ResourceAcquisitionJob`, or an active player command-admission authority. The output axis is currently a batch-multiplier capability declaration; it does not yet manufacture two constructor bots per command. Lander bootstrap recipes, refinery/manufacturing operation, acquisition-profile application, overcommand assignment/release, relocation/reconfiguration invalidation, and the Fabrication Yard visitor flow remain follow-on implementation work. The deterministic assertion suite has been extended; CI status must be recorded against the exact candidate revision before calling this slice verified.
+
 ## Purpose
 
 The primary lander is the player's first industrial foothold. It arrives with a deliberately modest refinery and manufacturing capability: enough to turn a small initial resource flow into useful starter materials and a limited number of construction bots, while the player establishes a larger, more capable industrial operation.
