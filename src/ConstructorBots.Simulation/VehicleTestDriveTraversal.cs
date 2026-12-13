@@ -71,5 +71,5 @@ public sealed class VehicleTestDriveTraversal
         return _session.RecordCheckpoint(index, observedLoad, withinAssemblyEnvelope);
     }
 
-    public VehicleCommissioningReceipt IssueReceipt() => _session.IssueReceipt();
+    public VehicleCommissioningReceipt IssueReceipt() => _session.IssueReceipt().BindToVehicle(_vehicle.Id);
 }
