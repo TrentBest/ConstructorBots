@@ -123,9 +123,9 @@ public sealed class PrimaryLander
 }
 
 /// <summary>
-/// Owns primary-lander identity, project-gated module installation, and explicit
-/// binding of acquisition specializations to finite world sources. Output, acquisition,
-/// and overcommand each integrate with their domain authority in separate increments.
+/// Owns primary-lander identity, project-gated module installation, explicit finite-source
+/// acquisition bindings, and lander-scoped active construction-bot command admission.
+/// Manufacturing and resource capture continue to delegate to their existing domain authorities.
 /// </summary>
 public sealed class PrimaryLanderSystem
 {
