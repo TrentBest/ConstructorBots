@@ -17,6 +17,7 @@ public static class PrimaryLanderProgressionAssertions
 
         var system = new PrimaryLanderSystem(simulation, construction);
         system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("output-tier-2", PrimaryLanderModuleAxis.Output, 2, outputBatchMultiplier: 2));
+        system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("output-tier-3-regression", PrimaryLanderModuleAxis.Output, 3, outputBatchMultiplier: 1));
         system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("acquisition-tier-2", PrimaryLanderModuleAxis.Acquisition, 2, acquisitionUnitsPerWorkCycleMultiplier: 2));
         system.RegisterModuleDefinition(new PrimaryLanderModuleDefinition("overcommand-tier-1", PrimaryLanderModuleAxis.Overcommand, 1, additionalCommandCapacity: 3));
 
@@ -27,6 +28,12 @@ public static class PrimaryLanderProgressionAssertions
                 new PrimaryLanderModuleBay("acquisition-bay", [PrimaryLanderModuleAxis.Acquisition]),
                 new PrimaryLanderModuleBay("command-bay", [PrimaryLanderModuleAxis.Overcommand])
             ]);
+
+        simulation.Tracks.AddNode(new TrackNode("second-lander-node", 10, 0));
+        simulation.AddFacility(new Facility("second-lander-facility", "second-lander-node", FacilityKind.Warehouse, new Inventory()));
+        var secondLander = system.RegisterLander("second-lander", "second-lander-facility",
+            baseOutputBatchMultiplier: 1, baseAcquisitionUnitsPerWorkCycleMultiplier: 1, baseCommandCapacity: 2,
+            [new PrimaryLanderModuleBay("second-command-bay", [PrimaryLanderModuleAxis.Overcommand])]);
 
         var initial = system.CaptureCapabilities(lander.Id);
         Assert(initial.Revision == 0 && initial.OutputBatchMultiplier == 1
@@ -68,6 +75,12 @@ public static class PrimaryLanderProgressionAssertions
             "a completed project installs its declared output specialization");
         Assert(ReferenceEquals(output, system.InstallModule(lander.Id, "output-bay", "output-tier-2", outputProject.Id)),
             "replaying the same project installation returns the original installed module");
+        var regressingOutputProject = CompleteProject("output-regression-install", "output-regression-bot");
+        AssertThrows<InvalidOperationException>(
+            () => system.InstallModule(lander.Id, "output-bay", "output-tier-3-regression", regressingOutputProject.Id),
+            "a higher nominal tier cannot reduce the effective output capability");
+        Assert(system.CaptureCapabilities(lander.Id).Revision == 1,
+            "a capability-regressing tier leaves the installed module and revision unchanged");
 
         var afterOutput = system.CaptureCapabilities(lander.Id);
         Assert(afterOutput.Revision == 1 && afterOutput.OutputBatchMultiplier == 2
@@ -92,6 +105,11 @@ public static class PrimaryLanderProgressionAssertions
         system.AssignConstructionBot(lander.Id, "starter-constructor-a");
         Assert(system.ActiveConstructionBotIds(lander.Id).SequenceEqual(["starter-constructor-a", "starter-constructor-base"]),
             "active command assignments are tracked in stable vehicle-ID order");
+        AssertThrows<InvalidOperationException>(
+            () => system.AssignConstructionBot(secondLander.Id, "starter-constructor-base"),
+            "one manufactured construction bot cannot be actively commanded by two different landers");
+        Assert(system.ActiveConstructionBotIds(secondLander.Id).Count == 0,
+            "a rejected cross-lander assignment leaves the second lander's roster unchanged");
         AssertThrows<InvalidOperationException>(
             () => system.AssignConstructionBot(lander.Id, "starter-constructor-b"),
             "the base command ceiling rejects a third active bot even when it has been manufactured");
