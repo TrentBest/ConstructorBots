@@ -97,23 +97,6 @@ internal static class VehicleAssemblyAssertions
         Throws(() => failedSession.RecordCheckpoint(1, 4, true),
             "a failed session cannot be advanced or rehabilitated");
 
-        var commissioningSimulation = new Simulation();
-        commissioningSimulation.Tracks.AddNode(new TrackNode("commissioning-yard", 0, 0));
-        commissioningSimulation.AddCommissionedVehicle(
-            new Vehicle("commissioned-kart", VehicleRole.General, "commissioning-yard", 20, 5),
-            assembly, commissioningReceipt);
-        Check(commissioningSimulation.Vehicles.ContainsKey("commissioned-kart")
-            && commissioningSimulation.Events.Any(item => item.StartsWith("vehicle.commissioned:commissioned-kart:", StringComparison.Ordinal)),
-            "assembled vehicles enter the simulation through the receipt-gated commissioning path");
-        Throws(() => commissioningSimulation.AddCommissionedVehicle(
-            new Vehicle("replayed-kart", VehicleRole.General, "commissioning-yard", 20, 5),
-            assembly, commissioningReceipt),
-            "a consumed commissioning receipt cannot commission a second vehicle");
-        Throws(() => new Simulation().AddCommissionedVehicle(
-            new Vehicle("stale-kart", VehicleRole.General, "commissioning-yard", 20, 5),
-            changedAssembly, commissioningReceipt),
-            "a receipt cannot commission a changed assembly");
-
         var provingGround = new Simulation();
         provingGround.Tracks.AddNode(new TrackNode("course-start", 0, 0));
         provingGround.Tracks.AddNode(new TrackNode("course-east", 1, 0));
@@ -133,8 +116,18 @@ internal static class VehicleAssemblyAssertions
             "a proving-course session advances only by traversing each ordered open track segment");
         var traversalReceipt = traversal.IssueReceipt();
         Check(traversalReceipt.BuildFingerprint == VehicleBuildFingerprint.Compute(assembly)
-            && traversalReceipt.CompletedCheckpoints == 3,
-            "a simulation-traversed course issues a receipt bound to the exact assembly");
+            && traversalReceipt.CompletedCheckpoints == 3
+            && traversalReceipt.VehicleId == provingVehicle.Id,
+            "a simulation-traversed course issues a receipt bound to the exact assembly and vehicle");
+        provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt);
+        Check(provingGround.Events.Any(item => item.StartsWith("vehicle.commissioned:proving-kart:", StringComparison.Ordinal)),
+            "the exact vehicle that traversed the course completes commissioning in place");
+        Throws(() => provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt),
+            "a consumed vehicle-bound receipt cannot be replayed");
+        Throws(() => new Simulation().AddCommissionedVehicle(
+            new Vehicle("stale-kart", VehicleRole.General, "commissioning-yard", 20, 5),
+            changedAssembly, traversalReceipt),
+            "a vehicle-bound receipt cannot commission a different assembly or vehicle");
 
         var blockedGround = new Simulation();
         blockedGround.Tracks.AddNode(new TrackNode("blocked-start", 0, 0));
