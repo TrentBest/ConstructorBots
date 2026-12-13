@@ -120,8 +120,9 @@ internal static class VehicleAssemblyAssertions
             && traversalReceipt.VehicleId == provingVehicle.Id,
             "a simulation-traversed course issues a receipt bound to the exact assembly and vehicle");
         provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt);
-        Check(provingGround.Events.Any(item => item.StartsWith("vehicle.commissioned:proving-kart:", StringComparison.Ordinal)),
-            "the exact vehicle that traversed the course completes commissioning in place");
+        Check(provingVehicle.IsCommissioned
+            && provingGround.Events.Any(item => item.StartsWith("vehicle.commissioned:proving-kart:", StringComparison.Ordinal)),
+            "the exact vehicle that traversed the course enters commissioned state in place");
         Throws(() => provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt),
             "a consumed vehicle-bound receipt cannot be replayed");
         Throws(() => new Simulation().AddCommissionedVehicle(
