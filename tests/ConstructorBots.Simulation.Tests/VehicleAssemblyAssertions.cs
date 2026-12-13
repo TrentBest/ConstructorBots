@@ -67,6 +67,53 @@ internal static class VehicleAssemblyAssertions
         if (flightTest.Status != VehicleTestDriveStatus.Passed)
             throw new InvalidOperationException("FAIL: aircraft builds must use the same mandatory domain-matched test-drive acceptance protocol.");
 
+        var session = new VehicleTestDriveSession(assembly, course);
+        Throws(() => session.IssueReceipt(), "an incomplete stateful session cannot issue a commissioning receipt");
+        Throws(() => session.RecordCheckpoint(1, 2, true), "checkpoints must be recorded in deterministic course order");
+        Check(session.RecordCheckpoint(0, 4, true) && session.Status == VehicleTestDriveSessionStatus.Active,
+            "a valid checkpoint advances the active session without prematurely completing it");
+        Check(session.RecordCheckpoint(1, 5, true) && session.Status == VehicleTestDriveSessionStatus.Active,
+            "intermediate checkpoints retain the active session");
+        Check(session.RecordCheckpoint(2, 8, true) && session.Status == VehicleTestDriveSessionStatus.Completed,
+            "the final safe checkpoint completes the stateful session");
+        var commissioningReceipt = session.IssueReceipt();
+        Check(commissioningReceipt.BuildFingerprint == VehicleBuildFingerprint.Compute(assembly)
+            && commissioningReceipt.CompletedCheckpoints == course.RequiredCheckpoints
+            && commissioningReceipt.MaximumObservedLoad == 8,
+            "the immutable commissioning receipt binds the exact resultant and observed course evidence");
+        Throws(() => session.IssueReceipt(), "a test-drive session cannot issue a second receipt");
+
+        var changedPart = new VehiclePartDefinition("reinforced-wheel-set", VehicleDomain.Ground,
+            VehiclePartSlot.Mobility, 13, mobilityKind: MobilityInterfaceKind.Wheels,
+            mobilitySize: MobilityInterfaceSize.Large);
+        var changedAssembly = VehicleAssembly.Assemble(chassis, [changedPart, motor, controls]);
+        Check(VehicleBuildFingerprint.Compute(changedAssembly) != commissioningReceipt.BuildFingerprint,
+            "changing a selected part changes the build fingerprint and invalidates prior evidence");
+
+        var failedSession = new VehicleTestDriveSession(assembly, course);
+        Check(!failedSession.RecordCheckpoint(0, 4, false)
+            && failedSession.Status == VehicleTestDriveSessionStatus.Failed,
+            "unsafe checkpoint evidence fails the session immediately");
+        Throws(() => failedSession.RecordCheckpoint(1, 4, true),
+            "a failed session cannot be advanced or rehabilitated");
+
+        var commissioningSimulation = new Simulation();
+        commissioningSimulation.Tracks.AddNode(new TrackNode("commissioning-yard", 0, 0));
+        commissioningSimulation.AddCommissionedVehicle(
+            new Vehicle("commissioned-kart", VehicleRole.General, "commissioning-yard", 20, 5),
+            assembly, commissioningReceipt);
+        Check(commissioningSimulation.Vehicles.ContainsKey("commissioned-kart")
+            && commissioningSimulation.Events.Any(item => item.StartsWith("vehicle.commissioned:commissioned-kart:", StringComparison.Ordinal)),
+            "assembled vehicles enter the simulation through the receipt-gated commissioning path");
+        Throws(() => commissioningSimulation.AddCommissionedVehicle(
+            new Vehicle("replayed-kart", VehicleRole.General, "commissioning-yard", 20, 5),
+            assembly, commissioningReceipt),
+            "a consumed commissioning receipt cannot commission a second vehicle");
+        Throws(() => new Simulation().AddCommissionedVehicle(
+            new Vehicle("stale-kart", VehicleRole.General, "commissioning-yard", 20, 5),
+            changedAssembly, commissioningReceipt),
+            "a receipt cannot commission a changed assembly");
+
         var hull = new VehicleChassisSpecification("workboat-hull", VehicleChassisKind.WorkboatHull,
             VehicleDomain.Water, 300, 200, 700, [VehiclePartSlot.Structure, VehiclePartSlot.Powertrain, VehiclePartSlot.Control]);
         var boat = VehicleAssembly.Assemble(hull,
