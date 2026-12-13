@@ -1,0 +1,210 @@
+namespace ConstructorBots.Simulation;
+
+public enum PrimaryLanderModuleAxis { Output, Acquisition, Overcommand }
+
+/// <summary>A scenario-authored bay that accepts one or more specialization axes.</summary>
+public sealed record PrimaryLanderModuleBay
+{
+    public PrimaryLanderModuleBay(string id, IEnumerable<PrimaryLanderModuleAxis> acceptedAxes)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A module bay ID is required.", nameof(id));
+        ArgumentNullException.ThrowIfNull(acceptedAxes);
+        var axes = acceptedAxes.Distinct().OrderBy(axis => axis).ToArray();
+        if (axes.Length == 0 || axes.Any(axis => !Enum.IsDefined(axis)))
+            throw new ArgumentException("A module bay needs at least one valid specialization axis.", nameof(acceptedAxes));
+        Id = id;
+        AcceptedAxes = Array.AsReadOnly(axes);
+    }
+    public string Id { get; }
+    public IReadOnlyList<PrimaryLanderModuleAxis> AcceptedAxes { get; }
+}
+
+/// <summary>
+/// Scenario data for one module tier. Values are explicit; the simulation does not
+/// infer tier costs, exponential growth, or global balance constants.
+/// </summary>
+public sealed record PrimaryLanderModuleDefinition
+{
+    public PrimaryLanderModuleDefinition(string id, PrimaryLanderModuleAxis axis, int tier,
+        int outputBatchMultiplier = 1, int acquisitionUnitsPerWorkCycleMultiplier = 1,
+        int additionalCommandCapacity = 0)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A module ID is required.", nameof(id));
+        if (!Enum.IsDefined(axis)) throw new ArgumentOutOfRangeException(nameof(axis));
+        if (tier <= 0 || outputBatchMultiplier <= 0 || acquisitionUnitsPerWorkCycleMultiplier <= 0 || additionalCommandCapacity < 0)
+            throw new ArgumentOutOfRangeException(nameof(tier));
+        if (axis != PrimaryLanderModuleAxis.Output && outputBatchMultiplier != 1)
+            throw new ArgumentException("Only output modules may change the output batch multiplier.", nameof(outputBatchMultiplier));
+        if (axis != PrimaryLanderModuleAxis.Acquisition && acquisitionUnitsPerWorkCycleMultiplier != 1)
+            throw new ArgumentException("Only acquisition modules may change acquisition throughput.", nameof(acquisitionUnitsPerWorkCycleMultiplier));
+        if (axis != PrimaryLanderModuleAxis.Overcommand && additionalCommandCapacity != 0)
+            throw new ArgumentException("Only overcommand modules may change command capacity.", nameof(additionalCommandCapacity));
+        Id = id; Axis = axis; Tier = tier;
+        OutputBatchMultiplier = outputBatchMultiplier;
+        AcquisitionUnitsPerWorkCycleMultiplier = acquisitionUnitsPerWorkCycleMultiplier;
+        AdditionalCommandCapacity = additionalCommandCapacity;
+    }
+    public string Id { get; }
+    public PrimaryLanderModuleAxis Axis { get; }
+    public int Tier { get; }
+    public int OutputBatchMultiplier { get; }
+    public int AcquisitionUnitsPerWorkCycleMultiplier { get; }
+    public int AdditionalCommandCapacity { get; }
+}
+
+public sealed record InstalledPrimaryLanderModule(string ModuleId, string BayId,
+    PrimaryLanderModuleAxis Axis, int Tier, string ConstructionProjectId);
+
+public sealed record PrimaryLanderCapabilitySnapshot(
+    string LanderId, string FacilityId, string NodeId, long Revision,
+    int OutputBatchMultiplier, int AcquisitionUnitsPerWorkCycleMultiplier,
+    int ActiveConstructionBotCommandCapacity,
+    IReadOnlyList<InstalledPrimaryLanderModule> InstalledModules);
+
+public sealed class PrimaryLander
+{
+    private readonly SortedDictionary<string, PrimaryLanderModuleBay> _bays = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, InstalledPrimaryLanderModule> _modulesByBay = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _projectInstallations = new(StringComparer.Ordinal);
+
+    internal PrimaryLander(string id, string facilityId, string nodeId,
+        int baseOutputBatchMultiplier, int baseAcquisitionUnitsPerWorkCycleMultiplier,
+        int baseCommandCapacity, IEnumerable<PrimaryLanderModuleBay> bays)
+    {
+        Id = id; FacilityId = facilityId; NodeId = nodeId;
+        BaseOutputBatchMultiplier = baseOutputBatchMultiplier;
+        BaseAcquisitionUnitsPerWorkCycleMultiplier = baseAcquisitionUnitsPerWorkCycleMultiplier;
+        BaseCommandCapacity = baseCommandCapacity;
+        foreach (var bay in bays)
+            if (!_bays.TryAdd(bay.Id, bay)) throw new ArgumentException($"Duplicate primary lander bay {bay.Id}.", nameof(bays));
+        if (_bays.Count == 0) throw new ArgumentException("A primary lander needs at least one module bay.", nameof(bays));
+    }
+
+    public string Id { get; }
+    public string FacilityId { get; }
+    public string NodeId { get; }
+    public long Revision { get; private set; }
+    public int BaseOutputBatchMultiplier { get; }
+    public int BaseAcquisitionUnitsPerWorkCycleMultiplier { get; }
+    public int BaseCommandCapacity { get; }
+    public IReadOnlyCollection<PrimaryLanderModuleBay> Bays => _bays.Values;
+    public IReadOnlyCollection<InstalledPrimaryLanderModule> InstalledModules => _modulesByBay.Values;
+
+    internal InstalledPrimaryLanderModule Install(string bayId, PrimaryLanderModuleDefinition module, string projectId)
+    {
+        if (!_bays.TryGetValue(bayId, out var bay)) throw new InvalidOperationException($"Unknown primary lander bay {bayId}.");
+        if (!bay.AcceptedAxes.Contains(module.Axis)) throw new InvalidOperationException($"Bay {bayId} does not accept {module.Axis} modules.");
+        if (_projectInstallations.TryGetValue(projectId, out var installedBay))
+        {
+            if (installedBay == bayId && _modulesByBay.TryGetValue(bayId, out var replayed)
+                && replayed.ModuleId == module.Id) return replayed;
+            throw new InvalidOperationException($"Construction project {projectId} has already installed a different module.");
+        }
+        var existingAxis = _modulesByBay.Values.FirstOrDefault(item => item.Axis == module.Axis);
+        if (existingAxis is not null)
+        {
+            if (existingAxis.BayId != bayId)
+                throw new InvalidOperationException($"The {module.Axis} specialization is already installed in bay {existingAxis.BayId}; upgrade it in place.");
+            if (module.Tier <= existingAxis.Tier)
+                throw new InvalidOperationException($"A {module.Axis} upgrade must advance beyond tier {existingAxis.Tier}.");
+        }
+        if (_modulesByBay.TryGetValue(bayId, out var occupied) && occupied.Axis != module.Axis)
+            throw new InvalidOperationException($"Bay {bayId} is occupied by {occupied.Axis}.");
+        var installed = new InstalledPrimaryLanderModule(module.Id, bayId, module.Axis, module.Tier, projectId);
+        _modulesByBay[bayId] = installed;
+        _projectInstallations.Add(projectId, bayId);
+        Revision = checked(Revision + 1);
+        return installed;
+    }
+
+    public PrimaryLanderCapabilitySnapshot CaptureCapabilities()
+    {
+        var output = _modulesByBay.Values.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Output);
+        var acquisition = _modulesByBay.Values.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Acquisition);
+        var command = _modulesByBay.Values.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Overcommand);
+        // Definitions are immutable scenario records held by the owning system. Snapshot
+        // values are populated there so callers never receive mutable installation state.
+        return new PrimaryLanderCapabilitySnapshot(Id, FacilityId, NodeId, Revision,
+            output?.Tier ?? 0, acquisition?.Tier ?? 0, command?.Tier ?? 0,
+            Array.AsReadOnly(_modulesByBay.Values.ToArray()));
+    }
+
+    internal IReadOnlyCollection<InstalledPrimaryLanderModule> Modules => _modulesByBay.Values;
+    internal bool HasInstalledProject(string projectId) => _projectInstallations.ContainsKey(projectId);
+}
+
+/// <summary>
+/// Owns primary-lander identity and project-gated module installation. Module effects
+/// are configuration data in this slice; production/acquisition/command authorities
+/// consume the resulting capability values in subsequent integration increments.
+/// </summary>
+public sealed class PrimaryLanderSystem
+{
+    private readonly Simulation _simulation;
+    private readonly ConstructionSystem _construction;
+    private readonly SortedDictionary<string, PrimaryLander> _landers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PrimaryLanderModuleDefinition> _definitions = new(StringComparer.Ordinal);
+
+    public PrimaryLanderSystem(Simulation simulation, ConstructionSystem construction)
+    {
+        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+        _construction = construction ?? throw new ArgumentNullException(nameof(construction));
+        if (!construction.IsBoundTo(simulation)) throw new ArgumentException("ConstructionSystem must belong to the same Simulation.", nameof(construction));
+    }
+
+    public IReadOnlyDictionary<string, PrimaryLander> Landers => _landers;
+
+    public void RegisterModuleDefinition(PrimaryLanderModuleDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        if (!_definitions.TryAdd(definition.Id, definition)) throw new InvalidOperationException($"Duplicate primary lander module {definition.Id}.");
+    }
+
+    public PrimaryLander RegisterLander(string id, string facilityId,
+        int baseOutputBatchMultiplier, int baseAcquisitionUnitsPerWorkCycleMultiplier,
+        int baseCommandCapacity, IEnumerable<PrimaryLanderModuleBay> bays)
+    {
+        if (string.IsNullOrWhiteSpace(id) || _landers.ContainsKey(id)) throw new InvalidOperationException($"Primary lander ID {id} is unavailable.");
+        if (baseOutputBatchMultiplier <= 0 || baseAcquisitionUnitsPerWorkCycleMultiplier <= 0 || baseCommandCapacity < 0)
+            throw new ArgumentOutOfRangeException(nameof(baseOutputBatchMultiplier));
+        if (!_simulation.Facilities.TryGetValue(facilityId, out var facility))
+            throw new InvalidOperationException($"Unknown primary lander facility {facilityId}.");
+        var lander = new PrimaryLander(id, facilityId, facility.NodeId, baseOutputBatchMultiplier,
+            baseAcquisitionUnitsPerWorkCycleMultiplier, baseCommandCapacity, bays);
+        _landers.Add(id, lander);
+        return lander;
+    }
+
+    public InstalledPrimaryLanderModule InstallModule(string landerId, string bayId, string moduleId, string constructionProjectId)
+    {
+        var lander = LanderById(landerId);
+        if (!_definitions.TryGetValue(moduleId, out var definition)) throw new InvalidOperationException($"Unknown primary lander module {moduleId}.");
+        if (!_construction.Projects.TryGetValue(constructionProjectId, out var project))
+            throw new InvalidOperationException($"Unknown construction project {constructionProjectId}.");
+        if (project.State != ConstructionProjectState.WorkComplete || !project.IsApproved)
+            throw new InvalidOperationException($"Construction project {constructionProjectId} must be approved and work-complete before module installation.");
+        if (!StringComparer.Ordinal.Equals(project.SiteFacilityId, lander.FacilityId))
+            throw new InvalidOperationException($"Construction project {constructionProjectId} is not located at primary lander facility {lander.FacilityId}.");
+        return lander.Install(bayId, definition, constructionProjectId);
+    }
+
+    public PrimaryLanderCapabilitySnapshot CaptureCapabilities(string landerId)
+    {
+        var lander = LanderById(landerId);
+        var modules = lander.Modules;
+        var output = modules.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Output);
+        var acquisition = modules.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Acquisition);
+        var command = modules.FirstOrDefault(item => item.Axis == PrimaryLanderModuleAxis.Overcommand);
+        var outputDefinition = output is null ? null : _definitions[output.ModuleId];
+        var acquisitionDefinition = acquisition is null ? null : _definitions[acquisition.ModuleId];
+        var commandDefinition = command is null ? null : _definitions[command.ModuleId];
+        return new PrimaryLanderCapabilitySnapshot(lander.Id, lander.FacilityId, lander.NodeId, lander.Revision,
+            checked(lander.BaseOutputBatchMultiplier * (outputDefinition?.OutputBatchMultiplier ?? 1)),
+            checked(lander.BaseAcquisitionUnitsPerWorkCycleMultiplier * (acquisitionDefinition?.AcquisitionUnitsPerWorkCycleMultiplier ?? 1)),
+            checked(lander.BaseCommandCapacity + (commandDefinition?.AdditionalCommandCapacity ?? 0)),
+            Array.AsReadOnly(modules.OrderBy(item => item.Axis).ToArray()));
+    }
+
+    private PrimaryLander LanderById(string id) => _landers.TryGetValue(id, out var lander)
+        ? lander : throw new InvalidOperationException($"Unknown primary lander {id}.");
+}
