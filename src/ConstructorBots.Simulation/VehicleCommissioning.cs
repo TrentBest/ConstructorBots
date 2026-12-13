@@ -144,6 +144,7 @@ public static class VehicleBuildFingerprint
 public sealed partial class Simulation
 {
     private readonly HashSet<string> _consumedVehicleCommissioningReceipts = new(StringComparer.Ordinal);
+    private readonly object _vehicleCommissioningSync = new();
 
     /// <summary>
     /// Adds a vehicle created from an assembly only when a matching passing receipt is supplied.
@@ -166,12 +167,14 @@ public sealed partial class Simulation
             || string.IsNullOrWhiteSpace(receipt.CourseId)
             || string.IsNullOrWhiteSpace(receipt.ReceiptId))
             throw new InvalidOperationException("Commissioning receipt does not match this exact vehicle assembly.");
-        if (_consumedVehicleCommissioningReceipts.Contains(receipt.ReceiptId))
-            throw new InvalidOperationException("Commissioning receipt has already been consumed.");
+        lock (_vehicleCommissioningSync)
+        {
+            if (_consumedVehicleCommissioningReceipts.Contains(receipt.ReceiptId))
+                throw new InvalidOperationException("Commissioning receipt has already been consumed.");
 
-        AddVehicle(vehicle);
-        if (!_consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId))
-            throw new InvalidOperationException("Commissioning receipt was concurrently consumed.");
-        _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{fingerprint}");
+            AddVehicle(vehicle);
+            _consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId);
+            _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{fingerprint}");
+        }
     }
 }
