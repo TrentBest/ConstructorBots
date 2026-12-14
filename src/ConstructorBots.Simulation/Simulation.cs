@@ -516,6 +516,7 @@ public sealed partial class Simulation
     private readonly Dictionary<string, Facility> _facilities = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
     private readonly HashSet<string> _scenarioVehicleIds = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _architectureVehicleIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string NodeId, ResourceSource Source)> _resourceSources = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ResourceAcquisitionJob> _resourceAcquisitionJobs = new(StringComparer.Ordinal);
     private readonly List<string> _events = new();
@@ -601,6 +602,15 @@ public sealed partial class Simulation
     }
 
     internal bool IsScenarioVehicle(string vehicleId) => _scenarioVehicleIds.Contains(vehicleId);
+
+    internal void RegisterArchitectureVehicle(string vehicleId)
+    {
+        if (!_vehicles.ContainsKey(vehicleId))
+            throw new InvalidOperationException($"Unknown architecture vehicle {vehicleId}.");
+        _architectureVehicleIds.Add(vehicleId);
+    }
+
+    internal bool IsArchitectureVehicle(string vehicleId) => _architectureVehicleIds.Contains(vehicleId);
 
     /// <summary>Registers a finite acquisition source at a coordinate-bearing track node.</summary>
     public void RegisterResourceSource(ResourceSource source, string nodeId)
