@@ -71,6 +71,7 @@ public sealed class ConstructionSystem
     private readonly HashSet<string> _relocatingFactories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Fingerprint, ConstructionManufactureBatchReceipt Receipt)> _manufactureBatches = new(StringComparer.Ordinal);
     private readonly HashSet<string> _consumedCommissioningReceipts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _unitFactoryIds = new(StringComparer.Ordinal);
 
     public ConstructionSystem(Simulation simulation) => _simulation = simulation;
     internal bool IsBoundTo(Simulation simulation) => ReferenceEquals(_simulation, simulation);
@@ -106,6 +107,7 @@ public sealed class ConstructionSystem
         foreach (var item in materialCost) factory.Stock.Remove(item.Key, item.Value);
         _simulation.RegisterManufacturedVehicle(vehicle);
         _units.Add(vehicleId, unit);
+        _unitFactoryIds.Add(vehicleId, factoryId);
         _simulation.RecordConstructionEvent($"construction.unit.manufactured:{vehicleId}:{kind}:{factoryId}");
         return unit;
     }
@@ -168,6 +170,7 @@ public sealed class ConstructionSystem
             var vehicle = new Vehicle(id, VehicleRole.General, factory.NodeId, batteryCapacity, cargoCapacity);
             _simulation.RegisterManufacturedVehicle(vehicle);
             _units.Add(id, new ConstructionUnit(id, kind));
+            _unitFactoryIds.Add(id, factoryId);
             _simulation.RecordConstructionEvent($"construction.unit.manufactured:{id}:{kind}:{factoryId}:batch={operationId}");
         }
 
@@ -213,6 +216,9 @@ public sealed class ConstructionSystem
         project.State = ConstructionProjectState.WaitingForEquipment;
         _simulation.RecordConstructionEvent($"construction.project.approved:{project.Id}:design-revision={project.ApprovedDesignPlanRevision}");
     }
+
+    internal string FactoryIdForUnit(string vehicleId) => _unitFactoryIds.TryGetValue(vehicleId, out var id)
+        ? id : throw new InvalidOperationException($"Construction unit {vehicleId} has no factory provenance.");
 
     /// <summary>Begins a route-based commissioning run for a factory-manufactured unit.</summary>
     public ConstructionUnitCommissioningTraversal BeginUnitCommissioning(string vehicleId, IReadOnlyList<string> routeSegmentIds)
@@ -454,9 +460,7 @@ public sealed class ConstructionUnitCommissioningTraversal
         _simulation = simulation;
         _vehicleId = vehicleId;
         var unit = construction.Units[vehicleId];
-        _factoryId = construction.Factories.Values.Single(factory => factory.Id ==
-            simulation.Events.LastOrDefault(value => value.StartsWith($"construction.unit.manufactured:{vehicleId}:{unit.Kind}:", StringComparison.Ordinal))?
-                Split(':').Last()).Id;
+        _factoryId = construction.FactoryIdForUnit(vehicleId);
         _startNodeId = simulation.Vehicles[vehicleId].NodeId;
         _routeSegmentIds = routeSegmentIds.ToArray();
     }
