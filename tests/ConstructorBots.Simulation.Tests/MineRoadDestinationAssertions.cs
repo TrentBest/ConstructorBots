@@ -10,6 +10,9 @@ internal static class MineRoadDestinationAssertions
         simulation.Tracks.AddNode(new TrackNode("mine-node", 0, 0));
         simulation.Tracks.AddNode(new TrackNode("pallet-node", 1, 0));
         simulation.Tracks.AddNode(new TrackNode("warehouse-node", 2, 0));
+        simulation.Tracks.AddNode(new TrackNode("mine-commissioning-node", 3, 0));
+        simulation.Tracks.Add(new TrackSegment("mine-commissioning-out", "mine-node", "mine-commissioning-node", 1));
+        simulation.Tracks.Add(new TrackSegment("mine-commissioning-return", "mine-commissioning-node", "mine-node", 1));
 
         var palletStock = new Inventory();
         var warehouseStock = new Inventory();
@@ -111,6 +114,9 @@ internal static class MineRoadDestinationAssertions
         construction.ManufactureUnit("roadworks-factory", "roadworks-crane", ConstructionUnitKind.Crane,
             batteryCapacity: 20, cargoCapacity: 2,
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
+        var craneReceipt = construction.BeginUnitCommissioning("roadworks-crane",
+            ["mine-commissioning-out", "mine-commissioning-return"]).Complete();
+        construction.CommissionUnit(craneReceipt);
         var project = construction.CreateProject("pave-project", "planned-project-road", "project-mine-site",
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 3);
