@@ -48,6 +48,8 @@ internal static class ConstructionDeliveryOrderAssertions
         construction.ManufactureUnit("project-roadworks", "project-crane", ConstructionUnitKind.Crane,
             batteryCapacity: 20, cargoCapacity: 2,
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
+        var craneReceipt = construction.BeginUnitCommissioning("project-crane", ["source-site", "source-site"]).Complete();
+        construction.CommissionUnit(craneReceipt);
         var project = construction.CreateProject("project-road-paving", "project-road-design", "project-site",
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 2, [ResourceKind.RawOre] = 1 }, workRequired: 3);
