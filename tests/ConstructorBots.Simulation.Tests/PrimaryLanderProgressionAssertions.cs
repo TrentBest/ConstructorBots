@@ -8,6 +8,9 @@ public static class PrimaryLanderProgressionAssertions
     {
         var simulation = new Simulation();
         simulation.Tracks.AddNode(new TrackNode("lander-node", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("lander-commissioning-node", 1, 0));
+        simulation.Tracks.Add(new TrackSegment("lander-commissioning-out", "lander-node", "lander-commissioning-node", 1));
+        simulation.Tracks.Add(new TrackSegment("lander-commissioning-return", "lander-commissioning-node", "lander-node", 1));
         simulation.AddFacility(new Facility("primary-lander-facility", "lander-node", FacilityKind.Warehouse, new Inventory()));
         var starterRefineryStock = new Inventory(capacity: 10);
         starterRefineryStock.Add(ResourceKind.RawOre, 10);
@@ -135,7 +138,11 @@ public static class PrimaryLanderProgressionAssertions
 
         Assert(system.ActiveConstructionBotIds(lander.Id).Count == 0,
             "manufacturing constructor bots does not automatically consume active command slots");
+        AssertThrows<InvalidOperationException>(() => system.AssignConstructionBot(lander.Id, "starter-constructor-base"),
+            "a manufactured but uncommissioned constructor bot cannot receive active command authority");
+        CommissionBot("starter-constructor-base");
         system.AssignConstructionBot(lander.Id, "starter-constructor-base");
+        CommissionBot("starter-constructor-a");
         system.AssignConstructionBot(lander.Id, "starter-constructor-a");
         Assert(system.ActiveConstructionBotIds(lander.Id).SequenceEqual(["starter-constructor-a", "starter-constructor-base"]),
             "active command assignments are tracked in stable vehicle-ID order");
@@ -150,6 +157,7 @@ public static class PrimaryLanderProgressionAssertions
         Assert(system.ReleaseConstructionBot(lander.Id, "starter-constructor-base")
             && !system.ReleaseConstructionBot(lander.Id, "starter-constructor-base"),
             "releasing an active bot returns one slot and repeated release is harmless");
+        CommissionBot("starter-constructor-b");
         system.AssignConstructionBot(lander.Id, "starter-constructor-b");
         Assert(system.ActiveConstructionBotIds(lander.Id).SequenceEqual(["starter-constructor-a", "starter-constructor-b"]),
             "a released command slot can be assigned to another already-manufactured bot");
@@ -243,15 +251,22 @@ public static class PrimaryLanderProgressionAssertions
         Assert(lander.Revision == 3 && final.InstalledModules.Count == 3,
             "rejected module installations leave the lander revision and installed module set unchanged");
 
+        void CommissionBot(string botId)
+        {
+            var receipt = construction.BeginUnitCommissioning(botId,
+                ["lander-commissioning-out", "lander-commissioning-return"]).Complete();
+            construction.CommissionUnit(receipt);
+        }
+
         ConstructionProject CreateProject(string projectId, string botId)
         {
-            var bot = construction.ManufactureUnit("lander-factory", botId, ConstructionUnitKind.ConstructionBot,
+            _ = construction.ManufactureUnit("lander-factory", botId, ConstructionUnitKind.ConstructionBot,
                 batteryCapacity: 10, cargoCapacity: 2,
                 new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 });
+            CommissionBot(botId);
             var project = construction.CreateProject(projectId, "lander-module-plan", "primary-lander-facility",
                 new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.ConstructionBot] = 1 },
                 new Dictionary<ResourceKind, int>(), workRequired: 1);
-            _ = bot;
             return project;
         }
 
