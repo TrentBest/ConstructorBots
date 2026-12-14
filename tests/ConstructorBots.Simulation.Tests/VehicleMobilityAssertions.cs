@@ -98,6 +98,23 @@ internal static class VehicleMobilityAssertions
             || walkerGame.Events.Count != walkerEventCount)
             throw new InvalidOperationException("FAIL: rejected uncommissioned architecture assignment must leave lane ownership and events unchanged.");
 
+        var provingSegments = walkerGame.Tracks.FindRoute("walker-mine", "walker-receiver-node").ToArray();
+        var provingCourse = new VehicleTestDriveCourse("walker-road-proving", VehicleDomain.Ground,
+            requiredCheckpoints: provingSegments.Length * 2, minimumPropulsion: 1, maximumTestLoad: 4);
+        var provingTraversal = new VehicleArchitectureCommissioningTraversal(walkerGame,
+            "walker-constructor", walkerBuild, provingCourse,
+            provingSegments.Concat(provingSegments).ToArray());
+        while (provingTraversal.Status == VehicleTestDriveSessionStatus.Active)
+            provingTraversal.AdvanceNextCheckpoint();
+        if (provingTraversal.Status != VehicleTestDriveSessionStatus.Completed)
+            throw new InvalidOperationException("FAIL: architecture proving route must complete through live simulation movement.");
+        var architectureReceipt = provingTraversal.IssueReceipt();
+        walkerGame.CommissionExistingArchitectureVehicle("walker-constructor", walkerBuild, architectureReceipt);
+        if (!walkerGame.Vehicles["walker-constructor"].IsCommissioned)
+            throw new InvalidOperationException("FAIL: consuming the architecture-bound receipt must commission the traversing vehicle.");
+        walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
+        _ = walkerRoads.BeginDeliveryCycle("walker-lane");
+
         var nonRoadChassis = new VehicleArchitectureResultant("airframe",
             new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
             Array.Empty<VehicleMountedModule>(), 4, 4, 10, 5,
