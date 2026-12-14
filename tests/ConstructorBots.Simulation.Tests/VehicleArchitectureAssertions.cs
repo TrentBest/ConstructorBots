@@ -89,34 +89,29 @@ internal static class VehicleArchitectureAssertions
             AncientCombinationRole.RightLeg, "cross-world-pilot", false));
         Throws(() => AncientWarformAssembly.Combine(crossWorld),
             "commissioned vehicles from different simulation worlds cannot form one warform");
+        var validRelicBuild = RelicBuild(AncientCombinationRole.Core, "fivefold-docking-ring");
         var uncommissionedSimulation = new Simulation();
         uncommissionedSimulation.Tracks.AddNode(new TrackNode("uncommissioned-relic-node", 0, 0));
         uncommissionedSimulation.AddVehicle(new Vehicle("uncommissioned-relic", VehicleRole.Miner,
             "uncommissioned-relic-node", 10, 10));
         Throws(() => new AncientRelicParticipant(uncommissionedSimulation, "uncommissioned-relic",
-            "pilot-uncommissioned", false, build),
+            "pilot-uncommissioned", false, validRelicBuild),
             "a relic design cannot participate until its exact registered vehicle is commissioned");
         Throws(() => new AncientRelicParticipant(new Simulation(),
-            "missing-relic", "pilot-missing", false, build),
+            "missing-relic", "pilot-missing", false, validRelicBuild),
             "a relic participant cannot be attached to an unknown vehicle");
     }
 
     private static AncientRelicParticipant Relic(Simulation simulation, AncientCombinationRole role,
         string player, bool isAi, string dockingInterface = "fivefold-docking-ring")
     {
+        var build = RelicBuild(role, dockingInterface);
         var chassis = new VehicleChassisArchitecture($"relic-{role}", 100, 50, 250,
             new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4, TravelEnvironment.OffRoad),
         [
             new VehicleMountPoint("power", VehicleMountKind.Powertrain, 40, [VehicleModuleKind.Engine]),
             new VehicleMountPoint("dock", VehicleMountKind.Combination, 40, [VehicleModuleKind.CombinationCoupler])
         ], "ancient-fivefold-v1", role);
-        var build = VehicleArchitecture.Assemble(chassis,
-        [
-            new VehicleMountedModule("power", new VehicleModuleDefinition("relic-engine", VehicleModuleKind.Engine,
-                VehicleMountKind.Powertrain, 20, propulsionContribution: 25)),
-            new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
-                VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
-        ]);
         var fixtureId = $"relic-{role}-{simulation.Vehicles.Count}";
         var start = $"{fixtureId}-start";
         var finish = $"{fixtureId}-finish";
@@ -151,6 +146,23 @@ internal static class VehicleArchitectureAssertions
         Check(!simulation.IsArchitectureBuildCommissioned(vehicleId, alteredBuild),
             "a modified relic resultant cannot reuse the commissioned vehicle's original fingerprint");
         return new AncientRelicParticipant(simulation, vehicleId, player, isAi, build);
+    }
+
+    private static VehicleArchitectureResultant RelicBuild(AncientCombinationRole role, string dockingInterface)
+    {
+        var chassis = new VehicleChassisArchitecture($"relic-{role}", 100, 50, 250,
+            new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4, TravelEnvironment.OffRoad),
+        [
+            new VehicleMountPoint("power", VehicleMountKind.Powertrain, 40, [VehicleModuleKind.Engine]),
+            new VehicleMountPoint("dock", VehicleMountKind.Combination, 40, [VehicleModuleKind.CombinationCoupler])
+        ], "ancient-fivefold-v1", role);
+        return VehicleArchitecture.Assemble(chassis,
+        [
+            new VehicleMountedModule("power", new VehicleModuleDefinition("relic-engine", VehicleModuleKind.Engine,
+                VehicleMountKind.Powertrain, 20, propulsionContribution: 25)),
+            new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
+                VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
+        ]);
     }
 
     private static void Check(bool condition, string message)
