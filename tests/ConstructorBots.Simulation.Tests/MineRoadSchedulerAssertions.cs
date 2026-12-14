@@ -13,9 +13,9 @@ internal static class MineRoadSchedulerAssertions
         var palletBStock = new Inventory();
         simulation.AddFacility(new Facility("scheduler-pallet-a", "scheduler-pallet-a", FacilityKind.Pallet, palletAStock));
         simulation.AddFacility(new Facility("scheduler-pallet-b", "scheduler-pallet-b", FacilityKind.Pallet, palletBStock));
-        simulation.AddVehicle(new Vehicle("scheduler-hauler-a", VehicleRole.Miner, "scheduler-mine", 20, 4,
+        simulation.AddScenarioVehicle(new Vehicle("scheduler-hauler-a", VehicleRole.Miner, "scheduler-mine", 20, 4,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling));
-        simulation.AddVehicle(new Vehicle("scheduler-hauler-b", VehicleRole.Miner, "scheduler-mine", 20, 4,
+        simulation.AddScenarioVehicle(new Vehicle("scheduler-hauler-b", VehicleRole.Miner, "scheduler-mine", 20, 4,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling));
 
         var roads = new MineRoadSystem(simulation,
@@ -29,8 +29,8 @@ internal static class MineRoadSchedulerAssertions
         roads.ConnectDestinationRoad("scheduler-lane-b", mine.Id, "scheduler-destination-b", receiverThroughputPerCycle: 4);
         roads.RegisterVehicleProfile("scheduler-hauler-a", new RoadVehicleProfile(4, 1));
         roads.RegisterVehicleProfile("scheduler-hauler-b", new RoadVehicleProfile(4, 1));
-        roads.AssignVehicle("scheduler-lane-a", "scheduler-hauler-a");
-        roads.AssignVehicle("scheduler-lane-b", "scheduler-hauler-b");
+        roads.AssignScenarioVehicle("scheduler-lane-a", "scheduler-hauler-a");
+        roads.AssignScenarioVehicle("scheduler-lane-b", "scheduler-hauler-b");
 
         var tripA = roads.BeginDeliveryCycle("scheduler-lane-a");
         var tripB = roads.BeginDeliveryCycle("scheduler-lane-b");
