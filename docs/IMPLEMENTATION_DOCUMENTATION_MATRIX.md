@@ -1,3 +1,11 @@
+## Latest admission-gate verification — 2026-12-14
+
+At exact development source `16b4b98cbfb15b45df8cb4929fa9a7944649b205`, Simulation [#59858](https://github.com/TrentBest/ConstructorBots/actions/runs/49216559858) passed the .NET 10 deterministic harness on Windows 2025, macOS 15, and Ubuntu 24.04. Pages [#60096](https://github.com/TrentBest/ConstructorBots/actions/runs/49216560096) passed Execution experience validation and packaging. The canonical branch-pair gate and deploy job were skipped on `development`; no public deployment occurred.
+
+The correction routes the Fabrication Yard's authored demonstration through `CreateScenarioConstructionDeliveryOrder`, retaining the explicit fixture boundary rather than weakening production commissioning checks.
+
+**Open admission gap — issue [#30](https://github.com/TrentBest/ConstructorBots/issues/30):** `ConstructionSystem.ManufactureUnit(s)` still registers factory-built equipment through legacy `Simulation.AddVehicle`, and `ConstructionSystem.Advance` still selects project crews without requiring `Vehicle.IsCommissioned`. Factory-manufactured construction equipment therefore does not yet have the provenance-bound commissioning lifecycle required for production duty. Do not claim universal commissioning or unrestricted player garage behavior. This verified source remains a bounded Fabrication Yard scenario, not a persistent open-world RTS.
+
 ## Latest exact-source verification — 2026-12-14
 
 - **Simulation:** [workflow #564](https://github.com/TrentBest/ConstructorBots/actions/runs/49214292803) passed at `e15487a1172a79a960213e08d1918f6773661206` on Ubuntu 24.04, macOS 15, and Windows 2025.
