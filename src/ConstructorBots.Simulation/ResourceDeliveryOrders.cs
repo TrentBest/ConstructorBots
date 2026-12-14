@@ -106,7 +106,7 @@ public sealed partial class Simulation
     {
         var vehicle = VehicleById(vehicleId);
         if (!vehicle.IsCommissioned && !(allowScenarioFixture && IsScenarioVehicle(vehicleId)
-            && !IsArchitectureVehicle(vehicleId)))
+            && !RequiresCommissioning(vehicleId)))
             throw new InvalidOperationException($"Vehicle {vehicleId} must complete simulation-backed test-drive commissioning before resource dispatch.");
         if (string.IsNullOrWhiteSpace(orderId)) throw new ArgumentException("An order ID is required.", nameof(orderId));
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
