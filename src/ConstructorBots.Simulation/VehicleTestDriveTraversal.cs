@@ -59,7 +59,7 @@ public sealed class VehicleTestDriveTraversal
         var observedLoad = _vehicle.CargoCount;
         try
         {
-            _simulation.Move(_vehicle.Id, [_segments[index]]);
+            _simulation.MoveForCommissioning(_vehicle.Id, [_segments[index]]);
         }
         catch (InvalidOperationException)
         {
