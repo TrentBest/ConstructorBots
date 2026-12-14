@@ -312,6 +312,36 @@ internal static class ResourceAcquisitionAssertions
         Throws<ArgumentOutOfRangeException>(() => StorageTraversalProgression.AtLevel(17),
             "unconfigured storage progression levels must fail closed");
 
+        var admissionWorld = new Simulation();
+        admissionWorld.Tracks.AddNode(new TrackNode("admission-source", 0, 0));
+        var admissionVehicle = new Vehicle("uncommissioned-built-miner", VehicleRole.Miner, "admission-source", 20, 8,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection);
+        admissionWorld.AddVehicle(admissionVehicle);
+        admissionWorld.RegisterBuiltVehicle(admissionVehicle.Id);
+        var admissionSourceProfile = new ResourceAcquisitionProfile("admission-loose-ore", ResourceKind.RawOre,
+            ResourceAcquisitionMethod.Gather, ResourceCollectionTool.HandCollection, new ResourceCaptureRate(1, 1));
+        var admissionSource = new ResourceSource(admissionSourceProfile, 5);
+        admissionWorld.RegisterResourceSource(admissionSource, "admission-source");
+        var admissionWarehouse = new Facility("admission-warehouse", "admission-source", FacilityKind.Warehouse, new Inventory(10));
+        admissionWorld.AddFacility(admissionWarehouse);
+        admissionWarehouse.Stock.Add(ResourceKind.RawOre, 2);
+        var admissionMine = new Facility("admission-mine-facility", "admission-source", FacilityKind.Mine, new Inventory(10));
+        admissionWorld.AddFacility(admissionMine);
+        var admissionEvents = admissionWorld.Events.Count;
+        Throws<InvalidOperationException>(() => admissionWorld.AcquireResource(admissionVehicle.Id, admissionSourceProfile.SourceId, 1),
+            "a newly built but uncommissioned vehicle cannot acquire production resources");
+        Throws<InvalidOperationException>(() => admissionWorld.Extract(admissionVehicle.Id, admissionMine.Id, ResourceKind.RawOre, 1),
+            "a newly built but uncommissioned vehicle cannot extract mine resources");
+        Throws<InvalidOperationException>(() => admissionWorld.Load(admissionVehicle.Id, admissionWarehouse.Id, ResourceKind.RawOre, 1),
+            "a newly built but uncommissioned vehicle cannot load production cargo");
+        Throws<InvalidOperationException>(() => admissionWorld.Unload(admissionVehicle.Id, admissionWarehouse.Id, ResourceKind.RawOre, 1),
+            "a newly built but uncommissioned vehicle cannot unload production cargo");
+        if (admissionWorld.Events.Count != admissionEvents
+            || admissionVehicle.CargoCount != 0
+            || admissionWarehouse.Stock.Get(ResourceKind.RawOre) != 2
+            || admissionSource.RemainingStock != 5)
+            throw new InvalidOperationException("Rejected pre-commissioning resource and cargo operations must not mutate world state.");
+
         var projection = CreateProjection();
         var projectedCases = (dynamic[])projection.GetType().GetProperty("cases")!.GetValue(projection)!;
         if (projectedCases.Length != 3)
