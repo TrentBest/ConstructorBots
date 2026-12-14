@@ -132,6 +132,11 @@ internal static class VehicleArchitectureAssertions
         Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint(),
             "each relic vehicle completes its ordered proving route");
         var receipt = traversal.IssueReceipt();
+        var foreignWorld = new Simulation();
+        foreignWorld.Tracks.AddNode(new TrackNode(start, laneOffset, 0));
+        foreignWorld.AddVehicle(new Vehicle(vehicleId, VehicleRole.Miner, start, 10, 10));
+        Throws(() => foreignWorld.CommissionExistingArchitectureVehicle(vehicleId, build, receipt),
+            "an architecture commissioning receipt cannot be replayed in another Simulation world");
         simulation.CommissionExistingArchitectureVehicle(vehicleId, build, receipt);
         Check(simulation.IsArchitectureBuildCommissioned(vehicleId, build),
             "the exact relic architecture fingerprint is retained against its commissioned vehicle");
