@@ -127,7 +127,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
             _status = VehicleTestDriveSessionStatus.Failed;
             return false;
         }
-        try { _simulation.Move(_vehicle.Id, [_segments[index]]); }
+        try { _simulation.MoveForCommissioning(_vehicle.Id, [_segments[index]]); }
         catch (InvalidOperationException)
         {
             _completed++;
