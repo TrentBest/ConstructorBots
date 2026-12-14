@@ -70,6 +70,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
     private readonly VehicleArchitectureResultant _build;
     private readonly VehicleTestDriveCourse _course;
     private readonly IReadOnlyList<string> _segments;
+    private readonly IReadOnlyList<string> _expectedNodes;
     private int _completed;
     private int _maximumLoad;
     private bool _receiptIssued;
@@ -92,6 +93,16 @@ public sealed class VehicleArchitectureCommissioningTraversal
             throw new ArgumentException($"Course {course.Id} requires {course.RequiredCheckpoints} traversal checkpoints; received {segments.Length}.", nameof(orderedSegmentIds));
         _simulation = simulation; _vehicle = vehicle; _build = build; _course = course;
         _segments = Array.AsReadOnly(segments);
+        var expectedNodes = new List<string> { vehicle.NodeId };
+        var cursor = vehicle.NodeId;
+        foreach (var segmentId in segments)
+        {
+            var segment = simulation.Tracks.Segments.SingleOrDefault(item => item.Id == segmentId)
+                ?? throw new InvalidOperationException($"Unknown proving-course segment {segmentId}.");
+            cursor = segment.Other(cursor);
+            expectedNodes.Add(cursor);
+        }
+        _expectedNodes = Array.AsReadOnly(expectedNodes.ToArray());
         _status = build.Propulsion >= course.MinimumPropulsion
             ? VehicleTestDriveSessionStatus.Active : VehicleTestDriveSessionStatus.Failed;
     }
@@ -106,6 +117,11 @@ public sealed class VehicleArchitectureCommissioningTraversal
             throw new InvalidOperationException($"Architecture proving traversal is {_status}.");
         var load = _vehicle.CargoCount;
         var index = _completed;
+        if (_vehicle.NodeId != _expectedNodes[index])
+        {
+            _status = VehicleTestDriveSessionStatus.Failed;
+            return false;
+        }
         try { _simulation.Move(_vehicle.Id, [_segments[index]]); }
         catch (InvalidOperationException)
         {
@@ -114,6 +130,11 @@ public sealed class VehicleArchitectureCommissioningTraversal
             return false;
         }
 
+        if (_vehicle.NodeId != _expectedNodes[index + 1])
+        {
+            _status = VehicleTestDriveSessionStatus.Failed;
+            return false;
+        }
         _maximumLoad = Math.Max(_maximumLoad, load);
         var safe = load <= _course.MaximumTestLoad && load <= _build.PayloadCapacity
             && checked(_build.DryMass + load) <= _build.MaximumGrossMass;
@@ -146,6 +167,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
 public sealed partial class Simulation
 {
     private readonly HashSet<string> _consumedArchitectureCommissioningReceipts = new(StringComparer.Ordinal);
+    private readonly object _architectureCommissioningSync = new();
 
     /// <summary>Commissions the exact registered vehicle after architecture-bound route evidence passes.</summary>
     public void CommissionExistingArchitectureVehicle(string vehicleId,
@@ -153,26 +175,29 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(build);
         ArgumentNullException.ThrowIfNull(receipt);
-        if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
-            throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
-        var fingerprint = VehicleArchitectureFingerprint.Compute(build);
-        if (receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
-            || receipt.ChassisId != build.ChassisId
-            || receipt.Domain != VehicleArchitectureFingerprint.DomainOf(build)
-            || receipt.CompletedCheckpoints <= 0 || string.IsNullOrWhiteSpace(receipt.CourseId)
-            || receipt.MaximumObservedLoad < 0
-            || receipt.MaximumObservedLoad > build.PayloadCapacity
-            || checked(build.DryMass + receipt.MaximumObservedLoad) > build.MaximumGrossMass
-            || string.IsNullOrWhiteSpace(receipt.ReceiptId)
-            || receipt.ReceiptId != VehicleArchitectureCommissioningReceipt.ComputeId(
-                vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad))
-            throw new InvalidOperationException("Architecture commissioning receipt does not match this exact vehicle build and proving lifecycle.");
-        if (_consumedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId))
-            throw new InvalidOperationException("Architecture commissioning receipt has already been consumed.");
-        if (vehicle.IsCommissioned)
-            throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
-        _consumedArchitectureCommissioningReceipts.Add(receipt.ReceiptId);
-        vehicle.IsCommissioned = true;
-        _events.Add($"vehicle.architecture-commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
+        lock (_architectureCommissioningSync)
+        {
+            if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
+                throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
+            var fingerprint = VehicleArchitectureFingerprint.Compute(build);
+            if (receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
+                || receipt.ChassisId != build.ChassisId
+                || receipt.Domain != VehicleArchitectureFingerprint.DomainOf(build)
+                || receipt.CompletedCheckpoints <= 0 || string.IsNullOrWhiteSpace(receipt.CourseId)
+                || receipt.MaximumObservedLoad < 0
+                || receipt.MaximumObservedLoad > build.PayloadCapacity
+                || checked(build.DryMass + receipt.MaximumObservedLoad) > build.MaximumGrossMass
+                || string.IsNullOrWhiteSpace(receipt.ReceiptId)
+                || receipt.ReceiptId != VehicleArchitectureCommissioningReceipt.ComputeId(
+                    vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad))
+                throw new InvalidOperationException("Architecture commissioning receipt does not match this exact vehicle build and proving lifecycle.");
+            if (_consumedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId))
+                throw new InvalidOperationException("Architecture commissioning receipt has already been consumed.");
+            if (vehicle.IsCommissioned)
+                throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
+            _consumedArchitectureCommissioningReceipts.Add(receipt.ReceiptId);
+            vehicle.IsCommissioned = true;
+            _events.Add($"vehicle.architecture-commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
+        }
     }
 }
