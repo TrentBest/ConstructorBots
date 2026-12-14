@@ -291,7 +291,7 @@ public sealed class FabricationYardSession
     {
         if (TryGetOrder(BridgeKitOrderId) is not null)
             throw new InvalidOperationException("The BridgeKit order has already been dispatched in this session.");
-        return _simulation.CreateConstructionDeliveryOrder(
+        return _simulation.CreateScenarioConstructionDeliveryOrder(
             BridgeKitOrderId, _bridgeKitHauler.Id, _bridgeKitSource.Profile.SourceId,
             _construction, ProjectId, quantity: 2);
     }
@@ -300,7 +300,7 @@ public sealed class FabricationYardSession
     {
         if (TryGetOrder(RawOreOrderId) is not null)
             throw new InvalidOperationException("The RawOre order has already been dispatched in this session.");
-        return _simulation.CreateConstructionDeliveryOrder(
+        return _simulation.CreateScenarioConstructionDeliveryOrder(
             RawOreOrderId, _rawOreHauler.Id, _rawOreSource.Profile.SourceId,
             _construction, ProjectId, quantity: 1);
     }
@@ -382,7 +382,7 @@ public sealed class FabricationYardSession
             throw new InvalidOperationException("Authorize the second-lane project before dispatching its materials.");
         if (TryGetOrder(SecondLaneBridgeKitOrderId) is not null)
             throw new InvalidOperationException("The second-lane BridgeKit order has already been dispatched.");
-        return _simulation.CreateConstructionDeliveryOrder(
+        return _simulation.CreateScenarioConstructionDeliveryOrder(
             SecondLaneBridgeKitOrderId, _bridgeKitHauler.Id, _bridgeKitSource.Profile.SourceId,
             _construction, SecondLaneProjectId, quantity: 1);
     }
@@ -393,7 +393,7 @@ public sealed class FabricationYardSession
             throw new InvalidOperationException("Authorize the second-lane project before dispatching its materials.");
         if (TryGetOrder(SecondLaneRawOreOrderId) is not null)
             throw new InvalidOperationException("The second-lane RawOre order has already been dispatched.");
-        return _simulation.CreateConstructionDeliveryOrder(
+        return _simulation.CreateScenarioConstructionDeliveryOrder(
             SecondLaneRawOreOrderId, _rawOreHauler.Id, _rawOreSource.Profile.SourceId,
             _construction, SecondLaneProjectId, quantity: 1);
     }
