@@ -535,6 +535,8 @@ public sealed class MineRoadSystem
         if (!_profiles.TryGetValue(vehicleId, out var profile)) throw new InvalidOperationException($"Vehicle {vehicleId} has no road transport profile.");
         EnsureVehicleMobilityCompatible(lane, profile, vehicleId);
         var vehicle = _simulation.Vehicles[vehicleId];
+        if (_architectures.ContainsKey(vehicleId) && !vehicle.IsCommissioned)
+            throw new InvalidOperationException($"Architecture-built vehicle {vehicleId} must complete simulation-backed test-drive commissioning before mine-road assignment.");
         if (vehicle.NodeId != lane.MineNodeId) throw new InvalidOperationException($"Vehicle {vehicleId} must be staged at mine endpoint {lane.MineNodeId}.");
         lane.AssignedVehicleId = vehicleId;
         _simulation.RecordConstructionEvent($"road.vehicle.assigned:{laneId}:{vehicleId}");
@@ -563,6 +565,8 @@ public sealed class MineRoadSystem
             throw new InvalidOperationException($"Lane {lane.Id} is unavailable while destination {activeDestinationId} is being upgraded.");
 
         var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
+        if (_architectures.ContainsKey(vehicle.Id) && !vehicle.IsCommissioned)
+            throw new InvalidOperationException($"Architecture-built vehicle {vehicle.Id} must be commissioned before beginning mine duties.");
         var profile = _profiles[vehicle.Id];
         EnsureVehicleMobilityCompatible(lane, profile, vehicle.Id);
         var mine = MineById(lane.MineId);
