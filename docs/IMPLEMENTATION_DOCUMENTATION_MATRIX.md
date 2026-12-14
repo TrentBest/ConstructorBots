@@ -1,3 +1,11 @@
+## Architecture-built vehicle commissioning gate — implementation committed, CI pending — 2026-12-14
+
+The mine-road service adapter now fails closed for chassis-architecture vehicles whose `Vehicle.IsCommissioned` state is false. `AssignVehicle` rejects before lane ownership or assignment-event mutation, and `BeginDeliveryCycle` repeats the commissioning check before starting mine work. The walker mobility assertion verifies that an architecture-built but uncommissioned vehicle cannot enter mine service and that rejection leaves lane ownership and the event count unchanged. The legacy profile-registration path remains available for deterministic scenario fixtures; it is not evidence of production commissioning.
+
+This exposed a distinct abstraction gap: `VehicleArchitectureResultant` is the chassis-owned build result used by the mine-road adapter, while the existing proving-course receipt path fingerprints and accepts `VehicleAssemblyResultant`. The two are not interchangeable. [Issue #31](https://github.com/TrentBest/ConstructorBots/issues/31) tracks architecture-resultant fingerprinting, vehicle-bound receipts, simulation-driven proving-course traversal, replay protection, and the positive commissioned mine-duty path. Do not describe architecture-built vehicles as commissioned until that lifecycle is implemented.
+
+The gate and regression are committed on `development` at source `b5e96c169d692bc23f5ff89087bc2273baf82a20`. Simulation [#542](https://github.com/TrentBest/ConstructorBots/actions/runs/49209646166) and Pages [#824](https://github.com/TrentBest/ConstructorBots/actions/runs/49209646394) were queued/pending when this note was written; no pass is claimed. No public Pages deployment, release, or `master` promotion occurred.
+
 ## Primary lander modular progression — simulation and browser acceptance verified — 2026-12-13
 
 `PrimaryLanderSystem` registers landers against existing facilities, captures scenario-defined base capabilities, and installs typed output/acquisition/overcommand modules into compatible bays through approved, work-complete `ConstructionProject` instances using the dedicated `lander.module.installation` archetype. Project reuse is rejected; identical retries are idempotent; accepted installations advance the lander revision.
