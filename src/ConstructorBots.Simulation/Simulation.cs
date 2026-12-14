@@ -601,6 +601,16 @@ public sealed partial class Simulation
         _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}");
     }
 
+    /// <summary>Registers factory-manufactured operational equipment as requiring explicit commissioning.</summary>
+    internal void RegisterManufacturedVehicle(Vehicle vehicle)
+    {
+        ArgumentNullException.ThrowIfNull(vehicle);
+        if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
+        if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
+        _commissioningRequiredVehicleIds.Add(vehicle.Id);
+        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}");
+    }
+
     internal bool IsScenarioVehicle(string vehicleId) => _scenarioVehicleIds.Contains(vehicleId);
 
     internal void RegisterBuiltVehicle(string vehicleId)
