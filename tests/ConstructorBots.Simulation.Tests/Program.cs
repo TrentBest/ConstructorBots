@@ -496,9 +496,22 @@ var bot = construction.ManufactureUnit("constructor-factory", "site-bot-01", Con
 var cranes = Enumerable.Range(1, 2).Select(i => construction.ManufactureUnit("constructor-factory", $"crane-{i:00}", ConstructionUnitKind.Crane, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RefinedAlloy] = 3 })).ToArray();
 var concreteTrucks = Enumerable.Range(1, 6).Select(i => construction.ManufactureUnit("constructor-factory", $"crete-{i:00}", ConstructionUnitKind.ConcreteTruck, 10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RefinedAlloy] = 2 })).ToArray();
 Check(construction.Units.Count == 9 && construction.FactoryById("constructor-factory").Stock[ResourceKind.RawOre] == 18, "construction machinery is manufactured at a factory from explicit inventory rather than spawned for free");
+construction.Advance("foundry-project", 2);
+Check(construction.Units.Values.All(unit => !constructionSimulation.Vehicles[unit.VehicleId].IsCommissioned)
+    && !project.MaterialsCommitted && project.AssignedUnitIds.Count == 0 && project.WorkCompleted == 0,
+    "factory output cannot be assigned to a project or consume materials before route commissioning");
+ConstructionUnitCommissioningReceipt? firstCommissioningReceipt = null;
 foreach (var unit in new[] { bot }.Concat(cranes).Concat(concreteTrucks))
-    constructionSimulation.Move(unit.VehicleId, ["factory-site"]);
-Check(construction.Units.Values.All(unit => constructionSimulation.Vehicles[unit.VehicleId].NodeId == "site"), "manufactured machinery must travel over the operational network to reach the site");
+{
+    var receipt = construction.BeginUnitCommissioning(unit.VehicleId, ["factory-site"]).Complete();
+    construction.CommissionUnit(receipt);
+    firstCommissioningReceipt ??= receipt;
+}
+Check(construction.Units.Values.All(unit => constructionSimulation.Vehicles[unit.VehicleId].IsCommissioned
+    && constructionSimulation.Vehicles[unit.VehicleId].NodeId == "site"),
+    "each manufactured machine must complete its factory-origin route and consume a unit-bound commissioning receipt before site duty");
+Throws<InvalidOperationException>(() => construction.CommissionUnit(firstCommissioningReceipt!),
+    "construction commissioning receipts are one-shot and cannot be replayed");
 construction.Advance("foundry-project", 2);
 Check(project.State == ConstructionProjectState.WaitingForMaterials && project.WorkCompleted == 0 && project.AssignedUnitIds.Count == 0,
     "a fully staffed site still waits for its missing construction materials without reserving the crew");
