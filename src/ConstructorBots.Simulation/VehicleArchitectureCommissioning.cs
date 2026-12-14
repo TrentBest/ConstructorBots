@@ -72,6 +72,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
     private readonly IReadOnlyList<string> _segments;
     private int _completed;
     private int _maximumLoad;
+    private bool _receiptIssued;
     private VehicleTestDriveSessionStatus _status;
 
     public VehicleArchitectureCommissioningTraversal(Simulation simulation, string vehicleId,
@@ -131,6 +132,9 @@ public sealed class VehicleArchitectureCommissioningTraversal
     {
         if (_status != VehicleTestDriveSessionStatus.Completed)
             throw new InvalidOperationException("A passing architecture commissioning receipt requires every proving checkpoint to complete safely.");
+        if (_receiptIssued)
+            throw new InvalidOperationException("This architecture proving traversal has already issued its receipt.");
+        _receiptIssued = true;
         var fingerprint = BuildFingerprint;
         var id = VehicleArchitectureCommissioningReceipt.ComputeId(
             _vehicle.Id, fingerprint, _course.Id, _completed, _maximumLoad);
