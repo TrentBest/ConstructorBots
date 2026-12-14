@@ -13,7 +13,29 @@ public sealed partial class Simulation
         string sourceId,
         ConstructionSystem construction,
         string projectId,
-        int quantity)
+        int quantity) =>
+        CreateConstructionDeliveryOrderCore(orderId, vehicleId, sourceId, construction, projectId, quantity,
+            allowScenarioFixture: false);
+
+    /// <summary>Explicit non-production project dispatch path for deterministic scenario fixtures only.</summary>
+    internal ResourceDeliveryOrderSnapshot CreateScenarioConstructionDeliveryOrder(
+        string orderId,
+        string vehicleId,
+        string sourceId,
+        ConstructionSystem construction,
+        string projectId,
+        int quantity) =>
+        CreateConstructionDeliveryOrderCore(orderId, vehicleId, sourceId, construction, projectId, quantity,
+            allowScenarioFixture: true);
+
+    private ResourceDeliveryOrderSnapshot CreateConstructionDeliveryOrderCore(
+        string orderId,
+        string vehicleId,
+        string sourceId,
+        ConstructionSystem construction,
+        string projectId,
+        int quantity,
+        bool allowScenarioFixture)
     {
         ArgumentNullException.ThrowIfNull(construction);
         if (!construction.IsBoundTo(this))
@@ -52,10 +74,11 @@ public sealed partial class Simulation
                 $"Construction project {projectId} has room for only {uncommittedRequirement} additional {resource} units after site stock and active inbound orders.");
 
         _ = CreateResourceDeliveryOrderCore(orderId, vehicleId, sourceId,
-            project.SiteFacilityId, quantity, allowProjectBoundInbound: true);
+            project.SiteFacilityId, quantity, allowProjectBoundInbound: true, allowScenarioFixture: allowScenarioFixture);
         var accepted = _resourceDeliveryOrders[orderId];
         accepted.ConstructionProjectId = projectId;
         _events.Add($"construction.material.order.bound:{orderId}:{projectId}:{resource}:{quantity}:{project.SiteFacilityId}");
         return accepted.Snapshot();
+    
     }
 }
