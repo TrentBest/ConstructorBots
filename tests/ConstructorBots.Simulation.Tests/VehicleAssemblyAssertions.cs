@@ -125,6 +125,32 @@ internal static class VehicleAssemblyAssertions
             "the exact vehicle that traversed the course enters commissioned state in place");
         Throws(() => provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt),
             "a consumed vehicle-bound receipt cannot be replayed");
+
+        var foreignProvingGround = new Simulation();
+        foreignProvingGround.Tracks.AddNode(new TrackNode("course-start", 0, 0));
+        foreignProvingGround.Tracks.AddNode(new TrackNode("course-east", 1, 0));
+        foreignProvingGround.Tracks.AddNode(new TrackNode("course-north", 1, 1));
+        foreignProvingGround.Tracks.AddNode(new TrackNode("course-finish", 2, 1));
+        foreignProvingGround.Tracks.Add(new TrackSegment("course-leg-1", "course-start", "course-east", 1));
+        foreignProvingGround.Tracks.Add(new TrackSegment("course-leg-2", "course-east", "course-north", 1));
+        foreignProvingGround.Tracks.Add(new TrackSegment("course-leg-3", "course-north", "course-finish", 1));
+        var foreignProvingVehicle = new Vehicle("proving-kart", VehicleRole.General, "course-finish", 10, 10);
+        foreignProvingGround.AddVehicle(foreignProvingVehicle);
+        Throws(() => foreignProvingGround.CommissionExistingVehicle(foreignProvingVehicle.Id, assembly, traversalReceipt),
+            "a route-backed commissioning receipt cannot be replayed into an identically named vehicle in another world");
+        Check(!foreignProvingVehicle.IsCommissioned,
+            "cross-world receipt rejection leaves the foreign vehicle uncommissioned");
+
+        var callerAssertedGround = new Simulation();
+        callerAssertedGround.Tracks.AddNode(new TrackNode("caller-asserted-yard", 0, 0));
+        var callerAssertedBuildReceipt = commissioningReceipt.BindToVehicle("caller-asserted-kart");
+        Throws(() => callerAssertedGround.AddCommissionedVehicle(
+            new Vehicle("caller-asserted-kart", VehicleRole.General, "caller-asserted-yard", 20, 5),
+            assembly, callerAssertedBuildReceipt),
+            "a caller-recorded checkpoint summary cannot substitute for a simulation-traversed commissioning receipt");
+        Check(!callerAssertedGround.Vehicles.ContainsKey("caller-asserted-kart"),
+            "rejected caller-asserted commissioning evidence does not register a vehicle");
+
         Throws(() => new Simulation().AddCommissionedVehicle(
             new Vehicle("stale-kart", VehicleRole.General, "commissioning-yard", 20, 5),
             changedAssembly, traversalReceipt),
