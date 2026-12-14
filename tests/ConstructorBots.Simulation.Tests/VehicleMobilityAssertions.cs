@@ -111,11 +111,46 @@ internal static class VehicleMobilityAssertions
         if (provingTraversal.Status != VehicleTestDriveSessionStatus.Completed)
             throw new InvalidOperationException("FAIL: architecture proving route must complete through live simulation movement.");
         var architectureReceipt = provingTraversal.IssueReceipt();
+        var duplicateIssueRejected = false;
+        try { provingTraversal.IssueReceipt(); }
+        catch (InvalidOperationException) { duplicateIssueRejected = true; }
+        if (!duplicateIssueRejected)
+            throw new InvalidOperationException("FAIL: one proving traversal must issue at most one architecture receipt.");
+
         walkerGame.CommissionExistingArchitectureVehicle("walker-constructor", walkerBuild, architectureReceipt);
         if (!walkerGame.Vehicles["walker-constructor"].IsCommissioned)
             throw new InvalidOperationException("FAIL: consuming the architecture-bound receipt must commission the traversing vehicle.");
+
+        walkerGame.AddVehicle(new Vehicle("walker-spare", VehicleRole.Miner, "walker-mine", 20, 4,
+            VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+        var crossVehicleRejected = false;
+        try { walkerGame.CommissionExistingArchitectureVehicle("walker-spare", walkerBuild, architectureReceipt); }
+        catch (InvalidOperationException) { crossVehicleRejected = true; }
+        if (!crossVehicleRejected || walkerGame.Vehicles["walker-spare"].IsCommissioned)
+            throw new InvalidOperationException("FAIL: an architecture receipt must not commission a different vehicle.");
+
+        var replayRejected = false;
+        try { walkerGame.CommissionExistingArchitectureVehicle("walker-constructor", walkerBuild, architectureReceipt); }
+        catch (InvalidOperationException) { replayRejected = true; }
+        if (!replayRejected)
+            throw new InvalidOperationException("FAIL: a consumed architecture receipt must not be replayed.");
+
+        var staleBuildRejected = false;
+        try
+        {
+            walkerGame.CommissionExistingArchitectureVehicle("walker-constructor",
+                walkerBuild with { Propulsion = walkerBuild.Propulsion + 1 }, architectureReceipt);
+        }
+        catch (InvalidOperationException) { staleBuildRejected = true; }
+        if (!staleBuildRejected || !walkerGame.Vehicles["walker-constructor"].IsCommissioned)
+            throw new InvalidOperationException("FAIL: a receipt for an earlier architecture resultant must not validate against a changed build.");
+
         walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
-        _ = walkerRoads.BeginDeliveryCycle("walker-lane");
+        var delivery = walkerRoads.DeliverCycle("walker-lane");
+        if (delivery.Delivered <= 0
+            || walkerGame.Facilities["walker-receiver"].Stock[ResourceKind.RawOre] != delivery.Delivered
+            || walkerGame.Vehicles["walker-constructor"].NodeId != "walker-mine")
+            throw new InvalidOperationException("FAIL: a commissioned architecture build must complete a mine delivery and return to its mine endpoint.");
 
         var nonRoadChassis = new VehicleArchitectureResultant("airframe",
             new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
