@@ -476,7 +476,7 @@ public sealed class ConstructionUnitCommissioningTraversal
     public ConstructionUnitCommissioningReceipt Complete()
     {
         if (_completed) throw new InvalidOperationException("Construction commissioning traversal has already completed.");
-        _simulation.Move(_vehicleId, _routeSegmentIds);
+        _simulation.MoveForCommissioning(_vehicleId, _routeSegmentIds);
         var destination = _simulation.Vehicles[_vehicleId].NodeId;
         var fingerprint = ConstructionUnitCommissioningReceipt.ComputeFingerprint(
             _vehicleId, _construction.Units[_vehicleId].Kind, _factoryId, _startNodeId, _routeSegmentIds, destination);
