@@ -1,3 +1,11 @@
+## Latest exact-source verification — 2026-12-14
+
+- **Simulation:** [workflow #564](https://github.com/TrentBest/ConstructorBots/actions/runs/49214292803) passed at `e15487a1172a79a960213e08d1918f6773661206` on Ubuntu 24.04, macOS 15, and Windows 2025.
+- **Fabrication Yard Pages artifact:** [workflow #846](https://github.com/TrentBest/ConstructorBots/actions/runs/49214293009) passed static validation, source-derived scenario projection, .NET WebAssembly packaging, live Chromium acceptance of the C# Yard, and artifact upload.
+- **Artifact:** `16718258307`, 20,859,438 bytes, SHA-256 `5141c8d9565006550eb20a05407ed76c4fc752e0fbce8c765b2bc7e1a91a94e2`.
+- **Publication boundary:** branch-pair deployment gate and deploy job were skipped on `development`; no public Pages deployment occurred.
+- **Open integration:** [issue #30](https://github.com/TrentBest/ConstructorBots/issues/30) tracks universal commissioning enforcement. Mine-road admission and generic resource-delivery order admission still need to reject every uncommissioned vehicle, including legacy/scenario registrations. Yard fixture isolation remains part of that work.
+
 ## Architecture-built vehicle commissioning — cross-platform simulation and browser acceptance verified — 2026-12-14
 
 The chassis-owned `VehicleArchitectureResultant` now has its own commissioning lifecycle; it is deliberately not coerced into the distinct `VehicleAssemblyResultant` abstraction.
