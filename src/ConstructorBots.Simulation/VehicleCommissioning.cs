@@ -91,8 +91,9 @@ public sealed class VehicleCommissioningReceipt
 {
     internal VehicleCommissioningReceipt(string receiptId, string buildFingerprint, string chassisId,
         VehicleDomain domain, IReadOnlyList<string> partIds, string courseId,
-        int completedCheckpoints, int maximumObservedLoad, string vehicleId = "")
+        int completedCheckpoints, int maximumObservedLoad, string vehicleId = "", Simulation? simulation = null)
     {
+        Simulation = simulation;
         ReceiptId = receiptId;
         BuildFingerprint = buildFingerprint;
         ChassisId = chassisId;
@@ -113,6 +114,7 @@ public sealed class VehicleCommissioningReceipt
     public int CompletedCheckpoints { get; }
     public int MaximumObservedLoad { get; }
     public string VehicleId { get; }
+    internal Simulation? Simulation { get; }
 
     internal VehicleCommissioningReceipt BindToVehicle(string vehicleId)
     {
@@ -121,7 +123,16 @@ public sealed class VehicleCommissioningReceipt
             throw new InvalidOperationException("This commissioning receipt is already bound to another vehicle.");
         var id = ComputeId(BuildFingerprint, CourseId, CompletedCheckpoints, MaximumObservedLoad, vehicleId);
         return new VehicleCommissioningReceipt(id, BuildFingerprint, ChassisId, Domain, PartIds,
-            CourseId, CompletedCheckpoints, MaximumObservedLoad, vehicleId);
+            CourseId, CompletedCheckpoints, MaximumObservedLoad, vehicleId, Simulation);
+    }
+
+    internal VehicleCommissioningReceipt BindToSimulation(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        if (Simulation is not null && !ReferenceEquals(Simulation, simulation))
+            throw new InvalidOperationException("This commissioning receipt is already bound to another simulation world.");
+        return new VehicleCommissioningReceipt(ReceiptId, BuildFingerprint, ChassisId, Domain, PartIds,
+            CourseId, CompletedCheckpoints, MaximumObservedLoad, VehicleId, simulation);
     }
 
     internal static string ComputeId(string fingerprint, string courseId, int checkpoints, int maximumLoad, string vehicleId = "")
@@ -180,10 +191,11 @@ public sealed partial class Simulation
         }
     }
 
-    private static void ValidateCommissioningReceipt(Vehicle vehicle, VehicleAssemblyResultant assembly, VehicleCommissioningReceipt receipt)
+    private void ValidateCommissioningReceipt(Vehicle vehicle, VehicleAssemblyResultant assembly, VehicleCommissioningReceipt receipt)
     {
         var fingerprint = VehicleBuildFingerprint.Compute(assembly);
-        if (receipt.BuildFingerprint != fingerprint || receipt.ChassisId != assembly.ChassisId
+        if (!ReferenceEquals(receipt.Simulation, this)
+            || receipt.BuildFingerprint != fingerprint || receipt.ChassisId != assembly.ChassisId
             || receipt.Domain != assembly.Domain || !receipt.PartIds.SequenceEqual(assembly.PartIds)
             || receipt.VehicleId != vehicle.Id || receipt.CompletedCheckpoints <= 0
             || string.IsNullOrWhiteSpace(receipt.CourseId) || string.IsNullOrWhiteSpace(receipt.ReceiptId))
