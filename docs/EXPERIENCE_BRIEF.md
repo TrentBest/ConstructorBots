@@ -1,5 +1,14 @@
 # ConstructorBots Repository Experience Brief
 
+## Latest world-bound commissioning verification — 2026-12-14
+
+At exact development source `c385faf6f203a83e9b16bbce166c0cd4c9cedc5b`, Simulation workflow [#49221834653](https://github.com/TrentBest/ConstructorBots/actions/runs/49221834653) passed the .NET 10 deterministic assertion harness on Ubuntu 24.04, macOS 15, and Windows 2025. Pages workflow [#49221834942](https://github.com/TrentBest/ConstructorBots/actions/runs/49221834942) passed static experience validation, source-derived scenario projection, WebAssembly packaging, live Chromium acceptance of the C# Fabrication Yard, and artifact upload. Artifact [16720304698](https://github.com/TrentBest/ConstructorBots/actions/runs/49221834942/artifacts/16720304698) is 20,865,936 bytes (SHA-256 `84fe892b9a5b64fd6748a5ecd5e87f2ec2c42de70a70f334417389bf9ea496d4`). The canonical branch-pair deployment gate and deploy job were skipped on `development`; this is a validated artifact, not a public Pages deployment.
+
+The commissioning authority now binds evidence to its originating simulation world. `VehicleTestDriveTraversal` binds its receipt to the exact Simulation; `CommissionExistingVehicle` and `AddCommissionedVehicle` reject unbound caller-recorded checkpoint summaries and receipts from another world. Factory construction-unit receipts likewise retain their originating Simulation, and `ConstructionSystem.CommissionUnit` rejects an otherwise identifier-matching receipt from a foreign world. Regression assertions verify rejection leaves vehicles unregistered/uncommissioned and world state untouched. These are deterministic in-simulation proving rules, not Physics certification.
+
+**Remaining boundary — issue [#30](https://github.com/TrentBest/ConstructorBots/issues/30):** continue the cross-domain operational-admission audit and player-facing garage. Air/water commissioning still requires domain-specific movement simulations; the current route-backed architecture traversal is explicitly ground-only. StoryBuilder retains narrative and destination authority. No release, master promotion, branch deletion, or public Pages deployment occurred.
+
+
 **Coordination state:** Candidate  
 **Experience identity:** Execution / Fabrication Yard — Construction & Logistics Simulation  
 **Owner:** ConstructorBots  
