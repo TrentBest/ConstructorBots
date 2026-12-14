@@ -85,13 +85,18 @@ internal static class VehicleMobilityAssertions
             new RoadVehicleProfile(walkerBuild.DryMass, 1,
                 new VehicleMobilityProfile(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
             walkerBuild);
-        walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
-        var walkerTrip = walkerRoads.BeginDeliveryCycle("walker-lane");
-        if (walkerTrip.Delivered != 3)
-            throw new InvalidOperationException("FAIL: a commissioned bipedal chassis with explicit walking interface and mounted drill/cargo transactors can accept a bounded mine delivery duty.");
-        walkerRoads.AdvanceLane("walker-lane", walkerTrip.TravelTicks);
-        if (walkerGame.Facilities["walker-receiver"].Stock[ResourceKind.RawOre] != 3)
-            throw new InvalidOperationException("FAIL: the commissioned walking chassis completes the existing outbound/return mine delivery cycle.");
+        var walkerEventCount = walkerGame.Events.Count;
+        try
+        {
+            walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
+            throw new InvalidOperationException("FAIL: an architecture-built vehicle must not enter mine service before simulation-backed commissioning.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("must complete simulation-backed test-drive commissioning", StringComparison.Ordinal))
+        {
+        }
+        if (walkerRoads.Lanes["walker-lane"].AssignedVehicleId is not null
+            || walkerGame.Events.Count != walkerEventCount)
+            throw new InvalidOperationException("FAIL: rejected uncommissioned architecture assignment must leave lane ownership and events unchanged.");
 
         var nonRoadChassis = new VehicleArchitectureResultant("airframe",
             new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
