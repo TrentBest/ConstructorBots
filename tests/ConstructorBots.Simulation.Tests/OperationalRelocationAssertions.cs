@@ -41,7 +41,7 @@ internal static class OperationalRelocationAssertions
             || palletStock[ResourceKind.RawOre] != 7)
             throw new InvalidOperationException("A receiver facility must remain at its source while its relocation work is pending.");
 
-        Throws<InvalidOperationException>(() => roads.AssignVehicle("mine-lane", hauler.Id),
+        Throws<InvalidOperationException>(() => roads.AssignScenarioVehicle("mine-lane", hauler.Id),
             "connected road lanes cannot accept a hauler during facility relocation");
         Throws<InvalidOperationException>(() => simulation.UnloadCargo(hauler.Id, "pallet",
             CargoManifest.Single(ResourceKind.RawOre, 1)),
@@ -62,7 +62,7 @@ internal static class OperationalRelocationAssertions
             || simulation.Vehicles[hauler.Id].NodeId != "mine")
             throw new InvalidOperationException("Completed facility relocation must preserve inventory, keep vehicles in place, and rebind its typed road destination.");
 
-        roads.AssignVehicle("mine-lane", hauler.Id);
+        roads.AssignScenarioVehicle("mine-lane", hauler.Id);
         var trip = roads.BeginDeliveryCycle("mine-lane");
         if (trip.TransferPointId != "pallet")
             throw new InvalidOperationException("The relocated pallet remains the mine-road receiver.");
