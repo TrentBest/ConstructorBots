@@ -87,6 +87,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
         ArgumentNullException.ThrowIfNull(orderedSegmentIds);
         if (!simulation.Vehicles.TryGetValue(vehicleId, out var vehicle))
             throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
+        simulation.RegisterBuiltVehicle(vehicleId);
         var buildDomain = VehicleArchitectureFingerprint.DomainOf(build);
         if (buildDomain != VehicleDomain.Ground)
             throw new InvalidOperationException("The current Simulation.Move proving route supports ground architecture only; air and water commissioning require their domain-specific movement simulations.");
