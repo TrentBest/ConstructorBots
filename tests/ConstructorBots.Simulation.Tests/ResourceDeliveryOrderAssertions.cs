@@ -58,17 +58,24 @@ internal static class ResourceDeliveryOrderAssertions
         var vehicle = new Vehicle("order-hauler", VehicleRole.Transfer, "order-yard",
             batteryCapacity: 20, cargoCapacity: 8,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        simulation.AddVehicle(vehicle);
+        simulation.AddScenarioVehicle(vehicle);
 
-        var accepted = simulation.CreateResourceDeliveryOrder(
-            "order-0001", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 5);
+        var eventCountBeforeRejectedDispatch = simulation.Events.Count;
         Throws<InvalidOperationException>(() => simulation.CreateResourceDeliveryOrder(
+            "uncommissioned-order", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 1),
+            "production dispatch must reject a legacy scenario vehicle before accepting an order");
+        Check(simulation.Events.Count == eventCountBeforeRejectedDispatch,
+            "rejected uncommissioned dispatch must not mutate the event ledger");
+        
+        var accepted = simulation.CreateScenarioResourceDeliveryOrder(
+            "order-0001", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 5);
+        Throws<InvalidOperationException>(() => simulation.CreateScenarioResourceDeliveryOrder(
             "overlapping-order", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 1),
             "one vehicle cannot accept overlapping delivery orders against the same mutable world state");
         Check(accepted.Status == ResourceDeliveryOrderStatus.Accepted
             && accepted.PlannedQuantity == 5 && accepted.ReturnNodeId == "order-yard",
             "order acceptance must snapshot the exact quantity and original return node");
-        Throws<InvalidOperationException>(() => simulation.CreateResourceDeliveryOrder(
+        Throws<InvalidOperationException>(() => simulation.CreateScenarioResourceDeliveryOrder(
             "order-0001", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 5),
             "an order ID cannot be accepted twice");
 
@@ -135,7 +142,7 @@ internal static class ResourceDeliveryOrderAssertions
             }
         };
 
-        var nextOrder = simulation.CreateResourceDeliveryOrder(
+        var nextOrder = simulation.CreateScenarioResourceDeliveryOrder(
             "order-0002", vehicle.Id, source.Profile.SourceId, "order-warehouse", quantity: 5);
         var nextOutbound = simulation.AdvanceResourceDeliveryOrder("order-0002", "next-outbound");
         var nextCapture = simulation.AdvanceResourceDeliveryOrder("order-0002", "next-capture");
@@ -165,8 +172,8 @@ internal static class ResourceDeliveryOrderAssertions
         junction.RegisterResourceSource(new ResourceSource(profile, 10), "junction-source");
         var junctionVehicle = new Vehicle("junction-hauler", VehicleRole.Transfer, "junction-start",
             20, 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        junction.AddVehicle(junctionVehicle);
-        var junctionOrder = junction.CreateResourceDeliveryOrder(
+        junction.AddScenarioVehicle(junctionVehicle);
+        var junctionOrder = junction.CreateScenarioResourceDeliveryOrder(
             "junction-order", "junction-hauler", "order-deposit", "junction-receiver-facility", 5);
         var junctionSnapshots = new List<ResourceDeliveryOrderSnapshot>();
         for (var operation = 1; operation <= 30 && junctionOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
@@ -219,8 +226,8 @@ internal static class ResourceDeliveryOrderAssertions
         interrupted.RegisterResourceSource(interruptedSource, "interrupt-source");
         var interruptedVehicle = new Vehicle("interrupt-hauler", VehicleRole.Transfer, "interrupt-start",
             20, 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        interrupted.AddVehicle(interruptedVehicle);
-        var interruptedOrder = interrupted.CreateResourceDeliveryOrder(
+        interrupted.AddScenarioVehicle(interruptedVehicle);
+        var interruptedOrder = interrupted.CreateScenarioResourceDeliveryOrder(
             "interrupt-order", interruptedVehicle.Id, profile.SourceId, "interrupt-receiver-facility", 5);
         interruptedOrder = interrupted.AdvanceResourceDeliveryOrder("interrupt-order", "interrupt-outbound");
         interruptedOrder = interrupted.AdvanceResourceDeliveryOrder("interrupt-order", "interrupt-acquire-1");
@@ -374,13 +381,13 @@ internal static class ResourceDeliveryOrderAssertions
         blocked.RegisterResourceSource(new ResourceSource(profile, 5), "blocked-mine");
         var blockedVehicle = new Vehicle("blocked-hauler", VehicleRole.Transfer, "blocked-yard",
             20, 5, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        blocked.AddVehicle(blockedVehicle);
+        blocked.AddScenarioVehicle(blockedVehicle);
         var capacityCompetitor = new Vehicle("blocked-hauler-2", VehicleRole.Transfer, "blocked-yard",
             20, 5, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        blocked.AddVehicle(capacityCompetitor);
-        blocked.CreateResourceDeliveryOrder("blocked-order", blockedVehicle.Id,
+        blocked.AddScenarioVehicle(capacityCompetitor);
+        blocked.CreateScenarioResourceDeliveryOrder("blocked-order", blockedVehicle.Id,
             "order-deposit", constrainedReceiver.Id, quantity: 5);
-        Throws<InvalidOperationException>(() => blocked.CreateResourceDeliveryOrder(
+        Throws<InvalidOperationException>(() => blocked.CreateScenarioResourceDeliveryOrder(
             "blocked-overbooked-order", capacityCompetitor.Id, "order-deposit",
             constrainedReceiver.Id, quantity: 1),
             "active inbound orders must reserve finite receiver capacity before a second vehicle is dispatched");
