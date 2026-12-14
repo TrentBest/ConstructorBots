@@ -243,10 +243,10 @@ public sealed class ConstructionSystem
             || !StringComparer.Ordinal.Equals(vehicle.NodeId, receipt.DestinationNodeId)
             || receipt.RouteSegmentIds.Count == 0)
             throw new InvalidOperationException("Construction commissioning receipt is stale or does not match the manufactured unit's current identity and route.");
-        if (!_consumedCommissioningReceipts.Add(receipt.Fingerprint))
-            throw new InvalidOperationException("Construction commissioning receipt has already been consumed.");
         if (vehicle.IsCommissioned)
             throw new InvalidOperationException($"Construction unit {receipt.VehicleId} is already commissioned.");
+        if (!_consumedCommissioningReceipts.Add(receipt.Fingerprint))
+            throw new InvalidOperationException("Construction commissioning receipt has already been consumed.");
         vehicle.IsCommissioned = true;
         _simulation.RecordConstructionEvent($"construction.unit.commissioned:{receipt.VehicleId}:{unit.Kind}:{factory.Id}:route={string.Join(",", receipt.RouteSegmentIds)}:destination={receipt.DestinationNodeId}");
     }
