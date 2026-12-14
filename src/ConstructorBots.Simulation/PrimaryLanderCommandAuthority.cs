@@ -27,6 +27,8 @@ public sealed class PrimaryLanderCommandAuthority
         if (!_construction.Units.TryGetValue(vehicleId, out var unit)
             || unit.Kind != ConstructionUnitKind.ConstructionBot)
             throw new InvalidOperationException($"Vehicle {vehicleId} is not a registered construction bot.");
+        if (!_construction.IsUnitCommissioned(vehicleId))
+            throw new InvalidOperationException($"Construction bot {vehicleId} must be commissioned before receiving active command authority.");
         if (_activeVehicleIds.Count >= activeCapacity)
             throw new InvalidOperationException($"Active construction-bot command capacity {activeCapacity} is full.");
 
