@@ -27,7 +27,7 @@ internal static class MineRoadReconfigurationAssertions
         if (project.State != MineRoadReconfigurationState.Planned || !lane.IsReconfiguring
             || lane.TransferPointId != "old-dump" || lane.TransferNodeId != "old-transfer")
             throw new InvalidOperationException("Road reconfiguration must reserve an idle lane while preserving its original endpoint.");
-        Throws<InvalidOperationException>(() => roads.AssignVehicle("mine-lane", vehicle.Id),
+        Throws<InvalidOperationException>(() => roads.AssignScenarioVehicle("mine-lane", vehicle.Id),
             "a lane cannot accept a vehicle while its endpoint is being rebuilt");
 
         roads.AdvanceReconfiguration(project.Id, 1);
@@ -43,7 +43,7 @@ internal static class MineRoadReconfigurationAssertions
         if (!simulation.Events.Any(item => item.Contains("materials=none", StringComparison.Ordinal)))
             throw new InvalidOperationException("Road reconfiguration must record its work-only, no-material cost model.");
 
-        roads.AssignVehicle("mine-lane", vehicle.Id);
+        roads.AssignScenarioVehicle("mine-lane", vehicle.Id);
         var trip = roads.BeginDeliveryCycle("mine-lane");
         if (trip.TransferPointId != "new-pallet")
             throw new InvalidOperationException("Subsequent mine delivery must use the newly configured transfer endpoint.");
