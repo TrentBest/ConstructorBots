@@ -223,6 +223,7 @@ public sealed class MineRoadSystem
     private readonly SortedDictionary<string, MineRoadReconfigurationProject> _reconfigurations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RoadVehicleProfile> _profiles = new(StringComparer.Ordinal);
     private readonly Dictionary<string, VehicleArchitectureResultant> _architectures = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _scenarioVehicleAssignments = new(StringComparer.Ordinal);
 
     private readonly RoadClassSpecification _dirt;
     private readonly RoadClassSpecification _paved;
@@ -525,7 +526,20 @@ public sealed class MineRoadSystem
         }
     }
 
-    public void AssignVehicle(string laneId, string vehicleId)
+    /// <summary>Assigns a production vehicle only after its matching test-drive receipt has been consumed.</summary>
+    public void AssignVehicle(string laneId, string vehicleId) =>
+        AssignVehicleCore(laneId, vehicleId, allowScenarioFixture: false);
+
+    /// <summary>Explicit fixture-only assignment for a registered scenario vehicle; never production dispatch.</summary>
+    internal void AssignScenarioVehicle(string laneId, string vehicleId)
+    {
+        if (!_simulation.IsScenarioVehicle(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} is not registered as a scenario fixture.");
+        AssignVehicleCore(laneId, vehicleId, allowScenarioFixture: true);
+        _scenarioVehicleAssignments.Add(vehicleId);
+    }
+
+    private void AssignVehicleCore(string laneId, string vehicleId, bool allowScenarioFixture)
     {
         var lane = LaneById(laneId);
         if (lane.IsUpgrading || lane.IsReconfiguring) throw new InvalidOperationException($"Lane {laneId} is unavailable during upgrade or reconfiguration.");
@@ -534,12 +548,13 @@ public sealed class MineRoadSystem
             throw new InvalidOperationException($"Vehicle {vehicleId} is already assigned to a mine-road lane.");
         if (!_profiles.TryGetValue(vehicleId, out var profile)) throw new InvalidOperationException($"Vehicle {vehicleId} has no road transport profile.");
         EnsureVehicleMobilityCompatible(lane, profile, vehicleId);
-        var vehicle = _simulation.Vehicles[vehicleId];
-        if (_architectures.ContainsKey(vehicleId) && !vehicle.IsCommissioned)
-            throw new InvalidOperationException($"Architecture-built vehicle {vehicleId} must complete simulation-backed test-drive commissioning before mine-road assignment.");
+        if (!_simulation.Vehicles.TryGetValue(vehicleId, out var vehicle))
+            throw new InvalidOperationException($"Unknown vehicle {vehicleId}.");
+        if (!vehicle.IsCommissioned && !(allowScenarioFixture && _simulation.IsScenarioVehicle(vehicleId)))
+            throw new InvalidOperationException($"Vehicle {vehicleId} must complete simulation-backed test-drive commissioning before mine-road assignment.");
         if (vehicle.NodeId != lane.MineNodeId) throw new InvalidOperationException($"Vehicle {vehicleId} must be staged at mine endpoint {lane.MineNodeId}.");
         lane.AssignedVehicleId = vehicleId;
-        _simulation.RecordConstructionEvent($"road.vehicle.assigned:{laneId}:{vehicleId}");
+        _simulation.RecordConstructionEvent($"road.vehicle.assigned:{laneId}:{vehicleId}:scenario={allowScenarioFixture}");
     }
 
     public void ReleaseVehicle(string laneId)
@@ -565,8 +580,8 @@ public sealed class MineRoadSystem
             throw new InvalidOperationException($"Lane {lane.Id} is unavailable while destination {activeDestinationId} is being upgraded.");
 
         var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
-        if (_architectures.ContainsKey(vehicle.Id) && !vehicle.IsCommissioned)
-            throw new InvalidOperationException($"Architecture-built vehicle {vehicle.Id} must be commissioned before beginning mine duties.");
+        if (!vehicle.IsCommissioned && !_scenarioVehicleAssignments.Contains(vehicle.Id))
+            throw new InvalidOperationException($"Vehicle {vehicle.Id} must be commissioned before beginning mine duties.");
         var profile = _profiles[vehicle.Id];
         EnsureVehicleMobilityCompatible(lane, profile, vehicle.Id);
         var mine = MineById(lane.MineId);
