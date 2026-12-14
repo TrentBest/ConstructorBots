@@ -202,10 +202,10 @@ public sealed class FabricationYardSession
             batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
         _secondServiceHauler = new Vehicle("yard-service-hauler-2", VehicleRole.Transfer, "construction-site",
             batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        _simulation.AddVehicle(_bridgeKitHauler);
-        _simulation.AddVehicle(_rawOreHauler);
-        _simulation.AddVehicle(_serviceHauler);
-        _simulation.AddVehicle(_secondServiceHauler);
+        _simulation.AddScenarioVehicle(_bridgeKitHauler);
+        _simulation.AddScenarioVehicle(_rawOreHauler);
+        _simulation.AddScenarioVehicle(_serviceHauler);
+        _simulation.AddScenarioVehicle(_secondServiceHauler);
     }
 
     /// <summary>
@@ -334,7 +334,7 @@ public sealed class FabricationYardSession
         if (_serviceHaulerAssigned)
             throw new InvalidOperationException("The service hauler is already assigned.");
         _roads.RegisterVehicleProfile(_serviceHauler.Id, new RoadVehicleProfile(emptyWeight: 10, weightPerCargoUnit: 2));
-        _roads.AssignVehicle(lane.Id, _serviceHauler.Id);
+        _roads.AssignScenarioVehicle(lane.Id, _serviceHauler.Id);
         _serviceHaulerAssigned = true;
     }
 
@@ -423,7 +423,7 @@ public sealed class FabricationYardSession
         if (_secondServiceHaulerAssigned)
             throw new InvalidOperationException("The second service hauler is already assigned.");
         _roads.RegisterVehicleProfile(_secondServiceHauler.Id, new RoadVehicleProfile(emptyWeight: 10, weightPerCargoUnit: 2));
-        _roads.AssignVehicle(lane.Id, _secondServiceHauler.Id);
+        _roads.AssignScenarioVehicle(lane.Id, _secondServiceHauler.Id);
         _secondServiceHaulerAssigned = true;
     }
 
