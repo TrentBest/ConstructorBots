@@ -19,9 +19,9 @@ internal static class MineRoadDestinationAssertions
         simulation.AddFacility(new Facility("warehouse-facility", "warehouse-node", FacilityKind.Warehouse, warehouseStock));
         simulation.AddFacility(new Facility("upgrade-stock", "warehouse-node", FacilityKind.Warehouse, upgradeStock));
 
-        simulation.AddVehicle(new Vehicle("pallet-hauler", VehicleRole.Miner, "mine-node", 20, 20,
+        simulation.AddScenarioVehicle(new Vehicle("pallet-hauler", VehicleRole.Miner, "mine-node", 20, 20,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling));
-        simulation.AddVehicle(new Vehicle("warehouse-hauler", VehicleRole.Miner, "mine-node", 20, 20,
+        simulation.AddScenarioVehicle(new Vehicle("warehouse-hauler", VehicleRole.Miner, "mine-node", 20, 20,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling));
 
         var roads = new MineRoadSystem(simulation,
@@ -43,8 +43,8 @@ internal static class MineRoadDestinationAssertions
         }
         roads.RegisterVehicleProfile("pallet-hauler", new RoadVehicleProfile(4, 1));
         roads.RegisterVehicleProfile("warehouse-hauler", new RoadVehicleProfile(4, 1));
-        roads.AssignVehicle("pallet-lane", "pallet-hauler");
-        roads.AssignVehicle("warehouse-lane", "warehouse-hauler");
+        roads.AssignScenarioVehicle("pallet-lane", "pallet-hauler");
+        roads.AssignScenarioVehicle("warehouse-lane", "warehouse-hauler");
 
         var palletTrip = roads.BeginDeliveryCycle("pallet-lane");
         roads.AdvanceLane("pallet-lane", palletTrip.TravelTicks);
@@ -80,7 +80,7 @@ internal static class MineRoadDestinationAssertions
         roads.ReleaseVehicle("warehouse-lane");
         roads.BeginPavementUpgrade("warehouse-lane", "upgrade-stock", ResourceKind.BridgeKit, materialCost: 1, workRequired: 1);
         roads.AdvancePavementUpgrade("warehouse-lane", 1);
-        roads.AssignVehicle("warehouse-lane", "warehouse-hauler");
+        roads.AssignScenarioVehicle("warehouse-lane", "warehouse-hauler");
         var warehouseTrip = roads.BeginDeliveryCycle("warehouse-lane");
         roads.AdvanceLane("warehouse-lane", warehouseTrip.TravelTicks);
         if (warehouseStock[ResourceKind.RawOre] != 8 || warehouseTrip.Stage != MineDeliveryStage.Completed)
