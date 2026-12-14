@@ -170,6 +170,20 @@ public sealed class VehicleArchitectureCommissioningTraversal
 public sealed partial class Simulation
 {
     private readonly HashSet<string> _consumedArchitectureCommissioningReceipts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _architectureCommissionedBuildFingerprints = new(StringComparer.Ordinal);
+
+    /// <summary>Returns true only when this registered vehicle was commissioned against this exact architecture build.</summary>
+    public bool IsArchitectureBuildCommissioned(string vehicleId, VehicleArchitectureResultant build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        lock (_vehicleCommissioningSync)
+        {
+            return _vehicles.TryGetValue(vehicleId, out var vehicle)
+                && vehicle.IsCommissioned
+                && _architectureCommissionedBuildFingerprints.TryGetValue(vehicleId, out var fingerprint)
+                && StringComparer.Ordinal.Equals(fingerprint, VehicleArchitectureFingerprint.Compute(build));
+        }
+    }
 
     /// <summary>Commissions the exact registered vehicle after architecture-bound route evidence passes.</summary>
     public void CommissionExistingArchitectureVehicle(string vehicleId,
@@ -198,6 +212,7 @@ public sealed partial class Simulation
             if (vehicle.IsCommissioned)
                 throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
             _consumedArchitectureCommissioningReceipts.Add(receipt.ReceiptId);
+            _architectureCommissionedBuildFingerprints[vehicle.Id] = fingerprint;
             vehicle.IsCommissioned = true;
             _events.Add($"vehicle.architecture-commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
         }
