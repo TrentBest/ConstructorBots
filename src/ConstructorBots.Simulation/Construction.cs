@@ -237,7 +237,8 @@ public sealed class ConstructionSystem
             throw new InvalidOperationException("Construction commissioning receipt references an unknown unit or factory.");
         var expected = ConstructionUnitCommissioningReceipt.ComputeFingerprint(
             receipt.VehicleId, unit.Kind, factory.Id, receipt.StartNodeId, receipt.RouteSegmentIds, receipt.DestinationNodeId);
-        if (!StringComparer.Ordinal.Equals(receipt.Fingerprint, expected)
+        if (!StringComparer.Ordinal.Equals(_unitFactoryIds[receipt.VehicleId], receipt.FactoryId)
+            || !StringComparer.Ordinal.Equals(receipt.Fingerprint, expected)
             || !StringComparer.Ordinal.Equals(factory.NodeId, receipt.StartNodeId)
             || !StringComparer.Ordinal.Equals(vehicle.NodeId, receipt.DestinationNodeId)
             || receipt.RouteSegmentIds.Count == 0)
@@ -462,7 +463,7 @@ public sealed class ConstructionUnitCommissioningTraversal
         var unit = construction.Units[vehicleId];
         _factoryId = construction.FactoryIdForUnit(vehicleId);
         _startNodeId = simulation.Vehicles[vehicleId].NodeId;
-        if (!StringComparer.Ordinal.Equals(_startNodeId, _factoryId is null ? _startNodeId : construction.FactoryById(_factoryId).NodeId))
+        if (!StringComparer.Ordinal.Equals(_startNodeId, construction.FactoryById(_factoryId).NodeId))
             throw new InvalidOperationException($"Construction unit {vehicleId} must begin commissioning at its manufacturing factory.");
         _routeSegmentIds = routeSegmentIds.ToArray();
     }
