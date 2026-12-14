@@ -73,6 +73,8 @@ internal static class VehicleArchitectureAssertions
             && warform.Participants.Select(x => x.VehicleId).Distinct(StringComparer.Ordinal).Count() == 5
             && warform.Participants.All(x => !string.IsNullOrWhiteSpace(x.BuildFingerprint)),
             "five independently commissioned and fingerprint-bound relic vehicles combine, with AI counted as players");
+        Throws(() => AncientWarformAssembly.Combine(participants.Take(4).Append(participants[0])),
+            "one commissioned vehicle cannot occupy two relic stations");
 
         Throws(() => AncientWarformAssembly.Combine(participants.Take(4)),
             "four participants cannot complete the five-part relic form");
@@ -128,6 +130,10 @@ internal static class VehicleArchitectureAssertions
         Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint(),
             "each relic vehicle completes its ordered proving route");
         var receipt = traversal.IssueReceipt();
+        var crossVehicleId = $"{fixtureId}-cross-vehicle";
+        simulation.AddVehicle(new Vehicle(crossVehicleId, VehicleRole.Miner, start, 10, 10));
+        Throws(() => simulation.CommissionExistingArchitectureVehicle(crossVehicleId, build, receipt),
+            "an architecture receipt cannot be consumed by another vehicle in the same Simulation world");
         var foreignWorld = new Simulation();
         foreignWorld.Tracks.AddNode(new TrackNode(start, laneOffset, 0));
         foreignWorld.AddVehicle(new Vehicle(vehicleId, VehicleRole.Miner, start, 10, 10));
