@@ -151,13 +151,13 @@ public static class PrimaryLanderProgressionAssertions
             "one manufactured construction bot cannot be actively commanded by two different landers");
         Assert(system.ActiveConstructionBotIds(secondLander.Id).Count == 0,
             "a rejected cross-lander assignment leaves the second lander's roster unchanged");
+        CommissionBot("starter-constructor-b");
         AssertThrows<InvalidOperationException>(
             () => system.AssignConstructionBot(lander.Id, "starter-constructor-b"),
-            "the base command ceiling rejects a third active bot even when it has been manufactured");
+            "the base command ceiling rejects a third commissioned active bot even when it has been manufactured");
         Assert(system.ReleaseConstructionBot(lander.Id, "starter-constructor-base")
             && !system.ReleaseConstructionBot(lander.Id, "starter-constructor-base"),
             "releasing an active bot returns one slot and repeated release is harmless");
-        CommissionBot("starter-constructor-b");
         system.AssignConstructionBot(lander.Id, "starter-constructor-b");
         Assert(system.ActiveConstructionBotIds(lander.Id).SequenceEqual(["starter-constructor-a", "starter-constructor-b"]),
             "a released command slot can be assigned to another already-manufactured bot");
