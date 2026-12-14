@@ -622,6 +622,13 @@ public sealed partial class Simulation
 
     internal bool RequiresCommissioning(string vehicleId) => _commissioningRequiredVehicleIds.Contains(vehicleId);
 
+    /// <summary>Prevents newly built operational vehicles from using production resource and cargo services before commissioning.</summary>
+    private void EnsureVehicleCommissionedForOperations(Vehicle vehicle)
+    {
+        if (_commissioningRequiredVehicleIds.Contains(vehicle.Id) && !vehicle.IsCommissioned)
+            throw new InvalidOperationException($"Vehicle {vehicle.Id} must complete simulation-backed test-drive commissioning before operational resource or cargo work.");
+    }
+
     /// <summary>Registers a finite acquisition source at a coordinate-bearing track node.</summary>
     public void RegisterResourceSource(ResourceSource source, string nodeId)
     {
@@ -679,6 +686,7 @@ public sealed partial class Simulation
         if (ticks <= 0) throw new ArgumentOutOfRangeException(nameof(ticks));
         if (maximumTotalQuantity <= 0) throw new ArgumentOutOfRangeException(nameof(maximumTotalQuantity));
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleCommissionedForOperations(vehicle);
         EnsureVehicleNotInLiftTransit(vehicleId);
         if (!_resourceSources.TryGetValue(sourceId, out var registration))
             throw new InvalidOperationException($"Unknown resource source {sourceId}.");
@@ -724,6 +732,7 @@ public sealed partial class Simulation
     public void Extract(string vehicleId, string mineId, ResourceKind resource, int quantity)
     {
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleCommissionedForOperations(vehicle);
         EnsureVehicleNotInLiftTransit(vehicleId);
         var mine = FacilityAt(mineId, FacilityKind.Mine);
         RequireTool(vehicle, VehicleTool.MiningDrill);
@@ -762,6 +771,7 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleCommissionedForOperations(vehicle);
         EnsureVehicleNotInLiftTransit(vehicleId);
         EnsureFacilityAvailable(facilityId);
         var facility = FacilityById(facilityId);
@@ -796,6 +806,7 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(manifest);
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleCommissionedForOperations(vehicle);
         EnsureVehicleNotInLiftTransit(vehicleId);
         EnsureFacilityAvailable(facilityId);
         var facility = FacilityById(facilityId);
