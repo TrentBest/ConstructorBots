@@ -82,8 +82,16 @@ internal static class VehicleArchitectureAssertions
         var incompatibleDock = participants.Take(4).Append(Relic(AncientCombinationRole.RightLeg, "pilot-5", false, "incompatible-dock"));
         Throws(() => AncientWarformAssembly.Combine(incompatibleDock),
             "incompatible docking interfaces cannot be combined");
-        ThrowsArgument(() => new AncientRelicParticipant("pilot-uncommissioned", false, build),
-            "ordinary constructor builds cannot impersonate an ancient relic chassis");
+        var uncommissionedSimulation = new Simulation();
+        uncommissionedSimulation.Tracks.AddNode(new TrackNode("uncommissioned-relic-node", 0, 0));
+        uncommissionedSimulation.AddVehicle(new Vehicle("uncommissioned-relic", VehicleRole.Miner,
+            "uncommissioned-relic-node", 10, 10));
+        Throws(() => new AncientRelicParticipant(uncommissionedSimulation, "uncommissioned-relic",
+            "pilot-uncommissioned", false, build),
+            "a relic design cannot participate until its exact registered vehicle is commissioned");
+        Throws(() => new AncientRelicParticipant(participants[0] is null ? uncommissionedSimulation : new Simulation(),
+            "missing-relic", "pilot-missing", false, build),
+            "a relic participant cannot be attached to an unknown vehicle");
     }
 
     private static AncientRelicParticipant Relic(AncientCombinationRole role, string player, bool isAi,
@@ -102,7 +110,23 @@ internal static class VehicleArchitectureAssertions
             new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
                 VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
         ]);
-        return new AncientRelicParticipant(player, isAi, build);
+        var simulation = new Simulation();
+        var start = $"relic-{role}-start";
+        var finish = $"relic-{role}-finish";
+        simulation.Tracks.AddNode(new TrackNode(start, 0, 0));
+        simulation.Tracks.AddNode(new TrackNode(finish, 1, 0));
+        simulation.Tracks.Add(new TrackSegment($"relic-{role}-out", start, finish, energyCost: 1));
+        simulation.Tracks.Add(new TrackSegment($"relic-{role}-return", finish, start, energyCost: 1));
+        var vehicleId = $"relic-vehicle-{role}";
+        simulation.AddVehicle(new Vehicle(vehicleId, VehicleRole.Miner, start, 10, 10));
+        var course = new VehicleTestDriveCourse($"relic-course-{role}", VehicleDomain.Ground, 2, 1, 0);
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicleId, build, course,
+            [$"relic-{role}-out", $"relic-{role}-return"]);
+        Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint(),
+            "each relic vehicle completes its ordered proving route");
+        var receipt = traversal.IssueReceipt();
+        simulation.CommissionExistingArchitectureVehicle(vehicleId, build, receipt);
+        return new AncientRelicParticipant(simulation, vehicleId, player, isAi, build);
     }
 
     private static void Check(bool condition, string message)
