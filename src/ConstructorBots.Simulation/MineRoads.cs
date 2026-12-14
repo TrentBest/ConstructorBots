@@ -511,7 +511,7 @@ public sealed class MineRoadSystem
         if (_profiles.ContainsKey(vehicleId) || _architectures.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Vehicle profile already exists for {vehicleId}.");
 
-        _simulation.RegisterArchitectureVehicle(vehicleId);
+        _simulation.RegisterBuiltVehicle(vehicleId);
         _profiles.Add(vehicleId, profile);
         _architectures.Add(vehicleId, commissionedBuild);
     }
@@ -552,7 +552,7 @@ public sealed class MineRoadSystem
         if (!_simulation.Vehicles.TryGetValue(vehicleId, out var vehicle))
             throw new InvalidOperationException($"Unknown vehicle {vehicleId}.");
         if (!vehicle.IsCommissioned && !(allowScenarioFixture && _simulation.IsScenarioVehicle(vehicleId)
-            && !_simulation.IsArchitectureVehicle(vehicleId)))
+            && !_simulation.RequiresCommissioning(vehicleId)))
             throw new InvalidOperationException($"Vehicle {vehicleId} must complete simulation-backed test-drive commissioning before mine-road assignment.");
         if (vehicle.NodeId != lane.MineNodeId) throw new InvalidOperationException($"Vehicle {vehicleId} must be staged at mine endpoint {lane.MineNodeId}.");
         lane.AssignedVehicleId = vehicleId;
@@ -583,7 +583,7 @@ public sealed class MineRoadSystem
 
         var vehicle = _simulation.Vehicles[lane.AssignedVehicleId];
         if (!vehicle.IsCommissioned && (!_scenarioVehicleAssignments.Contains(vehicle.Id)
-            || _simulation.IsArchitectureVehicle(vehicle.Id)))
+            || _simulation.RequiresCommissioning(vehicle.Id)))
             throw new InvalidOperationException($"Vehicle {vehicle.Id} must be commissioned before beginning mine duties.");
         var profile = _profiles[vehicle.Id];
         EnsureVehicleMobilityCompatible(lane, profile, vehicle.Id);
