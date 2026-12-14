@@ -43,7 +43,7 @@ internal static class PalletWarehouseUpgradeAssertions
             materialCost: 1, workRequired: 2);
         roads.AdvancePavementUpgrade("pallet-lane", 2);
         roads.RegisterVehicleProfile("pallet-hauler", new RoadVehicleProfile(4, 1));
-        roads.AssignVehicle("pallet-lane", "pallet-hauler");
+        roads.AssignScenarioVehicle("pallet-lane", "pallet-hauler");
 
         try
         {
