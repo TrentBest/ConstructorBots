@@ -98,6 +98,8 @@ internal static class VehicleMobilityAssertions
             || walkerGame.Events.Count != walkerEventCount)
             throw new InvalidOperationException("FAIL: rejected uncommissioned architecture assignment must leave lane ownership and events unchanged.");
 
+        walkerGame.Tracks.Add(new TrackSegment("walker-proving-segment",
+            "walker-mine", "walker-receiver-node", energyCost: 1));
         var provingSegments = walkerGame.Tracks.FindRoute("walker-mine", "walker-receiver-node").ToArray();
         var provingCourse = new VehicleTestDriveCourse("walker-road-proving", VehicleDomain.Ground,
             requiredCheckpoints: provingSegments.Length * 2, minimumPropulsion: 1, maximumTestLoad: 4);
