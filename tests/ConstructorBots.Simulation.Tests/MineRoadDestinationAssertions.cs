@@ -43,6 +43,17 @@ internal static class MineRoadDestinationAssertions
         }
         roads.RegisterVehicleProfile("pallet-hauler", new RoadVehicleProfile(4, 1));
         roads.RegisterVehicleProfile("warehouse-hauler", new RoadVehicleProfile(4, 1));
+        try
+        {
+            roads.AssignVehicle("pallet-lane", "pallet-hauler");
+            throw new InvalidOperationException("FAIL: production mine-road assignment must reject an uncommissioned scenario vehicle.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("commissioning", StringComparison.Ordinal))
+        {
+        }
+        if (roads.Lanes["pallet-lane"].AssignedVehicleId is not null)
+            throw new InvalidOperationException("FAIL: rejected production assignment must leave the lane unassigned.");
+
         roads.AssignScenarioVehicle("pallet-lane", "pallet-hauler");
         roads.AssignScenarioVehicle("warehouse-lane", "warehouse-hauler");
 
