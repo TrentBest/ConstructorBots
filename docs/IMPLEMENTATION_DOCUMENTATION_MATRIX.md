@@ -12,7 +12,7 @@ The correction routes the Fabrication Yard's authored demonstration through `Cre
 - **Fabrication Yard Pages artifact:** [workflow #846](https://github.com/TrentBest/ConstructorBots/actions/runs/49214293009) passed static validation, source-derived scenario projection, .NET WebAssembly packaging, live Chromium acceptance of the C# Yard, and artifact upload.
 - **Artifact:** `16718258307`, 20,859,438 bytes, SHA-256 `5141c8d9565006550eb20a05407ed76c4fc752e0fbce8c765b2bc7e1a91a94e2`.
 - **Publication boundary:** branch-pair deployment gate and deploy job were skipped on `development`; no public Pages deployment occurred.
-- **Open integration:** [issue #30](https://github.com/TrentBest/ConstructorBots/issues/30) tracks universal commissioning enforcement. Mine-road admission and generic resource-delivery order admission still need to reject every uncommissioned vehicle, including legacy/scenario registrations. Yard fixture isolation remains part of that work.
+- **Open integration:** [issue #30](https://github.com/TrentBest/ConstructorBots/issues/30) tracks universal commissioning enforcement. Mine-road assignment and generic/project-bound resource-delivery order admission now have production commissioning checks plus explicit scenario-only fixture paths. Factory-manufactured construction equipment remains the identified gap: `ConstructionSystem.Advance` can select an uncommissioned unit for a project crew, and manufacture still uses legacy scenario registration.
 
 ## Architecture-built vehicle commissioning — cross-platform simulation and browser acceptance verified — 2026-12-14
 
