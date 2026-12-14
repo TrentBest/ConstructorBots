@@ -174,20 +174,29 @@ public static class VehicleArchitecture
 
 public sealed record AncientRelicParticipant
 {
-    public AncientRelicParticipant(string playerId, bool isAiPlayer, VehicleArchitectureResultant commissionedBuild)
+    public AncientRelicParticipant(Simulation simulation, string vehicleId, string playerId,
+        bool isAiPlayer, VehicleArchitectureResultant commissionedBuild)
     {
+        ArgumentNullException.ThrowIfNull(simulation);
+        if (string.IsNullOrWhiteSpace(vehicleId)) throw new ArgumentException("A registered vehicle identity is required.", nameof(vehicleId));
         if (string.IsNullOrWhiteSpace(playerId)) throw new ArgumentException("A pilot identity is required.", nameof(playerId));
         ArgumentNullException.ThrowIfNull(commissionedBuild);
         if (commissionedBuild.CombinationRole is null || string.IsNullOrWhiteSpace(commissionedBuild.CombinationStandard)
             || string.IsNullOrWhiteSpace(commissionedBuild.DockingInterfaceId))
             throw new ArgumentException("The selected build is not a fully mounted ancient relic chassis.", nameof(commissionedBuild));
-        PlayerId = playerId; IsAiPlayer = isAiPlayer; ChassisId = commissionedBuild.ChassisId;
+        if (!simulation.IsArchitectureBuildCommissioned(vehicleId, commissionedBuild))
+            throw new InvalidOperationException($"Vehicle {vehicleId} has not been commissioned against this exact ancient relic architecture build.");
+        VehicleId = vehicleId; PlayerId = playerId; IsAiPlayer = isAiPlayer;
+        BuildFingerprint = VehicleArchitectureFingerprint.Compute(commissionedBuild);
+        ChassisId = commissionedBuild.ChassisId;
         CombinationStandard = commissionedBuild.CombinationStandard;
         Role = commissionedBuild.CombinationRole.Value;
         DockingInterfaceId = commissionedBuild.DockingInterfaceId;
     }
+    public string VehicleId { get; }
     public string PlayerId { get; }
     public bool IsAiPlayer { get; }
+    public string BuildFingerprint { get; }
     public string ChassisId { get; }
     public string CombinationStandard { get; }
     public AncientCombinationRole Role { get; }
@@ -211,9 +220,12 @@ public static class AncientWarformAssembly
         ArgumentNullException.ThrowIfNull(participants);
         var members = participants.OrderBy(x => x.Role).ThenBy(x => x.PlayerId, StringComparer.Ordinal).ToArray();
         if (members.Length != 5) throw new InvalidOperationException("An ancient warform requires exactly five participating chassis and pilots.");
-        if (members.Any(x => string.IsNullOrWhiteSpace(x.PlayerId) || string.IsNullOrWhiteSpace(x.ChassisId)
+        if (members.Any(x => string.IsNullOrWhiteSpace(x.VehicleId) || string.IsNullOrWhiteSpace(x.BuildFingerprint)
+            || string.IsNullOrWhiteSpace(x.PlayerId) || string.IsNullOrWhiteSpace(x.ChassisId)
             || string.IsNullOrWhiteSpace(x.CombinationStandard) || string.IsNullOrWhiteSpace(x.DockingInterfaceId)))
-            throw new InvalidOperationException("Every relic participant must identify its pilot, chassis, standard, and docking interface.");
+            throw new InvalidOperationException("Every relic participant must identify its commissioned vehicle, exact build, pilot, chassis, standard, and docking interface.");
+        if (members.Select(x => x.VehicleId).Distinct(StringComparer.Ordinal).Count() != 5)
+            throw new InvalidOperationException("Each relic station requires a distinct commissioned vehicle.");
         if (members.Select(x => x.PlayerId).Distinct(StringComparer.Ordinal).Count() != 5)
             throw new InvalidOperationException("Each relic chassis requires a distinct player identity; AI pilots count as players.");
         if (!members.Select(x => x.Role).OrderBy(x => x).SequenceEqual(RequiredRoles))
