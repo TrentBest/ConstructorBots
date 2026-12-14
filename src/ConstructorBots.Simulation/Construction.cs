@@ -233,7 +233,8 @@ public sealed class ConstructionSystem
     public void CommissionUnit(ConstructionUnitCommissioningReceipt receipt)
     {
         ArgumentNullException.ThrowIfNull(receipt);
-        if (!_units.TryGetValue(receipt.VehicleId, out var unit)
+        if (!ReferenceEquals(receipt.Simulation, _simulation)
+            || !_units.TryGetValue(receipt.VehicleId, out var unit)
             || !_factories.TryGetValue(receipt.FactoryId, out var factory)
             || !_simulation.Vehicles.TryGetValue(receipt.VehicleId, out var vehicle))
             throw new InvalidOperationException("Construction commissioning receipt references an unknown unit or factory.");
@@ -411,9 +412,10 @@ public sealed class ConstructionSystem
 /// </summary>
 public sealed class ConstructionUnitCommissioningReceipt
 {
-    internal ConstructionUnitCommissioningReceipt(string vehicleId, string factoryId, string startNodeId,
+    internal ConstructionUnitCommissioningReceipt(Simulation simulation, string vehicleId, string factoryId, string startNodeId,
         IReadOnlyList<string> routeSegmentIds, string destinationNodeId, string fingerprint)
     {
+        Simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         VehicleId = vehicleId;
         FactoryId = factoryId;
         StartNodeId = startNodeId;
@@ -422,6 +424,7 @@ public sealed class ConstructionUnitCommissioningReceipt
         Fingerprint = fingerprint;
     }
 
+    internal Simulation Simulation { get; }
     public string VehicleId { get; }
     public string FactoryId { get; }
     public string StartNodeId { get; }
@@ -478,7 +481,7 @@ public sealed class ConstructionUnitCommissioningTraversal
         var fingerprint = ConstructionUnitCommissioningReceipt.ComputeFingerprint(
             _vehicleId, _construction.Units[_vehicleId].Kind, _factoryId, _startNodeId, _routeSegmentIds, destination);
         _completed = true;
-        return new ConstructionUnitCommissioningReceipt(_vehicleId, _factoryId, _startNodeId,
+        return new ConstructionUnitCommissioningReceipt(_simulation, _vehicleId, _factoryId, _startNodeId,
             _routeSegmentIds, destination, fingerprint);
     }
 }
