@@ -94,10 +94,19 @@ public sealed partial class Simulation
         CreateResourceDeliveryOrderCore(orderId, vehicleId, sourceId, destinationFacilityId,
             quantity, allowProjectBoundInbound: false);
 
+    /// <summary>Explicit non-production dispatch path for deterministic scenario fixtures only.</summary>
+    internal ResourceDeliveryOrderSnapshot CreateScenarioResourceDeliveryOrder(
+        string orderId, string vehicleId, string sourceId, string destinationFacilityId, int quantity) =>
+        CreateResourceDeliveryOrderCore(orderId, vehicleId, sourceId, destinationFacilityId,
+            quantity, allowProjectBoundInbound: false, allowScenarioFixture: true);
+
     internal ResourceDeliveryOrderSnapshot CreateResourceDeliveryOrderCore(
         string orderId, string vehicleId, string sourceId, string destinationFacilityId,
-        int quantity, bool allowProjectBoundInbound)
+        int quantity, bool allowProjectBoundInbound, bool allowScenarioFixture = false)
     {
+        var vehicle = VehicleById(vehicleId);
+        if (!vehicle.IsCommissioned && !(allowScenarioFixture && IsScenarioVehicle(vehicleId)))
+            throw new InvalidOperationException($"Vehicle {vehicleId} must complete simulation-backed test-drive commissioning before resource dispatch.");
         if (string.IsNullOrWhiteSpace(orderId)) throw new ArgumentException("An order ID is required.", nameof(orderId));
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
         if (_resourceDeliveryOrders.ContainsKey(orderId))
