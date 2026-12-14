@@ -167,7 +167,6 @@ public sealed class VehicleArchitectureCommissioningTraversal
 public sealed partial class Simulation
 {
     private readonly HashSet<string> _consumedArchitectureCommissioningReceipts = new(StringComparer.Ordinal);
-    private readonly object _architectureCommissioningSync = new();
 
     /// <summary>Commissions the exact registered vehicle after architecture-bound route evidence passes.</summary>
     public void CommissionExistingArchitectureVehicle(string vehicleId,
@@ -175,7 +174,7 @@ public sealed partial class Simulation
     {
         ArgumentNullException.ThrowIfNull(build);
         ArgumentNullException.ThrowIfNull(receipt);
-        lock (_architectureCommissioningSync)
+        lock (_vehicleCommissioningSync)
         {
             if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
                 throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
