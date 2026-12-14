@@ -27,6 +27,7 @@ public sealed class VehicleTestDriveTraversal
         ArgumentNullException.ThrowIfNull(orderedSegmentIds);
         if (!simulation.Vehicles.TryGetValue(vehicleId, out var vehicle))
             throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
+        simulation.RegisterBuiltVehicle(vehicleId);
         var segments = orderedSegmentIds.ToArray();
         if (segments.Length != course.RequiredCheckpoints)
             throw new ArgumentException(
