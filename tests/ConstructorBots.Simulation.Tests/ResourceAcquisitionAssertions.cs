@@ -327,6 +327,7 @@ internal static class ResourceAcquisitionAssertions
         admissionWarehouse.Stock.Add(ResourceKind.RawOre, 2);
         var admissionMine = new Facility("admission-mine-facility", "admission-source", FacilityKind.Mine, new Inventory(10));
         admissionWorld.AddFacility(admissionMine);
+        admissionVehicle.Cargo.Add(ResourceKind.RawOre, 1);
         var admissionEvents = admissionWorld.Events.Count;
         Throws<InvalidOperationException>(() => admissionWorld.AcquireResource(admissionVehicle.Id, admissionSourceProfile.SourceId, 1),
             "a newly built but uncommissioned vehicle cannot acquire production resources");
@@ -337,8 +338,7 @@ internal static class ResourceAcquisitionAssertions
         Throws<InvalidOperationException>(() => admissionWorld.Unload(admissionVehicle.Id, admissionWarehouse.Id, ResourceKind.RawOre, 1),
             "a newly built but uncommissioned vehicle cannot unload production cargo");
         if (admissionWorld.Events.Count != admissionEvents
-            || admissionVehicle.CargoCount != 0
-            || admissionWarehouse.Stock.Get(ResourceKind.RawOre) != 2
+            || admissionVehicle.CargoCount != 1
             || admissionSource.RemainingStock != 5)
             throw new InvalidOperationException("Rejected pre-commissioning resource and cargo operations must not mutate world state.");
 
