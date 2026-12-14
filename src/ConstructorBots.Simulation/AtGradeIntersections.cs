@@ -161,6 +161,7 @@ public sealed partial class Simulation
         if (_liftBridgeReservationByVehicle.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} already has a pending lift-bridge transit.");
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleCommissionedForOperations(vehicle);
         var incoming = Tracks.Segments.SingleOrDefault(item => item.Id == incomingSegmentId)
             ?? throw new InvalidOperationException($"Unknown incoming segment {incomingSegmentId}.");
         var outgoing = Tracks.Segments.SingleOrDefault(item => item.Id == outgoingSegmentId)
