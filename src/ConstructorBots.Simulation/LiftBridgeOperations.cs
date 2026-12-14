@@ -160,6 +160,7 @@ public sealed partial class Simulation
             || _intersectionReservationByVehicle.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} already has a pending controlled transit.");
         var vehicle = VehicleById(vehicleId);
+        EnsureVehicleCommissionedForOperations(vehicle);
         var segment = Tracks.Segments.Single(item => item.Id == bridge.SegmentId);
         var destination = vehicle.NodeId == segment.A ? segment.B
             : vehicle.NodeId == segment.B ? segment.A
