@@ -741,9 +741,24 @@ public sealed partial class Simulation
         _events.Add($"resource.extracted:{vehicleId}:{mineId}:{resource}:{quantity}");
     }
 
-    public void Move(string vehicleId, IReadOnlyList<string> segmentIds)
+    /// <summary>Executes an operational movement command; newly built vehicles must be commissioned first.</summary>
+    public void Move(string vehicleId, IReadOnlyList<string> segmentIds) =>
+        MoveCore(vehicleId, segmentIds, allowCommissioningTraversal: false);
+
+    /// <summary>Restricted movement used only by simulation-backed commissioning traversals.</summary>
+    internal void MoveForCommissioning(string vehicleId, IReadOnlyList<string> segmentIds)
     {
         var vehicle = VehicleById(vehicleId);
+        if (!_commissioningRequiredVehicleIds.Contains(vehicleId) || vehicle.IsCommissioned)
+            throw new InvalidOperationException($"Vehicle {vehicleId} is not awaiting commissioning traversal.");
+        MoveCore(vehicleId, segmentIds, allowCommissioningTraversal: true);
+    }
+
+    private void MoveCore(string vehicleId, IReadOnlyList<string> segmentIds, bool allowCommissioningTraversal)
+    {
+        var vehicle = VehicleById(vehicleId);
+        if (!allowCommissioningTraversal)
+            EnsureVehicleCommissionedForOperations(vehicle);
         if (_intersectionReservationByVehicle.ContainsKey(vehicleId))
             throw new InvalidOperationException($"Vehicle {vehicleId} has a pending intersection passage and cannot take another movement command.");
         EnsureVehicleNotInLiftTransit(vehicleId);
