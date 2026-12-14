@@ -57,11 +57,11 @@ static Simulation CreateScenario()
     game.AddFacility(new Facility("refinery", "refinery", FacilityKind.Refinery, new Inventory()));
     game.AddFacility(new Facility("warehouse", "warehouse", FacilityKind.Warehouse, new Inventory()));
     game.AddFacility(new Facility("yard", "yard", FacilityKind.Warehouse, new Inventory()));
-    game.AddVehicle(new Vehicle("miner-01", VehicleRole.Miner, "mine", 8, 4, VehicleTool.MiningDrill | VehicleTool.CargoHandling));
-    game.AddVehicle(new Vehicle("transfer-01", VehicleRole.Transfer, "dump", 12, 4, VehicleTool.CargoHandling));
-    game.AddVehicle(new Vehicle("freight-01", VehicleRole.Freight, "freight", 12, 8, VehicleTool.CargoHandling));
-    game.AddVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "refinery", 12, 8, VehicleTool.CargoHandling));
-    game.AddVehicle(new Vehicle("bridge-01", VehicleRole.General, "upper-west", 12, 4, VehicleTool.CargoHandling));
+    game.AddScenarioVehicle(new Vehicle("miner-01", VehicleRole.Miner, "mine", 8, 4, VehicleTool.MiningDrill | VehicleTool.CargoHandling));
+    game.AddScenarioVehicle(new Vehicle("transfer-01", VehicleRole.Transfer, "dump", 12, 4, VehicleTool.CargoHandling));
+    game.AddScenarioVehicle(new Vehicle("freight-01", VehicleRole.Freight, "freight", 12, 8, VehicleTool.CargoHandling));
+    game.AddScenarioVehicle(new Vehicle("delivery-01", VehicleRole.Transfer, "refinery", 12, 8, VehicleTool.CargoHandling));
+    game.AddScenarioVehicle(new Vehicle("bridge-01", VehicleRole.General, "upper-west", 12, 4, VehicleTool.CargoHandling));
     return game;
 }
 
@@ -95,14 +95,14 @@ static (Simulation Simulation, MineRoadSystem Roads, ResourceMine Mine, Facility
     game.AddFacility(receiver);
     var vehicle = new Vehicle(vehicleId, VehicleRole.Miner, "probe-mine", 20, cargoCapacity,
         VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-    game.AddVehicle(vehicle);
+    game.AddScenarioVehicle(vehicle);
     var roads = new MineRoadSystem(game,
         new RoadClassSpecification(RoadSurface.Dirt, 12, 8, 4),
         new RoadClassSpecification(RoadSurface.Pavement, 48, 36, 2));
     var mine = roads.RegisterMine("probe-resource", "probe-mine", ResourceKind.RawOre, stock: 20, extractionPerCycle: extractionRate);
     roads.ConnectDirtRoad("probe-lane", mine.Id, receiver.Id, receiverThroughput);
     roads.RegisterVehicleProfile(vehicleId, new RoadVehicleProfile(emptyWeight, 1));
-    roads.AssignVehicle("probe-lane", vehicleId);
+    roads.AssignScenarioVehicle("probe-lane", vehicleId);
     return (game, roads, mine, receiver, vehicle);
 }
 
@@ -118,10 +118,10 @@ static (string[] Events, string[] Reservations, string? Occupant) RunIntersectio
     game.Tracks.Add(new TrackSegment("junction-east", "junction", "east", 3));
     game.Tracks.Add(new TrackSegment("north-junction", "north", "junction", 4));
     game.Tracks.Add(new TrackSegment("junction-south", "junction", "south", 5));
-    game.AddVehicle(new Vehicle("approach-a-1", VehicleRole.General, "west", 20, 2));
-    game.AddVehicle(new Vehicle("approach-a-2", VehicleRole.General, "west", 20, 2));
-    game.AddVehicle(new Vehicle("approach-b-1", VehicleRole.General, "north", 20, 2));
-    game.AddVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("approach-a-1", VehicleRole.General, "west", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("approach-a-2", VehicleRole.General, "west", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("approach-b-1", VehicleRole.General, "north", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
     var intersection = game.RegisterAtGradeIntersection("yard-crossing", "junction", ["west-junction"], ["north-junction"], traversalTicks: 2);
     game.RequestIntersectionPassage("yard-crossing", "approach-a-1", "west-junction", "junction-east");
     game.RequestIntersectionPassage("yard-crossing", "approach-a-2", "west-junction", "junction-east");
@@ -143,10 +143,10 @@ static object CreateAtGradeTrafficProjection()
     game.Tracks.Add(new TrackSegment("traffic-east-out", "traffic-junction", "traffic-east", 3));
     game.Tracks.Add(new TrackSegment("traffic-north-in", "traffic-north", "traffic-junction", 4));
     game.Tracks.Add(new TrackSegment("traffic-south-out", "traffic-junction", "traffic-south", 5));
-    game.AddVehicle(new Vehicle("traffic-a-01", VehicleRole.General, "traffic-west", 20, 2));
-    game.AddVehicle(new Vehicle("traffic-a-02", VehicleRole.General, "traffic-west", 20, 2));
-    game.AddVehicle(new Vehicle("traffic-b-01", VehicleRole.General, "traffic-north", 20, 2));
-    game.AddVehicle(new Vehicle("traffic-b-02", VehicleRole.General, "traffic-north", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("traffic-a-01", VehicleRole.General, "traffic-west", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("traffic-a-02", VehicleRole.General, "traffic-west", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("traffic-b-01", VehicleRole.General, "traffic-north", 20, 2));
+    game.AddScenarioVehicle(new Vehicle("traffic-b-02", VehicleRole.General, "traffic-north", 20, 2));
     var intersection = game.RegisterAtGradeIntersection("industrial-yard-crossing", "traffic-junction",
         ["traffic-west-in"], ["traffic-north-in"], traversalTicks: 2);
     game.RequestIntersectionPassage(intersection.Id, "traffic-a-01", "traffic-west-in", "traffic-east-out");
@@ -328,7 +328,7 @@ batchSourceStock.Add(ResourceKind.RawOre, 1);
 batchSourceStock.Add(ResourceKind.RefinedAlloy, 2);
 batchHandoff.AddFacility(new Facility("batch-source", "batch-yard", FacilityKind.Warehouse, batchSourceStock));
 batchHandoff.AddFacility(new Facility("batch-destination", "batch-yard", FacilityKind.Warehouse, new Inventory()));
-batchHandoff.AddVehicle(new Vehicle("batch-carrier", VehicleRole.General, "batch-yard", 10, 5, VehicleTool.CargoHandling));
+batchHandoff.AddScenarioVehicle(new Vehicle("batch-carrier", VehicleRole.General, "batch-yard", 10, 5, VehicleTool.CargoHandling));
 var batchManifest = new CargoManifest([
     new KeyValuePair<ResourceKind, int>(ResourceKind.RawOre, 1),
     new KeyValuePair<ResourceKind, int>(ResourceKind.RefinedAlloy, 2)
@@ -554,9 +554,9 @@ var transferStock = new Inventory();
 mineRoadSimulation.AddFacility(new Facility("mine-transfer", "transfer-point", FacilityKind.ResourceDump, transferStock));
 mineRoadSimulation.AddFacility(new Facility("road-upgrade-stock", "transfer-point", FacilityKind.Warehouse, new Inventory()));
 mineRoadSimulation.Facilities["road-upgrade-stock"].Stock.Add(ResourceKind.BridgeKit, 6);
-mineRoadSimulation.AddVehicle(new Vehicle("mine-hauler", VehicleRole.Miner, "mine-road-head", 20, 40,
+mineRoadSimulation.AddScenarioVehicle(new Vehicle("mine-hauler", VehicleRole.Miner, "mine-road-head", 20, 40,
     VehicleTool.MiningDrill | VehicleTool.CargoHandling));
-mineRoadSimulation.AddVehicle(new Vehicle("mine-hauler-secondary", VehicleRole.Miner, "mine-road-head", 20, 40,
+mineRoadSimulation.AddScenarioVehicle(new Vehicle("mine-hauler-secondary", VehicleRole.Miner, "mine-road-head", 20, 40,
     VehicleTool.MiningDrill | VehicleTool.CargoHandling));
 var mineRoads = new MineRoadSystem(mineRoadSimulation,
     new RoadClassSpecification(RoadSurface.Dirt, maximumGrossWeight: 12, maximumPayloadWeight: 8, travelTicksOneWay: 4),
@@ -569,11 +569,11 @@ Check(mineRoads.GetMineLevel("iron-mine") == 0 && dirtLane.Surface == RoadSurfac
     "a mine connects to its explicit transfer point over a zero-cost dirt road without track construction");
 mineRoads.RegisterVehicleProfile("mine-hauler", new RoadVehicleProfile(emptyWeight: 4, weightPerCargoUnit: 1));
 mineRoads.RegisterVehicleProfile("mine-hauler-secondary", new RoadVehicleProfile(emptyWeight: 4, weightPerCargoUnit: 1));
-mineRoads.AssignVehicle("mine-access", "mine-hauler");
+mineRoads.AssignScenarioVehicle("mine-access", "mine-hauler");
 var secondMineLane = mineRoads.ConnectDirtRoad("mine-access-secondary", "iron-mine", "mine-transfer", receiverThroughputPerCycle: 50);
-Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
+Throws<InvalidOperationException>(() => mineRoads.AssignScenarioVehicle("mine-access", "mine-hauler"),
     "a mine service lane cannot accept a second assignment while occupied");
-Throws<InvalidOperationException>(() => mineRoads.AssignVehicle(secondMineLane.Id, "mine-hauler"),
+Throws<InvalidOperationException>(() => mineRoads.AssignScenarioVehicle(secondMineLane.Id, "mine-hauler"),
     "a vehicle cannot be assigned to multiple mine-road lanes at the same time");
 var dirtTrip = mineRoads.BeginDeliveryCycle("mine-access");
 Check(dirtTrip.Stage == MineDeliveryStage.Outbound && dirtTrip.RemainingTicks == 4
@@ -609,7 +609,7 @@ mineRoads.BeginPavementUpgrade("mine-access", "road-upgrade-stock", ResourceKind
 Check(dirtLane.IsUpgrading && dirtLane.Surface == RoadSurface.Dirt
     && mineRoadSimulation.Facilities["road-upgrade-stock"].Stock[ResourceKind.BridgeKit] == 3,
     "pavement upgrade reserves its explicit materials and remains unavailable until work completes");
-Throws<InvalidOperationException>(() => mineRoads.AssignVehicle("mine-access", "mine-hauler"),
+Throws<InvalidOperationException>(() => mineRoads.AssignScenarioVehicle("mine-access", "mine-hauler"),
     "vehicles cannot be assigned while a road is under upgrade");
 mineRoads.AdvancePavementUpgrade("mine-access", 1);
 Check(dirtLane.IsUpgrading && dirtLane.UpgradeWorkCompleted == 1,
@@ -620,7 +620,7 @@ Check(dirtLane.Surface == RoadSurface.Pavement && !dirtLane.IsUpgrading
     "completed pavement increases supported gross weight and traversal speed");
 Check(mineRoads.GetMineLevel("iron-mine") == 0 && mineRoads.GetQualifyingLaneIds("iron-mine").Count == 0,
     "a completed paved lane without an assigned eligible hauler is not yet operational and contributes no mine level");
-mineRoads.AssignVehicle("mine-access", "mine-hauler");
+mineRoads.AssignScenarioVehicle("mine-access", "mine-hauler");
 Check(mineRoads.GetMineLevel("iron-mine") == 1
     && mineRoads.GetQualifyingLaneIds("iron-mine").SequenceEqual(["mine-access"]),
     "mine level one is derived only after its first completed paved lane receives an eligible hauler");
@@ -628,7 +628,7 @@ mineRoads.BeginPavementUpgrade(secondMineLane.Id, "road-upgrade-stock", Resource
 mineRoads.AdvancePavementUpgrade(secondMineLane.Id, 2);
 Check(mineRoads.GetMineLevel("iron-mine") == 1,
     "a second paved lane does not increase mine level until it has its own assigned vehicle");
-mineRoads.AssignVehicle(secondMineLane.Id, "mine-hauler-secondary");
+mineRoads.AssignScenarioVehicle(secondMineLane.Id, "mine-hauler-secondary");
 Check(mineRoads.GetMineLevel("iron-mine") == 2
     && mineRoads.GetQualifyingLaneIds("iron-mine").SequenceEqual(["mine-access", "mine-access-secondary"]),
     "a mine reaches level two only after two independent paved lanes are operational with distinct haulers");
@@ -1100,10 +1100,10 @@ if (args.Length > 0)
     intersectionSimulation.Tracks.Add(new TrackSegment("junction-east", "junction", "east", 3));
     intersectionSimulation.Tracks.Add(new TrackSegment("north-junction", "north", "junction", 4));
     intersectionSimulation.Tracks.Add(new TrackSegment("junction-south", "junction", "south", 5));
-    intersectionSimulation.AddVehicle(new Vehicle("approach-a-1", VehicleRole.General, "west", 20, 2));
-    intersectionSimulation.AddVehicle(new Vehicle("approach-a-2", VehicleRole.General, "west", 20, 2));
-    intersectionSimulation.AddVehicle(new Vehicle("approach-b-1", VehicleRole.General, "north", 20, 2));
-    intersectionSimulation.AddVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
+    intersectionSimulation.AddScenarioVehicle(new Vehicle("approach-a-1", VehicleRole.General, "west", 20, 2));
+    intersectionSimulation.AddScenarioVehicle(new Vehicle("approach-a-2", VehicleRole.General, "west", 20, 2));
+    intersectionSimulation.AddScenarioVehicle(new Vehicle("approach-b-1", VehicleRole.General, "north", 20, 2));
+    intersectionSimulation.AddScenarioVehicle(new Vehicle("approach-b-2", VehicleRole.General, "north", 20, 2));
     var intersection = intersectionSimulation.RegisterAtGradeIntersection("yard-crossing", "junction",
         ["west-junction"], ["north-junction"], traversalTicks: 2);
     Check(intersectionSimulation.Tracks.FindRoute("west", "east").SequenceEqual(["west-junction", "junction-east"]),
@@ -1166,7 +1166,7 @@ if (args.Length > 0)
     skipSimulation.Tracks.Add(new TrackSegment("skip-b-in", "skip-b", "skip-junction", 1));
     skipSimulation.Tracks.Add(new TrackSegment("skip-a-out", "skip-junction", "skip-out", 1));
     skipSimulation.Tracks.Add(new TrackSegment("skip-b-out", "skip-junction", "skip-south", 1));
-    skipSimulation.AddVehicle(new Vehicle("skip-b-vehicle", VehicleRole.General, "skip-b", 8, 1));
+    skipSimulation.AddScenarioVehicle(new Vehicle("skip-b-vehicle", VehicleRole.General, "skip-b", 8, 1));
     skipSimulation.RegisterAtGradeIntersection("skip-junction-control", "skip-junction", ["skip-a-in"], ["skip-b-in"]);
     var skipReservation = skipSimulation.RequestIntersectionPassage("skip-junction-control", "skip-b-vehicle", "skip-b-in", "skip-b-out");
     skipSimulation.AdvanceTrafficTick();
@@ -1183,9 +1183,9 @@ if (args.Length > 0)
     cancelSimulation.Tracks.Add(new TrackSegment("cancel-b-in", "cancel-b", "cancel-junction", 1));
     cancelSimulation.Tracks.Add(new TrackSegment("cancel-a-out", "cancel-junction", "cancel-east", 1));
     cancelSimulation.Tracks.Add(new TrackSegment("cancel-b-out", "cancel-junction", "cancel-south", 1));
-    cancelSimulation.AddVehicle(new Vehicle("cancel-vehicle", VehicleRole.General, "cancel-a", 8, 1));
+    cancelSimulation.AddScenarioVehicle(new Vehicle("cancel-vehicle", VehicleRole.General, "cancel-a", 8, 1));
     cancelSimulation.RegisterAtGradeIntersection("cancel-control", "cancel-junction", ["cancel-a-in"], ["cancel-b-in"]);
-    cancelSimulation.AddVehicle(new Vehicle("underpowered-vehicle", VehicleRole.General, "cancel-a", 1, 1));
+    cancelSimulation.AddScenarioVehicle(new Vehicle("underpowered-vehicle", VehicleRole.General, "cancel-a", 1, 1));
     Throws<InvalidOperationException>(() => cancelSimulation.RequestIntersectionPassage("cancel-control", "underpowered-vehicle", "cancel-a-in", "cancel-a-out"),
         "insufficient energy rejects a passage before a reservation is created");
     Check(cancelSimulation.Vehicles["underpowered-vehicle"].NodeId == "cancel-a"
