@@ -163,6 +163,9 @@ public sealed class FabricationYardSession
         _construction.ManufactureUnit("yard-roadworks", "yard-crane-unit", ConstructionUnitKind.Crane,
             batteryCapacity: 20, cargoCapacity: 2,
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
+        var craneCommissioningReceipt = _construction.BeginUnitCommissioning("yard-crane-unit",
+            ["deposit-site", "deposit-site"]).Complete();
+        _construction.CommissionUnit(craneCommissioningReceipt);
 
         var project = _construction.CreateProject(ProjectId, "yard-pavement-plan", site.Id,
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
