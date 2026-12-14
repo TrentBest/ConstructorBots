@@ -27,7 +27,7 @@ internal static class VehicleMobilityAssertions
         var eventCount = game.Events.Count;
         try
         {
-            roads.AssignVehicle("mobility-lane", "medium-wheel-miner");
+            roads.AssignScenarioVehicle("mobility-lane", "medium-wheel-miner");
             throw new InvalidOperationException("FAIL: medium wheels must not satisfy the configured large-wheel dirt rule.");
         }
         catch (InvalidOperationException exception) when (exception.Message.Contains("incompatible with Dirt", StringComparison.Ordinal))
@@ -38,7 +38,7 @@ internal static class VehicleMobilityAssertions
 
         roads.RegisterVehicleProfile("large-wheel-miner", new RoadVehicleProfile(4, 1,
             new VehicleMobilityProfile(MobilityInterfaceKind.Wheels, MobilityInterfaceSize.Large)));
-        roads.AssignVehicle("mobility-lane", "large-wheel-miner");
+        roads.AssignScenarioVehicle("mobility-lane", "large-wheel-miner");
         if (roads.Lanes["mobility-lane"].AssignedVehicleId != "large-wheel-miner")
             throw new InvalidOperationException("FAIL: an explicitly compatible large-wheel vehicle should be assignable.");
 
@@ -88,7 +88,7 @@ internal static class VehicleMobilityAssertions
         var walkerEventCount = walkerGame.Events.Count;
         try
         {
-            walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
+            walkerRoads.AssignScenarioVehicle("walker-lane", "walker-constructor");
             throw new InvalidOperationException("FAIL: an architecture-built vehicle must not enter mine service before simulation-backed commissioning.");
         }
         catch (InvalidOperationException exception) when (exception.Message.Contains("must complete simulation-backed test-drive commissioning", StringComparison.Ordinal))
@@ -145,7 +145,7 @@ internal static class VehicleMobilityAssertions
         if (!staleBuildRejected || !walkerGame.Vehicles["walker-constructor"].IsCommissioned)
             throw new InvalidOperationException("FAIL: a receipt for an earlier architecture resultant must not validate against a changed build.");
 
-        walkerRoads.AssignVehicle("walker-lane", "walker-constructor");
+        walkerRoads.AssignScenarioVehicle("walker-lane", "walker-constructor");
         var delivery = walkerRoads.DeliverCycle("walker-lane");
         if (delivery.Delivered <= 0
             || walkerGame.Facilities["walker-receiver"].Stock[ResourceKind.RawOre] != delivery.Delivered
