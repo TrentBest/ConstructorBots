@@ -186,13 +186,14 @@ public sealed record AncientRelicParticipant
             throw new ArgumentException("The selected build is not a fully mounted ancient relic chassis.", nameof(commissionedBuild));
         if (!simulation.IsArchitectureBuildCommissioned(vehicleId, commissionedBuild))
             throw new InvalidOperationException($"Vehicle {vehicleId} has not been commissioned against this exact ancient relic architecture build.");
-        VehicleId = vehicleId; PlayerId = playerId; IsAiPlayer = isAiPlayer;
+        Simulation = simulation; VehicleId = vehicleId; PlayerId = playerId; IsAiPlayer = isAiPlayer;
         BuildFingerprint = VehicleArchitectureFingerprint.Compute(commissionedBuild);
         ChassisId = commissionedBuild.ChassisId;
         CombinationStandard = commissionedBuild.CombinationStandard;
         Role = commissionedBuild.CombinationRole.Value;
         DockingInterfaceId = commissionedBuild.DockingInterfaceId;
     }
+    internal Simulation Simulation { get; }
     public string VehicleId { get; }
     public string PlayerId { get; }
     public bool IsAiPlayer { get; }
@@ -226,6 +227,8 @@ public static class AncientWarformAssembly
             throw new InvalidOperationException("Every relic participant must identify its commissioned vehicle, exact build, pilot, chassis, standard, and docking interface.");
         if (members.Select(x => x.VehicleId).Distinct(StringComparer.Ordinal).Count() != 5)
             throw new InvalidOperationException("Each relic station requires a distinct commissioned vehicle.");
+        if (members.Skip(1).Any(x => !ReferenceEquals(x.Simulation, members[0].Simulation)))
+            throw new InvalidOperationException("All five relic vehicles must be commissioned in the same Simulation world.");
         if (members.Select(x => x.PlayerId).Distinct(StringComparer.Ordinal).Count() != 5)
             throw new InvalidOperationException("Each relic chassis requires a distinct player identity; AI pilots count as players.");
         if (!members.Select(x => x.Role).OrderBy(x => x).SequenceEqual(RequiredRoles))
