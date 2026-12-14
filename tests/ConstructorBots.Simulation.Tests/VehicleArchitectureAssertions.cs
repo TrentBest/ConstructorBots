@@ -119,8 +119,9 @@ internal static class VehicleArchitectureAssertions
         ]);
         var start = $"relic-{role}-start";
         var finish = $"relic-{role}-finish";
-        simulation.Tracks.AddNode(new TrackNode(start, 0, 0));
-        simulation.Tracks.AddNode(new TrackNode(finish, 1, 0));
+        var laneOffset = ((int)role + 1) * 10;
+        simulation.Tracks.AddNode(new TrackNode(start, laneOffset, 0));
+        simulation.Tracks.AddNode(new TrackNode(finish, laneOffset + 1, 0));
         simulation.Tracks.Add(new TrackSegment($"relic-{role}-out", start, finish, energyCost: 1));
         simulation.Tracks.Add(new TrackSegment($"relic-{role}-return", finish, start, energyCost: 1));
         var vehicleId = $"relic-vehicle-{role}";
