@@ -515,6 +515,7 @@ public sealed partial class Simulation
 {
     private readonly Dictionary<string, Facility> _facilities = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Vehicle> _vehicles = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _scenarioVehicleIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string NodeId, ResourceSource Source)> _resourceSources = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ResourceAcquisitionJob> _resourceAcquisitionJobs = new(StringComparer.Ordinal);
     private readonly List<string> _events = new();
@@ -583,12 +584,23 @@ public sealed partial class Simulation
             throw new InvalidOperationException($"Facility {facilityId} is unavailable while being relocated.");
     }
 
-    public void AddVehicle(Vehicle vehicle)
+    /// <summary>
+    /// Legacy scenario-fixture registration. Vehicles registered here are not commissioned
+    /// and cannot enter production duty or dispatch; use a receipt-backed commissioning path.
+    /// </summary>
+    public void AddVehicle(Vehicle vehicle) => AddScenarioVehicle(vehicle);
+
+    /// <summary>Registers an explicitly non-production scenario vehicle for deterministic fixtures.</summary>
+    internal void AddScenarioVehicle(Vehicle vehicle)
     {
+        ArgumentNullException.ThrowIfNull(vehicle);
         if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
-        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}");
+        _scenarioVehicleIds.Add(vehicle.Id);
+        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}:scenario-fixture");
     }
+
+    internal bool IsScenarioVehicle(string vehicleId) => _scenarioVehicleIds.Contains(vehicleId);
 
     /// <summary>Registers a finite acquisition source at a coordinate-bearing track node.</summary>
     public void RegisterResourceSource(ResourceSource source, string nodeId)
