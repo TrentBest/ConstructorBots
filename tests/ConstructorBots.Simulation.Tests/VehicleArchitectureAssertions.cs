@@ -133,6 +133,17 @@ internal static class VehicleArchitectureAssertions
             "each relic vehicle completes its ordered proving route");
         var receipt = traversal.IssueReceipt();
         simulation.CommissionExistingArchitectureVehicle(vehicleId, build, receipt);
+        Check(simulation.IsArchitectureBuildCommissioned(vehicleId, build),
+            "the exact relic architecture fingerprint is retained against its commissioned vehicle");
+        var alteredBuild = VehicleArchitecture.Assemble(chassis,
+        [
+            new VehicleMountedModule("power", new VehicleModuleDefinition("relic-engine", VehicleModuleKind.Engine,
+                VehicleMountKind.Powertrain, 20, propulsionContribution: 26)),
+            new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
+                VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
+        ]);
+        Check(!simulation.IsArchitectureBuildCommissioned(vehicleId, alteredBuild),
+            "a modified relic resultant cannot reuse the commissioned vehicle's original fingerprint");
         return new AncientRelicParticipant(simulation, vehicleId, player, isAi, build);
     }
 
