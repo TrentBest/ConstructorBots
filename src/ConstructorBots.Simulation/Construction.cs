@@ -217,6 +217,8 @@ public sealed class ConstructionSystem
         _simulation.RecordConstructionEvent($"construction.project.approved:{project.Id}:design-revision={project.ApprovedDesignPlanRevision}");
     }
 
+    internal bool IsUnitCommissioned(string vehicleId) => _simulation.Vehicles.TryGetValue(vehicleId, out var vehicle) && vehicle.IsCommissioned;
+
     internal string FactoryIdForUnit(string vehicleId) => _unitFactoryIds.TryGetValue(vehicleId, out var id)
         ? id : throw new InvalidOperationException($"Construction unit {vehicleId} has no factory provenance.");
 
