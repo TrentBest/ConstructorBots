@@ -156,6 +156,21 @@ internal static class VehicleMobilityAssertions
             new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
             Array.Empty<VehicleMountedModule>(), 4, 4, 10, 5,
             Array.Empty<VehicleTransactorKind>(), null, null, null);
+        var airCourse = new VehicleTestDriveCourse("air-proving", VehicleDomain.Air,
+            requiredCheckpoints: 1, minimumPropulsion: 1, maximumTestLoad: 4);
+        var unsupportedAirMovementRejected = false;
+        try
+        {
+            _ = new VehicleArchitectureCommissioningTraversal(walkerGame, "walker-spare",
+                nonRoadChassis, airCourse, ["walker-proving-segment"]);
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("ground architecture only", StringComparison.Ordinal))
+        {
+            unsupportedAirMovementRejected = true;
+        }
+        if (!unsupportedAirMovementRejected)
+            throw new InvalidOperationException("FAIL: track movement must not be presented as air-vehicle commissioning.");
+
         var rejectedAirframe = false;
         try
         {
