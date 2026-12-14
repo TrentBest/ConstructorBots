@@ -597,7 +597,7 @@ public sealed partial class Simulation
         if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
         _scenarioVehicleIds.Add(vehicle.Id);
-        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}:scenario-fixture");
+        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}");
     }
 
     internal bool IsScenarioVehicle(string vehicleId) => _scenarioVehicleIds.Contains(vehicleId);
