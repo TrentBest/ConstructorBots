@@ -1,0 +1,174 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace ConstructorBots.Simulation;
+
+/// <summary>
+/// Stable identity for a complete chassis-owned architecture resultant. This is distinct from
+/// VehicleBuildFingerprint because the two build abstractions carry different domain data.
+/// </summary>
+public static class VehicleArchitectureFingerprint
+{
+    public static string Compute(VehicleArchitectureResultant build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        var modules = build.Modules.OrderBy(item => item.MountPointId, StringComparer.Ordinal)
+            .Select(item => string.Join(":", item.MountPointId, item.Module.Id, item.Module.Kind,
+                item.Module.MountKind, item.Module.Mass, item.Module.PayloadContribution,
+                item.Module.PropulsionContribution, item.Module.Transactor, item.Module.InterfaceId));
+        var canonical = string.Join("|", build.ChassisId, build.Locomotion.Mode,
+            build.Locomotion.ContactOrSupportCount, (int)build.Locomotion.Environments,
+            string.Join(";", modules), build.DryMass, build.PayloadCapacity,
+            build.MaximumGrossMass, build.Propulsion, string.Join(",", build.Transactors.OrderBy(x => x)),
+            build.CombinationStandard, build.CombinationRole, build.DockingInterfaceId);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+    }
+
+    internal static VehicleDomain DomainOf(VehicleArchitectureResultant build) => build.Locomotion.Mode switch
+    {
+        LocomotionMode.Flight => VehicleDomain.Air,
+        LocomotionMode.Buoyancy or LocomotionMode.WaterPropulsion => VehicleDomain.Water,
+        _ => VehicleDomain.Ground
+    };
+}
+
+/// <summary>Immutable proof that one exact architecture build completed its simulation proving route.</summary>
+public sealed class VehicleArchitectureCommissioningReceipt
+{
+    internal VehicleArchitectureCommissioningReceipt(string receiptId, string vehicleId,
+        string buildFingerprint, string chassisId, string courseId, VehicleDomain domain,
+        int completedCheckpoints, int maximumObservedLoad)
+    {
+        ReceiptId = receiptId; VehicleId = vehicleId; BuildFingerprint = buildFingerprint;
+        ChassisId = chassisId; CourseId = courseId; Domain = domain;
+        CompletedCheckpoints = completedCheckpoints; MaximumObservedLoad = maximumObservedLoad;
+    }
+
+    public string ReceiptId { get; }
+    public string VehicleId { get; }
+    public string BuildFingerprint { get; }
+    public string ChassisId { get; }
+    public string CourseId { get; }
+    public VehicleDomain Domain { get; }
+    public int CompletedCheckpoints { get; }
+    public int MaximumObservedLoad { get; }
+
+    internal static string ComputeId(string vehicleId, string fingerprint, string courseId,
+        int checkpoints, int maximumLoad) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            string.Join("|", vehicleId, fingerprint, courseId, checkpoints, maximumLoad))));
+}
+
+/// <summary>
+/// Runs an architecture build over ordered, open Simulation.Move segments. It is deterministic
+/// game acceptance, not physical gait, traction, terrain, flight, or seaworthiness certification.
+/// </summary>
+public sealed class VehicleArchitectureCommissioningTraversal
+{
+    private readonly Simulation _simulation;
+    private readonly Vehicle _vehicle;
+    private readonly VehicleArchitectureResultant _build;
+    private readonly VehicleTestDriveCourse _course;
+    private readonly IReadOnlyList<string> _segments;
+    private int _completed;
+    private int _maximumLoad;
+    private VehicleTestDriveSessionStatus _status;
+
+    public VehicleArchitectureCommissioningTraversal(Simulation simulation, string vehicleId,
+        VehicleArchitectureResultant build, VehicleTestDriveCourse course,
+        IEnumerable<string> orderedSegmentIds)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentNullException.ThrowIfNull(build);
+        ArgumentNullException.ThrowIfNull(course);
+        ArgumentNullException.ThrowIfNull(orderedSegmentIds);
+        if (!simulation.Vehicles.TryGetValue(vehicleId, out var vehicle))
+            throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
+        if (VehicleArchitectureFingerprint.DomainOf(build) != course.Domain)
+            throw new InvalidOperationException($"Course domain {course.Domain} cannot test {VehicleArchitectureFingerprint.DomainOf(build)} architecture.");
+        var segments = orderedSegmentIds.ToArray();
+        if (segments.Length != course.RequiredCheckpoints)
+            throw new ArgumentException($"Course {course.Id} requires {course.RequiredCheckpoints} traversal checkpoints; received {segments.Length}.", nameof(orderedSegmentIds));
+        _simulation = simulation; _vehicle = vehicle; _build = build; _course = course;
+        _segments = Array.AsReadOnly(segments);
+        _status = build.Propulsion >= course.MinimumPropulsion
+            ? VehicleTestDriveSessionStatus.Active : VehicleTestDriveSessionStatus.Failed;
+    }
+
+    public VehicleTestDriveSessionStatus Status => _status;
+    public int CompletedCheckpoints => _completed;
+    public string BuildFingerprint => VehicleArchitectureFingerprint.Compute(_build);
+
+    public bool AdvanceNextCheckpoint()
+    {
+        if (_status != VehicleTestDriveSessionStatus.Active)
+            throw new InvalidOperationException($"Architecture proving traversal is {_status}.");
+        var load = _vehicle.CargoCount;
+        var index = _completed;
+        try { _simulation.Move(_vehicle.Id, [_segments[index]]); }
+        catch (InvalidOperationException)
+        {
+            _completed++;
+            _status = VehicleTestDriveSessionStatus.Failed;
+            return false;
+        }
+
+        _maximumLoad = Math.Max(_maximumLoad, load);
+        var safe = load <= _course.MaximumTestLoad && load <= _build.PayloadCapacity
+            && checked(_build.DryMass + load) <= _build.MaximumGrossMass;
+        _completed++;
+        if (!safe)
+        {
+            _status = VehicleTestDriveSessionStatus.Failed;
+            return false;
+        }
+        if (_completed == _course.RequiredCheckpoints)
+            _status = VehicleTestDriveSessionStatus.Completed;
+        return true;
+    }
+
+    public VehicleArchitectureCommissioningReceipt IssueReceipt()
+    {
+        if (_status != VehicleTestDriveSessionStatus.Completed)
+            throw new InvalidOperationException("A passing architecture commissioning receipt requires every proving checkpoint to complete safely.");
+        var fingerprint = BuildFingerprint;
+        var id = VehicleArchitectureCommissioningReceipt.ComputeId(
+            _vehicle.Id, fingerprint, _course.Id, _completed, _maximumLoad);
+        return new VehicleArchitectureCommissioningReceipt(id, _vehicle.Id, fingerprint,
+            _build.ChassisId, _course.Id, _course.Domain, _completed, _maximumLoad);
+    }
+}
+
+public sealed partial class Simulation
+{
+    private readonly HashSet<string> _consumedArchitectureCommissioningReceipts = new(StringComparer.Ordinal);
+
+    /// <summary>Commissions the exact registered vehicle after architecture-bound route evidence passes.</summary>
+    public void CommissionExistingArchitectureVehicle(string vehicleId,
+        VehicleArchitectureResultant build, VehicleArchitectureCommissioningReceipt receipt)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        ArgumentNullException.ThrowIfNull(receipt);
+        if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
+            throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
+        var fingerprint = VehicleArchitectureFingerprint.Compute(build);
+        if (receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
+            || receipt.ChassisId != build.ChassisId
+            || receipt.Domain != VehicleArchitectureFingerprint.DomainOf(build)
+            || receipt.CompletedCheckpoints <= 0 || string.IsNullOrWhiteSpace(receipt.CourseId)
+            || receipt.MaximumObservedLoad < 0
+            || receipt.MaximumObservedLoad > build.PayloadCapacity
+            || checked(build.DryMass + receipt.MaximumObservedLoad) > build.MaximumGrossMass
+            || string.IsNullOrWhiteSpace(receipt.ReceiptId)
+            || receipt.ReceiptId != VehicleArchitectureCommissioningReceipt.ComputeId(
+                vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad))
+            throw new InvalidOperationException("Architecture commissioning receipt does not match this exact vehicle build and proving lifecycle.");
+        if (_consumedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId))
+            throw new InvalidOperationException("Architecture commissioning receipt has already been consumed.");
+        if (vehicle.IsCommissioned)
+            throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
+        _consumedArchitectureCommissioningReceipts.Add(receipt.ReceiptId);
+        vehicle.IsCommissioned = true;
+        _events.Add($"vehicle.architecture-commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
+    }
+}
