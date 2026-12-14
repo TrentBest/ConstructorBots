@@ -462,6 +462,8 @@ public sealed class ConstructionUnitCommissioningTraversal
         var unit = construction.Units[vehicleId];
         _factoryId = construction.FactoryIdForUnit(vehicleId);
         _startNodeId = simulation.Vehicles[vehicleId].NodeId;
+        if (!StringComparer.Ordinal.Equals(_startNodeId, _factoryId is null ? _startNodeId : construction.FactoryById(_factoryId).NodeId))
+            throw new InvalidOperationException($"Construction unit {vehicleId} must begin commissioning at its manufacturing factory.");
         _routeSegmentIds = routeSegmentIds.ToArray();
     }
 
