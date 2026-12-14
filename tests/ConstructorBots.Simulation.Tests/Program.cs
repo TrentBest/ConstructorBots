@@ -510,6 +510,22 @@ foreach (var unit in new[] { bot }.Concat(cranes).Concat(concreteTrucks))
 Check(construction.Units.Values.All(unit => constructionSimulation.Vehicles[unit.VehicleId].IsCommissioned
     && constructionSimulation.Vehicles[unit.VehicleId].NodeId == "site"),
     "each manufactured machine must complete its factory-origin route and consume a unit-bound commissioning receipt before site duty");
+
+var foreignConstructionSimulation = new Simulation();
+foreignConstructionSimulation.Tracks.AddNode(new TrackNode("factory", 0, 0));
+foreignConstructionSimulation.Tracks.AddNode(new TrackNode("site", 1, 0));
+foreignConstructionSimulation.Tracks.Add(new TrackSegment("factory-site", "factory", "site", 1));
+var foreignConstruction = new ConstructionSystem(foreignConstructionSimulation);
+var foreignFactoryStock = new Inventory();
+foreignFactoryStock.Add(ResourceKind.RawOre, 2);
+foreignConstruction.RegisterFactory(new ConstructionFactory("constructor-factory", "factory", foreignFactoryStock));
+foreignConstruction.ManufactureUnit("constructor-factory", "site-bot-01", ConstructionUnitKind.ConstructionBot,
+    10, 2, new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2 });
+Throws<InvalidOperationException>(() => foreignConstruction.CommissionUnit(firstCommissioningReceipt!),
+    "a route receipt from an identically named vehicle and factory in another simulation world cannot commission this world");
+Check(!foreignConstructionSimulation.Vehicles["site-bot-01"].IsCommissioned
+    && foreignConstructionSimulation.Vehicles["site-bot-01"].NodeId == "factory",
+    "cross-world commissioning rejection leaves the foreign vehicle and route state untouched");
 Throws<InvalidOperationException>(() => construction.CommissionUnit(firstCommissioningReceipt!),
     "construction commissioning receipts are one-shot and cannot be replayed");
 construction.Advance("foundry-project", 2);
