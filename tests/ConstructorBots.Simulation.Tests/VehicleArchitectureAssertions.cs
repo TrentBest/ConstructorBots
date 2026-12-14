@@ -117,18 +117,19 @@ internal static class VehicleArchitectureAssertions
             new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
                 VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
         ]);
-        var start = $"relic-{role}-start";
-        var finish = $"relic-{role}-finish";
-        var laneOffset = ((int)role + 1) * 10;
+        var fixtureId = $"relic-{role}-{simulation.Vehicles.Count}";
+        var start = $"{fixtureId}-start";
+        var finish = $"{fixtureId}-finish";
+        var laneOffset = (simulation.Vehicles.Count + 1) * 10;
         simulation.Tracks.AddNode(new TrackNode(start, laneOffset, 0));
         simulation.Tracks.AddNode(new TrackNode(finish, laneOffset + 1, 0));
-        simulation.Tracks.Add(new TrackSegment($"relic-{role}-out", start, finish, energyCost: 1));
-        simulation.Tracks.Add(new TrackSegment($"relic-{role}-return", finish, start, energyCost: 1));
-        var vehicleId = $"relic-vehicle-{role}";
+        simulation.Tracks.Add(new TrackSegment($"{fixtureId}-out", start, finish, energyCost: 1));
+        simulation.Tracks.Add(new TrackSegment($"{fixtureId}-return", finish, start, energyCost: 1));
+        var vehicleId = $"{fixtureId}-vehicle";
         simulation.AddVehicle(new Vehicle(vehicleId, VehicleRole.Miner, start, 10, 10));
         var course = new VehicleTestDriveCourse($"relic-course-{role}", VehicleDomain.Ground, 2, 1, 0);
         var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicleId, build, course,
-            [$"relic-{role}-out", $"relic-{role}-return"]);
+            [$"{fixtureId}-out", $"{fixtureId}-return"]);
         Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint(),
             "each relic vehicle completes its ordered proving route");
         var receipt = traversal.IssueReceipt();
