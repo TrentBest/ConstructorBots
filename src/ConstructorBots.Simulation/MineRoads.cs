@@ -554,7 +554,7 @@ public sealed class MineRoadSystem
             throw new InvalidOperationException($"Vehicle {vehicleId} must complete simulation-backed test-drive commissioning before mine-road assignment.");
         if (vehicle.NodeId != lane.MineNodeId) throw new InvalidOperationException($"Vehicle {vehicleId} must be staged at mine endpoint {lane.MineNodeId}.");
         lane.AssignedVehicleId = vehicleId;
-        _simulation.RecordConstructionEvent($"road.vehicle.assigned:{laneId}:{vehicleId}:scenario={allowScenarioFixture}");
+        _simulation.RecordConstructionEvent($"road.vehicle.assigned:{laneId}:{vehicleId}");
     }
 
     public void ReleaseVehicle(string laneId)
