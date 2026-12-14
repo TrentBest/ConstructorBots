@@ -314,6 +314,8 @@ internal static class ResourceAcquisitionAssertions
 
         var admissionWorld = new Simulation();
         admissionWorld.Tracks.AddNode(new TrackNode("admission-source", 0, 0));
+        admissionWorld.Tracks.AddNode(new TrackNode("admission-destination", 1, 0));
+        admissionWorld.Tracks.Add(new TrackSegment("admission-move", "admission-source", "admission-destination", 1));
         var admissionVehicle = new Vehicle("uncommissioned-built-miner", VehicleRole.Miner, "admission-source", 20, 8,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection);
         admissionWorld.AddVehicle(admissionVehicle);
@@ -329,6 +331,11 @@ internal static class ResourceAcquisitionAssertions
         admissionWorld.AddFacility(admissionMine);
         admissionVehicle.Cargo.Add(ResourceKind.RawOre, 1);
         var admissionEvents = admissionWorld.Events.Count;
+        var admissionEnergy = admissionVehicle.Energy;
+        Throws<InvalidOperationException>(() => admissionWorld.Move(admissionVehicle.Id, ["admission-move"]),
+            "a newly built but uncommissioned vehicle cannot receive an operational movement/dispatch command");
+        if (admissionVehicle.NodeId != "admission-source" || admissionVehicle.Energy != admissionEnergy)
+            throw new InvalidOperationException("Rejected pre-commissioning movement must preserve vehicle position and energy.");
         Throws<InvalidOperationException>(() => admissionWorld.AcquireResource(admissionVehicle.Id, admissionSourceProfile.SourceId, 1),
             "a newly built but uncommissioned vehicle cannot acquire production resources");
         Throws<InvalidOperationException>(() => admissionWorld.Extract(admissionVehicle.Id, admissionMine.Id, ResourceKind.RawOre, 1),
