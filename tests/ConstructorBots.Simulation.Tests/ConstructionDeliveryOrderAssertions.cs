@@ -70,36 +70,36 @@ internal static class ConstructionDeliveryOrderAssertions
         var hauler = new Vehicle("project-hauler", VehicleRole.Transfer, "project-yard",
             batteryCapacity: 30, cargoCapacity: 5,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        simulation.AddVehicle(hauler);
+        simulation.AddScenarioVehicle(hauler);
         var competingHauler = new Vehicle("project-hauler-2", VehicleRole.Transfer, "project-yard",
             batteryCapacity: 30, cargoCapacity: 5,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        simulation.AddVehicle(competingHauler);
+        simulation.AddScenarioVehicle(competingHauler);
         var rawOreHauler = new Vehicle("project-raw-ore-hauler", VehicleRole.Transfer, "project-yard",
             batteryCapacity: 30, cargoCapacity: 5,
             VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        simulation.AddVehicle(rawOreHauler);
+        simulation.AddScenarioVehicle(rawOreHauler);
 
-        Throws<InvalidOperationException>(() => simulation.CreateConstructionDeliveryOrder(
+        Throws<InvalidOperationException>(() => simulation.CreateScenarioConstructionDeliveryOrder(
             "unapproved-order", hauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
             "project material dispatch must require explicit construction approval");
 
         construction.ApproveProject(project.Id);
         roads.BeginPavementUpgrade("project-upgrade-lane", construction, project.Id);
 
-        var accepted = simulation.CreateConstructionDeliveryOrder(
+        var accepted = simulation.CreateScenarioConstructionDeliveryOrder(
             "project-material-order", hauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 2);
         Check(accepted.Status == ResourceDeliveryOrderStatus.Accepted
             && accepted.ConstructionProjectId == project.Id
             && accepted.DestinationFacilityId == project.SiteFacilityId,
             "the delivery order must bind to the approved project's exact site and manifest");
 
-        Throws<InvalidOperationException>(() => simulation.CreateResourceDeliveryOrder(
+        Throws<InvalidOperationException>(() => simulation.CreateScenarioResourceDeliveryOrder(
             "generic-bypass-order", rawOreHauler.Id, source.Profile.SourceId,
             project.SiteFacilityId, quantity: 1),
             "a generic order must not bypass an active project-bound reservation for the same site and resource");
 
-        Throws<InvalidOperationException>(() => simulation.CreateConstructionDeliveryOrder(
+        Throws<InvalidOperationException>(() => simulation.CreateScenarioConstructionDeliveryOrder(
             "project-overbooked-order", competingHauler.Id, source.Profile.SourceId, construction, project.Id, quantity: 1),
             "active inbound material orders must reserve the project's remaining manifest and prevent overbooking");
 
@@ -107,13 +107,13 @@ internal static class ConstructionDeliveryOrderAssertions
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 1);
         construction.ApproveProject(secondProject.Id);
-        var secondProjectOrder = simulation.CreateConstructionDeliveryOrder(
+        var secondProjectOrder = simulation.CreateScenarioConstructionDeliveryOrder(
             "project-material-order-2", competingHauler.Id, source.Profile.SourceId,
             construction, secondProject.Id, quantity: 1);
         Check(secondProjectOrder.Status == ResourceDeliveryOrderStatus.Accepted
             && secondProjectOrder.ConstructionProjectId == secondProject.Id,
             "one project's inbound reservation must not consume another project's distinct material manifest at the same site");
-        var rawOreOrder = simulation.CreateConstructionDeliveryOrder(
+        var rawOreOrder = simulation.CreateScenarioConstructionDeliveryOrder(
             "project-raw-ore-order", rawOreHauler.Id, rawOreSource.Profile.SourceId,
             construction, project.Id, quantity: 1);
         Check(rawOreOrder.Status == ResourceDeliveryOrderStatus.Accepted
@@ -211,9 +211,9 @@ internal static class ConstructionDeliveryOrderAssertions
 
         var serviceHauler = new Vehicle("project-service-hauler", VehicleRole.Transfer,
             "project-site-node", batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
-        simulation.AddVehicle(serviceHauler);
+        simulation.AddScenarioVehicle(serviceHauler);
         roads.RegisterVehicleProfile(serviceHauler.Id, new RoadVehicleProfile(emptyWeight: 10, weightPerCargoUnit: 2));
-        roads.AssignVehicle("project-upgrade-lane", serviceHauler.Id);
+        roads.AssignScenarioVehicle("project-upgrade-lane", serviceHauler.Id);
         Check(roads.GetMineLevel(mine.Id) == 1
             && roads.GetQualifyingLaneIds(mine.Id).SequenceEqual(["project-upgrade-lane"]),
             "a completed paved lane contributes to derived mine level only after an eligible hauler is assigned");
