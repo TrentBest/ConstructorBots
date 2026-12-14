@@ -68,8 +68,10 @@ internal static class VehicleArchitectureAssertions
             Relic(AncientCombinationRole.RightLeg, "ai-3", true)
         };
         var warform = AncientWarformAssembly.Combine(participants);
-        Check(warform.Participants.Count == 5 && warform.PlayerCount == 2 && warform.AiPlayerCount == 3,
-            "five independently piloted relic chassis combine, with AI counted as players");
+        Check(warform.Participants.Count == 5 && warform.PlayerCount == 2 && warform.AiPlayerCount == 3
+            && warform.Participants.Select(x => x.VehicleId).Distinct(StringComparer.Ordinal).Count() == 5
+            && warform.Participants.All(x => !string.IsNullOrWhiteSpace(x.BuildFingerprint)),
+            "five independently commissioned and fingerprint-bound relic vehicles combine, with AI counted as players");
 
         Throws(() => AncientWarformAssembly.Combine(participants.Take(4)),
             "four participants cannot complete the five-part relic form");
@@ -89,7 +91,7 @@ internal static class VehicleArchitectureAssertions
         Throws(() => new AncientRelicParticipant(uncommissionedSimulation, "uncommissioned-relic",
             "pilot-uncommissioned", false, build),
             "a relic design cannot participate until its exact registered vehicle is commissioned");
-        Throws(() => new AncientRelicParticipant(participants[0] is null ? uncommissionedSimulation : new Simulation(),
+        Throws(() => new AncientRelicParticipant(new Simulation(),
             "missing-relic", "pilot-missing", false, build),
             "a relic participant cannot be attached to an unknown vehicle");
     }
