@@ -210,6 +210,41 @@ public static class LiftBridgeOperationsAssertions
             && built.Vehicles["weak"].NodeId == "a" && built.Vehicles["weak"].Energy == 2,
             "failed transit preflight leaves bridge, vehicle position, and energy unchanged");
 
+        built.AddVehicle(new Vehicle("uncommissioned", VehicleRole.General, "a", 20, 1));
+        built.RegisterBuiltVehicle("uncommissioned");
+        var builtEvents = built.Events.Count;
+        Throws<InvalidOperationException>(() => built.RequestBridgeTransit("span-controller", "uncommissioned"),
+            "lift-bridge dispatch must reject a newly built vehicle before reservation");
+        Check(built.LiftBridges["span-controller"].Reservations.Count == 0
+            && built.Vehicles["uncommissioned"].NodeId == "a"
+            && built.Vehicles["uncommissioned"].Energy == 20
+            && built.Events.Count == builtEvents,
+            "rejected pre-commissioning lift-bridge dispatch leaves reservation, position, energy, and events unchanged");
+
+        var junctionGame = new Simulation();
+        junctionGame.Tracks.AddNode(new TrackNode("west", 0, 0));
+        junctionGame.Tracks.AddNode(new TrackNode("junction", 1, 0));
+        junctionGame.Tracks.AddNode(new TrackNode("east", 2, 0));
+        junctionGame.Tracks.AddNode(new TrackNode("north", 1, -1));
+        junctionGame.Tracks.AddNode(new TrackNode("south", 1, 1));
+        junctionGame.Tracks.Add(new TrackSegment("west-in", "west", "junction", 1));
+        junctionGame.Tracks.Add(new TrackSegment("east-out", "junction", "east", 1));
+        junctionGame.Tracks.Add(new TrackSegment("north-in", "north", "junction", 1));
+        junctionGame.Tracks.Add(new TrackSegment("south-out", "junction", "south", 1));
+        junctionGame.AddVehicle(new Vehicle("uncommissioned-junction", VehicleRole.General, "west", 20, 1));
+        junctionGame.RegisterBuiltVehicle("uncommissioned-junction");
+        var junction = junctionGame.RegisterAtGradeIntersection("junction-control", "junction",
+            ["west-in"], ["north-in"]);
+        var junctionEvents = junctionGame.Events.Count;
+        Throws<InvalidOperationException>(() => junctionGame.RequestIntersectionPassage(
+            junction.Id, "uncommissioned-junction", "west-in", "east-out"),
+            "controlled-intersection dispatch must reject a newly built vehicle before reservation");
+        Check(junction.Reservations.Count == 0
+            && junctionGame.Vehicles["uncommissioned-junction"].NodeId == "west"
+            && junctionGame.Vehicles["uncommissioned-junction"].Energy == 20
+            && junctionGame.Events.Count == junctionEvents,
+            "rejected pre-commissioning intersection dispatch leaves reservation, position, energy, and events unchanged");
+
         Check(RunReplay().SequenceEqual(RunReplay()),
             "identical vessel/traffic command sequences produce identical bridge events");
     }
