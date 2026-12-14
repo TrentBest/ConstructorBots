@@ -35,15 +35,16 @@ public static class VehicleArchitectureFingerprint
 /// <summary>Immutable proof that one exact architecture build completed its simulation proving route.</summary>
 public sealed class VehicleArchitectureCommissioningReceipt
 {
-    internal VehicleArchitectureCommissioningReceipt(string receiptId, string vehicleId,
+    internal VehicleArchitectureCommissioningReceipt(Simulation simulation, string receiptId, string vehicleId,
         string buildFingerprint, string chassisId, string courseId, VehicleDomain domain,
         int completedCheckpoints, int maximumObservedLoad)
     {
-        ReceiptId = receiptId; VehicleId = vehicleId; BuildFingerprint = buildFingerprint;
+        Simulation = simulation; ReceiptId = receiptId; VehicleId = vehicleId; BuildFingerprint = buildFingerprint;
         ChassisId = chassisId; CourseId = courseId; Domain = domain;
         CompletedCheckpoints = completedCheckpoints; MaximumObservedLoad = maximumObservedLoad;
     }
 
+    internal Simulation Simulation { get; }
     public string ReceiptId { get; }
     public string VehicleId { get; }
     public string BuildFingerprint { get; }
@@ -162,7 +163,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
         var fingerprint = BuildFingerprint;
         var id = VehicleArchitectureCommissioningReceipt.ComputeId(
             _vehicle.Id, fingerprint, _course.Id, _completed, _maximumLoad);
-        return new VehicleArchitectureCommissioningReceipt(id, _vehicle.Id, fingerprint,
+        return new VehicleArchitectureCommissioningReceipt(_simulation, id, _vehicle.Id, fingerprint,
             _build.ChassisId, _course.Id, _course.Domain, _completed, _maximumLoad);
     }
 }
@@ -196,7 +197,8 @@ public sealed partial class Simulation
             if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
                 throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
             var fingerprint = VehicleArchitectureFingerprint.Compute(build);
-            if (receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
+            if (!ReferenceEquals(receipt.Simulation, this)
+                || receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
                 || receipt.ChassisId != build.ChassisId
                 || receipt.Domain != VehicleArchitectureFingerprint.DomainOf(build)
                 || receipt.CompletedCheckpoints <= 0 || string.IsNullOrWhiteSpace(receipt.CourseId)
