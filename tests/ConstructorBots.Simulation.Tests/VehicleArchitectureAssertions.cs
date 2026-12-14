@@ -59,13 +59,14 @@ internal static class VehicleArchitectureAssertions
             new VehicleMountedModule("control", new VehicleModuleDefinition("controller", VehicleModuleKind.Controller, VehicleMountKind.Control, 5))
         ]), "mount point mass limits reject oversized attachments");
 
+        var relicSimulation = new Simulation();
         var participants = new[]
         {
-            Relic(AncientCombinationRole.Core, "player-1", false),
-            Relic(AncientCombinationRole.LeftArm, "player-2", false),
-            Relic(AncientCombinationRole.RightArm, "ai-1", true),
-            Relic(AncientCombinationRole.LeftLeg, "ai-2", true),
-            Relic(AncientCombinationRole.RightLeg, "ai-3", true)
+            Relic(relicSimulation, AncientCombinationRole.Core, "player-1", false),
+            Relic(relicSimulation, AncientCombinationRole.LeftArm, "player-2", false),
+            Relic(relicSimulation, AncientCombinationRole.RightArm, "ai-1", true),
+            Relic(relicSimulation, AncientCombinationRole.LeftLeg, "ai-2", true),
+            Relic(relicSimulation, AncientCombinationRole.RightLeg, "ai-3", true)
         };
         var warform = AncientWarformAssembly.Combine(participants);
         Check(warform.Participants.Count == 5 && warform.PlayerCount == 2 && warform.AiPlayerCount == 3
@@ -75,15 +76,19 @@ internal static class VehicleArchitectureAssertions
 
         Throws(() => AncientWarformAssembly.Combine(participants.Take(4)),
             "four participants cannot complete the five-part relic form");
-        var duplicateRole = participants.Take(4).Append(Relic(AncientCombinationRole.LeftLeg, "pilot-5", false));
+        var duplicateRole = participants.Take(4).Append(Relic(relicSimulation, AncientCombinationRole.LeftLeg, "pilot-5", false));
         Throws(() => AncientWarformAssembly.Combine(duplicateRole),
             "duplicate relic roles cannot substitute for a missing role");
-        var duplicatePilot = participants.Take(4).Append(Relic(AncientCombinationRole.RightLeg, "player-1", false));
+        var duplicatePilot = participants.Take(4).Append(Relic(relicSimulation, AncientCombinationRole.RightLeg, "player-1", false));
         Throws(() => AncientWarformAssembly.Combine(duplicatePilot),
             "one pilot cannot occupy multiple relic stations");
-        var incompatibleDock = participants.Take(4).Append(Relic(AncientCombinationRole.RightLeg, "pilot-5", false, "incompatible-dock"));
+        var incompatibleDock = participants.Take(4).Append(Relic(relicSimulation, AncientCombinationRole.RightLeg, "pilot-5", false, "incompatible-dock"));
         Throws(() => AncientWarformAssembly.Combine(incompatibleDock),
             "incompatible docking interfaces cannot be combined");
+        var crossWorld = participants.Take(4).Append(Relic(new Simulation(),
+            AncientCombinationRole.RightLeg, "cross-world-pilot", false));
+        Throws(() => AncientWarformAssembly.Combine(crossWorld),
+            "commissioned vehicles from different simulation worlds cannot form one warform");
         var uncommissionedSimulation = new Simulation();
         uncommissionedSimulation.Tracks.AddNode(new TrackNode("uncommissioned-relic-node", 0, 0));
         uncommissionedSimulation.AddVehicle(new Vehicle("uncommissioned-relic", VehicleRole.Miner,
@@ -96,8 +101,8 @@ internal static class VehicleArchitectureAssertions
             "a relic participant cannot be attached to an unknown vehicle");
     }
 
-    private static AncientRelicParticipant Relic(AncientCombinationRole role, string player, bool isAi,
-        string dockingInterface = "fivefold-docking-ring")
+    private static AncientRelicParticipant Relic(Simulation simulation, AncientCombinationRole role,
+        string player, bool isAi, string dockingInterface = "fivefold-docking-ring")
     {
         var chassis = new VehicleChassisArchitecture($"relic-{role}", 100, 50, 250,
             new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4, TravelEnvironment.OffRoad),
@@ -112,7 +117,6 @@ internal static class VehicleArchitectureAssertions
             new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
                 VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
         ]);
-        var simulation = new Simulation();
         var start = $"relic-{role}-start";
         var finish = $"relic-{role}-finish";
         simulation.Tracks.AddNode(new TrackNode(start, 0, 0));
