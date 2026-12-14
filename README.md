@@ -1,3 +1,11 @@
+## Fabrication Yard browser acceptance — exact-source verification — 2026-12-14
+
+At exact development source `e15487a1172a79a960213e08d1918f6773661206`, Simulation workflow [#564](https://github.com/TrentBest/ConstructorBots/actions/runs/49214292803) passed the .NET 10 build and deterministic domain assertion harness on Ubuntu 24.04, macOS 15, and Windows 2025. Pages workflow [#846](https://github.com/TrentBest/ConstructorBots/actions/runs/49214293009) passed static experience validation, source-derived scenario projection, WebAssembly packaging, live Chromium acceptance of the player-operated C# Fabrication Yard, and artifact upload.
+
+Pages artifact [16718258307](https://github.com/TrentBest/ConstructorBots/actions/runs/49214293009#artifacts) is 20,859,438 bytes (SHA-256 `5141c8d9565006550eb20a05407ed76c4fc752e0fbce8c765b2bc7e1a91a94e2`). The canonical branch-pair deployment gate and deploy job were skipped on `development`; this is a validated artifact, not a public Pages deployment.
+
+**Next integration boundary:** issue [#30](https://github.com/TrentBest/ConstructorBots/issues/30) remains open. Operational admission is not yet universal: legacy/scenario vehicles can still pass through mine-road assignment and resource-delivery order creation without a commissioning check. The current Yard uses legacy `Simulation.AddVehicle` fixtures and must remain explicitly distinguished from production fleet admission. Do not claim universal commissioning or a live public deployment.
+
 ## Architecture-built vehicle commissioning — cross-platform simulation and browser acceptance verified — 2026-12-14
 
 The chassis-owned `VehicleArchitectureResultant` now has its own commissioning lifecycle; it is deliberately not coerced into the distinct `VehicleAssemblyResultant` abstraction.
