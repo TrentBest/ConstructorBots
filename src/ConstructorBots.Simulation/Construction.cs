@@ -70,6 +70,7 @@ public sealed class ConstructionSystem
     private readonly SortedDictionary<string, Facility> _realizedFacilities = new(StringComparer.Ordinal);
     private readonly HashSet<string> _relocatingFactories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Fingerprint, ConstructionManufactureBatchReceipt Receipt)> _manufactureBatches = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _consumedCommissioningReceipts = new(StringComparer.Ordinal);
 
     public ConstructionSystem(Simulation simulation) => _simulation = simulation;
     internal bool IsBoundTo(Simulation simulation) => ReferenceEquals(_simulation, simulation);
@@ -103,7 +104,7 @@ public sealed class ConstructionSystem
         var vehicle = new Vehicle(vehicleId, VehicleRole.General, factory.NodeId, batteryCapacity, cargoCapacity);
         var unit = new ConstructionUnit(vehicleId, kind);
         foreach (var item in materialCost) factory.Stock.Remove(item.Key, item.Value);
-        _simulation.AddVehicle(vehicle);
+        _simulation.RegisterManufacturedVehicle(vehicle);
         _units.Add(vehicleId, unit);
         _simulation.RecordConstructionEvent($"construction.unit.manufactured:{vehicleId}:{kind}:{factoryId}");
         return unit;
@@ -165,7 +166,7 @@ public sealed class ConstructionSystem
         foreach (var id in ids)
         {
             var vehicle = new Vehicle(id, VehicleRole.General, factory.NodeId, batteryCapacity, cargoCapacity);
-            _simulation.AddVehicle(vehicle);
+            _simulation.RegisterManufacturedVehicle(vehicle);
             _units.Add(id, new ConstructionUnit(id, kind));
             _simulation.RecordConstructionEvent($"construction.unit.manufactured:{id}:{kind}:{factoryId}:batch={operationId}");
         }
@@ -213,6 +214,36 @@ public sealed class ConstructionSystem
         _simulation.RecordConstructionEvent($"construction.project.approved:{project.Id}:design-revision={project.ApprovedDesignPlanRevision}");
     }
 
+    /// <summary>Begins a route-based commissioning run for a factory-manufactured unit.</summary>
+    public ConstructionUnitCommissioningTraversal BeginUnitCommissioning(string vehicleId, IReadOnlyList<string> routeSegmentIds)
+    {
+        if (!_units.ContainsKey(vehicleId)) throw new InvalidOperationException($"Unknown construction unit {vehicleId}.");
+        return new ConstructionUnitCommissioningTraversal(this, _simulation, vehicleId, routeSegmentIds);
+    }
+
+    /// <summary>Consumes a one-shot route evidence receipt and admits the exact manufactured unit to project duty.</summary>
+    public void CommissionUnit(ConstructionUnitCommissioningReceipt receipt)
+    {
+        ArgumentNullException.ThrowIfNull(receipt);
+        if (!_units.TryGetValue(receipt.VehicleId, out var unit)
+            || !_factories.TryGetValue(receipt.FactoryId, out var factory)
+            || !_simulation.Vehicles.TryGetValue(receipt.VehicleId, out var vehicle))
+            throw new InvalidOperationException("Construction commissioning receipt references an unknown unit or factory.");
+        var expected = ConstructionUnitCommissioningReceipt.ComputeFingerprint(
+            receipt.VehicleId, unit.Kind, factory.Id, receipt.StartNodeId, receipt.RouteSegmentIds, receipt.DestinationNodeId);
+        if (!StringComparer.Ordinal.Equals(receipt.Fingerprint, expected)
+            || !StringComparer.Ordinal.Equals(factory.NodeId, receipt.StartNodeId)
+            || !StringComparer.Ordinal.Equals(vehicle.NodeId, receipt.DestinationNodeId)
+            || receipt.RouteSegmentIds.Count == 0)
+            throw new InvalidOperationException("Construction commissioning receipt is stale or does not match the manufactured unit's current identity and route.");
+        if (!_consumedCommissioningReceipts.Add(receipt.Fingerprint))
+            throw new InvalidOperationException("Construction commissioning receipt has already been consumed.");
+        if (vehicle.IsCommissioned)
+            throw new InvalidOperationException($"Construction unit {receipt.VehicleId} is already commissioned.");
+        vehicle.IsCommissioned = true;
+        _simulation.RecordConstructionEvent($"construction.unit.commissioned:{receipt.VehicleId}:{unit.Kind}:{factory.Id}:route={string.Join(",", receipt.RouteSegmentIds)}:destination={receipt.DestinationNodeId}");
+    }
+
     public void Advance(string projectId, int workUnits)
     {
         if (workUnits <= 0) throw new ArgumentOutOfRangeException(nameof(workUnits));
@@ -231,6 +262,8 @@ public sealed class ConstructionSystem
         if (project.AssignedUnitIds.Count > 0)
         {
             selectedUnitIds.AddRange(project.AssignedUnitIds);
+            if (selectedUnitIds.Any(vehicleId => !_simulation.Vehicles[vehicleId].IsCommissioned))
+                throw new InvalidOperationException($"Project {project.Id} has an assigned construction unit that is not commissioned.");
             foreach (var requirement in project.RequiredUnits)
             {
                 var present = project.AssignedUnitIds.Count(vehicleId =>
@@ -256,7 +289,8 @@ public sealed class ConstructionSystem
             foreach (var requirement in project.RequiredUnits)
             {
                 var candidates = _units.Values
-                    .Where(unit => unit.Kind == requirement.Key
+                     .Where(unit => unit.Kind == requirement.Key
+                        && _simulation.Vehicles[unit.VehicleId].IsCommissioned
                         && !reservedUnitIds.Contains(unit.VehicleId)
                         && _simulation.Vehicles[unit.VehicleId].NodeId == site.NodeId)
                     .OrderBy(unit => unit.VehicleId, StringComparer.Ordinal)
@@ -359,4 +393,83 @@ public sealed class ConstructionSystem
         ? factory : throw new InvalidOperationException($"Unknown construction factory {id}.");
     private ConstructionProject ProjectById(string id) => _projects.TryGetValue(id, out var project)
         ? project : throw new InvalidOperationException($"Unknown construction project {id}.");
+}
+
+/// <summary>
+/// Route evidence for a factory-manufactured construction unit. This proves that the
+/// registered unit completed the declared in-simulation route; it is not a safety or
+/// physical-performance certification.
+/// </summary>
+public sealed class ConstructionUnitCommissioningReceipt
+{
+    internal ConstructionUnitCommissioningReceipt(string vehicleId, string factoryId, string startNodeId,
+        IReadOnlyList<string> routeSegmentIds, string destinationNodeId, string fingerprint)
+    {
+        VehicleId = vehicleId;
+        FactoryId = factoryId;
+        StartNodeId = startNodeId;
+        RouteSegmentIds = Array.AsReadOnly(routeSegmentIds.ToArray());
+        DestinationNodeId = destinationNodeId;
+        Fingerprint = fingerprint;
+    }
+
+    public string VehicleId { get; }
+    public string FactoryId { get; }
+    public string StartNodeId { get; }
+    public IReadOnlyList<string> RouteSegmentIds { get; }
+    public string DestinationNodeId { get; }
+    internal string Fingerprint { get; }
+
+    internal static string ComputeFingerprint(string vehicleId, ConstructionUnitKind kind, string factoryId,
+        string startNodeId, IReadOnlyList<string> routeSegmentIds, string destinationNodeId)
+    {
+        var payload = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            vehicleId, kind, factoryId, startNodeId, routeSegmentIds, destinationNodeId,
+            evidence = "simulation-route-completed"
+        });
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
+    }
+}
+
+/// <summary>Executes a declared route using authoritative Simulation.Move before issuing a receipt.</summary>
+public sealed class ConstructionUnitCommissioningTraversal
+{
+    private readonly ConstructionSystem _construction;
+    private readonly Simulation _simulation;
+    private readonly string _vehicleId;
+    private readonly string _factoryId;
+    private readonly string _startNodeId;
+    private readonly string[] _routeSegmentIds;
+    private bool _completed;
+
+    internal ConstructionUnitCommissioningTraversal(ConstructionSystem construction, Simulation simulation,
+        string vehicleId, IReadOnlyList<string> routeSegmentIds)
+    {
+        ArgumentNullException.ThrowIfNull(routeSegmentIds);
+        if (routeSegmentIds.Count == 0 || routeSegmentIds.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException("Construction commissioning requires a non-empty route.", nameof(routeSegmentIds));
+        _construction = construction;
+        _simulation = simulation;
+        _vehicleId = vehicleId;
+        var unit = construction.Units[vehicleId];
+        _factoryId = construction.Factories.Values.Single(factory => factory.Id ==
+            simulation.Events.LastOrDefault(value => value.StartsWith($"construction.unit.manufactured:{vehicleId}:{unit.Kind}:", StringComparison.Ordinal))?
+                Split(':').Last()).Id;
+        _startNodeId = simulation.Vehicles[vehicleId].NodeId;
+        _routeSegmentIds = routeSegmentIds.ToArray();
+    }
+
+    public ConstructionUnitCommissioningReceipt Complete()
+    {
+        if (_completed) throw new InvalidOperationException("Construction commissioning traversal has already completed.");
+        _simulation.Move(_vehicleId, _routeSegmentIds);
+        var destination = _simulation.Vehicles[_vehicleId].NodeId;
+        var fingerprint = ConstructionUnitCommissioningReceipt.ComputeFingerprint(
+            _vehicleId, _construction.Units[_vehicleId].Kind, _factoryId, _startNodeId, _routeSegmentIds, destination);
+        _completed = true;
+        return new ConstructionUnitCommissioningReceipt(_vehicleId, _factoryId, _startNodeId,
+            _routeSegmentIds, destination, fingerprint);
+    }
 }
