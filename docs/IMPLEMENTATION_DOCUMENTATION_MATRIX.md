@@ -398,3 +398,12 @@ At exact source `44a4a471866edb598c55f001a2ed530779fe277a`, Simulation [#532](ht
 
 The same proving vehicle that traverses the ordered route is the vehicle commissioned. Legacy `Simulation.AddVehicle` remains available for existing scenario fixtures. A source audit has not yet shown that every operational duty admission checks `IsCommissioned`; the player-facing garage and universal fleet dispatch unlock remain future work. Physics-owned terrain, traction, water, structural, and other physical feasibility evidence remains separate.
 
+
+
+## Ancient fivefold relic assembly — commissioned vehicle binding candidate — 2026-12-14
+
+The ancient warform participant contract is being tightened from design-resultant compatibility to actual vehicle lifecycle evidence. `VehicleArchitectureCommissioning.cs` now records the exact architecture fingerprint against the registered vehicle when its immutable proving receipt is consumed. `Simulation.IsArchitectureBuildCommissioned(vehicleId, build)` checks registered identity, commissioned state, and exact fingerprint under the commissioning lock. `AncientRelicParticipant` requires the Simulation instance, exact vehicle ID, pilot identity, and architecture resultant; uncommissioned, unknown, or stale-build vehicles cannot participate. `AncientWarformAssembly.Combine` requires five distinct vehicle IDs, five distinct pilots, all five roles, one combination standard, one docking interface, and all participants from the same Simulation world. Regression fixtures commission five separate relic vehicles through ordered ground proving traversals before combining them, and reject uncommissioned, unknown, cross-world, duplicate-pilot, duplicate-role, and incompatible-interface participation.
+
+Exact candidate `ba0862c9f8c8be7a74d8863d01213b9d8d890f18`: Simulation [#557](https://github.com/TrentBest/ConstructorBots/actions/runs/49213260256) is queued/pending across Ubuntu 24.04, macOS 15, and Windows 2025; Pages [#839](https://github.com/TrentBest/ConstructorBots/actions/runs/49213260521) is pending. Earlier candidate runs were cancelled after the same-world integrity check was added; they are not validation. Do not claim the milestone verified until these exact runs pass.
+
+**Boundary:** this produces a structural five-part assembly resultant only. It does not implement combat, animation, physical coupling, synchronized multi-vehicle movement, or Physics certification. Pages acceptance remains separate from public deployment; the deployment guard is not authorized by this work.
