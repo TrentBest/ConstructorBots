@@ -615,8 +615,13 @@ public sealed partial class Simulation
 
     internal void RegisterBuiltVehicle(string vehicleId)
     {
-        if (!_vehicles.ContainsKey(vehicleId))
+        if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
             throw new InvalidOperationException($"Unknown architecture vehicle {vehicleId}.");
+        if (_intersectionReservationByVehicle.ContainsKey(vehicleId)
+            || _liftBridgeReservationByVehicle.ContainsKey(vehicleId)
+            || _intersections.Values.Any(intersection => intersection.NodeId == vehicle.NodeId))
+            throw new InvalidOperationException(
+                $"Vehicle {vehicleId} cannot enter the built-vehicle commissioning lifecycle during a controlled transit or while occupying an intersection.");
         _commissioningRequiredVehicleIds.Add(vehicleId);
     }
 
@@ -626,7 +631,7 @@ public sealed partial class Simulation
     private void EnsureVehicleCommissionedForOperations(Vehicle vehicle)
     {
         if (_commissioningRequiredVehicleIds.Contains(vehicle.Id) && !vehicle.IsCommissioned)
-            throw new InvalidOperationException($"Vehicle {vehicle.Id} must complete simulation-backed test-drive commissioning before operational resource or cargo work.");
+            throw new InvalidOperationException($"Vehicle {vehicle.Id} must complete simulation-backed test-drive commissioning before operational movement, dispatch, resource, or cargo work.");
     }
 
     /// <summary>Registers a finite acquisition source at a coordinate-bearing track node.</summary>
