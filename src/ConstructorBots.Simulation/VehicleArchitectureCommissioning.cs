@@ -145,6 +145,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
 
     public VehicleTestDriveSessionStatus Status => _status;
     public int CompletedCheckpoints => _completed;
+    public int RequiredCheckpoints => _course.RequiredCheckpoints;
     public string BuildFingerprint => VehicleArchitectureFingerprint.Compute(_build);
 
     public bool AdvanceNextCheckpoint()
