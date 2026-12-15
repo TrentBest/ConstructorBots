@@ -308,6 +308,8 @@ internal static class VehicleAssemblyAssertions
 
         VerifyAssemblyDomainLiveLoadFailure(aircraft, VehicleDomain.Air);
         VerifyAssemblyDomainLiveLoadFailure(boat, VehicleDomain.Water);
+        VerifyAssemblyDomainInterruptedRecovery(aircraft, VehicleDomain.Air);
+        VerifyAssemblyDomainInterruptedRecovery(boat, VehicleDomain.Water);
 
         var groundTraversalAircraft = VehicleAssembly.Assemble(
             new VehicleChassisSpecification("fixed-wing-airframe", VehicleChassisKind.FixedWingAirframe,
@@ -424,6 +426,94 @@ internal static class VehicleAssemblyAssertions
         else simulation.MoveWater(vehicle.Id, [returnLeg]);
         Check(vehicle.NodeId == start,
             $"the recovered {domain} vehicle can move operationally only after consuming its fresh receipt");
+    }
+
+    private static void VerifyAssemblyDomainInterruptedRecovery(
+        VehicleAssemblyResultant assembly, VehicleDomain domain)
+    {
+        var simulation = new Simulation();
+        var prefix = $"assembly-{domain.ToString().ToLowerInvariant()}-interrupted";
+        var start = $"{prefix}-start";
+        var middle = $"{prefix}-middle";
+        var finish = $"{prefix}-finish";
+        var recovery = $"{prefix}-recovery";
+        var firstLeg = $"{prefix}-leg-1";
+        var failingLeg = $"{prefix}-leg-2";
+        var recoveryLeg = $"{prefix}-recovery-leg";
+        var returnLeg = $"{prefix}-return";
+
+        if (domain == VehicleDomain.Air)
+        {
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(start, 0, 0, 20));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(middle, 4, 0, 22));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(finish, 8, 0, 25));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(recovery, 6, 2, 23));
+            simulation.AirRoutes.Add(new AirCorridor(firstLeg, start, middle, 2, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(failingLeg, middle, finish, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(recoveryLeg, middle, recovery, 1, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(returnLeg, recovery, start, 1, 15, 30));
+        }
+        else if (domain == VehicleDomain.Water)
+        {
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(start, 0, 0, 9));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(middle, 4, 0, 8));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(finish, 8, 0, 7));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(recovery, 6, 2, 8));
+            simulation.WaterRoutes.Add(new WaterwaySegment(firstLeg, start, middle, 4, 2));
+            simulation.WaterRoutes.Add(new WaterwaySegment(failingLeg, middle, finish, 4, 5));
+            simulation.WaterRoutes.Add(new WaterwaySegment(recoveryLeg, middle, recovery, 4, 1));
+            simulation.WaterRoutes.Add(new WaterwaySegment(returnLeg, recovery, start, 4, 1));
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(domain), domain, "This assertion covers only Air and Water.");
+        }
+
+        var vehicle = new Vehicle($"{prefix}-vehicle", VehicleRole.General, start, 3, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        if (domain == VehicleDomain.Air) simulation.AddAirVehicle(vehicle);
+        else simulation.AddWaterVehicle(vehicle);
+
+        var traversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
+            new VehicleTestDriveCourse($"{prefix}-course", domain, 2, assembly.Propulsion, 100),
+            [firstLeg, failingLeg]);
+        Check(traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Active
+            && vehicle.NodeId == middle
+            && vehicle.Energy == 1,
+            $"{domain} assembly proving completes the first checkpoint and spends its declared energy");
+        var eventsBeforeFailure = simulation.Events.Count;
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 2
+            && vehicle.NodeId == middle
+            && vehicle.Energy == 1
+            && vehicle.CargoCount == 2
+            && simulation.Events.Count == eventsBeforeFailure,
+            $"{domain} assembly proving fails atomically when the next route leg exceeds remaining energy");
+        Throws(() => traversal.IssueReceipt(),
+            $"interrupted {domain} assembly proving cannot issue a receipt");
+        Throws(() => traversal.AdvanceNextCheckpoint(),
+            $"interrupted {domain} assembly traversal cannot be retried in place");
+        Throws(() =>
+        {
+            if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [recoveryLeg]);
+            else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
+        }, $"interrupted {domain} assembly proving cannot authorize operational movement");
+
+        vehicle.Recharge();
+        var recoveredTraversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
+            new VehicleTestDriveCourse($"{prefix}-recovery-course", domain, 1, assembly.Propulsion, 100),
+            [recoveryLeg]);
+        Check(recoveredTraversal.AdvanceNextCheckpoint()
+            && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            $"fresh {domain} assembly proving can recover after energy is restored and a new route is supplied");
+        var receipt = recoveredTraversal.IssueReceipt();
+        simulation.CommissionExistingVehicle(vehicle.Id, assembly, receipt);
+        if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
+        else simulation.MoveWater(vehicle.Id, [returnLeg]);
+        Check(vehicle.IsCommissioned && vehicle.NodeId == start,
+            $"fresh {domain} assembly evidence is consumed before recovered operational movement");
     }
 
     private static void VerifyAssemblyIndependentEnvelopeFailure(
