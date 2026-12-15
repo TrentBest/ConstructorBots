@@ -108,6 +108,8 @@ internal static class VehicleArchitectureAssertions
             AncientCombinationRole.RightLeg, "cross-world-pilot", false));
         Throws(() => AncientWarformAssembly.Combine(crossWorld),
             "commissioned vehicles from different simulation worlds cannot form one warform");
+        VerifyMineRoadRequiresExactArchitectureCommissioning(build);
+
         var validRelicBuild = RelicBuild(AncientCombinationRole.Core, "fivefold-docking-ring");
         var uncommissionedSimulation = new Simulation();
         uncommissionedSimulation.Tracks.AddNode(new TrackNode("uncommissioned-relic-node", 0, 0));
@@ -119,6 +121,42 @@ internal static class VehicleArchitectureAssertions
         Throws(() => new AncientRelicParticipant(new Simulation(),
             "missing-relic", "pilot-missing", false, validRelicBuild),
             "a relic participant cannot be attached to an unknown vehicle");
+    }
+
+    private static void VerifyMineRoadRequiresExactArchitectureCommissioning(VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("architecture-road-mine", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-road-transfer", 1, 0));
+        var vehicle = new Vehicle("architecture-road-hauler", VehicleRole.General,
+            "architecture-road-mine", 10, 10);
+        simulation.AddVehicle(vehicle);
+        var roads = new MineRoadSystem(simulation,
+            new RoadClassSpecification(RoadSurface.Dirt, 1000, 500, 1),
+            new RoadClassSpecification(RoadSurface.Pavement, 1500, 1000, 1));
+        var mine = roads.RegisterMine("architecture-road-mine-id", "architecture-road-mine",
+            ResourceKind.RawOre, stock: 10, extractionPerCycle: 1);
+        roads.Destinations.RegisterPallet("architecture-road-pallet", "architecture-road-facility", 20);
+        roads.ConnectDestinationRoad("architecture-road-lane", mine.Id,
+            "architecture-road-pallet", receiverThroughputPerCycle: 1);
+        roads.RegisterVehicleProfile(vehicle.Id,
+            new RoadVehicleProfile(build.DryMass, 1,
+                new VehicleMobilityProfile(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
+            build);
+
+        // Model a vehicle that has a generic commissioned flag but no receipt for the
+        // architecture build registered with this mine-road adapter.
+        vehicle.IsCommissioned = true;
+        try
+        {
+            roads.AssignVehicle("architecture-road-lane", vehicle.Id);
+            throw new InvalidOperationException("FAIL: a generic commissioned flag must not substitute for the exact registered architecture receipt.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("exact registered architecture build", StringComparison.Ordinal))
+        {
+        }
+        if (roads.Lanes["architecture-road-lane"].AssignedVehicleId is not null)
+            throw new InvalidOperationException("FAIL: architecture receipt mismatch must leave the mine-road lane unassigned.");
     }
 
     private static AncientRelicParticipant Relic(Simulation simulation, AncientCombinationRole role,

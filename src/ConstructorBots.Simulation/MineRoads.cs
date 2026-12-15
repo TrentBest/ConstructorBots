@@ -516,6 +516,14 @@ public sealed class MineRoadSystem
         _architectures.Add(vehicleId, commissionedBuild);
     }
 
+    private void EnsureRegisteredArchitectureCommissioned(string vehicleId)
+    {
+        if (_architectures.TryGetValue(vehicleId, out var architecture)
+            && !_simulation.IsArchitectureBuildCommissioned(vehicleId, architecture))
+            throw new InvalidOperationException(
+                $"Vehicle {vehicleId} must be commissioned against its exact registered architecture build before mine-road service.");
+    }
+
     private void EnsureVehicleMobilityCompatible(MineRoadLane lane, RoadVehicleProfile profile, string vehicleId)
     {
         var requirement = (lane.Surface == RoadSurface.Dirt ? lane.DirtSpecification : lane.PavedSpecification).MobilityRequirement;
@@ -554,6 +562,7 @@ public sealed class MineRoadSystem
         if (!vehicle.IsCommissioned && !(allowScenarioFixture && _simulation.IsScenarioVehicle(vehicleId)
             && !_simulation.RequiresCommissioning(vehicleId)))
             throw new InvalidOperationException($"Vehicle {vehicleId} must complete simulation-backed test-drive commissioning before mine-road assignment.");
+        EnsureRegisteredArchitectureCommissioned(vehicleId);
         if (vehicle.NodeId != lane.MineNodeId) throw new InvalidOperationException($"Vehicle {vehicleId} must be staged at mine endpoint {lane.MineNodeId}.");
         lane.AssignedVehicleId = vehicleId;
         _simulation.RecordConstructionEvent($"road.vehicle.assigned:{laneId}:{vehicleId}");
@@ -585,6 +594,7 @@ public sealed class MineRoadSystem
         if (!vehicle.IsCommissioned && (!_scenarioVehicleAssignments.Contains(vehicle.Id)
             || _simulation.RequiresCommissioning(vehicle.Id)))
             throw new InvalidOperationException($"Vehicle {vehicle.Id} must be commissioned before beginning mine duties.");
+        EnsureRegisteredArchitectureCommissioned(vehicle.Id);
         var profile = _profiles[vehicle.Id];
         EnsureVehicleMobilityCompatible(lane, profile, vehicle.Id);
         var mine = MineById(lane.MineId);
