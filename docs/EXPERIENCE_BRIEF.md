@@ -2,7 +2,7 @@
 
 Candidate source: `6e7ac696ba732ed38a8a4d74cb899f7fd4bef9ee` on `development`.
 
-- **Simulation:** [#49460076924](https://github.com/TrentBest/ConstructorBots/actions/runs/49460076924) has passed deterministic assertions on Ubuntu 24.04 and macOS 15; Windows 2025 remains in progress at the time of this note. Do not call the full platform matrix green until Windows completes.
+- **Simulation:** [#49460076924](https://github.com/TrentBest/ConstructorBots/actions/runs/49460076924) completed successfully on Windows 2025, macOS 15, and Ubuntu 24.04. All three platform jobs passed the .NET 10 build and deterministic simulation assertions.
 - **Pages:** [#49460077235](https://github.com/TrentBest/ConstructorBots/actions/runs/49460077235) passed static experience assembly, deterministic source projection, .NET 10 Blazor WebAssembly packaging, live Chromium acceptance, and artifact upload [16842184789](https://github.com/TrentBest/ConstructorBots/actions/runs/49460077235/artifacts/16842184789). Artifact size: 20,868,952 bytes; SHA-256: `07d8019ad060be5f03af0cd5d526dd310cffa757f54195c5a2112fe7c9710218`.
 - Chromium authored and revised a corridor, completed the live C# Fabrication Yard loop, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.
 - The vehicle proving preflight correction rejects underpowered assembly and architecture builds before enrollment; regression coverage checks retry and exact build-fingerprint substitution.
