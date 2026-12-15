@@ -218,12 +218,16 @@ internal static class VehicleAssemblyAssertions
         Check(liveLoadTraversal.AdvanceNextCheckpoint()
             && liveLoadTraversal.Status == VehicleTestDriveSessionStatus.Active,
             "assembly proving records the vehicle's initial live cargo at the first checkpoint");
+        var energyBeforeViolation = liveLoadVehicle.Energy;
+        var eventsBeforeViolation = liveLoadGround.Events.Count;
         liveLoadVehicle.Cargo.Add(ResourceKind.RawOre, 5);
         Check(!liveLoadTraversal.AdvanceNextCheckpoint()
             && liveLoadTraversal.Status == VehicleTestDriveSessionStatus.Failed
             && liveLoadTraversal.CompletedCheckpoints == 2
             && liveLoadVehicle.CargoCount == 9
-            && liveLoadVehicle.NodeId == "live-load-finish",
+            && liveLoadVehicle.NodeId == "live-load-finish"
+            && liveLoadVehicle.Energy == energyBeforeViolation - 1
+            && liveLoadGround.Events.Count == eventsBeforeViolation + 1,
             "assembly proving observes cargo added between checkpoints and fails the course load envelope");
         Throws(() => liveLoadTraversal.IssueReceipt(),
             "an assembly traversal that exceeds the live course load cannot issue a receipt");
@@ -397,12 +401,17 @@ internal static class VehicleAssemblyAssertions
         Check(traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Active,
             $"{domain} assembly accepts its initial in-envelope live load");
+        var energyBeforeViolation = vehicle.Energy;
+        var eventsBeforeViolation = simulation.Events.Count;
         vehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        var failedLegEnergyCost = domain == VehicleDomain.Air ? 5 : 6;
         Check(!traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Failed
             && traversal.CompletedCheckpoints == 2
             && vehicle.CargoCount == 6
-            && vehicle.NodeId == finish,
+            && vehicle.NodeId == finish
+            && vehicle.Energy == energyBeforeViolation - failedLegEnergyCost
+            && simulation.Events.Count == eventsBeforeViolation + 1,
             $"{domain} assembly fails after observing a live load above the course limit");
         Throws(() => traversal.IssueReceipt(),
             $"failed {domain} assembly proving cannot issue a receipt");
