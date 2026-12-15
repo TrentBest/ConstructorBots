@@ -33,6 +33,23 @@ internal static class VehicleArchitectureAssertions
             && build.Transactors.SequenceEqual([VehicleTransactorKind.Drill]),
             "mounting a drill, storage, power, control, and locomotion computes a deterministic build resultant");
 
+        var invalidArchitectureCourseGround = new Simulation();
+        invalidArchitectureCourseGround.Tracks.AddNode(new TrackNode("architecture-course-start", 0, 0));
+        invalidArchitectureCourseGround.Tracks.AddNode(new TrackNode("architecture-course-finish", 1, 0));
+        invalidArchitectureCourseGround.Tracks.Add(new TrackSegment("architecture-course-leg",
+            "architecture-course-start", "architecture-course-finish", 1));
+        var invalidArchitectureCourseVehicle = new Vehicle("architecture-course-kart", VehicleRole.General,
+            "architecture-course-start", 10, 10);
+        invalidArchitectureCourseGround.AddVehicle(invalidArchitectureCourseVehicle);
+        Throws(() => new VehicleArchitectureCommissioningTraversal(invalidArchitectureCourseGround,
+            invalidArchitectureCourseVehicle.Id, build,
+            new VehicleTestDriveCourse("architecture-wrong-domain", VehicleDomain.Air, 1, 1, 0),
+            ["architecture-course-leg"]),
+            "an architecture course with the wrong domain is rejected before lifecycle promotion");
+        invalidArchitectureCourseGround.Move(invalidArchitectureCourseVehicle.Id, ["architecture-course-leg"]);
+        Check(invalidArchitectureCourseVehicle.NodeId == "architecture-course-finish",
+            "rejecting an architecture proving setup must not strand a scenario vehicle in commissioning-required state");
+
         var multiLeg = new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4,
             TravelEnvironment.Road | TravelEnvironment.OffRoad);
         var flying = new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air);
