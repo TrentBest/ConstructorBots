@@ -1,4 +1,4 @@
-## Air/Water simulation increment — movement verified; expanded failure-atomicity tests pending
+## Air/Water simulation increment — movement and failure atomicity verified
 
 Implementation source commit: `0703f62aa9ef689db9312103c8fd550c69066606` on `development`.
 
@@ -8,7 +8,7 @@ The operations apply deterministic route energy costs and waypoint progression, 
 
 **Verified baseline:** Simulation [#49469051749](https://github.com/TrentBest/ConstructorBots/actions/runs/49469051749) passed on macOS 15, Windows 2025, and Ubuntu 24.04. Pages [#49469052127](https://github.com/TrentBest/ConstructorBots/actions/runs/49469052127) passed static validation, source-derived scenario projection, WebAssembly packaging, live Chromium Fabrication Yard acceptance, and artifact upload [16846751514](https://github.com/TrentBest/ConstructorBots/actions/runs/49469052127/artifacts/16846751514) (20,895,645 bytes). Deployment was skipped on `development`; this is a validated artifact, not a public deployment.
 
-**Follow-up test candidate:** `1f15f634d2fb67594f5452e4c014835d582e8703` adds assertions that insufficient energy and discontinuous Air/Water routes preserve vehicle position, energy, cargo, and event history. Simulation [#49470223133](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223133) and Pages [#49470223482](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482) are pending; do not claim these additional assertions as passed yet.
+**Verified failure-atomicity follow-up:** `1f15f634d2fb67594f5452e4c014835d582e8703` adds assertions that insufficient energy and discontinuous Air/Water routes preserve vehicle position, energy, cargo, and event history. Simulation [#49470223133](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223133) passed on Ubuntu 24.04, Windows 2025, and macOS 15. Pages [#49470223482](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482) remains queued; no new Pages artifact is available. The canonical deployment gate was skipped on `development`, so no public deployment occurred.
 
 **Boundary:** this is deterministic game simulation acceptance, not aerodynamics, hydrodynamics, flightworthiness, seaworthiness, or Physics certification. The browser Fabrication Yard does not yet expose a player-operated Air/Water garage or proving station. Keep those capabilities out of the playable visitor journey until browser integration and acceptance exist. StoryBuilder retains narrative authority in [issue #47](https://github.com/TrentBest/StoryBuilder/issues/47).
 
