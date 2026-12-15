@@ -405,14 +405,15 @@ internal static class VehicleAssemblyAssertions
         var eventsBeforeViolation = simulation.Events.Count;
         vehicle.Cargo.Add(ResourceKind.RawOre, 4);
         var failedLegEnergyCost = domain == VehicleDomain.Air ? 5 : 4;
-        Check(!traversal.AdvanceNextCheckpoint()
+        var advanced = traversal.AdvanceNextCheckpoint();
+        Check(!advanced
             && traversal.Status == VehicleTestDriveSessionStatus.Failed
             && traversal.CompletedCheckpoints == 2
             && vehicle.CargoCount == 6
             && vehicle.NodeId == finish
             && vehicle.Energy == energyBeforeViolation - failedLegEnergyCost
             && simulation.Events.Count == eventsBeforeViolation + 1,
-            $"{domain} assembly fails after observing a live load above the course limit");
+            $"{domain} assembly live-load failure accounting: advanced={advanced}, status={traversal.Status}, checkpoints={traversal.CompletedCheckpoints}, cargo={vehicle.CargoCount}, node={vehicle.NodeId}, energy={vehicle.Energy}/{energyBeforeViolation - failedLegEnergyCost}, events={simulation.Events.Count}/{eventsBeforeViolation + 1}");
         Throws(() => traversal.IssueReceipt(),
             $"failed {domain} assembly proving cannot issue a receipt");
         Throws(() =>
