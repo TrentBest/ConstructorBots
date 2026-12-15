@@ -223,14 +223,14 @@
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48455419946 and https://github.com/TrentBest/ConstructorBots/actions/runs/48455420362"
     },
     {
-      "claim": "At exact development source 8668d8bc6b9fa11b3965800fdfd7db38a7ad08ce, Simulation #49494417025 passed the .NET 10 build and deterministic assertions on Ubuntu 24.04 and Windows 2025; macOS 15 remains queued.",
+      "claim": "At code revision e944e92c0547997a0ba425e6a70e9a34b3cfd040, Simulation #49496807123 passed the .NET 10 build and deterministic assertions on Ubuntu 24.04 and Windows 2025; macOS 15 remains queued.",
       "classification": "verified",
-      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49494417025"
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49496807123"
     },
     {
-      "claim": "At exact development source 8668d8bc6b9fa11b3965800fdfd7db38a7ad08ce, Pages #49494417620 passed source-derived validation, Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested garage route. Artifact 16855779568 uploaded (21,325,566 bytes; SHA-256 28987f9f44c990e2d82ede528b779149a97207079b748738daeb14b791a6a4dc); canonical deployment gate and deploy job were skipped.",
+      "claim": "At development tree 7f6326fa86e48a44a0d05a1ce80d4edf1e11038b, Pages #49496812364 passed source-derived validation, Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested garage route. Artifact 16857139672 uploaded (21,329,454 bytes; SHA-256 c165618414dcfae0e201bfd2eb22cbb6dfed1ea92785c198e501ac218514496a); canonical deployment gate and deploy job were skipped.",
       "classification": "verified",
-      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49494417620"
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49496812364"
     },
     {
       "claim": "The nested player-operated ground garage supports typed mobility/powertrain selection, calculated assembly resultants, pre-enrollment underpowered rejection, two live proving checkpoints, exact commissioning receipt consumption, and operational recall. Air/Water are not player-operated browser stations.",
@@ -251,6 +251,16 @@
       "claim": "The static Pages artifact includes a nested garage/index.html entry point with a relative Blazor base path, and Chromium smoke acceptance requests the nested garage route.",
       "classification": "verified",
       "source": ".github/workflows/pages-build.yml and site/smoke-tests/fabrication-yard-smoke.cjs"
+    },
+    {
+      "claim": "Blocked Ground and energy-exhausted Air/Water proving traversals assert expected position, energy, cargo, and event behavior; matching-looking but unissued assembly and architecture receipts are rejected by their receipt registries.",
+      "classification": "verified",
+      "source": "tests/ConstructorBots.Simulation.Tests/VehicleAssemblyAssertions.cs and tests/ConstructorBots.Simulation.Tests/VehicleArchitectureAssertions.cs"
+    },
+    {
+      "claim": "A generic commissioned flag from an unrelated assembly receipt cannot bypass the exact architecture receipt registered for mine-road service; rejected assignment preserves lane ownership and event history.",
+      "classification": "verified",
+      "source": "tests/ConstructorBots.Simulation.Tests/VehicleMobilityAssertions.cs"
     }
   ],
   "interactionMode": "domain-specific-instrument",
