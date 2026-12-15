@@ -40,7 +40,9 @@ The verified baseline covers pre-commission dispatch rejection, successful domai
 
 ## Next
 
-The next lifecycle acceptance gate is tracked in [issue #35](https://github.com/TrentBest/ConstructorBots/issues/35). Existing traversal code samples live cargo at each checkpoint and evaluates course/build limits; the next tests must prove that behavior under cargo changes between checkpoints, independently exercise each envelope limit, and define the post-failure recovery contract across assembly and architecture resultants. They must also verify that failed enrolled traversals cannot issue receipts or regain operational admission through a generic commissioned flag.
+The latest verified live-load follow-up is at exact source `e61d5b50526b66c9fe49bd639822d14bd5732160`. Simulation [#49489618214](https://github.com/TrentBest/ConstructorBots/actions/runs/49489618214) passed on Ubuntu 24.04, Windows 2025, and macOS 15. The assertions now exercise live course-load changes between checkpoints for Ground, Air, and Water under both assembly-resultant and architecture-resultant traversals. For each domain/build contract, an over-limit observation fails the enrolled traversal, prevents receipt issuance and operational movement, and cannot be retried in place. Recovery is explicit: reduce cargo, create a fresh traversal over a fresh route, pass it, then consume its exact-build receipt before operational movement.
+
+Issue [#35](https://github.com/TrentBest/ConstructorBots/issues/35) remains open for independent payload-capacity and gross-mass boundary cases, the remaining interruption/failure-atomicity cases, and a complete audit that generic commissioned flags cannot bypass exact-build admission. The current failure case intentionally records the route segment already traversed before detecting the live-load violation; it blocks commissioning rather than pretending that physical movement was rolled back.
 
 
 - Expand fail-closed regression coverage for out-of-envelope live cargo, interrupted traversal, retry after preflight rejection, and admission across every operational command.
