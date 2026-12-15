@@ -460,10 +460,10 @@ internal static class VehicleAssemblyAssertions
             simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(middle, 4, 0, 8));
             simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(finish, 8, 0, 7));
             simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(recovery, 6, 2, 8));
-            simulation.WaterRoutes.Add(new WaterwaySegment(firstLeg, start, middle, 4, 2));
-            simulation.WaterRoutes.Add(new WaterwaySegment(failingLeg, middle, finish, 4, 5));
-            simulation.WaterRoutes.Add(new WaterwaySegment(recoveryLeg, middle, recovery, 4, 1));
-            simulation.WaterRoutes.Add(new WaterwaySegment(returnLeg, recovery, start, 4, 1));
+            simulation.WaterRoutes.Add(new WaterwaySegment(firstLeg, start, middle, 2, 4));
+            simulation.WaterRoutes.Add(new WaterwaySegment(failingLeg, middle, finish, 5, 4));
+            simulation.WaterRoutes.Add(new WaterwaySegment(recoveryLeg, middle, recovery, 1, 4));
+            simulation.WaterRoutes.Add(new WaterwaySegment(returnLeg, recovery, start, 1, 4));
         }
         else
         {
