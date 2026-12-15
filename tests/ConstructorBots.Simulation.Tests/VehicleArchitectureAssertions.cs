@@ -413,6 +413,61 @@ internal static class VehicleArchitectureAssertions
             $"fresh {domain} architecture evidence is consumed before recovered operational movement");
     }
 
+    private static void VerifyArchitectureGroundInterruptedRecovery(VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("architecture-ground-interrupted-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-ground-interrupted-blocked", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-ground-interrupted-escape", 0, 1));
+        simulation.Tracks.AddNode(new TrackNode("architecture-ground-interrupted-recovery", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("architecture-ground-interrupted-bridge",
+            "architecture-ground-interrupted-start", "architecture-ground-interrupted-blocked", 1,
+            requiresBridge: true, bridgeWorkRequired: 2));
+        simulation.Tracks.Add(new TrackSegment("architecture-ground-interrupted-operational",
+            "architecture-ground-interrupted-start", "architecture-ground-interrupted-escape", 1));
+        simulation.Tracks.Add(new TrackSegment("architecture-ground-interrupted-recovery-leg",
+            "architecture-ground-interrupted-start", "architecture-ground-interrupted-recovery", 1));
+        simulation.Tracks.Add(new TrackSegment("architecture-ground-interrupted-return",
+            "architecture-ground-interrupted-recovery", "architecture-ground-interrupted-start", 1));
+        var vehicle = new Vehicle("architecture-ground-interrupted-vehicle", VehicleRole.General,
+            "architecture-ground-interrupted-start", 20, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        simulation.AddVehicle(vehicle);
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse("architecture-ground-interrupted-course",
+                VehicleDomain.Ground, 1, build.Propulsion, 100),
+            ["architecture-ground-interrupted-bridge"]);
+        var eventsBeforeFailure = simulation.Events.Count;
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 1
+            && vehicle.NodeId == "architecture-ground-interrupted-start"
+            && vehicle.Energy == 20
+            && vehicle.CargoCount == 2
+            && simulation.Events.Count == eventsBeforeFailure,
+            "ground architecture proving fails atomically when its next bridge segment is not operational");
+        Throws(() => traversal.IssueReceipt(),
+            "interrupted ground architecture proving cannot issue a receipt");
+        Throws(() => traversal.AdvanceNextCheckpoint(),
+            "interrupted ground architecture traversal cannot be retried in place");
+        Throws(() => simulation.Move(vehicle.Id, ["architecture-ground-interrupted-operational"]),
+            "interrupted ground architecture proving cannot authorize an alternate operational route");
+
+        var recoveredTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse("architecture-ground-interrupted-recovery-course",
+                VehicleDomain.Ground, 1, build.Propulsion, 100),
+            ["architecture-ground-interrupted-recovery-leg"]);
+        Check(recoveredTraversal.AdvanceNextCheckpoint()
+            && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            "fresh ground architecture proving can recover after a blocked route is replaced");
+        var receipt = recoveredTraversal.IssueReceipt();
+        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
+        simulation.Move(vehicle.Id, ["architecture-ground-interrupted-return"]);
+        Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
+            && vehicle.NodeId == "architecture-ground-interrupted-start",
+            "fresh ground architecture evidence is consumed before recovered operational movement");
+    }
+
     private static void VerifyArchitectureIndependentEnvelopeFailures(VehicleArchitectureResultant build)
     {
         VerifyArchitectureEnvelopeFailure(build with { PayloadCapacity = 5 },
@@ -562,6 +617,7 @@ internal static class VehicleArchitectureAssertions
         VerifyArchitectureDomainLiveLoadFailure(VehicleDomain.Water, waterBuild);
         VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Air, flightBuild);
         VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Water, waterBuild);
+        VerifyArchitectureGroundInterruptedRecovery(build);
     }
 
     private static void VerifyArchitectureDomainLiveLoadFailure(
