@@ -397,6 +397,11 @@ internal static class VehicleArchitectureAssertions
             $"interrupted {domain} architecture proving cannot issue a receipt");
         Throws(() => traversal.AdvanceNextCheckpoint(),
             $"interrupted {domain} architecture traversal cannot be retried in place");
+        var substitutedBuild = build with { Propulsion = build.Propulsion + 1 };
+        Throws(() => new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, substitutedBuild,
+            new VehicleTestDriveCourse($"{prefix}-substitution-course", domain, 1,
+                substitutedBuild.Propulsion, 100), [recoveryLeg]),
+            $"interrupted {domain} architecture enrollment remains bound to its original build fingerprint");
         Throws(() =>
         {
             if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [recoveryLeg]);
@@ -478,14 +483,17 @@ internal static class VehicleArchitectureAssertions
             && simulation.Events.Count == eventsBeforeSetup && !vehicle.IsCommissioned,
             $"{domain} architecture route preflight preserves vehicle and event state");
 
-        var validTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+        var alternateBuild = build with { Propulsion = build.Propulsion + 1 };
+        var validTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, alternateBuild,
             new VehicleTestDriveCourse($"{prefix}-valid-course", domain, 1,
-                build.Propulsion, 100), [validLeg]);
+                alternateBuild.Propulsion, 100), [validLeg]);
         Check(validTraversal.AdvanceNextCheckpoint()
             && validTraversal.Status == VehicleTestDriveSessionStatus.Completed,
-            $"a valid {domain} architecture course can enroll after rejected setup attempts");
+            $"a different {domain} architecture build can enroll after rejected setup, proving no stale enrollment was created");
         var receipt = validTraversal.IssueReceipt();
-        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
+        Throws(() => validTraversal.IssueReceipt(),
+            $"a completed {domain} architecture traversal cannot register a second receipt");
+        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, alternateBuild, receipt);
         if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
         else simulation.MoveWater(vehicle.Id, [returnLeg]);
         Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
@@ -787,7 +795,25 @@ internal static class VehicleArchitectureAssertions
             else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
         }, $"failed {domain} architecture proving cannot authorize operational movement");
         Throws(() => traversal.AdvanceNextCheckpoint(),
-            $"failed {domain} architecture proving remains terminal");
+            $"failed ${domain} architecture proving remains terminal");
+        var failedFingerprint = VehicleArchitectureFingerprint.Compute(build);
+        var failedCourseId = $"{prefix}-course";
+        var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
+            vehicle.Id, failedFingerprint, failedCourseId, 2, 6);
+        var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation,
+            forgedReceiptId, vehicle.Id, failedFingerprint, build.ChassisId, failedCourseId,
+            domain, 2, 6);
+        var eventsAfterFailure = simulation.Events.Count;
+        Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, forgedReceipt),
+            $"failed ${domain} architecture receipt registry rejects matching-looking unissued evidence");
+        Check(!vehicle.IsCommissioned && !simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
+            && simulation.Events.Count == eventsAfterFailure,
+            $"rejected forged ${domain} architecture evidence preserves commissioning and event state");
+        var substitutedBuild = build with { Propulsion = build.Propulsion + 1 };
+        Throws(() => new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, substitutedBuild,
+            new VehicleTestDriveCourse($"{prefix}-substitution-course", domain, 1,
+                substitutedBuild.Propulsion, 100), [recoveryLeg]),
+            $"failed ${domain} architecture enrollment remains bound to its original build fingerprint");
 
         vehicle.Cargo.Remove(ResourceKind.RawOre, 4);
         var recoveredTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
