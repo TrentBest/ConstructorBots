@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard. The nested app runs the authoritative C# Simulation locally in the browser: visitors dispatch finite BridgeKit/RawOre orders, observe manifest-gated crane construction, commission a paved mine lane, and deliver ore. A revisioned two-span CorridorAlignment design bench lets visitors author local-grid waypoints and declare road technology/lane count; it is design intent only and does not alter the live TrackNetwork or claim Physics feasibility. The orientation experience retains conceptual visitor stations and source-derived evidence panels for the broader simulation.",
+  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard and ground modular garage. The nested app runs the authoritative C# Simulation locally in the browser: visitors dispatch finite BridgeKit/RawOre orders, observe manifest-gated crane construction, commission a paved mine lane, deliver ore, and operate a ground vehicle build/prove/commission/recall bay. A revisioned two-span CorridorAlignment design bench lets visitors author local-grid waypoints and declare road technology/lane count; it is design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. Current Pages validation is an artifact only; deployment is skipped on development.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, physical inventory, construction, game policy, the Economy adapter, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -221,13 +221,43 @@
       "claim": "Simulation #378 and Pages #634 passed at exact source 0eb92d5d5ec08bec6158c51f4ead0b32fb316f85. The live C# browser session now supports a second project-backed logical mine lane: separate BridgeKit/RawOre manifest gating, crane reuse after the first project completes, lane-two paving only at its own WorkComplete, second hauler staffing, mine level two, and two deliveries completed through MineRoadSystem.AdvanceAllLanes. Chromium exercised the flow and uploaded artifact 16358771819 including smoke-dual-lane-expansion.png. The deployment gate was skipped. This is a fixed authored logical service route, not surveyed road geometry or a general collision scheduler.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48455419946 and https://github.com/TrentBest/ConstructorBots/actions/runs/48455420362"
+    },
+    {
+      "claim": "At exact development source 8668d8bc6b9fa11b3965800fdfd7db38a7ad08ce, Simulation #49494417025 passed the .NET 10 build and deterministic assertions on Ubuntu 24.04 and Windows 2025; macOS 15 remains queued.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49494417025"
+    },
+    {
+      "claim": "At exact development source 8668d8bc6b9fa11b3965800fdfd7db38a7ad08ce, Pages #49494417620 passed source-derived validation, Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested garage route. Artifact 16855779568 uploaded (21,325,566 bytes; SHA-256 28987f9f44c990e2d82ede528b779149a97207079b748738daeb14b791a6a4dc); canonical deployment gate and deploy job were skipped.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49494417620"
+    },
+    {
+      "claim": "The nested player-operated ground garage supports typed mobility/powertrain selection, calculated assembly resultants, pre-enrollment underpowered rejection, two live proving checkpoints, exact commissioning receipt consumption, and operational recall. Air/Water are not player-operated browser stations.",
+      "classification": "implemented",
+      "source": "src/ConstructorBots.Browser/Pages/Garage.razor, src/ConstructorBots.Experience/PlayerGarageSession.cs, tests/ConstructorBots.Simulation.Tests/PlayerGarageSessionAssertions.cs"
+    },
+    {
+      "claim": "Both vehicle build abstractions have regression coverage for multi-checkpoint live-load changes, independent course/payload/gross-mass limits, underpowered and discontinuous Air/Water setup rejection, blocked Ground and energy-exhausted Air/Water traversal failure, and fresh-route recovery.",
+      "classification": "implemented",
+      "source": "tests/ConstructorBots.Simulation.Tests/VehicleAssemblyAssertions.cs and tests/ConstructorBots.Simulation.Tests/VehicleArchitectureAssertions.cs"
+    },
+    {
+      "claim": "A generic commissioned flag from an unrelated assembly receipt cannot bypass the exact architecture receipt registered for mine-road service; rejected assignment leaves lane ownership and event history unchanged.",
+      "classification": "implemented",
+      "source": "src/ConstructorBots.Simulation/MineRoads.cs and tests/ConstructorBots.Simulation.Tests/VehicleMobilityAssertions.cs"
+    },
+    {
+      "claim": "The static Pages artifact includes a nested garage/index.html entry point with a relative Blazor base path, and Chromium smoke acceptance requests the nested garage route.",
+      "classification": "verified",
+      "source": ".github/workflows/pages-build.yml and site/smoke-tests/fabrication-yard-smoke.cjs"
     }
   ],
   "interactionMode": "domain-specific-instrument",
   "controls": [
     "Skip to the Execution",
     "Replay introduction",
-    "Five-screen Arrival / Domain / Network / Evidence / Invitation navigation",
+    "Six-screen Arrival / Domain / Network / Field Manual / Evidence / Invitation navigation",
     "Keyboard left/right navigation between screens",
     "Previous / Next conceptual network station",
     "Inspect evidence and build provenance",
@@ -243,7 +273,8 @@
     "Inspect the normalized SVG plan-view preview of the player-authored corridor; retain Z in the ordered coordinate readout",
     "Retry a blocked delivery order with a new operation ID and inspect the recorded blocker reason",
     "Inspect the source-derived controlled-junction interruption/recovery timeline, including safe cancellation before grant and non-cancellable occupied traversal",
-    "Authorize the fixed second-lane construction project, deliver its separate material manifest, staff the second hauler, reach mine level two, and advance both lane deliveries through the shared tick"
+    "Authorize the fixed second-lane construction project, deliver its separate material manifest, staff the second hauler, reach mine level two, and advance both lane deliveries through the shared tick",
+    "Open the player-operated ground modular garage and complete the two-checkpoint build/prove/commission/recall loop"
   ],
   "accessibility": {
     "skip": true,
@@ -257,7 +288,7 @@
   "handoffs": [
     {
       "repository": "TrentBest/StoryBuilder",
-      "reason": "Shared narrative grammar, destination continuity, and Workshop return path."
+      "reason": "Shared narrative grammar, destination continuity, and Workshop return path. StoryBuilder owns visitor narrative and destination governance; ConstructorBots owns simulation mechanics, browser implementation, and technical evidence. Current Pages candidate is validated as an artifact but is not publicly deployed."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
