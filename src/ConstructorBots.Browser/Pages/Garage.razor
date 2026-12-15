@@ -1,0 +1,171 @@
+@page "/garage"
+@inject PlayerGarageSession Garage
+
+<PageTitle>Modular Garage | ConstructorBots Execution</PageTitle>
+
+<main class="yard-shell garage-shell">
+    <header class="yard-header">
+        <a class="brand" href="/" aria-label="Return to Fabrication Yard">
+            <span class="brand-mark">CB</span>
+            <span>CONSTRUCTOR<span class="brand-muted">BOTS</span><small>EXECUTION / MODULAR GARAGE</small></span>
+        </a>
+        <a class="command-button" href="/">RETURN TO FABRICATION YARD</a>
+    </header>
+
+    <section class="yard-intro">
+        <div>
+            <p class="eyebrow">VEHICLE WORKS // BAY 02</p>
+            <h1>Build it.<br /><span>Prove it. Commission it.</span></h1>
+            <p class="intro-copy">Choose a mobility package and powertrain. Inspect the calculated build, then drive the exact vehicle through the live ground proving course. Passing evidence—not a checkbox—unlocks operational movement.</p>
+        </div>
+        <div class="intro-readout">
+            <span class="readout-label">AUTHORITY</span>
+            <strong>LIVE C# SIMULATION</strong>
+            <span>Volatile browser-local session</span>
+        </div>
+    </section>
+
+    <section class="garage-grid">
+        <section class="panel command-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">01 / ASSEMBLY</p><h2>Configure the hauler</h2></div>
+                <span class="panel-index">BUILD BENCH</span>
+            </div>
+            @if (!State.HasBuild)
+            {
+                <label class="garage-field">MOBILITY PACKAGE
+                    <select @bind="MobilityPart">
+                        @foreach (var option in PlayerGarageSession.MobilityOptions)
+                        {
+                            <option value="@option.Id">@option.Label — @option.Specification</option>
+                        }
+                    </select>
+                </label>
+                <label class="garage-field">POWERTRAIN
+                    <select @bind="PowertrainPart">
+                        @foreach (var option in PlayerGarageSession.PowertrainOptions)
+                        {
+                            <option value="@option.Id">@option.Label — @option.Specification</option>
+                        }
+                    </select>
+                </label>
+                <p class="panel-copy">The Utility motor is deliberately under the proving-course propulsion threshold. A rejected build remains unregistered so you can choose another configuration without stranding a vehicle.</p>
+                <button class="command-button primary wide" @onclick="BuildVehicle">CALCULATE RESULTANT / BUILD VEHICLE</button>
+            }
+            else
+            {
+                <div class="garage-lock">BUILD SEALED / @State.VehicleId</div>
+                <p class="panel-copy">This session's build is immutable. Change a part by resetting the volatile garage session and creating a new vehicle.</p>
+            }
+            <div class="feedback-strip @(State.Status.Contains("REJECTED", StringComparison.Ordinal) ? "feedback-error" : "feedback-success")" role="status" aria-live="polite">
+                <strong>@State.Status</strong>
+                <span>@State.Message</span>
+            </div>
+        </section>
+
+        <section class="panel command-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">02 / BUILD RESULTANT</p><h2>Mass & capability</h2></div>
+                <span class="panel-index">SIMULATION DATA</span>
+            </div>
+            <div class="garage-readouts">
+                <div><span>CHASSIS</span><strong>@(State.ChassisId ?? "NOT BUILT")</strong></div>
+                <div><span>DRY MASS</span><strong>@State.DryMass</strong></div>
+                <div><span>PAYLOAD CAPACITY</span><strong>@State.PayloadCapacity</strong></div>
+                <div><span>MAX GROSS MASS</span><strong>@State.MaximumGrossMass</strong></div>
+                <div><span>PROPULSION</span><strong>@State.Propulsion</strong></div>
+                <div><span>MOBILITY INTERFACE</span><strong>@State.Mobility</strong></div>
+            </div>
+            <p class="command-footnote">Resultant values are calculated by VehicleAssembly from the selected chassis and typed part definitions. They are game-simulation attributes, not physical performance certification.</p>
+        </section>
+
+        <section class="panel command-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">03 / PROVING GROUND</p><h2>Earn commissioning</h2></div>
+                <span class="panel-index">GROUND / 2 CHECKPOINTS</span>
+            </div>
+            <div class="proving-route">
+                <div class="proving-node @(State.CompletedCheckpoints >= 0 ? "visited" : "")"><span>01</span><strong>GARAGE</strong><small>START</small></div>
+                <div class="proving-leg @(State.CompletedCheckpoints >= 1 ? "passed" : "")"></div>
+                <div class="proving-node @(State.CompletedCheckpoints >= 1 ? "visited" : "")"><span>02</span><strong>QUARRY</strong><small>CHECKPOINT</small></div>
+                <div class="proving-leg @(State.CompletedCheckpoints >= 2 ? "passed" : "")"></div>
+                <div class="proving-node @(State.CompletedCheckpoints >= 2 ? "visited" : "")"><span>03</span><strong>MINE</strong><small>FINISH</small></div>
+            </div>
+            <div class="garage-readouts">
+                <div><span>CHECKPOINTS</span><strong>@State.CompletedCheckpoints / @State.RequiredCheckpoints</strong></div>
+                <div><span>VEHICLE POSITION</span><strong>@State.CurrentNode</strong></div>
+                <div><span>ENERGY</span><strong>@State.Energy / 30</strong></div>
+                <div><span>COMMISSIONING</span><strong>@(State.IsCommissioned ? "RECEIPT CONSUMED" : "LOCKED")</strong></div>
+            </div>
+            <button class="command-button primary wide" disabled="@(!State.CanAdvanceProving)" @onclick="AdvanceProving">ADVANCE NEXT CHECKPOINT →</button>
+            <button class="command-button wide" disabled="@(!State.CanRecallToYard)" @onclick="RecallToYard">RECALL VIA OPERATIONAL ROUTE</button>
+            <p class="command-footnote">Only the traversal can issue the receipt. The Simulation consumes it once, bound to this vehicle, exact build fingerprint, and world. Dispatch uses ordinary movement after commissioning.</p>
+        </section>
+
+        <section class="panel command-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">04 / DOMAIN BOUNDARY</p><h2>What this bay proves</h2></div>
+                <span class="panel-index">HONEST SCOPE</span>
+            </div>
+            <p class="panel-copy">This is a playable ground-vehicle garage and proving loop. Air and Water now have separate headless route/movement simulation contracts, but no visitor-operated aircraft or vessel garage is exposed here. Flightworthiness, seaworthiness, aerodynamics, hydrodynamics, and Physics certification are not claimed.</p>
+            <a class="command-button" href="/">CONTINUE TO CONSTRUCTION & LOGISTICS</a>
+        </section>
+    </section>
+
+    <footer class="yard-footer">
+        <span>CONSTRUCTORBOTS / EXECUTION</span>
+        <span>BUILD → PROVE → RECEIPT → OPERATIONAL MOVEMENT</span>
+    </footer>
+</main>
+
+@code {
+    private PlayerGarageSnapshot State = default!;
+    private string MobilityPart = "standard-wheels";
+    private string PowertrainPart = "hauler-motor";
+
+    protected override void OnInitialized() => State = Garage.Snapshot();
+
+    private void BuildVehicle()
+    {
+        State = Garage.Build(MobilityPart, PowertrainPart);
+    }
+
+    private void AdvanceProving()
+    {
+        try { State = Garage.AdvanceProving(); }
+        catch (InvalidOperationException exception)
+        {
+            State = Garage.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
+        }
+    }
+
+    private void RecallToYard()
+    {
+        try { State = Garage.RecallToYard(); }
+        catch (InvalidOperationException exception)
+        {
+            State = Garage.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
+        }
+    }
+}
+
+<style>
+.garage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.garage-field{display:grid;gap:8px;margin:14px 0;color:#91a7aa;font:8px var(--mono);letter-spacing:.08em}
+.garage-field select{width:100%;padding:12px;border:1px solid var(--line);background:#08151c;color:var(--text);font:10px var(--mono);color-scheme:dark}
+.garage-readouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.garage-readouts>div{min-width:0;padding:11px;border:1px solid var(--line-soft);background:rgba(1,10,15,.36)}
+.garage-readouts span{display:block;color:var(--muted);font:7px var(--mono)}
+.garage-readouts strong{display:block;margin-top:7px;color:var(--cyan);font:600 11px var(--mono);overflow-wrap:anywhere}
+.garage-lock{padding:14px;border:1px solid rgba(110,224,212,.3);color:var(--cyan);font:10px var(--mono)}
+.proving-route{display:flex;align-items:center;gap:6px;margin:24px 0}
+.proving-node{display:grid;justify-items:center;gap:5px;min-width:65px;color:#7f9698}
+.proving-node>span{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:50%;font:9px var(--mono)}
+.proving-node strong{font:8px var(--mono)}
+.proving-node small{font:6px var(--mono);color:var(--muted)}
+.proving-node.visited>span{border-color:var(--cyan);background:rgba(110,224,212,.12);color:var(--cyan)}
+.proving-node.visited strong{color:var(--text)}
+.proving-leg{height:2px;flex:1;background:var(--line)}
+.proving-leg.passed{background:var(--cyan);box-shadow:0 0 9px rgba(110,224,212,.35)}
+@media(max-width:760px){.garage-grid{grid-template-columns:1fr}.garage-shell .yard-intro{align-items:flex-start}.proving-node{min-width:55px}}
+</style>
