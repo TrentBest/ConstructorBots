@@ -205,7 +205,7 @@ internal static class VehicleAssemblyAssertions
         if (seaTrial.Status != VehicleTestDriveStatus.Passed)
             throw new InvalidOperationException("FAIL: boat builds must use the same mandatory domain-matched test-drive acceptance protocol.");
 
-        var aircraft = VehicleAssembly.Assemble(
+        var groundTraversalAircraft = VehicleAssembly.Assemble(
             new VehicleChassisSpecification("fixed-wing-airframe", VehicleChassisKind.FixedWingAirframe,
                 VehicleDomain.Air, 180, 80, 320,
                 [VehiclePartSlot.Structure, VehiclePartSlot.Powertrain, VehiclePartSlot.Control]),
@@ -214,7 +214,7 @@ internal static class VehicleAssemblyAssertions
                 new VehiclePartDefinition("propeller-engine", VehicleDomain.Air, VehiclePartSlot.Powertrain, 35, propulsion: 40),
                 new VehiclePartDefinition("flight-controls", VehicleDomain.Air, VehiclePartSlot.Control, 10)
             ]);
-        AssertGroundTraversalRejectsDomain(aircraft, VehicleDomain.Air, "aircraft");
+        AssertGroundTraversalRejectsDomain(groundTraversalAircraft, VehicleDomain.Air, "aircraft");
         AssertGroundTraversalRejectsDomain(boat, VehicleDomain.Water, "workboat");
 
         static void AssertGroundTraversalRejectsDomain(
