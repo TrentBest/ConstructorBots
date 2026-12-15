@@ -13,6 +13,8 @@ public sealed class VehicleTestDriveTraversal
     private readonly VehicleAssemblyResultant _assembly;
     private readonly VehicleTestDriveSession _session;
     private readonly IReadOnlyList<string> _segments;
+    private readonly IReadOnlyList<string> _expectedNodes;
+    private readonly VehicleDomain _domain;
 
     public VehicleTestDriveTraversal(
         Simulation simulation,
@@ -34,11 +36,38 @@ public sealed class VehicleTestDriveTraversal
                 nameof(orderedSegmentIds));
         if (assembly.Domain != course.Domain)
             throw new InvalidOperationException($"Course domain {course.Domain} cannot test {assembly.Domain} assembly.");
-        if (assembly.Domain != VehicleDomain.Ground)
-            throw new InvalidOperationException("The current Simulation.Move proving route supports ground assemblies only; air and water commissioning require their domain-specific movement simulations.");
-        // Validate the complete static route before changing the vehicle's lifecycle state.
-        // Invalid course setup must not strand a scenario vehicle in commissioning-required state.
-        _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
+        var expectedNodes = new List<string> { vehicle.NodeId };
+        switch (assembly.Domain)
+        {
+            case VehicleDomain.Ground:
+            {
+                _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
+                var cursor = vehicle.NodeId;
+                foreach (var id in segments)
+                {
+                    var segment = simulation.Tracks.Segments.Single(item => item.Id == id);
+                    cursor = segment.Other(cursor);
+                    expectedNodes.Add(cursor);
+                }
+                break;
+            }
+            case VehicleDomain.Air:
+            {
+                var route = simulation.AirRoutes.ResolveRoute(vehicle.NodeId, segments);
+                expectedNodes.AddRange(route.Select(item => item.ToWaypointId));
+                break;
+            }
+            case VehicleDomain.Water:
+            {
+                var route = simulation.WaterRoutes.ResolveRoute(vehicle.NodeId, segments);
+                expectedNodes.AddRange(route.Select(item => item.ToWaypointId));
+                break;
+            }
+            default:
+                throw new ArgumentOutOfRangeException(nameof(assembly.Domain));
+        }
+        if (expectedNodes.Count != course.RequiredCheckpoints + 1)
+            throw new InvalidOperationException("The resolved domain route does not match the required checkpoint count.");
         if (assembly.Propulsion < course.MinimumPropulsion)
             throw new InvalidOperationException($"Assembly propulsion {assembly.Propulsion} is below course {course.Id} minimum {course.MinimumPropulsion}; the vehicle was not enrolled.");
         simulation.BindVehicleCommissioningBuild(vehicleId, "assembly", VehicleBuildFingerprint.Compute(assembly));
@@ -46,6 +75,8 @@ public sealed class VehicleTestDriveTraversal
         _vehicle = vehicle;
         _assembly = assembly;
         _segments = Array.AsReadOnly(segments);
+        _expectedNodes = Array.AsReadOnly(expectedNodes.ToArray());
+        _domain = assembly.Domain;
         _session = new VehicleTestDriveSession(assembly, course);
     }
 
@@ -64,9 +95,24 @@ public sealed class VehicleTestDriveTraversal
             throw new InvalidOperationException($"Test-drive traversal is {_session.Status}.");
         var index = _session.NextCheckpointIndex;
         var observedLoad = _vehicle.CargoCount;
+        if (!StringComparer.Ordinal.Equals(_vehicle.NodeId, _expectedNodes[index]))
+            return _session.RecordCheckpoint(index, observedLoad, false);
         try
         {
-            _simulation.MoveForCommissioning(_vehicle.Id, [_segments[index]]);
+            switch (_domain)
+            {
+                case VehicleDomain.Ground:
+                    _simulation.MoveForCommissioning(_vehicle.Id, [_segments[index]]);
+                    break;
+                case VehicleDomain.Air:
+                    _simulation.MoveAirForCommissioning(_vehicle.Id, [_segments[index]]);
+                    break;
+                case VehicleDomain.Water:
+                    _simulation.MoveWaterForCommissioning(_vehicle.Id, [_segments[index]]);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
         }
         catch (InvalidOperationException)
         {
@@ -74,9 +120,10 @@ public sealed class VehicleTestDriveTraversal
             return false;
         }
 
+        var reachedExpectedNode = StringComparer.Ordinal.Equals(_vehicle.NodeId, _expectedNodes[index + 1]);
         var withinAssemblyEnvelope = observedLoad <= _assembly.PayloadCapacity
             && checked(_assembly.DryMass + observedLoad) <= _assembly.MaximumGrossMass;
-        return _session.RecordCheckpoint(index, observedLoad, withinAssemblyEnvelope);
+        return _session.RecordCheckpoint(index, observedLoad, reachedExpectedNode && withinAssemblyEnvelope);
     }
 
     public VehicleCommissioningReceipt IssueReceipt()

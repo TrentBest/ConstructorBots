@@ -77,6 +77,8 @@ internal static class VehicleArchitectureAssertions
             ["underpowered-architecture-leg"]),
             "an enrolled architecture vehicle cannot substitute a different build fingerprint");
 
+        VerifyArchitectureAirWaterCommissioning();
+
         var multiLeg = new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4,
             TravelEnvironment.Road | TravelEnvironment.OffRoad);
         var flying = new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air);
@@ -260,6 +262,58 @@ internal static class VehicleArchitectureAssertions
             new VehicleMountedModule("dock", new VehicleModuleDefinition("relic-coupler", VehicleModuleKind.CombinationCoupler,
                 VehicleMountKind.Combination, 15, interfaceId: dockingInterface))
         ]);
+    }
+
+
+    private static void VerifyArchitectureAirWaterCommissioning()
+    {
+        var air = new Simulation();
+        air.AirRoutes.AddWaypoint(new AirWaypoint("architecture-air-start", 0, 0, 20));
+        air.AirRoutes.AddWaypoint(new AirWaypoint("architecture-air-finish", 8, 0, 25));
+        air.AirRoutes.Add(new AirCorridor("architecture-air-leg", "architecture-air-start", "architecture-air-finish", 5, 15, 30));
+        air.AirRoutes.Add(new AirCorridor("architecture-air-return", "architecture-air-finish", "architecture-air-start", 5, 15, 30));
+        var aircraft = new Vehicle("architecture-aircraft", VehicleRole.General, "architecture-air-start", 40, 10);
+        air.AddAirVehicle(aircraft);
+        var flightBuild = new VehicleArchitectureResultant("flight-architecture",
+            new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
+            Array.Empty<VehicleMountedModule>(), 20, 8, 35, 12,
+            Array.Empty<VehicleTransactorKind>(), null, null, null);
+        Throws(() => air.MoveAir(aircraft.Id, ["architecture-air-leg"]),
+            "an uncommissioned architecture aircraft cannot dispatch");
+        var flight = new VehicleArchitectureCommissioningTraversal(air, aircraft.Id, flightBuild,
+            new VehicleTestDriveCourse("architecture-flight-course", VehicleDomain.Air, 1, 10, 8),
+            ["architecture-air-leg"]);
+        Check(flight.AdvanceNextCheckpoint() && flight.Status == VehicleTestDriveSessionStatus.Completed,
+            "flight architecture must traverse the air network rather than ground tracks");
+        var flightReceipt = flight.IssueReceipt();
+        air.CommissionExistingArchitectureVehicle(aircraft.Id, flightBuild, flightReceipt);
+        air.MoveAir(aircraft.Id, ["architecture-air-return"]);
+        Check(aircraft.NodeId == "architecture-air-start" && air.IsArchitectureBuildCommissioned(aircraft.Id, flightBuild),
+            "air architecture receipt consumption admits only the exact commissioned build to operational air movement");
+
+        var water = new Simulation();
+        water.WaterRoutes.AddWaypoint(new WaterWaypoint("architecture-water-start", 0, 0, 9));
+        water.WaterRoutes.AddWaypoint(new WaterWaypoint("architecture-water-finish", 8, 0, 7));
+        water.WaterRoutes.Add(new WaterwaySegment("architecture-water-leg", "architecture-water-start", "architecture-water-finish", 4, 6));
+        water.WaterRoutes.Add(new WaterwaySegment("architecture-water-return", "architecture-water-finish", "architecture-water-start", 4, 6));
+        var vessel = new Vehicle("architecture-vessel", VehicleRole.General, "architecture-water-start", 40, 10);
+        water.AddWaterVehicle(vessel);
+        var waterBuild = new VehicleArchitectureResultant("water-architecture",
+            new VehicleLocomotionProfile(LocomotionMode.WaterPropulsion, 1, TravelEnvironment.Water),
+            Array.Empty<VehicleMountedModule>(), 24, 8, 40, 9,
+            Array.Empty<VehicleTransactorKind>(), null, null, null);
+        Throws(() => water.MoveWater(vessel.Id, ["architecture-water-leg"]),
+            "an uncommissioned architecture vessel cannot dispatch");
+        var voyage = new VehicleArchitectureCommissioningTraversal(water, vessel.Id, waterBuild,
+            new VehicleTestDriveCourse("architecture-water-course", VehicleDomain.Water, 1, 8, 8),
+            ["architecture-water-leg"]);
+        Check(voyage.AdvanceNextCheckpoint() && voyage.Status == VehicleTestDriveSessionStatus.Completed,
+            "water-propulsion architecture must traverse the water network rather than ground tracks");
+        var voyageReceipt = voyage.IssueReceipt();
+        water.CommissionExistingArchitectureVehicle(vessel.Id, waterBuild, voyageReceipt);
+        water.MoveWater(vessel.Id, ["architecture-water-return"]);
+        Check(vessel.NodeId == "architecture-water-start" && water.IsArchitectureBuildCommissioned(vessel.Id, waterBuild),
+            "water architecture receipt consumption admits only the exact commissioned build to operational water movement");
     }
 
     private static void Check(bool condition, string message)
