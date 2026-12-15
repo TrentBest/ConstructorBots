@@ -414,6 +414,81 @@ internal static class VehicleArchitectureAssertions
             $"fresh {domain} architecture evidence is consumed before recovered operational movement");
     }
 
+    private static void VerifyArchitectureDomainSetupRejection(
+        VehicleDomain domain, VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        var prefix = $"architecture-{domain.ToString().ToLowerInvariant()}-setup";
+        var start = $"{prefix}-start";
+        var middle = $"{prefix}-middle";
+        var finish = $"{prefix}-finish";
+        var validLeg = $"{prefix}-valid-leg";
+        var discontinuousFirst = $"{prefix}-discontinuous-first";
+        var discontinuousSecond = $"{prefix}-discontinuous-second";
+        var returnLeg = $"{prefix}-return";
+
+        if (domain == VehicleDomain.Air)
+        {
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(start, 0, 0, 20));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(middle, 4, 0, 22));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(finish, 8, 0, 25));
+            simulation.AirRoutes.Add(new AirCorridor(validLeg, start, finish, 1, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(discontinuousFirst, start, middle, 1, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(discontinuousSecond, finish, middle, 1, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(returnLeg, finish, start, 1, 15, 30));
+        }
+        else if (domain == VehicleDomain.Water)
+        {
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(start, 0, 0, 9));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(middle, 4, 0, 8));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(finish, 8, 0, 7));
+            simulation.WaterRoutes.Add(new WaterwaySegment(validLeg, start, finish, 1, 4));
+            simulation.WaterRoutes.Add(new WaterwaySegment(discontinuousFirst, start, middle, 1, 4));
+            simulation.WaterRoutes.Add(new WaterwaySegment(discontinuousSecond, finish, middle, 1, 4));
+            simulation.WaterRoutes.Add(new WaterwaySegment(returnLeg, finish, start, 1, 4));
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(domain), domain, "This assertion covers only Air and Water.");
+        }
+
+        var vehicle = new Vehicle($"{prefix}-vehicle", VehicleRole.General, start, 10, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        if (domain == VehicleDomain.Air) simulation.AddAirVehicle(vehicle);
+        else simulation.AddWaterVehicle(vehicle);
+        var eventsBeforeSetup = simulation.Events.Count;
+
+        Throws(() => new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse($"{prefix}-underpowered", domain, 1,
+                build.Propulsion + 1, 100), [validLeg]),
+            $"{domain} architecture rejects an underpowered proving course before build enrollment");
+        Check(vehicle.NodeId == start && vehicle.Energy == 10 && vehicle.CargoCount == 2
+            && simulation.Events.Count == eventsBeforeSetup && !vehicle.IsCommissioned,
+            $"{domain} architecture underpowered preflight preserves vehicle and event state");
+
+        Throws(() => new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse($"{prefix}-discontinuous", domain, 2,
+                build.Propulsion, 100), [discontinuousFirst, discontinuousSecond]),
+            $"{domain} architecture rejects a discontinuous route before build enrollment");
+        Check(vehicle.NodeId == start && vehicle.Energy == 10 && vehicle.CargoCount == 2
+            && simulation.Events.Count == eventsBeforeSetup && !vehicle.IsCommissioned,
+            $"{domain} architecture route preflight preserves vehicle and event state");
+
+        var validTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse($"{prefix}-valid-course", domain, 1,
+                build.Propulsion, 100), [validLeg]);
+        Check(validTraversal.AdvanceNextCheckpoint()
+            && validTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            $"a valid {domain} architecture course can enroll after rejected setup attempts");
+        var receipt = validTraversal.IssueReceipt();
+        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
+        if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
+        else simulation.MoveWater(vehicle.Id, [returnLeg]);
+        Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
+            && vehicle.NodeId == start,
+            $"only the valid {domain} architecture traversal authorizes operational movement");
+    }
+
     private static void VerifyArchitectureGroundInterruptedRecovery(VehicleArchitectureResultant build)
     {
         var simulation = new Simulation();
@@ -618,6 +693,8 @@ internal static class VehicleArchitectureAssertions
         VerifyArchitectureDomainLiveLoadFailure(VehicleDomain.Water, waterBuild);
         VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Air, flightBuild);
         VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Water, waterBuild);
+        VerifyArchitectureDomainSetupRejection(VehicleDomain.Air, flightBuild);
+        VerifyArchitectureDomainSetupRejection(VehicleDomain.Water, waterBuild);
     }
 
     private static void VerifyArchitectureDomainLiveLoadFailure(
