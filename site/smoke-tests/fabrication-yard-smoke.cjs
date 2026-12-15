@@ -244,7 +244,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
 
-    const garageResponse = await page.goto("http://127.0.0.1:4173/fabrication-yard/garage", {
+    const garageResponse = await page.goto("http://127.0.0.1:4173/fabrication-yard/garage/", {
       waitUntil: "domcontentloaded",
       timeout: 30000
     });
