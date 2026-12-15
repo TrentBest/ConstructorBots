@@ -80,6 +80,7 @@ internal static class VehicleArchitectureAssertions
         VerifyArchitectureAirWaterCommissioning();
         VerifyArchitectureLiveLoadFailure(build);
         VerifyArchitectureLiveLoadSuccess(build);
+        VerifyArchitectureIndependentEnvelopeFailures(build);
 
         var multiLeg = new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4,
             TravelEnvironment.Road | TravelEnvironment.OffRoad);
@@ -322,6 +323,50 @@ internal static class VehicleArchitectureAssertions
         simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, recoveredReceipt);
         Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
             "only the fresh passing architecture traversal can commission the recovered exact build");
+    }
+
+    private static void VerifyArchitectureIndependentEnvelopeFailures(VehicleArchitectureResultant build)
+    {
+        VerifyArchitectureEnvelopeFailure(build with { PayloadCapacity = 5 },
+            "payload capacity");
+        VerifyArchitectureEnvelopeFailure(build with
+        {
+            PayloadCapacity = 100,
+            MaximumGrossMass = checked(build.DryMass + 5)
+        }, "gross-mass ceiling");
+    }
+
+    private static void VerifyArchitectureEnvelopeFailure(
+        VehicleArchitectureResultant limitedBuild, string limitName)
+    {
+        var simulation = new Simulation();
+        var prefix = $"architecture-{limitName.Replace(' ', '-')}";
+        simulation.Tracks.AddNode(new TrackNode($"{prefix}-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode($"{prefix}-finish", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode($"{prefix}-return", 2, 0));
+        simulation.Tracks.Add(new TrackSegment($"{prefix}-proving-leg",
+            $"{prefix}-start", $"{prefix}-finish", 1));
+        simulation.Tracks.Add(new TrackSegment($"{prefix}-operational-leg",
+            $"{prefix}-finish", $"{prefix}-return", 1));
+        var vehicle = new Vehicle($"{prefix}-vehicle", VehicleRole.General,
+            $"{prefix}-start", 40, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 6);
+        simulation.AddVehicle(vehicle);
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id,
+            limitedBuild, new VehicleTestDriveCourse($"{prefix}-course", VehicleDomain.Ground,
+                1, limitedBuild.Propulsion, 100), [$"{prefix}-proving-leg"]);
+
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 1
+            && vehicle.NodeId == $"{prefix}-finish",
+            $"architecture proving independently rejects a live load beyond its {limitName}");
+        Throws(() => traversal.IssueReceipt(),
+            $"architecture {limitName} failure cannot issue a commissioning receipt");
+        Throws(() => simulation.Move(vehicle.Id, [$"{prefix}-operational-leg"]),
+            $"architecture {limitName} failure cannot authorize operational movement");
+        Check(!simulation.IsArchitectureBuildCommissioned(vehicle.Id, limitedBuild),
+            $"architecture {limitName} failure leaves the exact build uncommissioned");
     }
 
     private static void VerifyArchitectureLiveLoadSuccess(VehicleArchitectureResultant build)
