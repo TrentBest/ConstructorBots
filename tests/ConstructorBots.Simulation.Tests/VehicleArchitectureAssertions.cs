@@ -325,6 +325,94 @@ internal static class VehicleArchitectureAssertions
             "only the fresh passing architecture traversal can commission the recovered exact build");
     }
 
+    private static void VerifyArchitectureDomainInterruptedRecovery(
+        VehicleDomain domain, VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        var prefix = $"architecture-{domain.ToString().ToLowerInvariant()}-interrupted";
+        var start = $"{prefix}-start";
+        var middle = $"{prefix}-middle";
+        var finish = $"{prefix}-finish";
+        var recovery = $"{prefix}-recovery";
+        var firstLeg = $"{prefix}-leg-1";
+        var failingLeg = $"{prefix}-leg-2";
+        var recoveryLeg = $"{prefix}-recovery-leg";
+        var returnLeg = $"{prefix}-return";
+
+        if (domain == VehicleDomain.Air)
+        {
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(start, 0, 0, 20));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(middle, 4, 0, 22));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(finish, 8, 0, 25));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(recovery, 6, 2, 23));
+            simulation.AirRoutes.Add(new AirCorridor(firstLeg, start, middle, 2, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(failingLeg, middle, finish, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(recoveryLeg, middle, recovery, 1, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(returnLeg, recovery, start, 1, 15, 30));
+        }
+        else if (domain == VehicleDomain.Water)
+        {
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(start, 0, 0, 9));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(middle, 4, 0, 8));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(finish, 8, 0, 7));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(recovery, 6, 2, 8));
+            simulation.WaterRoutes.Add(new WaterwaySegment(firstLeg, start, middle, 4, 2));
+            simulation.WaterRoutes.Add(new WaterwaySegment(failingLeg, middle, finish, 4, 5));
+            simulation.WaterRoutes.Add(new WaterwaySegment(recoveryLeg, middle, recovery, 4, 1));
+            simulation.WaterRoutes.Add(new WaterwaySegment(returnLeg, recovery, start, 4, 1));
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(domain), domain, "This assertion covers only Air and Water.");
+        }
+
+        var vehicle = new Vehicle($"{prefix}-vehicle", VehicleRole.General, start, 3, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        if (domain == VehicleDomain.Air) simulation.AddAirVehicle(vehicle);
+        else simulation.AddWaterVehicle(vehicle);
+
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse($"{prefix}-course", domain, 2, build.Propulsion, 100),
+            [firstLeg, failingLeg]);
+        Check(traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Active
+            && vehicle.NodeId == middle
+            && vehicle.Energy == 1,
+            $"{domain} architecture proving completes the first checkpoint and spends its declared energy");
+        var eventsBeforeFailure = simulation.Events.Count;
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 2
+            && vehicle.NodeId == middle
+            && vehicle.Energy == 1
+            && vehicle.CargoCount == 2
+            && simulation.Events.Count == eventsBeforeFailure,
+            $"{domain} architecture proving fails atomically when the next route leg exceeds remaining energy");
+        Throws(() => traversal.IssueReceipt(),
+            $"interrupted {domain} architecture proving cannot issue a receipt");
+        Throws(() => traversal.AdvanceNextCheckpoint(),
+            $"interrupted {domain} architecture traversal cannot be retried in place");
+        Throws(() =>
+        {
+            if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [recoveryLeg]);
+            else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
+        }, $"interrupted {domain} architecture proving cannot authorize operational movement");
+
+        vehicle.Recharge();
+        var recoveredTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse($"{prefix}-recovery-course", domain, 1, build.Propulsion, 100),
+            [recoveryLeg]);
+        Check(recoveredTraversal.AdvanceNextCheckpoint()
+            && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            $"fresh {domain} architecture proving can recover after energy is restored and a new route is supplied");
+        var receipt = recoveredTraversal.IssueReceipt();
+        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
+        if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
+        else simulation.MoveWater(vehicle.Id, [returnLeg]);
+        Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build) && vehicle.NodeId == start,
+            $"fresh {domain} architecture evidence is consumed before recovered operational movement");
+    }
+
     private static void VerifyArchitectureIndependentEnvelopeFailures(VehicleArchitectureResultant build)
     {
         VerifyArchitectureEnvelopeFailure(build with { PayloadCapacity = 5 },
@@ -472,6 +560,8 @@ internal static class VehicleArchitectureAssertions
 
         VerifyArchitectureDomainLiveLoadFailure(VehicleDomain.Air, flightBuild);
         VerifyArchitectureDomainLiveLoadFailure(VehicleDomain.Water, waterBuild);
+        VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Air, flightBuild);
+        VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Water, waterBuild);
     }
 
     private static void VerifyArchitectureDomainLiveLoadFailure(
