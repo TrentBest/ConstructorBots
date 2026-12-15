@@ -128,6 +128,8 @@ internal static class VehicleArchitectureAssertions
         var simulation = new Simulation();
         simulation.Tracks.AddNode(new TrackNode("architecture-road-mine", 0, 0));
         simulation.Tracks.AddNode(new TrackNode("architecture-road-transfer", 1, 0));
+        simulation.AddFacility(new Facility("architecture-road-facility", "architecture-road-transfer",
+            FacilityKind.Pallet, new Inventory()));
         var vehicle = new Vehicle("architecture-road-hauler", VehicleRole.General,
             "architecture-road-mine", 10, 10);
         simulation.AddVehicle(vehicle);
