@@ -1,5 +1,5 @@
 @page "/garage"
-@inject PlayerGarageSession Garage
+@inject PlayerGarageSession GarageSession
 
 <PageTitle>Modular Garage | ConstructorBots Execution</PageTitle>
 
@@ -123,28 +123,28 @@
     private string MobilityPart = "standard-wheels";
     private string PowertrainPart = "hauler-motor";
 
-    protected override void OnInitialized() => State = Garage.Snapshot();
+    protected override void OnInitialized() => State = GarageSession.Snapshot();
 
     private void BuildVehicle()
     {
-        State = Garage.Build(MobilityPart, PowertrainPart);
+        State = GarageSession.Build(MobilityPart, PowertrainPart);
     }
 
     private void AdvanceProving()
     {
-        try { State = Garage.AdvanceProving(); }
+        try { State = GarageSession.AdvanceProving(); }
         catch (InvalidOperationException exception)
         {
-            State = Garage.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
+            State = GarageSession.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
         }
     }
 
     private void RecallToYard()
     {
-        try { State = Garage.RecallToYard(); }
+        try { State = GarageSession.RecallToYard(); }
         catch (InvalidOperationException exception)
         {
-            State = Garage.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
+            State = GarageSession.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
         }
     }
 }
