@@ -70,7 +70,7 @@ public sealed class ConstructionSystem
     private readonly SortedDictionary<string, Facility> _realizedFacilities = new(StringComparer.Ordinal);
     private readonly HashSet<string> _relocatingFactories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Fingerprint, ConstructionManufactureBatchReceipt Receipt)> _manufactureBatches = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _issuedCommissioningReceipts = new(StringComparer.Ordinal);
+    private readonly HashSet<ConstructionUnitCommissioningReceipt> _issuedCommissioningReceipts = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<string> _consumedCommissioningReceipts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _unitFactoryIds = new(StringComparer.Ordinal);
 
@@ -235,7 +235,6 @@ public sealed class ConstructionSystem
     {
         ArgumentNullException.ThrowIfNull(receipt);
         if (!ReferenceEquals(receipt.Simulation, _simulation)
-            || !_issuedCommissioningReceipts.Contains(receipt.Fingerprint)
             || !_units.TryGetValue(receipt.VehicleId, out var unit)
             || !_unitFactoryIds.TryGetValue(receipt.VehicleId, out var factoryId)
             || !StringComparer.Ordinal.Equals(factoryId, receipt.FactoryId)
@@ -245,7 +244,8 @@ public sealed class ConstructionSystem
                 ConstructionUnitCommissioningReceipt.ComputeFingerprint(receipt.VehicleId, unit.Kind,
                     receipt.FactoryId, receipt.StartNodeId, receipt.RouteSegmentIds, receipt.DestinationNodeId)))
             throw new InvalidOperationException("Construction commissioning evidence does not match a completed traversal in this simulation.");
-        _issuedCommissioningReceipts.Add(receipt.Fingerprint);
+        if (!_issuedCommissioningReceipts.Add(receipt))
+            throw new InvalidOperationException("Construction commissioning traversal attempted to register the same receipt more than once.");
     }
 
     /// <summary>Consumes a one-shot route evidence receipt and admits the exact manufactured unit to project duty.</summary>
@@ -259,7 +259,8 @@ public sealed class ConstructionSystem
             throw new InvalidOperationException("Construction commissioning receipt references an unknown unit or factory.");
         var expected = ConstructionUnitCommissioningReceipt.ComputeFingerprint(
             receipt.VehicleId, unit.Kind, factory.Id, receipt.StartNodeId, receipt.RouteSegmentIds, receipt.DestinationNodeId);
-        if (!StringComparer.Ordinal.Equals(_unitFactoryIds[receipt.VehicleId], receipt.FactoryId)
+        if (!_issuedCommissioningReceipts.Contains(receipt)
+            || !StringComparer.Ordinal.Equals(_unitFactoryIds[receipt.VehicleId], receipt.FactoryId)
             || !StringComparer.Ordinal.Equals(receipt.Fingerprint, expected)
             || !StringComparer.Ordinal.Equals(factory.NodeId, receipt.StartNodeId)
             || !StringComparer.Ordinal.Equals(vehicle.NodeId, receipt.DestinationNodeId)
