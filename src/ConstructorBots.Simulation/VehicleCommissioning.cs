@@ -249,7 +249,6 @@ public sealed partial class Simulation
     /// The supplied object must be the exact instance that completed the proving traversal;
     /// this method never inserts or substitutes a vehicle.
     /// </summary>
-    [Obsolete("Register the vehicle before proving, then call CommissionExistingVehicle.")]
     public void AddCommissionedVehicle(Vehicle vehicle, VehicleAssemblyResultant assembly, VehicleCommissioningReceipt receipt)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
@@ -261,4 +260,5 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("A commissioned vehicle must be the exact registered instance that completed its proving traversal; register it before proving and use CommissionExistingVehicle.");
             CommissionExistingVehicle(vehicle.Id, assembly, receipt);
         }
-    }}
+    }
+}
