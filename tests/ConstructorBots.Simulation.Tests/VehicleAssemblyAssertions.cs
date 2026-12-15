@@ -213,6 +213,26 @@ internal static class VehicleAssemblyAssertions
             "an assembly traversal that exceeds the live course load cannot issue a receipt");
         Throws(() => liveLoadGround.Move(liveLoadVehicle.Id, ["live-load-leg-2"]),
             "a failed assembly proving traversal cannot promote the vehicle into operational movement");
+        Throws(() => liveLoadTraversal.AdvanceNextCheckpoint(),
+            "a failed assembly traversal cannot be retried in place");
+
+        // Recovery is explicit: the failed traversal remains terminal, but a fresh traversal
+        // may enroll the same unchanged build after the load is brought back inside its envelope.
+        liveLoadVehicle.Cargo.Remove(ResourceKind.RawOre, 5);
+        liveLoadGround.Tracks.AddNode(new TrackNode("live-load-recovery", 3, 0));
+        liveLoadGround.Tracks.Add(new TrackSegment("live-load-recovery-leg",
+            "live-load-finish", "live-load-recovery", 1));
+        var recoveredAssemblyTraversal = new VehicleTestDriveTraversal(liveLoadGround,
+            liveLoadVehicle.Id, assembly,
+            new VehicleTestDriveCourse("live-load-recovery-course", VehicleDomain.Ground, 1, 15, 8),
+            ["live-load-recovery-leg"]);
+        Check(recoveredAssemblyTraversal.AdvanceNextCheckpoint()
+            && recoveredAssemblyTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            "a fresh assembly traversal can recover the same build after the failed session is terminal");
+        var recoveredAssemblyReceipt = recoveredAssemblyTraversal.IssueReceipt();
+        liveLoadGround.CommissionExistingVehicle(liveLoadVehicle.Id, assembly, recoveredAssemblyReceipt);
+        Check(liveLoadVehicle.IsCommissioned,
+            "only the fresh passing assembly traversal can commission the recovered vehicle");
 
         var liveLoadPassGround = new Simulation();
         liveLoadPassGround.Tracks.AddNode(new TrackNode("live-pass-start", 0, 0));
