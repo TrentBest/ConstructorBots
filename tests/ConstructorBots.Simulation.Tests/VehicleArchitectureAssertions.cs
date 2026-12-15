@@ -299,7 +299,7 @@ internal static class VehicleArchitectureAssertions
             "a failed architecture traversal cannot issue a commissioning receipt");
         Check(!simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
             "a failed architecture proving traversal cannot mark its exact build commissioned");
-        Throws(() => simulation.Move(vehicle.Id, ["architecture-live-leg-1"]),
+        Throws(() => simulation.Move(vehicle.Id, ["architecture-live-leg-2"]),
             "a failed architecture proving traversal cannot promote the vehicle into operational movement");
     }
 
