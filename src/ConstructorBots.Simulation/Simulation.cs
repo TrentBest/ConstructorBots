@@ -289,7 +289,19 @@ public sealed class TrackNetwork
         return route;
     }
 
-    public IReadOnlyList<TrackSegment> ResolveRoute(string startNode, IReadOnlyList<string> segmentIds)
+    public IReadOnlyList<TrackSegment> ResolveRoute(string startNode, IReadOnlyList<string> segmentIds) =>
+        ResolveRouteCore(startNode, segmentIds, requireOpen: true);
+
+    /// <summary>
+    /// Validates an ordered route's static topology without requiring every segment to be
+    /// operational yet. Proving-course setup uses this so a closed bridge can be a valid
+    /// course obstacle whose failure is observed during traversal, not a malformed course.
+    /// </summary>
+    public IReadOnlyList<TrackSegment> ResolveRouteTopology(string startNode, IReadOnlyList<string> segmentIds) =>
+        ResolveRouteCore(startNode, segmentIds, requireOpen: false);
+
+    private IReadOnlyList<TrackSegment> ResolveRouteCore(
+        string startNode, IReadOnlyList<string> segmentIds, bool requireOpen)
     {
         if (!_nodes.ContainsKey(startNode)) throw new InvalidOperationException($"Unknown route start node {startNode}.");
         if (segmentIds.Count == 0) throw new InvalidOperationException("A movement route must contain at least one segment.");
@@ -299,7 +311,7 @@ public sealed class TrackNetwork
         foreach (var id in segmentIds)
         {
             if (!_segments.TryGetValue(id, out var segment)) throw new InvalidOperationException($"Unknown track segment {id}.");
-            if (!segment.IsOpen) throw new InvalidOperationException($"Track segment {id} is closed pending bridge completion.");
+            if (requireOpen && !segment.IsOpen) throw new InvalidOperationException($"Track segment {id} is closed pending bridge completion.");
             current = segment.Other(current);
             if (IsUnregisteredMultiApproachNode(current)) throw new InvalidOperationException($"Movement enters unregistered multi-approach junction {current}.");
             resolved.Add(segment);
