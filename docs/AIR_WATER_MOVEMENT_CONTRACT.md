@@ -11,6 +11,8 @@ ConstructorBots now has separate, directed Air and Water movement domains:
 
 The movement implementation at `0703f62aa9ef689db9312103c8fd550c69066606` is verified: Simulation [#49469051749](https://github.com/TrentBest/ConstructorBots/actions/runs/49469051749) passed on macOS 15, Windows 2025, and Ubuntu 24.04; Pages [#49469052127](https://github.com/TrentBest/ConstructorBots/actions/runs/49469052127) passed source-derived projection, WebAssembly packaging, live Chromium Fabrication Yard acceptance, and artifact upload [16846751514](https://github.com/TrentBest/ConstructorBots/actions/runs/49469052127/artifacts/16846751514). Deployment was skipped on `development`.
 
+The follow-up at exact source `1f15f634d2fb67594f5452e4c014835d582e8703` verifies failure atomicity for insufficient-energy and discontinuous Air/Water routes: position, energy, cargo, and event history remain unchanged on rejection. Simulation [#49470223133](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223133) passed on Ubuntu 24.04, Windows 2025, and macOS 15. Pages [#49470223482](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482) passed live Chromium acceptance and uploaded artifact [16847528603](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482/artifacts/16847528603). The canonical deployment gate was skipped; this is not a public deployment.
+
 ## Why
 
 Air corridors and waterways are not ground roads. Reusing `TrackSegment`, ground `TrackNode` routing, or `Simulation.Move` would create false evidence about the vehicle's actual movement domain. Separate networks make route direction, altitude/depth constraints, energy cost, and event history explicit without claiming real-world physical fidelity.
