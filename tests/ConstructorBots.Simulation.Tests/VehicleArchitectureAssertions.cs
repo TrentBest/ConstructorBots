@@ -78,6 +78,7 @@ internal static class VehicleArchitectureAssertions
             "an enrolled architecture vehicle cannot substitute a different build fingerprint");
 
         VerifyArchitectureAirWaterCommissioning();
+        VerifyArchitectureLiveLoadFailure(build);
 
         var multiLeg = new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4,
             TravelEnvironment.Road | TravelEnvironment.OffRoad);
