@@ -1,3 +1,16 @@
+## Vehicle proving API authority boundary — 2026-12-15
+
+The vehicle lifecycle currently has two distinct layers that must not be conflated:
+
+- `VehicleTestDrive.Evaluate(assembly, course, run)` is a deterministic policy evaluator over a supplied summary. It checks domain match, checkpoint count, propulsion, observed load, payload, gross mass, and course load limit. Its `VehicleTestDriveRun` input is caller-supplied; a passing result is **not** proof that a vehicle traversed a course and is not a commissioning credential.
+- `VehicleTestDriveSession` is the ordered evidence accumulator. Its public checkpoint-recording API is useful for deterministic rule tests, but a session-created receipt alone is not accepted by the Simulation commissioning authority.
+- `VehicleTestDriveTraversal` is the current authoritative assembly path: it validates a ground route before enrolling the vehicle, advances through `Simulation.MoveForCommissioning`, observes live cargo, binds the build fingerprint to the vehicle and world, registers the issued receipt, and permits one-shot consumption through `Simulation.CommissionExistingVehicle`.
+- `VehicleArchitectureCommissioningTraversal` is a separate lifecycle for `VehicleArchitectureResultant`; it must not be silently merged with the assembly-resultant contract.
+
+**Multi-modal boundary:** `VehicleDomain` already models Ground, Air, and Water assemblies, and the policy evaluator can check matching course declarations for all three. This does not mean air or water traversal exists. The authoritative traversal explicitly rejects non-ground assemblies until their own simulation movement models, ordered domain-specific proving evidence, and commissioning tests exist. A caller-supplied successful `VehicleTestDriveRun` is not flight or seaworthiness evidence, and none of these game acceptance paths constitutes Physics certification.
+
+**Next implementation gate:** add air and water movement as domain-owned simulation operations before enabling their commissioning traversals. Each domain must own topology/state validation, deterministic step progression, observed-load handling, fail-closed behavior, and receipt issuance bound to the exact assembly resultant, vehicle, course, and Simulation world. Then test assignment/dispatch rejection before commissioning and acceptance after a matching one-shot receipt. Do not route aircraft or boats through ground `TrackSegment` movement or label a static policy evaluation as a completed test drive.
+
 ## Latest exact-head verification — 2026-12-15 (architecture-bound mine-road admission)
 
 | Capability | Implementation / regression evidence | Verified result | Boundary |
