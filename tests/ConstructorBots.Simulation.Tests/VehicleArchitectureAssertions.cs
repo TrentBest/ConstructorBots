@@ -291,12 +291,16 @@ internal static class VehicleArchitectureAssertions
         Check(traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Active,
             "architecture proving records the initial live cargo at its first checkpoint");
+        var energyBeforeViolation = vehicle.Energy;
+        var eventsBeforeViolation = simulation.Events.Count;
         vehicle.Cargo.Add(ResourceKind.RawOre, 4);
         Check(!traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Failed
             && traversal.CompletedCheckpoints == 2
             && vehicle.CargoCount == 6
-            && vehicle.NodeId == "architecture-live-finish",
+            && vehicle.NodeId == "architecture-live-finish"
+            && vehicle.Energy == energyBeforeViolation - 1
+            && simulation.Events.Count == eventsBeforeViolation + 1,
             "architecture proving observes changed cargo, records the maximum load, and fails closed beyond the course envelope");
         Throws(() => traversal.IssueReceipt(),
             "a failed architecture traversal cannot issue a commissioning receipt");
@@ -762,12 +766,17 @@ internal static class VehicleArchitectureAssertions
         Check(traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Active,
             $"{domain} architecture accepts its initial in-envelope live load");
+        var energyBeforeViolation = vehicle.Energy;
+        var eventsBeforeViolation = simulation.Events.Count;
         vehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        var failedLegEnergyCost = domain == VehicleDomain.Air ? 5 : 5;
         Check(!traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Failed
             && traversal.CompletedCheckpoints == 2
             && vehicle.CargoCount == 6
-            && vehicle.NodeId == finish,
+            && vehicle.NodeId == finish
+            && vehicle.Energy == energyBeforeViolation - failedLegEnergyCost
+            && simulation.Events.Count == eventsBeforeViolation + 1,
             $"{domain} architecture fails after observing a live load above the course limit");
         Throws(() => traversal.IssueReceipt(),
             $"failed {domain} architecture proving cannot issue a receipt");
