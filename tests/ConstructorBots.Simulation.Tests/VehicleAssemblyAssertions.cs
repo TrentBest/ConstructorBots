@@ -211,7 +211,7 @@ internal static class VehicleAssemblyAssertions
             "assembly proving observes cargo added between checkpoints and fails the course load envelope");
         Throws(() => liveLoadTraversal.IssueReceipt(),
             "an assembly traversal that exceeds the live course load cannot issue a receipt");
-        Throws(() => liveLoadGround.Move(liveLoadVehicle.Id, ["live-load-leg-1"]),
+        Throws(() => liveLoadGround.Move(liveLoadVehicle.Id, ["live-load-leg-2"]),
             "a failed assembly proving traversal cannot promote the vehicle into operational movement");
 
         var invalidCourseGround = new Simulation();
