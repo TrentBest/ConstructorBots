@@ -290,6 +290,9 @@ internal static class VehicleAssemblyAssertions
         if (seaTrial.Status != VehicleTestDriveStatus.Passed)
             throw new InvalidOperationException("FAIL: boat builds must use the same mandatory domain-matched test-drive acceptance protocol.");
 
+        VerifyAssemblyDomainLiveLoadFailure(aircraft, VehicleDomain.Air);
+        VerifyAssemblyDomainLiveLoadFailure(boat, VehicleDomain.Water);
+
         var groundTraversalAircraft = VehicleAssembly.Assemble(
             new VehicleChassisSpecification("fixed-wing-airframe", VehicleChassisKind.FixedWingAirframe,
                 VehicleDomain.Air, 180, 80, 320,
@@ -319,6 +322,92 @@ internal static class VehicleAssemblyAssertions
             Check(vehicle.NodeId == $"{label}-finish",
                 $"rejecting {label} ground-track proving must leave its scenario vehicle lifecycle untouched");
         }
+    }
+
+    private static void VerifyAssemblyDomainLiveLoadFailure(
+        VehicleAssemblyResultant assembly, VehicleDomain domain)
+    {
+        var simulation = new Simulation();
+        var prefix = $"assembly-{domain.ToString().ToLowerInvariant()}-failure";
+        var start = $"{prefix}-start";
+        var middle = $"{prefix}-middle";
+        var finish = $"{prefix}-finish";
+        var recovery = $"{prefix}-recovery";
+        var firstLeg = $"{prefix}-leg-1";
+        var secondLeg = $"{prefix}-leg-2";
+        var recoveryLeg = $"{prefix}-recovery-leg";
+        var returnLeg = $"{prefix}-return";
+
+        if (domain == VehicleDomain.Air)
+        {
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(start, 0, 0, 20));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(middle, 4, 0, 22));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(finish, 8, 0, 25));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(recovery, 12, 0, 24));
+            simulation.AirRoutes.Add(new AirCorridor(firstLeg, start, middle, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(secondLeg, middle, finish, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(recoveryLeg, finish, recovery, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(returnLeg, recovery, start, 5, 15, 30));
+        }
+        else if (domain == VehicleDomain.Water)
+        {
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(start, 0, 0, 9));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(middle, 4, 0, 8));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(finish, 8, 0, 7));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(recovery, 12, 0, 8));
+            simulation.WaterRoutes.Add(new WaterwaySegment(firstLeg, start, middle, 4, 6));
+            simulation.WaterRoutes.Add(new WaterwaySegment(secondLeg, middle, finish, 4, 6));
+            simulation.WaterRoutes.Add(new WaterwaySegment(recoveryLeg, finish, recovery, 4, 6));
+            simulation.WaterRoutes.Add(new WaterwaySegment(returnLeg, recovery, start, 4, 6));
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(domain), domain, "This assertion covers only Air and Water.");
+        }
+
+        var vehicle = new Vehicle($"{prefix}-vehicle", VehicleRole.General, start, 40, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        if (domain == VehicleDomain.Air) simulation.AddAirVehicle(vehicle);
+        else simulation.AddWaterVehicle(vehicle);
+
+        var traversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
+            new VehicleTestDriveCourse($"{prefix}-course", domain, 2, assembly.Propulsion, 5),
+            [firstLeg, secondLeg]);
+        Check(traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Active,
+            $"{domain} assembly accepts its initial in-envelope live load");
+        vehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 2
+            && vehicle.CargoCount == 6
+            && vehicle.NodeId == finish,
+            $"{domain} assembly fails after observing a live load above the course limit");
+        Throws(() => traversal.IssueReceipt(),
+            $"failed {domain} assembly proving cannot issue a receipt");
+        Throws(() =>
+        {
+            if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [recoveryLeg]);
+            else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
+        }, $"failed {domain} assembly proving cannot authorize operational movement");
+        Throws(() => traversal.AdvanceNextCheckpoint(),
+            $"failed {domain} assembly proving remains terminal");
+
+        vehicle.Cargo.Remove(ResourceKind.RawOre, 4);
+        var recoveredTraversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
+            new VehicleTestDriveCourse($"{prefix}-recovery-course", domain, 1, assembly.Propulsion, 5),
+            [recoveryLeg]);
+        Check(recoveredTraversal.AdvanceNextCheckpoint()
+            && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            $"a fresh {domain} assembly traversal can pass after the load is restored");
+        var receipt = recoveredTraversal.IssueReceipt();
+        simulation.CommissionExistingVehicle(vehicle.Id, assembly, receipt);
+        Check(vehicle.IsCommissioned,
+            $"only fresh passing {domain} evidence commissions the exact assembly build");
+        if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
+        else simulation.MoveWater(vehicle.Id, [returnLeg]);
+        Check(vehicle.NodeId == start,
+            $"the recovered {domain} vehicle can move operationally only after consuming its fresh receipt");
     }
 
     private static void Check(bool condition, string message)
