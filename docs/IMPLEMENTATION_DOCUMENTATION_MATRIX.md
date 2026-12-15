@@ -1,3 +1,15 @@
+## Exact-source refresh — 2026-12-15 (Fabrication Yard browser acceptance)
+
+Candidate source: `9a90eab281baba416d703034c52bb41bcdf074e9` on `development`.
+
+- **Simulation:** [#651](https://github.com/TrentBest/ConstructorBots/actions/runs/49466139767) passed the .NET 10 deterministic assertion harness on Ubuntu 24.04, macOS 15, and Windows 2025.
+- **Pages:** [#933](https://github.com/TrentBest/ConstructorBots/actions/runs/49466140002) passed static experience validation, deterministic scenario/source-derived projection, C# WebAssembly publishing, live Chromium acceptance, and artifact upload [16843429535](https://github.com/TrentBest/ConstructorBots/actions/runs/49466140002#artifacts). Artifact size: 20,891,725 bytes; SHA-256: `905d9e593328a55f99125722f1839d0b0233e91902b4ed2daa68c2aed93dc820`.
+- The canonical branch-pair deployment gate and deploy job were skipped on `development`. This is a validated artifact, not a public Pages deployment.
+
+The run repaired duplicate route-identity regression fixtures (air now reuses the existing `air-climb` corridor ID; water now has equivalent duplicate-ID coverage). It does not implement Air/Water vehicle movement or commissioning; [issue #34](https://github.com/TrentBest/ConstructorBots/issues/34) owns that next simulation increment. The Fabrication Yard remains a bounded player-operated scenario, not a persistent open-world RTS. StoryBuilder retains narrative and destination authority in [#47](https://github.com/TrentBest/StoryBuilder/issues/47).
+
+---
+
 ## Latest exact-candidate verification — 2026-12-15
 
 Candidate source: `6e7ac696ba732ed38a8a4d74cb899f7fd4bef9ee` on `development`.
