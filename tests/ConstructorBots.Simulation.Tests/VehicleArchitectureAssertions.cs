@@ -78,6 +78,7 @@ internal static class VehicleArchitectureAssertions
             "an enrolled architecture vehicle cannot substitute a different build fingerprint");
 
         VerifyArchitectureAirWaterCommissioning();
+        VerifyArchitectureGroundInterruptedRecovery(build);
         VerifyArchitectureLiveLoadFailure(build);
         VerifyArchitectureLiveLoadSuccess(build);
         VerifyArchitectureIndependentEnvelopeFailures(build);
@@ -617,7 +618,6 @@ internal static class VehicleArchitectureAssertions
         VerifyArchitectureDomainLiveLoadFailure(VehicleDomain.Water, waterBuild);
         VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Air, flightBuild);
         VerifyArchitectureDomainInterruptedRecovery(VehicleDomain.Water, waterBuild);
-        VerifyArchitectureGroundInterruptedRecovery(build);
     }
 
     private static void VerifyArchitectureDomainLiveLoadFailure(
