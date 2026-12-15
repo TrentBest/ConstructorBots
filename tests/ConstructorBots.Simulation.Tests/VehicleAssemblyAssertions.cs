@@ -21,6 +21,22 @@ internal static class VehicleAssemblyAssertions
             || assembly.MobilityInterfaces.Single() != new VehicleMobilityProfile(MobilityInterfaceKind.Wheels, MobilityInterfaceSize.Large))
             throw new InvalidOperationException("FAIL: assembly resultants must aggregate chassis and selected part contributions.");
 
+        var payloadLimitedAssembly = VehicleAssembly.Assemble(
+            new VehicleChassisSpecification("payload-limited-kart", VehicleChassisKind.Kart,
+                VehicleDomain.Ground, 40, 5, 100,
+                [VehiclePartSlot.Mobility, VehiclePartSlot.Powertrain, VehiclePartSlot.Control, VehiclePartSlot.CargoSystem]),
+            [wheels, motor, controls,
+                new VehiclePartDefinition("small-payload-rack", VehicleDomain.Ground, VehiclePartSlot.CargoSystem, 1)]);
+        var grossLimitedAssembly = VehicleAssembly.Assemble(
+            new VehicleChassisSpecification("gross-limited-kart", VehicleChassisKind.Kart,
+                VehicleDomain.Ground, 40, 5, 69,
+                [VehiclePartSlot.Mobility, VehiclePartSlot.Powertrain, VehiclePartSlot.Control, VehiclePartSlot.CargoSystem]),
+            [wheels, motor, controls,
+                new VehiclePartDefinition("expanded-payload-rack", VehicleDomain.Ground,
+                    VehiclePartSlot.CargoSystem, 1, payloadCapacity: 5)]);
+        VerifyAssemblyIndependentEnvelopeFailure(payloadLimitedAssembly, "payload capacity");
+        VerifyAssemblyIndependentEnvelopeFailure(grossLimitedAssembly, "gross-mass ceiling");
+
         var course = new VehicleTestDriveCourse("kart-oval", VehicleDomain.Ground, 3, 15, 8);
         var passed = VehicleTestDrive.Evaluate(assembly, course, new VehicleTestDriveRun(3, 8, true));
         if (passed.Status != VehicleTestDriveStatus.Passed || passed.PartIds.Count != 3)
@@ -408,6 +424,39 @@ internal static class VehicleAssemblyAssertions
         else simulation.MoveWater(vehicle.Id, [returnLeg]);
         Check(vehicle.NodeId == start,
             $"the recovered {domain} vehicle can move operationally only after consuming its fresh receipt");
+    }
+
+    private static void VerifyAssemblyIndependentEnvelopeFailure(
+        VehicleAssemblyResultant limitedAssembly, string limitName)
+    {
+        var simulation = new Simulation();
+        var prefix = $"assembly-{limitName.Replace(' ', '-')}";
+        simulation.Tracks.AddNode(new TrackNode($"{prefix}-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode($"{prefix}-finish", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode($"{prefix}-return", 2, 0));
+        simulation.Tracks.Add(new TrackSegment($"{prefix}-proving-leg",
+            $"{prefix}-start", $"{prefix}-finish", 1));
+        simulation.Tracks.Add(new TrackSegment($"{prefix}-operational-leg",
+            $"{prefix}-finish", $"{prefix}-return", 1));
+        var vehicle = new Vehicle($"{prefix}-vehicle", VehicleRole.General,
+            $"{prefix}-start", 40, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 6);
+        simulation.AddVehicle(vehicle);
+        var traversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, limitedAssembly,
+            new VehicleTestDriveCourse($"{prefix}-course", VehicleDomain.Ground,
+                1, limitedAssembly.Propulsion, 100), [$"{prefix}-proving-leg"]);
+
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 1
+            && vehicle.NodeId == $"{prefix}-finish",
+            $"assembly proving independently rejects a live load beyond its {limitName}");
+        Throws(() => traversal.IssueReceipt(),
+            $"assembly {limitName} failure cannot issue a commissioning receipt");
+        Throws(() => simulation.Move(vehicle.Id, [$"{prefix}-operational-leg"]),
+            $"assembly {limitName} failure cannot authorize operational movement");
+        Check(!vehicle.IsCommissioned,
+            $"assembly {limitName} failure leaves the vehicle uncommissioned");
     }
 
     private static void Check(bool condition, string message)
