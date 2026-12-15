@@ -97,7 +97,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
             throw new ArgumentException($"Course {course.Id} requires {course.RequiredCheckpoints} traversal checkpoints; received {segments.Length}.", nameof(orderedSegmentIds));
         // Validate route topology and openness before promoting a scenario vehicle into
         // the commissioning-required lifecycle.
-        _ = simulation.Tracks.ResolveRoute(vehicle.NodeId, segments);
+        _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
         simulation.RegisterBuiltVehicle(vehicleId);
         _simulation = simulation; _vehicle = vehicle; _build = build; _course = course;
         _segments = Array.AsReadOnly(segments);
