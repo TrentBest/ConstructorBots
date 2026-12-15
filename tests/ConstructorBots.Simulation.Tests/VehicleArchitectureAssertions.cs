@@ -795,7 +795,7 @@ internal static class VehicleArchitectureAssertions
             else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
         }, $"failed {domain} architecture proving cannot authorize operational movement");
         Throws(() => traversal.AdvanceNextCheckpoint(),
-            $"failed ${domain} architecture proving remains terminal");
+            $"failed {domain} architecture proving remains terminal");
         var failedFingerprint = VehicleArchitectureFingerprint.Compute(build);
         var failedCourseId = $"{prefix}-course";
         var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
@@ -805,15 +805,15 @@ internal static class VehicleArchitectureAssertions
             domain, 2, 6);
         var eventsAfterFailure = simulation.Events.Count;
         Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, forgedReceipt),
-            $"failed ${domain} architecture receipt registry rejects matching-looking unissued evidence");
+            $"failed {domain} architecture receipt registry rejects matching-looking unissued evidence");
         Check(!vehicle.IsCommissioned && !simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
             && simulation.Events.Count == eventsAfterFailure,
-            $"rejected forged ${domain} architecture evidence preserves commissioning and event state");
+            $"rejected forged {domain} architecture evidence preserves commissioning and event state");
         var substitutedBuild = build with { Propulsion = build.Propulsion + 1 };
         Throws(() => new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, substitutedBuild,
             new VehicleTestDriveCourse($"{prefix}-substitution-course", domain, 1,
                 substitutedBuild.Propulsion, 100), [recoveryLeg]),
-            $"failed ${domain} architecture enrollment remains bound to its original build fingerprint");
+            $"failed {domain} architecture enrollment remains bound to its original build fingerprint");
 
         vehicle.Cargo.Remove(ResourceKind.RawOre, 4);
         var recoveredTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
