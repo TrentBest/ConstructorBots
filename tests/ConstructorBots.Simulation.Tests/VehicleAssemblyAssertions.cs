@@ -171,6 +171,20 @@ internal static class VehicleAssemblyAssertions
             && blockedVehicle.NodeId == "blocked-start",
             "a proving-course traversal fails closed when its next segment is not operational");
 
+        var invalidCourseGround = new Simulation();
+        invalidCourseGround.Tracks.AddNode(new TrackNode("invalid-course-start", 0, 0));
+        invalidCourseGround.Tracks.AddNode(new TrackNode("invalid-course-finish", 1, 0));
+        invalidCourseGround.Tracks.Add(new TrackSegment("invalid-course-leg", "invalid-course-start", "invalid-course-finish", 1));
+        var invalidCourseVehicle = new Vehicle("invalid-course-kart", VehicleRole.General, "invalid-course-start", 10, 10);
+        invalidCourseGround.AddVehicle(invalidCourseVehicle);
+        Throws(() => new VehicleTestDriveTraversal(invalidCourseGround, invalidCourseVehicle.Id, assembly,
+            new VehicleTestDriveCourse("wrong-domain-course", VehicleDomain.Air, 1, 1, 0),
+            ["invalid-course-leg"]),
+            "a domain-mismatched course is rejected before changing vehicle lifecycle state");
+        invalidCourseGround.Move(invalidCourseVehicle.Id, ["invalid-course-leg"]);
+        Check(invalidCourseVehicle.NodeId == "invalid-course-finish",
+            "rejecting an invalid proving setup must not strand a scenario vehicle in commissioning-required state");
+
         var hull = new VehicleChassisSpecification("workboat-hull", VehicleChassisKind.WorkboatHull,
             VehicleDomain.Water, 300, 200, 700, [VehiclePartSlot.Structure, VehiclePartSlot.Powertrain, VehiclePartSlot.Control]);
         var boat = VehicleAssembly.Assemble(hull,
