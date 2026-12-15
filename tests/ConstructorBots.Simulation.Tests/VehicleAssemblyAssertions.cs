@@ -113,6 +113,13 @@ internal static class VehicleAssemblyAssertions
         Check(!provingVehicle.IsCommissioned,
             "rejected caller-created receipt leaves the enrolled vehicle uncommissioned");
 
+        Throws(() => new VehicleTestDriveTraversal(provingGround, provingVehicle.Id, assembly,
+            new VehicleTestDriveCourse("overpowered-kart-course", VehicleDomain.Ground, 3, 15, 21),
+            ["course-leg-1", "course-leg-2", "course-leg-3"]),
+            "an underpowered assembly is rejected before the vehicle is enrolled");
+        Check(!provingGround.RequiresCommissioning(provingVehicle.Id),
+            "rejecting an underpowered assembly leaves the vehicle eligible for a valid proving setup");
+
         var traversal = new VehicleTestDriveTraversal(provingGround, provingVehicle.Id, assembly, course,
             ["course-leg-1", "course-leg-2", "course-leg-3"]);
         Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint()
