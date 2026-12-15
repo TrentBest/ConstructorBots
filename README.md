@@ -1,3 +1,13 @@
+## Latest exact-head verification — 2026-12-15
+
+At exact `development` source `e61d5b50526b66c9fe49bd639822d14bd5732160`, Simulation [#49489618214](https://github.com/TrentBest/ConstructorBots/actions/runs/49489618214) passed the .NET 10 build and deterministic domain assertions on Ubuntu 24.04, Windows 2025, and macOS 15. Pages [#49489618644](https://github.com/TrentBest/ConstructorBots/actions/runs/49489618644) passed static/source-derived validation, WebAssembly packaging, and live Chromium acceptance of both the Fabrication Yard and nested `/fabrication-yard/garage/` route. Artifact [16854688872](https://github.com/TrentBest/ConstructorBots/actions/runs/49489618644/artifacts/16854688872) uploaded (21,332,153 bytes; ZIP SHA-256 `6b7a06be924c998e4a752bff3a0af3756cabc8707d75c9c8248247417194006b`). The canonical branch-pair gate and deploy job were skipped on `development`; this is a verified artifact, not a public deployment.
+
+The Air/Water proving suite now covers live course-load violations and fresh-traversal recovery for both distinct build contracts: `VehicleTestDriveTraversal` (assembly resultant) and `VehicleArchitectureCommissioningTraversal` (architecture resultant). A load increase between checkpoints fails the traversal; the failed run cannot issue a receipt, be retried in place, or authorize operational movement. After cargo is reduced, a new traversal must pass and its exact-build receipt must be consumed before movement is admitted. Ground already has corresponding live-load failure/recovery coverage. The static Pages package now includes a nested garage entry point with the correct Blazor base path, and Chromium proves the garage build/prove/commission/recall loop.
+
+**Remaining issue #35 work:** independently exercise payload-capacity and gross-mass limits across both build abstractions, and complete the broader interruption/rejected-movement and exact-build admission audit. Air/Water remain headless simulation capabilities, not player-operated visitor stations. These are deterministic game rules, not Physics certification.
+
+---
+
 ## Playable modular garage — exact-head verified
 
 The Blazor Fabrication Yard links to a separate player-operated ground garage. Visitors select typed mobility and powertrain parts, inspect the calculated vehicle resultant, complete a two-checkpoint Simulation-backed proving course, consume the exact commissioning receipt, and demonstrate ordinary operational movement. An underpowered configuration is rejected before vehicle registration.
