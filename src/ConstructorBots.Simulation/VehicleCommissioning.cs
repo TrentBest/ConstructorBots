@@ -24,6 +24,7 @@ public sealed class VehicleTestDriveSession
 
     public VehicleTestDriveSessionStatus Status { get; private set; } = VehicleTestDriveSessionStatus.Active;
     public int NextCheckpointIndex => _evidence.Count;
+    public int RequiredCheckpoints => _course.RequiredCheckpoints;
     public IReadOnlyList<VehicleTestDriveCheckpointEvidence> Evidence => _evidence.AsReadOnly();
     public string BuildFingerprint { get; }
 
