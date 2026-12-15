@@ -168,7 +168,7 @@ public sealed class PlayerGarageSession
             _assembly?.MaximumGrossMass ?? 0, _assembly?.Propulsion ?? 0,
             _assembly is null ? "—" : string.Join(", ", _assembly.MobilityInterfaces.Select(item => $"{item.Kind} / {item.Size}")),
             _vehicle?.NodeId ?? "garage", _vehicle?.Energy ?? 30,
-            _traversal?.CompletedCheckpoints ?? 0, _traversal?.RequiredCheckpoints ?? 2,
+            _traversal?.CompletedCheckpoints ?? 0, 2,
             _vehicle?.IsCommissioned ?? false,
             _traversal is not null && _traversal.Status == VehicleTestDriveSessionStatus.Active,
             _vehicle?.IsCommissioned == true && !_recalled, _recalled);
