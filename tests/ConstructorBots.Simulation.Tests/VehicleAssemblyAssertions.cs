@@ -422,7 +422,7 @@ internal static class VehicleAssemblyAssertions
             else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
         }, $"failed {domain} assembly proving cannot authorize operational movement");
         Throws(() => traversal.AdvanceNextCheckpoint(),
-            $"failed ${domain} assembly proving remains terminal");
+            $"failed {domain} assembly proving remains terminal");
         var failedFingerprint = VehicleBuildFingerprint.Compute(assembly);
         var failedCourseId = $"{prefix}-course";
         var forgedReceiptId = VehicleCommissioningReceipt.ComputeId(
@@ -432,14 +432,14 @@ internal static class VehicleAssemblyAssertions
             failedCourseId, 2, 6, vehicle.Id, simulation);
         var eventsAfterFailure = simulation.Events.Count;
         Throws(() => simulation.CommissionExistingVehicle(vehicle.Id, assembly, forgedReceipt),
-            $"failed ${domain} assembly receipt registry rejects matching-looking unissued evidence");
+            $"failed {domain} assembly receipt registry rejects matching-looking unissued evidence");
         Check(!vehicle.IsCommissioned && simulation.Events.Count == eventsAfterFailure,
-            $"rejected forged ${domain} assembly evidence preserves commissioning and event state");
+            $"rejected forged {domain} assembly evidence preserves commissioning and event state");
         var substitutedBuild = assembly with { Propulsion = assembly.Propulsion + 1 };
         Throws(() => new VehicleTestDriveTraversal(simulation, vehicle.Id, substitutedBuild,
             new VehicleTestDriveCourse($"{prefix}-substitution-course", domain, 1,
                 substitutedBuild.Propulsion, 100), [recoveryLeg]),
-            $"failed ${domain} assembly enrollment remains bound to its original build fingerprint");
+            $"failed {domain} assembly enrollment remains bound to its original build fingerprint");
 
         vehicle.Cargo.Remove(ResourceKind.RawOre, 4);
         var recoveredTraversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
