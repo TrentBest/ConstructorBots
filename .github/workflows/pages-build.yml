@@ -611,6 +611,16 @@ jobs:
           test -s _site/fabrication-yard/index.html
           test -s _site/fabrication-yard/_framework/blazor.webassembly.js
           test -s _site/fabrication-yard/app.css
+          mkdir -p _site/fabrication-yard/garage
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("_site/fabrication-yard/index.html").read_text(encoding="utf-8")
+          if '<base href="./" />' not in source:
+              raise SystemExit("Expected Blazor relative base href was not found.")
+          route = source.replace('<base href="./" />', '<base href="../" />', 1)
+          Path("_site/fabrication-yard/garage/index.html").write_text(route, encoding="utf-8")
+          PY
+          test -s _site/fabrication-yard/garage/index.html
           grep -q 'OPEN LIVE FABRICATION YARD' _site/index.html
           python - <<'PY'
           from pathlib import Path
