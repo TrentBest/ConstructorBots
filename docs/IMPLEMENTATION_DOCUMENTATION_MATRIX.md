@@ -2,16 +2,13 @@
 
 A further lifecycle audit identified an unresolved case tracked in [issue #33](https://github.com/TrentBest/ConstructorBots/issues/33).
 
-Both proving paths bind a vehicle to its exact build before evaluating the course's static propulsion minimum:
+**Resolution implemented on 2026-12-15:** both simulation-backed traversal constructors now compare the build's propulsion against the course minimum before calling `BindVehicleCommissioningBuild`. An incompatible static setup throws without enrolling the vehicle, so it remains eligible for a valid proving setup. Once a vehicle is enrolled, the existing exact build-kind/fingerprint binding still rejects substitution.
 
-- Assembly traversal binds the assembly fingerprint before constructing `VehicleTestDriveSession`; the session can immediately enter `Failed` when propulsion is below the course minimum.
-- Architecture traversal binds the architecture fingerprint before initializing its status; insufficient propulsion initializes the traversal as `Failed`.
+- Assembly traversal rejects insufficient propulsion before binding and before creating its stateful evidence session.
+- Architecture traversal rejects insufficient propulsion before binding and before initializing traversal state.
+- Regression assertions cover pre-enrollment rejection for both abstractions, retrying the same architecture build successfully, and rejecting a different fingerprint after enrollment. Assembly coverage also rejects post-enrollment substitution.
 
-The vehicle is consequently enrolled as awaiting commissioning against a build that cannot pass the selected course. A different build fingerprint is rejected by the existing binding, and no explicit abort, in-place reconfiguration, disassembly/rebuild, or retirement transition is currently exposed by this lifecycle.
-
-**Required correction:** define safe recovery semantics before implementing a shortcut. Static incompatibility may be rejected before enrollment, or the system may explicitly model quarantine and a supported recovery transition. In either case, an aborted or failed attempt must never grant operational privileges to an uncommissioned build. Preserve exact vehicle/build/world binding, one-shot receipt consumption, and fail-closed admission.
-
-Regression coverage must exercise both `VehicleAssemblyResultant` and `VehicleArchitectureResultant`, including insufficient propulsion, retry with the same build, attempted build substitution, and the chosen recovery/retirement semantics. This is a game-simulation lifecycle issue, not Physics certification.
+This deliberately chooses static preflight rejection rather than inventing abort, quarantine, in-place reconfiguration, disassembly/rebuild, or retirement semantics. A failed traversal caused by dynamic route or safety evidence remains failed closed; it does not gain an automatic recovery path. Operational admission, exact vehicle/build/world binding, and one-shot receipt consumption remain unchanged. This is a game-simulation lifecycle correction, not Physics certification.
 
 ## Vehicle proving API authority boundary — 2026-12-15
 
