@@ -67,13 +67,13 @@ internal static class VehicleArchitectureAssertions
             "rejecting an underpowered architecture leaves the vehicle eligible for a valid proving setup");
         var architectureRetry = new VehicleArchitectureCommissioningTraversal(underpoweredArchitectureGround,
             underpoweredArchitectureVehicle.Id, build,
-            new VehicleTestDriveCourse("architecture-retry-course", VehicleDomain.Ground, 1, 1, 50),
+            new VehicleTestDriveCourse("architecture-retry-course", VehicleDomain.Ground, 1, 50, 1),
             ["underpowered-architecture-leg"]);
         Check(architectureRetry.AdvanceNextCheckpoint(),
             "the same architecture can retry after static incompatibility is rejected before enrollment");
         Throws(() => new VehicleArchitectureCommissioningTraversal(underpoweredArchitectureGround,
             underpoweredArchitectureVehicle.Id, build with { Propulsion = build.Propulsion + 1 },
-            new VehicleTestDriveCourse("architecture-substitution-course", VehicleDomain.Ground, 1, 1, 50),
+            new VehicleTestDriveCourse("architecture-substitution-course", VehicleDomain.Ground, 1, 50, 1),
             ["underpowered-architecture-leg"]),
             "an enrolled architecture vehicle cannot substitute a different build fingerprint");
 
