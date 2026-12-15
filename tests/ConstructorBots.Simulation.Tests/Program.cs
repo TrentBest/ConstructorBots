@@ -875,6 +875,7 @@ Console.WriteLine("PASS: deterministic logistics/construction/ancient-restoratio
 ResourceDeliveryOrderAssertions.Run();
 ConstructionDeliveryOrderAssertions.Run();
 FabricationYardSessionAssertions.Run();
+PlayerGarageSessionAssertions.Run();
 LiftBridgeExperienceAssertions.Run();
 
 if (args.Length > 0)
