@@ -223,12 +223,12 @@
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/48455419946 and https://github.com/TrentBest/ConstructorBots/actions/runs/48455420362"
     },
     {
-      "claim": "At code revision e944e92c0547997a0ba425e6a70e9a34b3cfd040, Simulation #49496807123 passed the .NET 10 build and deterministic assertions on Ubuntu 24.04 and Windows 2025; macOS 15 remains queued.",
+      "claim": "At code revision e944e92c0547997a0ba425e6a70e9a34b3cfd040, Simulation #49496807123 passed the .NET 10 build and deterministic assertions on Ubuntu 24.04, Windows 2025, and macOS 15.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49496807123"
     },
     {
-      "claim": "At development tree 7f6326fa86e48a44a0d05a1ce80d4edf1e11038b, Pages #49496812364 passed source-derived validation, Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested garage route. Artifact 16857139672 uploaded (21,329,454 bytes; SHA-256 c165618414dcfae0e201bfd2eb22cbb6dfed1ea92785c198e501ac218514496a); canonical deployment gate and deploy job were skipped.",
+      "claim": "At exact candidate source 16a7c7d627e350c4de3b8ab7089112a3028c3a33, Pages #49497608163 passed source-derived validation, Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested garage route. Artifact 16858795938 uploaded (21,332,263 bytes); canonical deployment gate and deploy job were skipped.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49496812364"
     },
@@ -238,7 +238,7 @@
       "source": "src/ConstructorBots.Browser/Pages/Garage.razor, src/ConstructorBots.Experience/PlayerGarageSession.cs, tests/ConstructorBots.Simulation.Tests/PlayerGarageSessionAssertions.cs"
     },
     {
-      "claim": "Both vehicle build abstractions have regression coverage for multi-checkpoint live-load changes, independent course/payload/gross-mass limits, underpowered and discontinuous Air/Water setup rejection, blocked Ground and energy-exhausted Air/Water traversal failure, and fresh-route recovery.",
+      "claim": "Both vehicle build abstractions have regression coverage for multi-checkpoint live-load changes, independent course/payload/gross-mass limits, underpowered and discontinuous Air/Water setup rejection, blocked Ground and energy-exhausted Air/Water traversal failure, and fresh-route recovery. A live-load violation retains the movement step already completed and terminally fails the traversal; insufficient-energy movement is failure-atomic.",
       "classification": "implemented",
       "source": "tests/ConstructorBots.Simulation.Tests/VehicleAssemblyAssertions.cs and tests/ConstructorBots.Simulation.Tests/VehicleArchitectureAssertions.cs"
     },
