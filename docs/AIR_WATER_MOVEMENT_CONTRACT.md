@@ -34,7 +34,7 @@ Regression coverage is in:
 - `tests/ConstructorBots.Simulation.Tests/VehicleArchitectureAssertions.cs` — architecture-resultant Flight and WaterPropulsion commissioning.
 - `tests/ConstructorBots.Simulation.Tests/VehicleMobilityAssertions.cs` — ground-only mobility boundaries remain distinct.
 
-The verified baseline covers pre-commission dispatch rejection, successful domain proving, receipt consumption, and operational movement after commissioning for both build abstractions. Follow-up candidate `1f15f634d2fb67594f5452e4c014835d582e8703` adds insufficient-energy and discontinuous-route failure-atomicity assertions for both domains; Simulation [#49470223133](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223133) and Pages [#49470223482](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482) are pending.
+The verified baseline covers pre-commission dispatch rejection, successful domain proving, receipt consumption, and operational movement after commissioning for both build abstractions. Follow-up candidate `1f15f634d2fb67594f5452e4c014835d582e8703` adds insufficient-energy and discontinuous-route failure-atomicity assertions for both domains. Simulation [#49470223133](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223133) passed on Ubuntu 24.04, Windows 2025, and macOS 15; all three jobs completed the build and domain assertion steps successfully. Pages [#49470223482](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482) remains queued, so this follow-up has not yet produced a newly verified Pages artifact. The canonical deployment gate was skipped on `development`; no public deployment occurred.
 
 ## Next
 
