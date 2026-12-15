@@ -1,3 +1,15 @@
+## Latest exact-head architecture admission verification — 2026-12-15
+
+Mine-road service now binds its operational admission check to the exact architecture resultant registered for a vehicle. `MineRoadSystem.AssignVehicleCore` checks ordinary commissioning and then calls `EnsureRegisteredArchitectureCommissioned`; `BeginDeliveryCycle` repeats the check before extracting mine stock or creating a delivery trip. If the vehicle has a registered architecture, `Simulation.IsArchitectureBuildCommissioned(vehicleId, architecture)` must confirm that the retained architecture fingerprint matches the commissioned fingerprint. A generic `Vehicle.IsCommissioned` flag is not sufficient evidence for an architecture-built vehicle.
+
+The regression constructs the negative case deliberately: the vehicle is generically marked commissioned but has no exact architecture commissioning record. `AssignVehicle` rejects it with the exact-build requirement and leaves the lane unassigned. Its transfer fixture includes a pallet facility so the test exercises the intended mine-road setup rather than failing earlier on unrelated topology.
+
+At exact development source `0d62f756dd751fb03de434584738304ad1994a47`, Simulation [#49443218572](https://github.com/TrentBest/ConstructorBots/actions/runs/49443218572) passed .NET 10 build and deterministic assertions on Windows 2025, Ubuntu 24.04, and macOS 15. Pages [#49443219026](https://github.com/TrentBest/ConstructorBots/actions/runs/49443219026) passed static assembly, source-derived scenario projection, WebAssembly packaging, live Chromium Fabrication Yard acceptance, and artifact upload [16834127497](https://github.com/TrentBest/ConstructorBots/actions/runs/49443219026/artifacts/16834127497) (20,870,989 bytes; SHA-256 `0c65a48d9bb42c01f6a8461cde5baa6a4d166d95a525a9c4c6bb83296cc73365`). The canonical deployment gate and deploy job were skipped on `development`.
+
+The player-facing garage/build-and-prove flow, air/water movement and proving, and remaining cross-domain operational admission audit remain open. This is deterministic game acceptance, not Physics certification. StoryBuilder retains visitor-journey and destination authority; no canonical route or deployment readiness is asserted. No release, merge, `master` promotion, branch deletion, or public Pages deployment occurred.
+
+---
+
 ## Exact-head commissioning and experience verification — 2026-12-15
 
 The construction-unit commissioning receipt registry now records the exact receipt object produced by a successful `ConstructionUnitCommissioningTraversal`. Registration validates the originating simulation, manufactured unit/factory provenance, vehicle destination, and deterministic fingerprint before adding that instance to a reference-identity set. `ConstructionSystem.CommissionUnit` requires the same issued instance and separately checks build/factory/route binding and one-shot consumption. This closes the issuance gap without weakening the forged-same-fingerprint regression: constructing a second receipt object with identical fingerprint data does not confer issuance authority.
