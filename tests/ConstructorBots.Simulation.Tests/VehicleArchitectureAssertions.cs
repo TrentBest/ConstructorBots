@@ -769,7 +769,7 @@ internal static class VehicleArchitectureAssertions
         var energyBeforeViolation = vehicle.Energy;
         var eventsBeforeViolation = simulation.Events.Count;
         vehicle.Cargo.Add(ResourceKind.RawOre, 4);
-        var failedLegEnergyCost = domain == VehicleDomain.Air ? 5 : 5;
+        var failedLegEnergyCost = domain == VehicleDomain.Air ? 5 : 4;
         Check(!traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Failed
             && traversal.CompletedCheckpoints == 2
