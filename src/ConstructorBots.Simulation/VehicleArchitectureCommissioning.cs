@@ -87,7 +87,6 @@ public sealed class VehicleArchitectureCommissioningTraversal
         ArgumentNullException.ThrowIfNull(orderedSegmentIds);
         if (!simulation.Vehicles.TryGetValue(vehicleId, out var vehicle))
             throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
-        simulation.RegisterBuiltVehicle(vehicleId);
         var buildDomain = VehicleArchitectureFingerprint.DomainOf(build);
         if (buildDomain != VehicleDomain.Ground)
             throw new InvalidOperationException("The current Simulation.Move proving route supports ground architecture only; air and water commissioning require their domain-specific movement simulations.");
@@ -96,6 +95,10 @@ public sealed class VehicleArchitectureCommissioningTraversal
         var segments = orderedSegmentIds.ToArray();
         if (segments.Length != course.RequiredCheckpoints)
             throw new ArgumentException($"Course {course.Id} requires {course.RequiredCheckpoints} traversal checkpoints; received {segments.Length}.", nameof(orderedSegmentIds));
+        // Validate route topology and openness before promoting a scenario vehicle into
+        // the commissioning-required lifecycle.
+        _ = simulation.Tracks.ResolveRoute(vehicle.NodeId, segments);
+        simulation.RegisterBuiltVehicle(vehicleId);
         _simulation = simulation; _vehicle = vehicle; _build = build; _course = course;
         _segments = Array.AsReadOnly(segments);
         var expectedNodes = new List<string> { vehicle.NodeId };
