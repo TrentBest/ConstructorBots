@@ -1,3 +1,17 @@
+## Air/Water simulation increment — source-checked candidate (exact-head CI pending)
+
+Implementation source commit: `0703f62aa9ef689db9312103c8fd550c69066606` on `development`.
+
+The simulation now owns separate `AirRoutes` and `WaterRoutes` directed networks and separate `MoveAir` / `MoveWater` operations. New aircraft and vessels enter the commissioning-required lifecycle. Both `VehicleTestDriveTraversal` (assembly resultant) and `VehicleArchitectureCommissioningTraversal` (architecture resultant) resolve the matching domain topology and use its movement operation; neither routes Air or Water through ground `TrackSegment` movement.
+
+The operations apply deterministic route energy costs and waypoint progression, preserve distinct event traces, and reject operational movement until the matching exact-build commissioning receipt is consumed. The assembly and architecture fingerprints, receipt types, and commissioning authorities remain separate.
+
+Regression assertions cover Air and Water for both build abstractions, including pre-commission dispatch rejection and successful movement after commissioning. These assertions are source-checked but are **not yet Verified**: exact-head .NET 10 Simulation and Pages CI is pending.
+
+**Boundary:** this is deterministic game simulation acceptance, not aerodynamics, hydrodynamics, flightworthiness, seaworthiness, or Physics certification. The browser Fabrication Yard does not yet expose a player-operated Air/Water garage or proving station. Keep those capabilities out of the playable visitor journey until browser integration and acceptance exist. StoryBuilder retains narrative authority in [issue #47](https://github.com/TrentBest/StoryBuilder/issues/47).
+
+---
+
 ## Exact-source refresh — 2026-12-15 (Fabrication Yard browser acceptance)
 
 Candidate source: `9a90eab281baba416d703034c52bb41bcdf074e9` on `development`.
@@ -45,9 +59,9 @@ The vehicle lifecycle currently has two distinct layers that must not be conflat
 - `VehicleTestDriveTraversal` is the current authoritative assembly path: it validates a ground route before enrolling the vehicle, advances through `Simulation.MoveForCommissioning`, observes live cargo, binds the build fingerprint to the vehicle and world, registers the issued receipt, and permits one-shot consumption through `Simulation.CommissionExistingVehicle`.
 - `VehicleArchitectureCommissioningTraversal` is a separate lifecycle for `VehicleArchitectureResultant`; it must not be silently merged with the assembly-resultant contract.
 
-**Multi-modal boundary:** `VehicleDomain` models Ground, Air, and Water assemblies. The first Air/Water topology slice now exists as separate `AirRouteNetwork` and `WaterRouteNetwork` directed waypoint graphs with deterministic route resolution, domain-tagged corridors, and endpoint altitude/depth constraints. This is topology only—not vehicle movement, energy/position mutation, traversal evidence, or commissioning. The authoritative traversal still rejects non-ground builds. A caller-supplied successful `VehicleTestDriveRun` is not flight or seaworthiness evidence, and none of these game acceptance paths constitutes Physics certification.
+**Multi-modal boundary — current source candidate:** Air and Water now have separate Simulation-owned movement operations and their two distinct build abstractions have domain-specific commissioning traversals. New Air/Water vehicle registration requires commissioning; operational domain movement is gated until the exact matching receipt is consumed. Exact-head CI is pending, so this remains source-checked rather than Verified. A caller-supplied successful `VehicleTestDriveRun` is still only policy evaluation, not traversal evidence. None of these game acceptance paths constitutes Physics certification.
 
-**Next implementation gate:** add air and water movement as domain-owned simulation operations before enabling their commissioning traversals. Each domain must own topology/state validation, deterministic step progression, observed-load handling, fail-closed behavior, and receipt issuance bound to the exact assembly resultant, vehicle, course, and Simulation world. Then test assignment/dispatch rejection before commissioning and acceptance after a matching one-shot receipt. Do not route aircraft or boats through ground `TrackSegment` movement or label a static policy evaluation as a completed test drive.
+**Remaining implementation gate:** broaden regression coverage for failure atomicity and admission across every operational command, integrate domain-specific proving into the player-facing garage, and expose only source-backed capabilities in the browser experience. Do not route aircraft or boats through ground `TrackSegment` movement or label a static policy evaluation as a completed test drive.
 
 ## Latest exact-head verification — 2026-12-15 (architecture-bound mine-road admission)
 
