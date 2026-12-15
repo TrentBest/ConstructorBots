@@ -148,10 +148,10 @@ internal static class VehicleArchitectureAssertions
             "each relic vehicle completes its ordered proving route");
         var receipt = traversal.IssueReceipt();
         var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
-            vehicleId, traversal.BuildFingerprint, course.Id, course.RequiredCheckpoints, 0);
+            vehicleId, traversal.BuildFingerprint, course.Id, course.RequiredCheckpoints, 1);
         var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation, forgedReceiptId,
             vehicleId, traversal.BuildFingerprint, build.ChassisId, course.Id, course.Domain,
-            course.RequiredCheckpoints, 0);
+            course.RequiredCheckpoints, 1);
         Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicleId, build, forgedReceipt),
             "a constructed architecture receipt cannot substitute for traversal-issued receipt registration");
         var crossVehicleId = $"{fixtureId}-cross-vehicle";
