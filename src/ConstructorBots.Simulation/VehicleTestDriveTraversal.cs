@@ -86,6 +86,7 @@ public sealed class VehicleTestDriveTraversal
 
     public VehicleTestDriveSessionStatus Status => _session.Status;
     public int CompletedCheckpoints => _session.NextCheckpointIndex;
+    public int RequiredCheckpoints => _session.RequiredCheckpoints;
     public string BuildFingerprint => _session.BuildFingerprint;
 
     /// <summary>
