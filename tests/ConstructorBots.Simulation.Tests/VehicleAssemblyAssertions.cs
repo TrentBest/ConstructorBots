@@ -628,6 +628,17 @@ internal static class VehicleAssemblyAssertions
             "ground assembly proving fails atomically when its next bridge segment is not operational");
         Throws(() => traversal.IssueReceipt(),
             "interrupted ground assembly proving cannot issue a receipt");
+        var failedCourseId = "assembly-ground-interrupted-course";
+        var failedFingerprint = VehicleBuildFingerprint.Compute(assembly);
+        var forgedReceiptId = VehicleCommissioningReceipt.ComputeId(
+            failedFingerprint, failedCourseId, 1, 2, vehicle.Id);
+        var forgedReceipt = new VehicleCommissioningReceipt(forgedReceiptId,
+            failedFingerprint, assembly.ChassisId, assembly.Domain, assembly.PartIds,
+            failedCourseId, 1, 2, vehicle.Id, simulation);
+        Throws(() => simulation.CommissionExistingVehicle(vehicle.Id, assembly, forgedReceipt),
+            "the assembly receipt registry rejects a matching-looking receipt not issued by a completed traversal");
+        Check(!vehicle.IsCommissioned && simulation.Events.Count == eventsBeforeFailure,
+            "rejected forged assembly evidence leaves commissioning and event state unchanged");
         Throws(() => traversal.AdvanceNextCheckpoint(),
             "interrupted ground assembly traversal cannot be retried in place");
         Throws(() => simulation.Move(vehicle.Id, ["assembly-ground-interrupted-operational"]),
