@@ -1,3 +1,17 @@
+## Latest exact-candidate verification — 2026-12-15
+
+Candidate source: `6e7ac696ba732ed38a8a4d74cb899f7fd4bef9ee` on `development`.
+
+- **Simulation:** [#49460076924](https://github.com/TrentBest/ConstructorBots/actions/runs/49460076924) has passed deterministic assertions on Ubuntu 24.04 and macOS 15; Windows 2025 remains in progress at the time of this note. Do not call the full platform matrix green until Windows completes.
+- **Pages:** [#49460077235](https://github.com/TrentBest/ConstructorBots/actions/runs/49460077235) passed static experience assembly, deterministic source projection, .NET 10 Blazor WebAssembly packaging, live Chromium acceptance, and artifact upload [16842184789](https://github.com/TrentBest/ConstructorBots/actions/runs/49460077235/artifacts/16842184789). Artifact size: 20,868,952 bytes; SHA-256: `07d8019ad060be5f03af0cd5d526dd310cffa757f54195c5a2112fe7c9710218`.
+- Chromium authored and revised a corridor, completed the live C# Fabrication Yard loop, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.
+- The vehicle proving preflight correction rejects underpowered assembly and architecture builds before enrollment; regression coverage checks retry and exact build-fingerprint substitution.
+- The Pages canonical-branch gate and deploy job were skipped on `development`. This is a validated artifact, not a public deployment. No release, merge, master promotion, branch deletion, or public deployment occurred.
+
+**Presentation boundary:** the Fabrication Yard is the executable centerpiece. Keep the corridor bench design-only until Physics-owned terrain/crossing feasibility and a separately approved construction path exist. Air/water movement, freeform garage, persistent open-world RTS, and Physics certification remain unimplemented. StoryBuilder issue [#47](https://github.com/TrentBest/StoryBuilder/issues/47) carries the current visitor-journey handoff.
+
+---
+
 ## Failed proving setup and recovery gap — 2026-12-15
 
 A further lifecycle audit identified an unresolved case tracked in [issue #33](https://github.com/TrentBest/ConstructorBots/issues/33).
