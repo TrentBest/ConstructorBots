@@ -60,7 +60,7 @@ internal static class VehicleArchitectureAssertions
         underpoweredArchitectureGround.AddVehicle(underpoweredArchitectureVehicle);
         Throws(() => new VehicleArchitectureCommissioningTraversal(underpoweredArchitectureGround,
             underpoweredArchitectureVehicle.Id, build,
-            new VehicleTestDriveCourse("underpowered-architecture-course", VehicleDomain.Ground, 1, 1, 51),
+            new VehicleTestDriveCourse("underpowered-architecture-course", VehicleDomain.Ground, 1, 51, 1),
             ["underpowered-architecture-leg"]),
             "an underpowered architecture is rejected before the vehicle is enrolled");
         Check(!underpoweredArchitectureGround.RequiresCommissioning(underpoweredArchitectureVehicle.Id),
