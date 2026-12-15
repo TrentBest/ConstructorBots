@@ -51,8 +51,4 @@ Issue [#35](https://github.com/TrentBest/ConstructorBots/issues/35) remains open
 - Finish the exact-head Simulation matrix when the macOS runner starts.
 - Integrate domain-specific proving into the player-facing garage only after the simulation contract is verified.
 - Keep the Fabrication Yard browser narrative grounded in currently executable behavior.
-- Audit every production assignment and dispatch entry point for exact-build commissioning admission.
-- Integrate domain-specific proving into the player-facing garage only after the simulation contract is verified.
-- Keep the Fabrication Yard browser narrative grounded in currently executable behavior.
-
 **Not a Physics certification:** altitude and depth are simulation-space constraints; energy costs are owner-defined game values. These tests do not establish aerodynamics, hydrodynamics, structural integrity, flightworthiness, or seaworthiness.
