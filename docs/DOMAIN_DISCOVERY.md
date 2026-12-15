@@ -46,7 +46,6 @@ Dependencies require an owner-directed domain need and a tested source-level con
 ### Vehicle customization
 - Vehicles are battery-powered and customizable.
 - Tooling/loadouts should create trade-offs in role, cargo handling, energy, and route capability.
-- The current runtime has a minimal explicit tool bitset: MiningDrill is required to extract and CargoHandling is required to load/unload.
 - The legacy scenario vehicle API still exposes a minimal tool bitset: `MiningDrill` is required to extract and `CargoHandling` is required to load/unload.
 - `VehicleAssembly` supports domain-matched chassis/part slots and deterministic assembly resultants for mass, payload, gross-mass ceiling, propulsion, and ground mobility interfaces. Its caller-supplied `VehicleTestDrive.Evaluate` result is policy evaluation, not traversal evidence.
 - `VehicleArchitecture` separately supports typed mount points, accepted module kinds, required mounts, per-mount mass limits, and deterministic resultant accounting for mass, payload, gross mass, propulsion, and work transactors. It has its own fingerprint and commissioning receipt contract; do not merge it with the assembly-resultant contract.
