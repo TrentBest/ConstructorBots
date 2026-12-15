@@ -266,6 +266,44 @@ internal static class VehicleArchitectureAssertions
     }
 
 
+    private static void VerifyArchitectureLiveLoadFailure(VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("architecture-live-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-live-middle", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-live-finish", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("architecture-live-leg-1",
+            "architecture-live-start", "architecture-live-middle", 1));
+        simulation.Tracks.Add(new TrackSegment("architecture-live-leg-2",
+            "architecture-live-middle", "architecture-live-finish", 1));
+        var vehicle = new Vehicle("architecture-live-load", VehicleRole.General,
+            "architecture-live-start", 10, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        simulation.AddVehicle(vehicle);
+        var course = new VehicleTestDriveCourse("architecture-live-load-course",
+            VehicleDomain.Ground, 2, build.Propulsion, 5);
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id,
+            build, course, ["architecture-live-leg-1", "architecture-live-leg-2"]);
+
+        Check(traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Active,
+            "architecture proving records the initial live cargo at its first checkpoint");
+        vehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 2
+            && traversal.IssueReceiptRejected()
+            && vehicle.CargoCount == 6
+            && vehicle.NodeId == "architecture-live-finish",
+            "architecture proving observes changed cargo, records the maximum load, and fails closed beyond the course envelope");
+        Throws(() => traversal.IssueReceipt(),
+            "a failed architecture traversal cannot issue a commissioning receipt");
+        Check(!simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
+            "a failed architecture proving traversal cannot mark its exact build commissioned");
+        Throws(() => simulation.Move(vehicle.Id, ["architecture-live-leg-1"]),
+            "a failed architecture proving traversal cannot promote the vehicle into operational movement");
+    }
+
     private static void VerifyArchitectureAirWaterCommissioning()
     {
         var air = new Simulation();
