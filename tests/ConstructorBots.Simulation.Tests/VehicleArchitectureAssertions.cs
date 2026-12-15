@@ -524,6 +524,19 @@ internal static class VehicleArchitectureAssertions
             "ground architecture proving fails atomically when its next bridge segment is not operational");
         Throws(() => traversal.IssueReceipt(),
             "interrupted ground architecture proving cannot issue a receipt");
+        var failedCourseId = "architecture-ground-interrupted-course";
+        var failedFingerprint = VehicleArchitectureFingerprint.Compute(build);
+        var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
+            vehicle.Id, failedFingerprint, failedCourseId, 1, 2);
+        var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation,
+            forgedReceiptId, vehicle.Id, failedFingerprint, build.ChassisId, failedCourseId,
+            VehicleArchitectureFingerprint.DomainOf(build), 1, 2);
+        Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, forgedReceipt),
+            "the architecture receipt registry rejects a matching-looking receipt not issued by a completed traversal");
+        Check(!vehicle.IsCommissioned
+            && !simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
+            && simulation.Events.Count == eventsBeforeFailure,
+            "rejected forged architecture evidence leaves commissioning and event state unchanged");
         Throws(() => traversal.AdvanceNextCheckpoint(),
             "interrupted ground architecture traversal cannot be retried in place");
         Throws(() => simulation.Move(vehicle.Id, ["architecture-ground-interrupted-operational"]),
