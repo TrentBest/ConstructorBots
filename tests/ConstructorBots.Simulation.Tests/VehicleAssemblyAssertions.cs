@@ -204,6 +204,36 @@ internal static class VehicleAssemblyAssertions
             new VehicleTestDriveRun(3, 90, true));
         if (seaTrial.Status != VehicleTestDriveStatus.Passed)
             throw new InvalidOperationException("FAIL: boat builds must use the same mandatory domain-matched test-drive acceptance protocol.");
+
+        var aircraft = VehicleAssembly.Assemble(
+            new VehicleChassisSpecification("fixed-wing-airframe", VehicleChassisKind.FixedWingAirframe,
+                VehicleDomain.Air, 180, 80, 320,
+                [VehiclePartSlot.Structure, VehiclePartSlot.Powertrain, VehiclePartSlot.Control]),
+            [
+                new VehiclePartDefinition("airframe", VehicleDomain.Air, VehiclePartSlot.Structure, 40),
+                new VehiclePartDefinition("propeller-engine", VehicleDomain.Air, VehiclePartSlot.Powertrain, 35, propulsion: 40),
+                new VehiclePartDefinition("flight-controls", VehicleDomain.Air, VehiclePartSlot.Control, 10)
+            ]);
+        AssertGroundTraversalRejectsDomain(aircraft, VehicleDomain.Air, "aircraft");
+        AssertGroundTraversalRejectsDomain(boat, VehicleDomain.Water, "workboat");
+
+        static void AssertGroundTraversalRejectsDomain(
+            VehicleAssemblyResultant build, VehicleDomain domain, string label)
+        {
+            var simulation = new Simulation();
+            simulation.Tracks.AddNode(new TrackNode($"{label}-start", 0, 0));
+            simulation.Tracks.AddNode(new TrackNode($"{label}-finish", 1, 0));
+            simulation.Tracks.Add(new TrackSegment($"{label}-ground-track", $"{label}-start", $"{label}-finish", 1));
+            var vehicle = new Vehicle($"{label}-vehicle", VehicleRole.General, $"{label}-start", 10, 10);
+            simulation.AddVehicle(vehicle);
+            Throws(() => new VehicleTestDriveTraversal(simulation, vehicle.Id, build,
+                new VehicleTestDriveCourse($"{label}-course", domain, 1, 1, 0),
+                [$"{label}-ground-track"]),
+                $"ground-track traversal must reject {label} until its domain-specific movement simulation exists");
+            simulation.Move(vehicle.Id, [$"{label}-ground-track"]);
+            Check(vehicle.NodeId == $"{label}-finish",
+                $"rejecting {label} ground-track proving must leave its scenario vehicle lifecycle untouched");
+        }
     }
 
     private static void Check(bool condition, string message)

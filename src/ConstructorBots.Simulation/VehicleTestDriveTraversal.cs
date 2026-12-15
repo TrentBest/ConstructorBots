@@ -34,6 +34,8 @@ public sealed class VehicleTestDriveTraversal
                 nameof(orderedSegmentIds));
         if (assembly.Domain != course.Domain)
             throw new InvalidOperationException($"Course domain {course.Domain} cannot test {assembly.Domain} assembly.");
+        if (assembly.Domain != VehicleDomain.Ground)
+            throw new InvalidOperationException("The current Simulation.Move proving route supports ground assemblies only; air and water commissioning require their domain-specific movement simulations.");
         // Validate the complete static route before changing the vehicle's lifecycle state.
         // Invalid course setup must not strand a scenario vehicle in commissioning-required state.
         _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
