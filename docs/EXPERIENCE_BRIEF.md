@@ -1,3 +1,11 @@
+## Latest exact-source experience verification — 2026-12-15
+
+At exact development source `0f23df8c5039cc7e243186faa283d7b9fed0f86f`, the Pages pipeline [#49441840460](https://github.com/TrentBest/ConstructorBots/actions/runs/49441840460) passed static experience assembly, source-derived scenario projection, .NET WebAssembly packaging, live Chromium acceptance of the player-operated C# Fabrication Yard, and artifact upload. Artifact [16835085099](https://github.com/TrentBest/ConstructorBots/actions/runs/49441840460/artifacts/16835085099) is 20,870,076 bytes (SHA-256 `2eb7c73d1da1e2b77af03a10138a7c1dc8a27d86f39eef4d3561c2f7f6f76657`). Simulation [#49441840250](https://github.com/TrentBest/ConstructorBots/actions/runs/49441840250) passed the .NET 10 deterministic assertion harness on Windows 2025, Ubuntu 24.04, and macOS 15 at the same exact source.
+
+The browser acceptance result validates the current bounded Fabrication Yard scenario; it does not mean a player-facing garage with free chassis/part assembly and domain-specific proving is implemented. Air/water movement simulations remain absent, and ground-route acceptance is not Physics certification. The repository branch listing is now the canonical `development` + `master` pair, but the Pages workflow's canonical gate and deploy job were skipped on this development run. Artifact validation is not public deployment. StoryBuilder issue [#47](https://github.com/TrentBest/StoryBuilder/issues/47) remains the visitor-journey coordination thread; destination status remains unverified with no canonical route. No release, merge, master promotion, branch deletion, or public Pages deployment occurred.
+
+---
+
 # ConstructorBots Repository Experience Brief
 
 ## Latest world-bound commissioning verification — 2026-12-14
