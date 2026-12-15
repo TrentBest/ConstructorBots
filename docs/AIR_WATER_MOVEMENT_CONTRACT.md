@@ -52,3 +52,10 @@ Issue [#35](https://github.com/TrentBest/ConstructorBots/issues/35) now has its 
 - Integrate domain-specific proving into the player-facing garage only after the simulation contract is verified.
 - Keep the Fabrication Yard browser narrative grounded in currently executable behavior.
 **Not a Physics certification:** altitude and depth are simulation-space constraints; energy costs are owner-defined game values. These tests do not establish aerodynamics, hydrodynamics, structural integrity, flightworthiness, or seaworthiness.
+
+
+## Live-load failure and fresh-traversal recovery — 2026-12-15
+
+Both `VehicleTestDriveTraversal` (assembly resultants) and `VehicleArchitectureCommissioningTraversal` (architecture resultants) now have Air and Water live-load failure/recovery assertions. The tests prove that a vehicle may complete a domain movement segment, then fail its course when the newly observed cargo exceeds the course envelope. That movement's position, energy, and event record remain committed; the traversal becomes terminal and cannot issue a receipt, retry in place, or authorize operational movement. Reducing cargo does not rehabilitate the failed traversal. A new traversal over a fresh route must pass and issue the exact-build receipt before operational movement is admitted.
+
+Underpowered and discontinuous Air/Water course setup remains a pre-enrollment rejection. Separately, an insufficient-energy movement operation fails atomically without changing position, energy, cargo, or event history. Both build abstractions exercise these boundaries. Simulation [#49496807123](https://github.com/TrentBest/ConstructorBots/actions/runs/49496807123) has passed Ubuntu 24.04 and Windows 2025; macOS 15 remains queued. Pages [#49496812364](https://github.com/TrentBest/ConstructorBots/actions/runs/49496812364) passed WebAssembly packaging and live Chromium acceptance; artifact [16857139672](https://github.com/TrentBest/ConstructorBots/actions/runs/49496812364/artifacts/16857139672) uploaded. Deployment was skipped. These are game-simulation contracts, not Physics certification.
