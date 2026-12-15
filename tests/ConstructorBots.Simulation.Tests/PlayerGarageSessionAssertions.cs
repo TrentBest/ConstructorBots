@@ -13,6 +13,7 @@ internal static class PlayerGarageSessionAssertions
 
         var built = garage.Build("heavy-wheels", "hauler-motor");
         if (!built.HasBuild || built.DryMass != 73 || built.PayloadCapacity != 4 || built.Propulsion != 24
+            || !built.Mobility.Contains("Wheels / Large", StringComparison.Ordinal)
             || built.IsCommissioned || built.CompletedCheckpoints != 0)
             throw new InvalidOperationException("FAIL: the garage must expose the exact calculated resultant before proving.");
 
