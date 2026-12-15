@@ -1,3 +1,11 @@
+## Playable modular garage — implementation candidate
+
+The Blazor Fabrication Yard now links to a separate player-operated ground garage. Visitors can select typed mobility and powertrain parts, inspect the calculated vehicle resultant, complete a two-checkpoint Simulation-backed proving course, consume the exact commissioning receipt, and demonstrate ordinary operational movement. An underpowered configuration is rejected before vehicle registration.
+
+See [Player Garage Vertical Slice](docs/PLAYER_GARAGE_VERTICAL_SLICE.md). Exact-head CI and Chromium acceptance are pending; this is not yet a verified Pages artifact or public deployment. Air/Water remain headless simulation capabilities, not playable visitor stations.
+
+---
+
 ## Air/Water simulation increment — movement and failure atomicity verified
 
 Implementation source commit: `0703f62aa9ef689db9312103c8fd550c69066606` on `development`.
