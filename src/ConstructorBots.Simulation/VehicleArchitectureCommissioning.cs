@@ -98,6 +98,8 @@ public sealed class VehicleArchitectureCommissioningTraversal
         // Validate route topology and openness before promoting a scenario vehicle into
         // the commissioning-required lifecycle.
         _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
+        if (build.Propulsion < course.MinimumPropulsion)
+            throw new InvalidOperationException($"Architecture propulsion {build.Propulsion} is below course {course.Id} minimum {course.MinimumPropulsion}; the vehicle was not enrolled.");
         simulation.BindVehicleCommissioningBuild(vehicleId, "architecture", VehicleArchitectureFingerprint.Compute(build));
         _simulation = simulation; _vehicle = vehicle; _build = build; _course = course;
         _segments = Array.AsReadOnly(segments);
