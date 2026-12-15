@@ -496,7 +496,7 @@ internal static class VehicleArchitectureAssertions
         simulation.CommissionExistingArchitectureVehicle(vehicle.Id, alternateBuild, receipt);
         if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
         else simulation.MoveWater(vehicle.Id, [returnLeg]);
-        Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
+        Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, alternateBuild)
             && vehicle.NodeId == start,
             $"only the valid {domain} architecture traversal authorizes operational movement");
     }
