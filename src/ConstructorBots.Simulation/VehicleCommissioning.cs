@@ -167,7 +167,46 @@ public static class VehicleBuildFingerprint
 public sealed partial class Simulation
 {
     private readonly HashSet<string> _consumedVehicleCommissioningReceipts = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _issuedVehicleCommissioningReceipts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _vehicleCommissioningBuildBindings = new(StringComparer.Ordinal);
     private readonly object _vehicleCommissioningSync = new();
+
+    internal void BindVehicleCommissioningBuild(string vehicleId, string buildKind, string fingerprint)
+    {
+        if (string.IsNullOrWhiteSpace(buildKind) || string.IsNullOrWhiteSpace(fingerprint))
+            throw new ArgumentException("A build kind and fingerprint are required.");
+        lock (_vehicleCommissioningSync)
+        {
+            if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
+                throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
+            if (vehicle.IsCommissioned)
+                throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
+            var binding = $"{buildKind}:{fingerprint}";
+            if (_vehicleCommissioningBuildBindings.TryGetValue(vehicleId, out var existing))
+            {
+                if (!StringComparer.Ordinal.Equals(existing, binding))
+                    throw new InvalidOperationException($"Vehicle {vehicleId} is already bound to a different commissioning build.");
+            }
+            else
+            {
+                RegisterBuiltVehicle(vehicleId);
+                _vehicleCommissioningBuildBindings.Add(vehicleId, binding);
+            }
+        }
+    }
+
+    internal void RegisterVehicleCommissioningReceipt(VehicleCommissioningReceipt receipt)
+    {
+        ArgumentNullException.ThrowIfNull(receipt);
+        lock (_vehicleCommissioningSync)
+        {
+            if (!ReferenceEquals(receipt.Simulation, this)
+                || !_vehicleCommissioningBuildBindings.TryGetValue(receipt.VehicleId, out var enrolled)
+                || !StringComparer.Ordinal.Equals(enrolled, $"assembly:{receipt.BuildFingerprint}")
+                || !_issuedVehicleCommissioningReceipts.Add(receipt.ReceiptId))
+                throw new InvalidOperationException("Commissioning receipt was not issued by this vehicle's enrolled simulation traversal.");
+        }
+    }
 
     /// <summary>
     /// Adds a vehicle created from an assembly only when a matching passing receipt is supplied.
@@ -183,6 +222,8 @@ public sealed partial class Simulation
             if (!_vehicles.TryGetValue(vehicleId, out var vehicle))
                 throw new InvalidOperationException($"Unknown proving-ground vehicle {vehicleId}.");
             ValidateCommissioningReceipt(vehicle, assembly, receipt);
+            if (vehicle.IsCommissioned)
+                throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
             if (_consumedVehicleCommissioningReceipts.Contains(receipt.ReceiptId))
                 throw new InvalidOperationException("Commissioning receipt has already been consumed.");
             _consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId);
@@ -195,6 +236,11 @@ public sealed partial class Simulation
     {
         var fingerprint = VehicleBuildFingerprint.Compute(assembly);
         if (!ReferenceEquals(receipt.Simulation, this)
+            || !_vehicleCommissioningBuildBindings.TryGetValue(vehicle.Id, out var enrolledBuild)
+            || !StringComparer.Ordinal.Equals(enrolledBuild, $"assembly:{fingerprint}")
+            || !_issuedVehicleCommissioningReceipts.Contains(receipt.ReceiptId)
+            || receipt.ReceiptId != VehicleCommissioningReceipt.ComputeId(
+                fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad, vehicle.Id)
             || receipt.BuildFingerprint != fingerprint || receipt.ChassisId != assembly.ChassisId
             || receipt.Domain != assembly.Domain || !receipt.PartIds.SequenceEqual(assembly.PartIds)
             || receipt.VehicleId != vehicle.Id || receipt.CompletedCheckpoints <= 0

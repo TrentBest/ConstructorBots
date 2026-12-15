@@ -37,7 +37,7 @@ public sealed class VehicleTestDriveTraversal
         // Validate the complete static route before changing the vehicle's lifecycle state.
         // Invalid course setup must not strand a scenario vehicle in commissioning-required state.
         _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
-        simulation.RegisterBuiltVehicle(vehicleId);
+        simulation.BindVehicleCommissioningBuild(vehicleId, "assembly", VehicleBuildFingerprint.Compute(assembly));
         _simulation = simulation;
         _vehicle = vehicle;
         _assembly = assembly;
@@ -75,6 +75,10 @@ public sealed class VehicleTestDriveTraversal
         return _session.RecordCheckpoint(index, observedLoad, withinAssemblyEnvelope);
     }
 
-    public VehicleCommissioningReceipt IssueReceipt() =>
-        _session.IssueReceipt().BindToVehicle(_vehicle.Id).BindToSimulation(_simulation);
+    public VehicleCommissioningReceipt IssueReceipt()
+    {
+        var receipt = _session.IssueReceipt().BindToVehicle(_vehicle.Id).BindToSimulation(_simulation);
+        _simulation.RegisterVehicleCommissioningReceipt(receipt);
+        return receipt;
+    }
 }

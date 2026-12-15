@@ -107,6 +107,12 @@ internal static class VehicleAssemblyAssertions
         provingGround.Tracks.Add(new TrackSegment("course-leg-3", "course-north", "course-finish", 1));
         var provingVehicle = new Vehicle("proving-kart", VehicleRole.General, "course-start", 10, 10);
         provingGround.AddVehicle(provingVehicle);
+        var fabricatedReceipt = commissioningReceipt.BindToVehicle(provingVehicle.Id).BindToSimulation(provingGround);
+        Throws(() => provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, fabricatedReceipt),
+            "a caller-created session receipt cannot commission a vehicle without traversal-issued receipt registration");
+        Check(!provingVehicle.IsCommissioned,
+            "rejected caller-created receipt leaves the enrolled vehicle uncommissioned");
+
         var traversal = new VehicleTestDriveTraversal(provingGround, provingVehicle.Id, assembly, course,
             ["course-leg-1", "course-leg-2", "course-leg-3"]);
         Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint()

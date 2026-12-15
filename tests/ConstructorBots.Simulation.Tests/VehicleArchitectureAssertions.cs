@@ -147,6 +147,13 @@ internal static class VehicleArchitectureAssertions
         Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint(),
             "each relic vehicle completes its ordered proving route");
         var receipt = traversal.IssueReceipt();
+        var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
+            vehicleId, traversal.BuildFingerprint, course.Id, course.RequiredCheckpoints, 0);
+        var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation, forgedReceiptId,
+            vehicleId, traversal.BuildFingerprint, build.ChassisId, course.Id, course.Domain,
+            course.RequiredCheckpoints, 0);
+        Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicleId, build, forgedReceipt),
+            "a constructed architecture receipt cannot substitute for traversal-issued receipt registration");
         var crossVehicleId = $"{fixtureId}-cross-vehicle";
         simulation.AddVehicle(new Vehicle(crossVehicleId, VehicleRole.Miner, start, 10, 10));
         Throws(() => simulation.CommissionExistingArchitectureVehicle(crossVehicleId, build, receipt),
