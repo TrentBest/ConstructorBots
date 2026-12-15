@@ -302,6 +302,26 @@ internal static class VehicleArchitectureAssertions
             "a failed architecture proving traversal cannot mark its exact build commissioned");
         Throws(() => simulation.Move(vehicle.Id, ["architecture-live-leg-2"]),
             "a failed architecture proving traversal cannot promote the vehicle into operational movement");
+        Throws(() => traversal.AdvanceNextCheckpoint(),
+            "a failed architecture traversal cannot be retried in place");
+
+        // The failed run stays terminal. A new session may recover only the same registered
+        // architecture build after the live load has been reduced and a fresh route is supplied.
+        vehicle.Cargo.Remove(ResourceKind.RawOre, 4);
+        simulation.Tracks.AddNode(new TrackNode("architecture-live-recovery", 3, 0));
+        simulation.Tracks.Add(new TrackSegment("architecture-live-recovery-leg",
+            "architecture-live-finish", "architecture-live-recovery", 1));
+        var recoveredTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id,
+            build, new VehicleTestDriveCourse("architecture-live-recovery-course",
+                VehicleDomain.Ground, 1, build.Propulsion, 5),
+            ["architecture-live-recovery-leg"]);
+        Check(recoveredTraversal.AdvanceNextCheckpoint()
+            && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            "a fresh architecture traversal can recover the same build after the failed session is terminal");
+        var recoveredReceipt = recoveredTraversal.IssueReceipt();
+        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, recoveredReceipt);
+        Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
+            "only the fresh passing architecture traversal can commission the recovered exact build");
     }
 
     private static void VerifyArchitectureLiveLoadSuccess(VehicleArchitectureResultant build)
