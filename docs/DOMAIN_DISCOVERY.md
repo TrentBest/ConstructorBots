@@ -1,6 +1,6 @@
 # ConstructorBots Domain Discovery
 
-**Status:** Owner-established RTS construction-and-logistics direction · headless logistics/construction and approved-project material delivery remain authoritative in Simulation · a separate Experience adapter and .NET WebAssembly Browser host expose a bounded player-operated Fabrication Yard scenario · Simulation #419 and Pages #700 passed at exact source `833231b98a5f0299578b637f8f16ee487e7fbbb8`, artifact 16372846614 · source-derived crane handling and storage traversal progression are now in the visitor evidence panel · general authored-world editing, durable persistence, cancellation, timed factory production, autonomous fleet dispatch, and general storage sorting remain incomplete
+**Current status (2026-12-15):** Owner-established RTS construction-and-logistics direction · Simulation owns deterministic logistics, construction, vehicle build/commissioning, and physical inventory · Experience and the .NET WebAssembly Browser expose the Fabrication Yard plus a player-operated ground garage · exact development source `f58b9daa116e885a98b36a39e232e4eaed4cc406`: Pages [#49493021885](https://github.com/TrentBest/ConstructorBots/actions/runs/49493021885) passed Chromium acceptance and uploaded artifact [16857470440](https://github.com/TrentBest/ConstructorBots/actions/runs/49493021885/artifacts/16857470440); Simulation [#49493020627](https://github.com/TrentBest/ConstructorBots/actions/runs/49493020627) passed Ubuntu 24.04 and Windows 2025, with macOS 15 queued · Air/Water remain headless simulation domains · general authored-world editing, durable persistence, cancellation, timed factory production, autonomous network-wide dispatch, and general storage sorting remain incomplete
 **Authority:** ConstructorBots owns the game domain, simulation rules, implementation, tests, and technical claims.
 
 ## 01 — What
@@ -33,12 +33,18 @@ The broader RTS progression includes customizable constructors, distributed jobs
 
 Dependencies require an owner-directed domain need and a tested source-level consumer. Economy is the explicit financial-domain dependency: it is pinned as a development-branch Git submodule at an exact commit. No NuGet release is assumed. Dynamic market matching, durable finance, and multiplayer remain unimplemented.
 
+## Current verified vehicle and visitor boundary — 2026-12-15
+
+The ground garage is a browser-accepted, bounded build/prove/commission/recall experience. It does not yet expose Air or Water vehicle assembly stations. Air and Water have distinct directed route networks and commissioning traversals, with deterministic altitude/depth, energy, and live-load rules. Both assembly-resultant and architecture-resultant tests now cover course maximum load, independent payload/gross-mass rejection, underpowered/discontinuous setup rejection, and interrupted traversal recovery across Ground, Air, and Water. Failed traversals cannot issue receipts, be retried in place, or authorize operational movement; recovery requires a fresh valid route and exact-build receipt.
+
+Pages validation is a workflow artifact, not a public deployment: the canonical branch-pair gate and deploy job were skipped on `development`. Do not present the current ground garage as a persistent general-purpose editor, or the headless Air/Water simulation as playable aircraft/vessel stations. These rules are deterministic game simulation, not Physics certification. StoryBuilder owns narrative continuity and destination governance; ConstructorBots owns mechanics and technical claims.
+
 ## 03 — Owner-established game systems
 
 ### Logistics network
 - Constrained routes connect facilities and transfer points.
 - The current graph planner chooses a minimum-total-energy route through open segments, with deterministic tie-breaking.
-- Vehicles move only through explicit commands or registered junction passage requests; autonomous dispatch/assignment and general network-wide traffic scheduling are not implemented. The bounded at-grade controller governs one registered conflict zone.
+- Vehicles move through explicit commands, the bounded single-vehicle resource-delivery executor, or registered junction passage requests. MineRoadSystem supports explicit lane assignment, scheduled mine-road duty, and exclusive shared-equipment reservations; autonomous assignment/dispatch across arbitrary network routes and general network-wide traffic scheduling remain unimplemented. The bounded at-grade controller governs one registered conflict zone.
 - Mining, local transfer, and freight transport are distinct roles in the owner's example.
 - Resource loads move between vehicles and facilities through explicit handoffs.
 - Refinery processing changes resource form; warehouse inventory makes outputs available for construction.
