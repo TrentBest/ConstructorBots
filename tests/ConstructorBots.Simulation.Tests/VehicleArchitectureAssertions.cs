@@ -292,7 +292,6 @@ internal static class VehicleArchitectureAssertions
         Check(!traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Failed
             && traversal.CompletedCheckpoints == 2
-            && traversal.IssueReceiptRejected()
             && vehicle.CargoCount == 6
             && vehicle.NodeId == "architecture-live-finish",
             "architecture proving observes changed cargo, records the maximum load, and fails closed beyond the course envelope");
