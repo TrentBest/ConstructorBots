@@ -7,5 +7,6 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddScoped<FabricationYardSession>();
+builder.Services.AddScoped<PlayerGarageSession>();
 builder.Services.AddScoped<LiftBridgeExperienceSession>();
 await builder.Build().RunAsync();
