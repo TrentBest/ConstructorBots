@@ -187,6 +187,33 @@ internal static class VehicleAssemblyAssertions
             && blockedVehicle.NodeId == "blocked-start",
             "a proving-course traversal fails closed when its next segment is not operational");
 
+        var liveLoadGround = new Simulation();
+        liveLoadGround.Tracks.AddNode(new TrackNode("live-load-start", 0, 0));
+        liveLoadGround.Tracks.AddNode(new TrackNode("live-load-middle", 1, 0));
+        liveLoadGround.Tracks.AddNode(new TrackNode("live-load-finish", 2, 0));
+        liveLoadGround.Tracks.Add(new TrackSegment("live-load-leg-1", "live-load-start", "live-load-middle", 1));
+        liveLoadGround.Tracks.Add(new TrackSegment("live-load-leg-2", "live-load-middle", "live-load-finish", 1));
+        var liveLoadVehicle = new Vehicle("live-load-kart", VehicleRole.General, "live-load-start", 10, 10);
+        liveLoadVehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        liveLoadGround.AddVehicle(liveLoadVehicle);
+        var liveLoadCourse = new VehicleTestDriveCourse("live-load-course", VehicleDomain.Ground, 2, 15, 8);
+        var liveLoadTraversal = new VehicleTestDriveTraversal(liveLoadGround, liveLoadVehicle.Id, assembly,
+            liveLoadCourse, ["live-load-leg-1", "live-load-leg-2"]);
+        Check(liveLoadTraversal.AdvanceNextCheckpoint()
+            && liveLoadTraversal.Status == VehicleTestDriveSessionStatus.Active,
+            "assembly proving records the vehicle's initial live cargo at the first checkpoint");
+        liveLoadVehicle.Cargo.Add(ResourceKind.RawOre, 5);
+        Check(!liveLoadTraversal.AdvanceNextCheckpoint()
+            && liveLoadTraversal.Status == VehicleTestDriveSessionStatus.Failed
+            && liveLoadTraversal.CompletedCheckpoints == 2
+            && liveLoadVehicle.CargoCount == 9
+            && liveLoadVehicle.NodeId == "live-load-finish",
+            "assembly proving observes cargo added between checkpoints and fails the course load envelope");
+        Throws(() => liveLoadTraversal.IssueReceipt(),
+            "an assembly traversal that exceeds the live course load cannot issue a receipt");
+        Throws(() => liveLoadGround.Move(liveLoadVehicle.Id, ["live-load-leg-1"]),
+            "a failed assembly proving traversal cannot promote the vehicle into operational movement");
+
         var invalidCourseGround = new Simulation();
         invalidCourseGround.Tracks.AddNode(new TrackNode("invalid-course-start", 0, 0));
         invalidCourseGround.Tracks.AddNode(new TrackNode("invalid-course-finish", 1, 0));
