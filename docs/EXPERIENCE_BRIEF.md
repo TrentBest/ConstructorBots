@@ -8,7 +8,7 @@ Candidate source: `6e7ac696ba732ed38a8a4d74cb899f7fd4bef9ee` on `development`.
 - The vehicle proving preflight correction rejects underpowered assembly and architecture builds before enrollment; regression coverage checks retry and exact build-fingerprint substitution.
 - The Pages canonical-branch gate and deploy job were skipped on `development`. This is a validated artifact, not a public deployment. No release, merge, master promotion, branch deletion, or public deployment occurred.
 
-**Presentation boundary:** the Fabrication Yard is the executable centerpiece. Keep the corridor bench design-only until Physics-owned terrain/crossing feasibility and a separately approved construction path exist. Air/water movement, freeform garage, persistent open-world RTS, and Physics certification remain unimplemented. StoryBuilder issue [#47](https://github.com/TrentBest/StoryBuilder/issues/47) carries the current visitor-journey handoff.
+**Presentation boundary:** the Fabrication Yard is the executable centerpiece. Keep the corridor bench design-only until Physics-owned terrain/crossing feasibility and a separately approved construction path exist. Air/water movement and commissioning are tracked as an implementation gap in [issue #34](https://github.com/TrentBest/ConstructorBots/issues/34); the freeform garage, persistent open-world RTS, and Physics certification also remain unimplemented. StoryBuilder issue [#47](https://github.com/TrentBest/StoryBuilder/issues/47) carries the current visitor-journey handoff.
 
 ---
 
