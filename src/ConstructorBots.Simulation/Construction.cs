@@ -70,6 +70,7 @@ public sealed class ConstructionSystem
     private readonly SortedDictionary<string, Facility> _realizedFacilities = new(StringComparer.Ordinal);
     private readonly HashSet<string> _relocatingFactories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string Fingerprint, ConstructionManufactureBatchReceipt Receipt)> _manufactureBatches = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _issuedCommissioningReceipts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _consumedCommissioningReceipts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _unitFactoryIds = new(StringComparer.Ordinal);
 
@@ -227,6 +228,24 @@ public sealed class ConstructionSystem
     {
         if (!_units.ContainsKey(vehicleId)) throw new InvalidOperationException($"Unknown construction unit {vehicleId}.");
         return new ConstructionUnitCommissioningTraversal(this, _simulation, vehicleId, routeSegmentIds);
+    }
+
+    /// <summary>Registers evidence only from a completed in-simulation commissioning traversal.</summary>
+    internal void RegisterIssuedCommissioningReceipt(ConstructionUnitCommissioningReceipt receipt)
+    {
+        ArgumentNullException.ThrowIfNull(receipt);
+        if (!ReferenceEquals(receipt.Simulation, _simulation)
+            || !_issuedCommissioningReceipts.Contains(receipt.Fingerprint)
+            || !_units.TryGetValue(receipt.VehicleId, out var unit)
+            || !_unitFactoryIds.TryGetValue(receipt.VehicleId, out var factoryId)
+            || !StringComparer.Ordinal.Equals(factoryId, receipt.FactoryId)
+            || !_simulation.Vehicles.TryGetValue(receipt.VehicleId, out var vehicle)
+            || !StringComparer.Ordinal.Equals(vehicle.NodeId, receipt.DestinationNodeId)
+            || !StringComparer.Ordinal.Equals(receipt.Fingerprint,
+                ConstructionUnitCommissioningReceipt.ComputeFingerprint(receipt.VehicleId, unit.Kind,
+                    receipt.FactoryId, receipt.StartNodeId, receipt.RouteSegmentIds, receipt.DestinationNodeId)))
+            throw new InvalidOperationException("Construction commissioning evidence does not match a completed traversal in this simulation.");
+        _issuedCommissioningReceipts.Add(receipt.Fingerprint);
     }
 
     /// <summary>Consumes a one-shot route evidence receipt and admits the exact manufactured unit to project duty.</summary>
@@ -481,7 +500,9 @@ public sealed class ConstructionUnitCommissioningTraversal
         var fingerprint = ConstructionUnitCommissioningReceipt.ComputeFingerprint(
             _vehicleId, _construction.Units[_vehicleId].Kind, _factoryId, _startNodeId, _routeSegmentIds, destination);
         _completed = true;
-        return new ConstructionUnitCommissioningReceipt(_simulation, _vehicleId, _factoryId, _startNodeId,
+        var receipt = new ConstructionUnitCommissioningReceipt(_simulation, _vehicleId, _factoryId, _startNodeId,
             _routeSegmentIds, destination, fingerprint);
+        _construction.RegisterIssuedCommissioningReceipt(receipt);
+        return receipt;
     }
 }

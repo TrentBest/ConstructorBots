@@ -49,6 +49,13 @@ internal static class ConstructionDeliveryOrderAssertions
             batteryCapacity: 20, cargoCapacity: 2,
             new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
         var craneReceipt = construction.BeginUnitCommissioning("project-crane", ["source-site", "source-site"]).Complete();
+        var forgedCraneReceipt = new ConstructionUnitCommissioningReceipt(simulation, "project-crane",
+            "project-roadworks", "project-site-node", ["source-site", "source-site"], "project-site-node",
+            craneReceipt.Fingerprint);
+        Throws<InvalidOperationException>(() => construction.CommissionUnit(forgedCraneReceipt),
+            "a matching-looking receipt that was not registered by a completed traversal cannot commission a unit");
+        Check(!simulation.Vehicles["project-crane"].IsCommissioned,
+            "rejected forged construction evidence leaves the manufactured unit uncommissioned");
         construction.CommissionUnit(craneReceipt);
         var project = construction.CreateProject("project-road-paving", "project-road-design", "project-site",
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
