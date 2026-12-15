@@ -1,3 +1,13 @@
+## Latest exact-head verification — 2026-12-15 (architecture-bound mine-road admission)
+
+| Capability | Implementation / regression evidence | Verified result | Boundary |
+|---|---|---|---|
+| Mine-road assignment and duty require exact registered architecture commissioning | `MineRoadSystem.AssignVehicleCore` and `BeginDeliveryCycle` call `EnsureRegisteredArchitectureCommissioned`. When `_architectures` contains the vehicle's registered resultant, the guard requires `Simulation.IsArchitectureBuildCommissioned(vehicleId, architecture)`, which compares the retained build fingerprint against the commissioned fingerprint. `VehicleArchitectureAssertions.VerifyMineRoadRequiresExactArchitectureCommissioning` verifies that setting only the generic `IsCommissioned` flag cannot assign the lane. | Simulation [#49443218572](https://github.com/TrentBest/ConstructorBots/actions/runs/49443218572) passed .NET 10 build and deterministic assertions on Windows 2025, Ubuntu 24.04, and macOS 15 at exact source `0d62f756dd751fb03de434584738304ad1994a47`. Pages [#49443219026](https://github.com/TrentBest/ConstructorBots/actions/runs/49443219026) passed static assembly, scenario projection, WebAssembly packaging, live Chromium acceptance, and artifact upload [16834127497](https://github.com/TrentBest/ConstructorBots/actions/runs/49443219026/artifacts/16834127497) (20,870,989 bytes; SHA-256 `0c65a48d9bb42c01f6a8461cde5baa6a4d166d95a525a9c4c6bb83296cc73365`). | The exact architecture guard applies when a registered architecture resultant exists; generic scenario vehicles retain their explicit fixture path. Air/water movement and the player-facing garage remain incomplete. No Physics certification or public deployment is claimed. |
+
+**Publication boundary:** the Pages canonical-branch gate and deploy job were skipped on `development`. StoryBuilder issue [#47](https://github.com/TrentBest/StoryBuilder/issues/47) retains narrative/destination authority; `constructorbots-execution` remains unverified with no canonical route. No release, merge, master promotion, branch deletion, or public Pages deployment occurred.
+
+---
+
 ## Latest exact-head verification — 2026-12-15
 
 | Capability | Implementation / regression evidence | Verified result | Boundary |
