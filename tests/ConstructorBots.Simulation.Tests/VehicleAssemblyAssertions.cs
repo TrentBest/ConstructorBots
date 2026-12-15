@@ -422,7 +422,24 @@ internal static class VehicleAssemblyAssertions
             else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
         }, $"failed {domain} assembly proving cannot authorize operational movement");
         Throws(() => traversal.AdvanceNextCheckpoint(),
-            $"failed {domain} assembly proving remains terminal");
+            $"failed ${domain} assembly proving remains terminal");
+        var failedFingerprint = VehicleBuildFingerprint.Compute(assembly);
+        var failedCourseId = $"{prefix}-course";
+        var forgedReceiptId = VehicleCommissioningReceipt.ComputeId(
+            failedFingerprint, failedCourseId, 2, 6, vehicle.Id);
+        var forgedReceipt = new VehicleCommissioningReceipt(forgedReceiptId,
+            failedFingerprint, assembly.ChassisId, assembly.Domain, assembly.PartIds,
+            failedCourseId, 2, 6, vehicle.Id, simulation);
+        var eventsAfterFailure = simulation.Events.Count;
+        Throws(() => simulation.CommissionExistingVehicle(vehicle.Id, assembly, forgedReceipt),
+            $"failed ${domain} assembly receipt registry rejects matching-looking unissued evidence");
+        Check(!vehicle.IsCommissioned && simulation.Events.Count == eventsAfterFailure,
+            $"rejected forged ${domain} assembly evidence preserves commissioning and event state");
+        var substitutedBuild = assembly with { Propulsion = assembly.Propulsion + 1 };
+        Throws(() => new VehicleTestDriveTraversal(simulation, vehicle.Id, substitutedBuild,
+            new VehicleTestDriveCourse($"{prefix}-substitution-course", domain, 1,
+                substitutedBuild.Propulsion, 100), [recoveryLeg]),
+            $"failed ${domain} assembly enrollment remains bound to its original build fingerprint");
 
         vehicle.Cargo.Remove(ResourceKind.RawOre, 4);
         var recoveredTraversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
@@ -508,6 +525,11 @@ internal static class VehicleAssemblyAssertions
             $"interrupted {domain} assembly proving cannot issue a receipt");
         Throws(() => traversal.AdvanceNextCheckpoint(),
             $"interrupted {domain} assembly traversal cannot be retried in place");
+        var substitutedBuild = assembly with { Propulsion = assembly.Propulsion + 1 };
+        Throws(() => new VehicleTestDriveTraversal(simulation, vehicle.Id, substitutedBuild,
+            new VehicleTestDriveCourse($"{prefix}-substitution-course", domain, 1,
+                substitutedBuild.Propulsion, 100), [recoveryLeg]),
+            $"interrupted {domain} assembly enrollment remains bound to its original build fingerprint");
         Throws(() =>
         {
             if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [recoveryLeg]);
@@ -589,14 +611,17 @@ internal static class VehicleAssemblyAssertions
             && simulation.Events.Count == eventsBeforeSetup && !vehicle.IsCommissioned,
             $"{domain} assembly route preflight preserves vehicle and event state");
 
-        var validTraversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
+        var alternateBuild = assembly with { Propulsion = assembly.Propulsion + 1 };
+        var validTraversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, alternateBuild,
             new VehicleTestDriveCourse($"{prefix}-valid-course", domain, 1,
-                assembly.Propulsion, 100), [validLeg]);
+                alternateBuild.Propulsion, 100), [validLeg]);
         Check(validTraversal.AdvanceNextCheckpoint()
             && validTraversal.Status == VehicleTestDriveSessionStatus.Completed,
-            $"a valid {domain} assembly course can enroll after rejected setup attempts");
+            $"a different {domain} assembly build can enroll after rejected setup, proving no stale enrollment was created");
         var receipt = validTraversal.IssueReceipt();
-        simulation.CommissionExistingVehicle(vehicle.Id, assembly, receipt);
+        Throws(() => validTraversal.IssueReceipt(),
+            $"a completed {domain} assembly traversal cannot register a second receipt");
+        simulation.CommissionExistingVehicle(vehicle.Id, alternateBuild, receipt);
         if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
         else simulation.MoveWater(vehicle.Id, [returnLeg]);
         Check(vehicle.IsCommissioned && vehicle.NodeId == start,
