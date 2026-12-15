@@ -343,23 +343,31 @@ internal static class VehicleArchitectureAssertions
     {
         var air = new Simulation();
         air.AirRoutes.AddWaypoint(new AirWaypoint("architecture-air-start", 0, 0, 20));
+        air.AirRoutes.AddWaypoint(new AirWaypoint("architecture-air-middle", 4, 0, 22));
         air.AirRoutes.AddWaypoint(new AirWaypoint("architecture-air-finish", 8, 0, 25));
-        air.AirRoutes.Add(new AirCorridor("architecture-air-leg", "architecture-air-start", "architecture-air-finish", 5, 15, 30));
+        air.AirRoutes.Add(new AirCorridor("architecture-air-leg-1", "architecture-air-start", "architecture-air-middle", 5, 15, 30));
+        air.AirRoutes.Add(new AirCorridor("architecture-air-leg-2", "architecture-air-middle", "architecture-air-finish", 5, 15, 30));
         air.AirRoutes.Add(new AirCorridor("architecture-air-return", "architecture-air-finish", "architecture-air-start", 5, 15, 30));
         var aircraft = new Vehicle("architecture-aircraft", VehicleRole.General, "architecture-air-start", 40, 10);
+        aircraft.Cargo.Add(ResourceKind.RawOre, 2);
         air.AddAirVehicle(aircraft);
         var flightBuild = new VehicleArchitectureResultant("flight-architecture",
             new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
             Array.Empty<VehicleMountedModule>(), 20, 8, 35, 12,
             Array.Empty<VehicleTransactorKind>(), null, null, null);
-        Throws(() => air.MoveAir(aircraft.Id, ["architecture-air-leg"]),
+        Throws(() => air.MoveAir(aircraft.Id, ["architecture-air-leg-1"]),
             "an uncommissioned architecture aircraft cannot dispatch");
         var flight = new VehicleArchitectureCommissioningTraversal(air, aircraft.Id, flightBuild,
-            new VehicleTestDriveCourse("architecture-flight-course", VehicleDomain.Air, 1, 10, 8),
-            ["architecture-air-leg"]);
+            new VehicleTestDriveCourse("architecture-flight-course", VehicleDomain.Air, 2, 10, 8),
+            ["architecture-air-leg-1", "architecture-air-leg-2"]);
+        Check(flight.AdvanceNextCheckpoint() && flight.Status == VehicleTestDriveSessionStatus.Active,
+            "flight architecture records initial live cargo after traversing the first air corridor");
+        aircraft.Cargo.Add(ResourceKind.RawOre, 3);
         Check(flight.AdvanceNextCheckpoint() && flight.Status == VehicleTestDriveSessionStatus.Completed,
-            "flight architecture must traverse the air network rather than ground tracks");
+            "flight architecture accepts cargo changed between air checkpoints while remaining inside its load envelope");
         var flightReceipt = flight.IssueReceipt();
+        Check(flightReceipt.MaximumObservedLoad == 5,
+            "flight architecture receipt records the maximum live cargo observed across air checkpoints");
         air.CommissionExistingArchitectureVehicle(aircraft.Id, flightBuild, flightReceipt);
         air.MoveAir(aircraft.Id, ["architecture-air-return"]);
         Check(aircraft.NodeId == "architecture-air-start" && air.IsArchitectureBuildCommissioned(aircraft.Id, flightBuild),
@@ -367,23 +375,31 @@ internal static class VehicleArchitectureAssertions
 
         var water = new Simulation();
         water.WaterRoutes.AddWaypoint(new WaterWaypoint("architecture-water-start", 0, 0, 9));
+        water.WaterRoutes.AddWaypoint(new WaterWaypoint("architecture-water-middle", 4, 0, 8));
         water.WaterRoutes.AddWaypoint(new WaterWaypoint("architecture-water-finish", 8, 0, 7));
-        water.WaterRoutes.Add(new WaterwaySegment("architecture-water-leg", "architecture-water-start", "architecture-water-finish", 4, 6));
+        water.WaterRoutes.Add(new WaterwaySegment("architecture-water-leg-1", "architecture-water-start", "architecture-water-middle", 4, 6));
+        water.WaterRoutes.Add(new WaterwaySegment("architecture-water-leg-2", "architecture-water-middle", "architecture-water-finish", 4, 6));
         water.WaterRoutes.Add(new WaterwaySegment("architecture-water-return", "architecture-water-finish", "architecture-water-start", 4, 6));
         var vessel = new Vehicle("architecture-vessel", VehicleRole.General, "architecture-water-start", 40, 10);
+        vessel.Cargo.Add(ResourceKind.RawOre, 2);
         water.AddWaterVehicle(vessel);
         var waterBuild = new VehicleArchitectureResultant("water-architecture",
             new VehicleLocomotionProfile(LocomotionMode.WaterPropulsion, 1, TravelEnvironment.Water),
             Array.Empty<VehicleMountedModule>(), 24, 8, 40, 9,
             Array.Empty<VehicleTransactorKind>(), null, null, null);
-        Throws(() => water.MoveWater(vessel.Id, ["architecture-water-leg"]),
+        Throws(() => water.MoveWater(vessel.Id, ["architecture-water-leg-1"]),
             "an uncommissioned architecture vessel cannot dispatch");
         var voyage = new VehicleArchitectureCommissioningTraversal(water, vessel.Id, waterBuild,
-            new VehicleTestDriveCourse("architecture-water-course", VehicleDomain.Water, 1, 8, 8),
-            ["architecture-water-leg"]);
+            new VehicleTestDriveCourse("architecture-water-course", VehicleDomain.Water, 2, 8, 8),
+            ["architecture-water-leg-1", "architecture-water-leg-2"]);
+        Check(voyage.AdvanceNextCheckpoint() && voyage.Status == VehicleTestDriveSessionStatus.Active,
+            "water-propulsion architecture records initial live cargo after traversing the first waterway");
+        vessel.Cargo.Add(ResourceKind.RawOre, 3);
         Check(voyage.AdvanceNextCheckpoint() && voyage.Status == VehicleTestDriveSessionStatus.Completed,
-            "water-propulsion architecture must traverse the water network rather than ground tracks");
+            "water architecture accepts cargo changed between voyage checkpoints while remaining inside its load envelope");
         var voyageReceipt = voyage.IssueReceipt();
+        Check(voyageReceipt.MaximumObservedLoad == 5,
+            "water architecture receipt records the maximum live cargo observed across voyage checkpoints");
         water.CommissionExistingArchitectureVehicle(vessel.Id, waterBuild, voyageReceipt);
         water.MoveWater(vessel.Id, ["architecture-water-return"]);
         Check(vessel.NodeId == "architecture-water-start" && water.IsArchitectureBuildCommissioned(vessel.Id, waterBuild),
