@@ -36,7 +36,7 @@ public sealed class VehicleTestDriveTraversal
             throw new InvalidOperationException($"Course domain {course.Domain} cannot test {assembly.Domain} assembly.");
         // Validate the complete static route before changing the vehicle's lifecycle state.
         // Invalid course setup must not strand a scenario vehicle in commissioning-required state.
-        _ = simulation.Tracks.ResolveRoute(vehicle.NodeId, segments);
+        _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
         simulation.RegisterBuiltVehicle(vehicleId);
         _simulation = simulation;
         _vehicle = vehicle;
