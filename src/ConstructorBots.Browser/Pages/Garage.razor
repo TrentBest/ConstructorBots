@@ -5,7 +5,7 @@
 
 <main class="yard-shell garage-shell">
     <header class="yard-header">
-        <a class="brand" href="/" aria-label="Return to Fabrication Yard">
+        <a class="brand" href="./" aria-label="Return to Fabrication Yard">
             <span class="brand-mark">CB</span>
             <span>CONSTRUCTOR<span class="brand-muted">BOTS</span><small>EXECUTION / MODULAR GARAGE</small></span>
         </a>
@@ -34,7 +34,7 @@
             @if (!State.HasBuild)
             {
                 <label class="garage-field">MOBILITY PACKAGE
-                    <select @bind="MobilityPart">
+                    <select data-testid="garage-mobility" @bind="MobilityPart">
                         @foreach (var option in PlayerGarageSession.MobilityOptions)
                         {
                             <option value="@option.Id">@option.Label — @option.Specification</option>
@@ -42,7 +42,7 @@
                     </select>
                 </label>
                 <label class="garage-field">POWERTRAIN
-                    <select @bind="PowertrainPart">
+                    <select data-testid="garage-powertrain" @bind="PowertrainPart">
                         @foreach (var option in PlayerGarageSession.PowertrainOptions)
                         {
                             <option value="@option.Id">@option.Label — @option.Specification</option>
@@ -50,14 +50,14 @@
                     </select>
                 </label>
                 <p class="panel-copy">The Utility motor is deliberately under the proving-course propulsion threshold. A rejected build remains unregistered so you can choose another configuration without stranding a vehicle.</p>
-                <button class="command-button primary wide" @onclick="BuildVehicle">CALCULATE RESULTANT / BUILD VEHICLE</button>
+                <button class="command-button primary wide" data-testid="garage-build" @onclick="BuildVehicle">CALCULATE RESULTANT / BUILD VEHICLE</button>
             }
             else
             {
                 <div class="garage-lock">BUILD SEALED / @State.VehicleId</div>
                 <p class="panel-copy">This session's build is immutable. Change a part by resetting the volatile garage session and creating a new vehicle.</p>
             }
-            <div class="feedback-strip @(State.Status.Contains("REJECTED", StringComparison.Ordinal) ? "feedback-error" : "feedback-success")" role="status" aria-live="polite">
+            <div class="feedback-strip @(State.Status.Contains("REJECTED", StringComparison.Ordinal) ? "feedback-error" : "feedback-success")" role="status" aria-live="polite" data-testid="garage-status">
                 <strong>@State.Status</strong>
                 <span>@State.Message</span>
             </div>
@@ -69,11 +69,11 @@
                 <span class="panel-index">SIMULATION DATA</span>
             </div>
             <div class="garage-readouts">
-                <div><span>CHASSIS</span><strong>@(State.ChassisId ?? "NOT BUILT")</strong></div>
-                <div><span>DRY MASS</span><strong>@State.DryMass</strong></div>
+                <div><span>CHASSIS</span><strong data-testid="garage-chassis">@(State.ChassisId ?? "NOT BUILT")</strong></div>
+                <div><span>DRY MASS</span><strong data-testid="garage-dry-mass">@State.DryMass</strong></div>
                 <div><span>PAYLOAD CAPACITY</span><strong>@State.PayloadCapacity</strong></div>
                 <div><span>MAX GROSS MASS</span><strong>@State.MaximumGrossMass</strong></div>
-                <div><span>PROPULSION</span><strong>@State.Propulsion</strong></div>
+                <div><span>PROPULSION</span><strong data-testid="garage-propulsion">@State.Propulsion</strong></div>
                 <div><span>MOBILITY INTERFACE</span><strong>@State.Mobility</strong></div>
             </div>
             <p class="command-footnote">Resultant values are calculated by VehicleAssembly from the selected chassis and typed part definitions. They are game-simulation attributes, not physical performance certification.</p>
@@ -92,13 +92,13 @@
                 <div class="proving-node @(State.CompletedCheckpoints >= 2 ? "visited" : "")"><span>03</span><strong>MINE</strong><small>FINISH</small></div>
             </div>
             <div class="garage-readouts">
-                <div><span>CHECKPOINTS</span><strong>@State.CompletedCheckpoints / @State.RequiredCheckpoints</strong></div>
-                <div><span>VEHICLE POSITION</span><strong>@State.CurrentNode</strong></div>
+                <div><span>CHECKPOINTS</span><strong data-testid="garage-checkpoints">@State.CompletedCheckpoints / @State.RequiredCheckpoints</strong></div>
+                <div><span>VEHICLE POSITION</span><strong data-testid="garage-position">@State.CurrentNode</strong></div>
                 <div><span>ENERGY</span><strong>@State.Energy / 30</strong></div>
-                <div><span>COMMISSIONING</span><strong>@(State.IsCommissioned ? "RECEIPT CONSUMED" : "LOCKED")</strong></div>
+                <div><span>COMMISSIONING</span><strong data-testid="garage-commissioning">@(State.IsCommissioned ? "RECEIPT CONSUMED" : "LOCKED")</strong></div>
             </div>
-            <button class="command-button primary wide" disabled="@(!State.CanAdvanceProving)" @onclick="AdvanceProving">ADVANCE NEXT CHECKPOINT →</button>
-            <button class="command-button wide" disabled="@(!State.CanRecallToYard)" @onclick="RecallToYard">RECALL VIA OPERATIONAL ROUTE</button>
+            <button class="command-button primary wide" data-testid="garage-prove" disabled="@(!State.CanAdvanceProving)" @onclick="AdvanceProving">ADVANCE NEXT CHECKPOINT →</button>
+            <button class="command-button wide" data-testid="garage-recall" disabled="@(!State.CanRecallToYard)" @onclick="RecallToYard">RECALL VIA OPERATIONAL ROUTE</button>
             <p class="command-footnote">Only the traversal can issue the receipt. The Simulation consumes it once, bound to this vehicle, exact build fingerprint, and world. Dispatch uses ordinary movement after commissioning.</p>
         </section>
 
@@ -108,7 +108,7 @@
                 <span class="panel-index">HONEST SCOPE</span>
             </div>
             <p class="panel-copy">This is a playable ground-vehicle garage and proving loop. Air and Water now have separate headless route/movement simulation contracts, but no visitor-operated aircraft or vessel garage is exposed here. Flightworthiness, seaworthiness, aerodynamics, hydrodynamics, and Physics certification are not claimed.</p>
-            <a class="command-button" href="/">CONTINUE TO CONSTRUCTION & LOGISTICS</a>
+            <a class="command-button" href="./">CONTINUE TO CONSTRUCTION & LOGISTICS</a>
         </section>
     </section>
 
