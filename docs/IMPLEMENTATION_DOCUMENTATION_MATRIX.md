@@ -1,3 +1,13 @@
+## Player-operated modular garage — implementation candidate
+
+| Capability | Implementation authority | Browser surface | Evidence/status | Boundary |
+|---|---|---|---|---|
+| Ground hauler build → resultant → proving → commissioning → operational movement | `VehicleAssembly`, `Simulation.RegisterPlayerBuiltVehicle`, `VehicleTestDriveTraversal`, `Simulation.AddCommissionedVehicle`; `PlayerGarageSession` adapts these contracts | Blazor `/garage`; linked from Fabrication Yard | Deterministic experience assertions and Chromium smoke coverage added; exact-head Simulation and Pages workflows pending | Ground-only, fixed two-checkpoint local course, volatile session. Air/Water remain headless. Not Physics certification or a persistent general-purpose garage. |
+
+Authoritative details: [Player Garage Vertical Slice](PLAYER_GARAGE_VERTICAL_SLICE.md). Do not promote this row to Verified until the exact same development head passes Simulation and Pages acceptance.
+
+---
+
 ## Air/Water simulation increment — movement and failure atomicity verified
 
 Implementation source commit: `0703f62aa9ef689db9312103c8fd550c69066606` on `development`.
