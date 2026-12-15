@@ -39,6 +39,8 @@ public sealed class VehicleTestDriveTraversal
         // Validate the complete static route before changing the vehicle's lifecycle state.
         // Invalid course setup must not strand a scenario vehicle in commissioning-required state.
         _ = simulation.Tracks.ResolveRouteTopology(vehicle.NodeId, segments);
+        if (assembly.Propulsion < course.MinimumPropulsion)
+            throw new InvalidOperationException($"Assembly propulsion {assembly.Propulsion} is below course {course.Id} minimum {course.MinimumPropulsion}; the vehicle was not enrolled.");
         simulation.BindVehicleCommissioningBuild(vehicleId, "assembly", VehicleBuildFingerprint.Compute(assembly));
         _simulation = simulation;
         _vehicle = vehicle;
