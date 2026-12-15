@@ -1,17 +1,3 @@
-## Air/Water simulation increment — source-checked candidate (exact-head CI pending)
-
-Implementation source commit: `0703f62aa9ef689db9312103c8fd550c69066606` on `development`.
-
-The simulation now owns separate `AirRoutes` and `WaterRoutes` directed networks and separate `MoveAir` / `MoveWater` operations. New aircraft and vessels enter the commissioning-required lifecycle. Both `VehicleTestDriveTraversal` (assembly resultant) and `VehicleArchitectureCommissioningTraversal` (architecture resultant) resolve the matching domain topology and use its movement operation; neither routes Air or Water through ground `TrackSegment` movement.
-
-The operations apply deterministic route energy costs and waypoint progression, preserve distinct event traces, and reject operational movement until the matching exact-build commissioning receipt is consumed. The assembly and architecture fingerprints, receipt types, and commissioning authorities remain separate.
-
-Regression assertions cover Air and Water for both build abstractions, including pre-commission dispatch rejection and successful movement after commissioning. These assertions are source-checked but are **not yet Verified**: exact-head .NET 10 Simulation and Pages CI is pending.
-
-**Boundary:** this is deterministic game simulation acceptance, not aerodynamics, hydrodynamics, flightworthiness, seaworthiness, or Physics certification. The browser Fabrication Yard does not yet expose a player-operated Air/Water garage or proving station. Keep those capabilities out of the playable visitor journey until browser integration and acceptance exist. StoryBuilder retains narrative authority in [issue #47](https://github.com/TrentBest/StoryBuilder/issues/47).
-
----
-
 ## Latest exact-head verification — 2026-12-15 (mine-road architecture admission)
 
 At exact development source `0d62f756dd751fb03de434584738304ad1994a47`, Simulation workflow [#639](https://github.com/TrentBest/ConstructorBots/actions/runs/49443218572) passed the .NET 10 build and deterministic domain assertion harness on Windows 2025, Ubuntu 24.04, and macOS 15. The new regression proves a vehicle with only the generic commissioned flag cannot be assigned to mine-road service when its exact registered architecture build lacks the architecture commissioning receipt. The fixture now includes its required pallet transfer facility; the production guard was not relaxed.

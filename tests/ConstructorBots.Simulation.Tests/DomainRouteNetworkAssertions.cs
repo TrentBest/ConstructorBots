@@ -67,6 +67,7 @@ internal static class DomainRouteNetworkAssertions
             || !water.FindRoute("water-origin", "water-origin").SequenceEqual(Array.Empty<string>()))
             throw new InvalidOperationException("FAIL: same-waypoint route queries must be deterministic empty routes.");
         VerifyAssemblyAirWaterCommissioning();
+        VerifyAirWaterMovementFailureAtomicity();
     }
 
 
@@ -123,6 +124,50 @@ internal static class DomainRouteNetworkAssertions
         if (vessel.NodeId != "assembly-water-start" || vessel.Energy != 24
             || !waterSimulation.Events.Any(item => item.StartsWith("vehicle.water-moved:", StringComparison.Ordinal)))
             throw new InvalidOperationException("FAIL: commissioned vessels must use authoritative water movement and its domain energy ledger.");
+    }
+
+
+    private static void VerifyAirWaterMovementFailureAtomicity()
+    {
+        var air = new Simulation();
+        air.AirRoutes.AddWaypoint(new AirWaypoint("atomic-air-start", 0, 0, 10));
+        air.AirRoutes.AddWaypoint(new AirWaypoint("atomic-air-finish", 5, 0, 12));
+        air.AirRoutes.Add(new AirCorridor("atomic-air-out", "atomic-air-start", "atomic-air-finish", 5, 8, 15));
+        air.AirRoutes.Add(new AirCorridor("atomic-air-return", "atomic-air-finish", "atomic-air-start", 5, 8, 15));
+        var aircraft = new Vehicle("atomic-aircraft", VehicleRole.General, "atomic-air-start", 3, 10);
+        aircraft.Cargo.Add(ResourceKind.RawOre, 2);
+        air.AddAirVehicle(aircraft);
+        var airEvents = air.Events.Count;
+        Throws<InvalidOperationException>(() => air.MoveAir(aircraft.Id, ["atomic-air-out"]),
+            "insufficient air propulsion energy rejects the entire route");
+        if (aircraft.NodeId != "atomic-air-start" || aircraft.Energy != 3
+            || aircraft.CargoCount != 2 || air.Events.Count != airEvents)
+            throw new InvalidOperationException("FAIL: rejected air movement must preserve position, energy, cargo, and event history.");
+        Throws<InvalidOperationException>(() => air.MoveAir(aircraft.Id, ["atomic-air-return"]),
+            "a discontinuous air route rejects before movement");
+        if (aircraft.NodeId != "atomic-air-start" || aircraft.Energy != 3
+            || aircraft.CargoCount != 2 || air.Events.Count != airEvents)
+            throw new InvalidOperationException("FAIL: invalid air topology must preserve position, energy, cargo, and event history.");
+
+        var water = new Simulation();
+        water.WaterRoutes.AddWaypoint(new WaterWaypoint("atomic-water-start", 0, 0, 8));
+        water.WaterRoutes.AddWaypoint(new WaterWaypoint("atomic-water-finish", 5, 0, 6));
+        water.WaterRoutes.Add(new WaterwaySegment("atomic-water-out", "atomic-water-start", "atomic-water-finish", 5, 5));
+        water.WaterRoutes.Add(new WaterwaySegment("atomic-water-return", "atomic-water-finish", "atomic-water-start", 5, 5));
+        var vessel = new Vehicle("atomic-vessel", VehicleRole.General, "atomic-water-start", 3, 10);
+        vessel.Cargo.Add(ResourceKind.RawOre, 2);
+        water.AddWaterVehicle(vessel);
+        var waterEvents = water.Events.Count;
+        Throws<InvalidOperationException>(() => water.MoveWater(vessel.Id, ["atomic-water-out"]),
+            "insufficient water propulsion energy rejects the entire route");
+        if (vessel.NodeId != "atomic-water-start" || vessel.Energy != 3
+            || vessel.CargoCount != 2 || water.Events.Count != waterEvents)
+            throw new InvalidOperationException("FAIL: rejected water movement must preserve position, energy, cargo, and event history.");
+        Throws<InvalidOperationException>(() => water.MoveWater(vessel.Id, ["atomic-water-return"]),
+            "a discontinuous water route rejects before movement");
+        if (vessel.NodeId != "atomic-water-start" || vessel.Energy != 3
+            || vessel.CargoCount != 2 || water.Events.Count != waterEvents)
+            throw new InvalidOperationException("FAIL: invalid water topology must preserve position, energy, cargo, and event history.");
     }
 
     private static void Throws<TException>(Action action, string description) where TException : Exception
