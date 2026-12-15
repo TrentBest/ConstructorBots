@@ -25,8 +25,8 @@ public sealed partial class Simulation
         if (!_vehicles.TryAdd(vehicle.Id, vehicle))
             throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
         _airVehicleIds.Add(vehicle.Id);
-        _scenarioVehicleIds.Add(vehicle.Id);
-        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}:domain=Air");
+        _commissioningRequiredVehicleIds.Add(vehicle.Id);
+        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}:domain=Air:commissioning-required");
     }
 
     /// <summary>Registers a scenario vessel at an existing water waypoint.</summary>
@@ -38,8 +38,8 @@ public sealed partial class Simulation
         if (!_vehicles.TryAdd(vehicle.Id, vehicle))
             throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
         _waterVehicleIds.Add(vehicle.Id);
-        _scenarioVehicleIds.Add(vehicle.Id);
-        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}:domain=Water");
+        _commissioningRequiredVehicleIds.Add(vehicle.Id);
+        _events.Add($"vehicle.added:{vehicle.Id}:{vehicle.Role}:{vehicle.Tools}:domain=Water:commissioning-required");
     }
 
     /// <summary>Registers factory-manufactured aircraft as requiring receipt-backed commissioning.</summary>
