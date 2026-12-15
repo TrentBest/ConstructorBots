@@ -122,6 +122,9 @@ internal static class VehicleAssemblyAssertions
 
         var traversal = new VehicleTestDriveTraversal(provingGround, provingVehicle.Id, assembly, course,
             ["course-leg-1", "course-leg-2", "course-leg-3"]);
+        Throws(() => new VehicleTestDriveTraversal(provingGround, provingVehicle.Id, changedAssembly, course,
+            ["course-leg-1", "course-leg-2", "course-leg-3"]),
+            "an enrolled assembly vehicle cannot substitute a different build fingerprint");
         Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint()
             && traversal.AdvanceNextCheckpoint()
             && traversal.Status == VehicleTestDriveSessionStatus.Completed
