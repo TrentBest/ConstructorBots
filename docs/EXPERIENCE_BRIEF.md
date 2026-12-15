@@ -1,3 +1,11 @@
+## Playable modular garage — implementation candidate
+
+The browser experience now has a separate `/garage` route for a bounded, player-operated ground hauler build/prove/commission/recall loop. The visitor chooses typed mobility and powertrain parts, inspects the calculated assembly resultant, and advances the exact vehicle through two ordered Simulation checkpoints. A low-propulsion choice fails before registration; a passing traversal consumes its one-shot receipt before ordinary movement is enabled.
+
+See [Player Garage Vertical Slice](PLAYER_GARAGE_VERTICAL_SLICE.md). The candidate is implemented on `development`; exact-head CI and Chromium acceptance are pending. Keep the current Fabrication Yard logistics loop as the construction centerpiece and present this garage as a linked playable bay. Air/Water are headless simulation capabilities only, not visitor-playable aircraft or vessel stations. StoryBuilder owns narrative and destination placement; ConstructorBots owns these mechanics and browser implementation.
+
+---
+
 ## Air/Water simulation increment — movement verified; expanded failure-atomicity tests pending
 
 Implementation source commit: `0703f62aa9ef689db9312103c8fd550c69066606` on `development`.
