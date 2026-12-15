@@ -28,7 +28,7 @@ internal static class DomainRouteNetworkAssertions
             "wrong-domain-air-corridor", "air-origin", "air-mid", 1, 8, 15, VehicleDomain.Water)),
             "water-domain corridors cannot enter the air topology");
         Throws<InvalidOperationException>(() => air.Add(new AirCorridor(
-            "duplicate-air-corridor", "air-origin", "air-mid", 1, 8, 15)),
+            "air-climb", "air-origin", "air-mid", 1, 8, 15)),
             "duplicate air corridor identifiers are rejected");
         Throws<InvalidOperationException>(() => air.AddWaypoint(new AirWaypoint("air-origin", 1, 1, 10)),
             "duplicate air waypoint identifiers are rejected");
@@ -57,6 +57,9 @@ internal static class DomainRouteNetworkAssertions
         Throws<InvalidOperationException>(() => water.Add(new WaterwaySegment(
             "shallow-waterway", "water-origin", "water-channel", 1, 7)),
             "waterways cannot exceed an endpoint's available depth");
+        Throws<InvalidOperationException>(() => water.Add(new WaterwaySegment(
+            "water-channel-east", "water-origin", "water-channel", 1, 5)),
+            "duplicate waterway identifiers are rejected");
         Throws<InvalidOperationException>(() => water.AddWaypoint(new WaterWaypoint("water-origin", 1, 1, 8)),
             "duplicate water waypoint identifiers are rejected");
 
