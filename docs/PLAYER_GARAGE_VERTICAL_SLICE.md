@@ -1,6 +1,6 @@
 # Player-operated modular garage vertical slice
 
-**Status: implemented on `development`; exact-head Simulation and Pages verification pending.**  
+**Status: implemented and exact-head verified on `development` at `1f15f634d2fb67594f5452e4c014835d582e8703`.**  
 **Scope: ground-only player garage.** Air and Water remain headless simulation domains; this page does not expose flight or vessel proving.
 
 ## What the visitor can do
@@ -22,7 +22,7 @@ The page is a bounded, deterministic, browser-local ground proving course. It is
 
 - Experience assertions: `tests/ConstructorBots.Simulation.Tests/PlayerGarageSessionAssertions.cs`.
 - Browser acceptance: `site/smoke-tests/fabrication-yard-smoke.cjs` checks underpowered rejection, valid assembly/resultant values, checkpoint-by-checkpoint proving, receipt-backed commissioning, and post-commissioning operational movement.
-- The exact-head workflows must pass before this slice is described as verified. A successful Pages build/artifact is not a public deployment; the deployment gate remains skipped on `development`.
+- Exact-head Simulation [#49470223133](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223133) passed on Ubuntu 24.04, Windows 2025, and macOS 15. Pages [#49470223482](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482) passed static validation, source-derived scenario projection, WebAssembly packaging, live Chromium acceptance of the Fabrication Yard and `/fabrication-yard/garage`, and artifact upload [16847528603](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482/artifacts/16847528603) (20,889,666 bytes; SHA-256 `2c4da4be699690a20e7272d3c2853d7ecc99559221a5f2487b8baa955334ccac). The deployment gate was skipped on `development`; this is a verified artifact, not a public deployment.
 
 ## Next playable-demo work
 
