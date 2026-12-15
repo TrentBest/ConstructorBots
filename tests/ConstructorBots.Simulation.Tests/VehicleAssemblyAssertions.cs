@@ -214,6 +214,34 @@ internal static class VehicleAssemblyAssertions
         Throws(() => liveLoadGround.Move(liveLoadVehicle.Id, ["live-load-leg-2"]),
             "a failed assembly proving traversal cannot promote the vehicle into operational movement");
 
+        var liveLoadPassGround = new Simulation();
+        liveLoadPassGround.Tracks.AddNode(new TrackNode("live-pass-start", 0, 0));
+        liveLoadPassGround.Tracks.AddNode(new TrackNode("live-pass-middle", 1, 0));
+        liveLoadPassGround.Tracks.AddNode(new TrackNode("live-pass-finish", 2, 0));
+        liveLoadPassGround.Tracks.Add(new TrackSegment("live-pass-leg-1", "live-pass-start", "live-pass-middle", 1));
+        liveLoadPassGround.Tracks.Add(new TrackSegment("live-pass-leg-2", "live-pass-middle", "live-pass-finish", 1));
+        var liveLoadPassVehicle = new Vehicle("live-pass-kart", VehicleRole.General, "live-pass-start", 10, 10);
+        liveLoadPassVehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        liveLoadPassGround.AddVehicle(liveLoadPassVehicle);
+        var liveLoadPassTraversal = new VehicleTestDriveTraversal(liveLoadPassGround,
+            liveLoadPassVehicle.Id, assembly, new VehicleTestDriveCourse(
+                "live-pass-course", VehicleDomain.Ground, 2, 15, 8),
+            ["live-pass-leg-1", "live-pass-leg-2"]);
+        Check(liveLoadPassTraversal.AdvanceNextCheckpoint(),
+            "assembly proving accepts an in-envelope initial live load");
+        liveLoadPassVehicle.Cargo.Add(ResourceKind.RawOre, 3);
+        Check(liveLoadPassTraversal.AdvanceNextCheckpoint()
+            && liveLoadPassTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            "assembly proving accepts a changed live load that remains inside the course envelope");
+        var liveLoadPassReceipt = liveLoadPassTraversal.IssueReceipt();
+        Check(liveLoadPassReceipt.MaximumObservedLoad == 7
+            && liveLoadPassReceipt.BuildFingerprint == VehicleBuildFingerprint.Compute(assembly),
+            "assembly receipt records the maximum live load observed across checkpoints and the exact build");
+        liveLoadPassGround.CommissionExistingVehicle(liveLoadPassVehicle.Id, assembly, liveLoadPassReceipt);
+        liveLoadPassGround.Move(liveLoadPassVehicle.Id, ["live-pass-leg-2"]);
+        Check(liveLoadPassVehicle.NodeId == "live-pass-middle",
+            "a passing live-load assembly receipt admits the exact build to operational movement");
+
         var invalidCourseGround = new Simulation();
         invalidCourseGround.Tracks.AddNode(new TrackNode("invalid-course-start", 0, 0));
         invalidCourseGround.Tracks.AddNode(new TrackNode("invalid-course-finish", 1, 0));
