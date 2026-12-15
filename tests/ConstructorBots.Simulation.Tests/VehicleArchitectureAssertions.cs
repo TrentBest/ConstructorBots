@@ -79,6 +79,7 @@ internal static class VehicleArchitectureAssertions
 
         VerifyArchitectureAirWaterCommissioning();
         VerifyArchitectureLiveLoadFailure(build);
+        VerifyArchitectureLiveLoadSuccess(build);
 
         var multiLeg = new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4,
             TravelEnvironment.Road | TravelEnvironment.OffRoad);
@@ -301,6 +302,41 @@ internal static class VehicleArchitectureAssertions
             "a failed architecture proving traversal cannot mark its exact build commissioned");
         Throws(() => simulation.Move(vehicle.Id, ["architecture-live-leg-2"]),
             "a failed architecture proving traversal cannot promote the vehicle into operational movement");
+    }
+
+    private static void VerifyArchitectureLiveLoadSuccess(VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("architecture-live-pass-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-live-pass-middle", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-live-pass-finish", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("architecture-live-pass-leg-1",
+            "architecture-live-pass-start", "architecture-live-pass-middle", 1));
+        simulation.Tracks.Add(new TrackSegment("architecture-live-pass-leg-2",
+            "architecture-live-pass-middle", "architecture-live-pass-finish", 1));
+        var vehicle = new Vehicle("architecture-live-pass", VehicleRole.General,
+            "architecture-live-pass-start", 10, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        simulation.AddVehicle(vehicle);
+        var course = new VehicleTestDriveCourse("architecture-live-pass-course",
+            VehicleDomain.Ground, 2, build.Propulsion, 5);
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id,
+            build, course, ["architecture-live-pass-leg-1", "architecture-live-pass-leg-2"]);
+        Check(traversal.AdvanceNextCheckpoint(),
+            "architecture proving accepts an in-envelope initial live load");
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        Check(traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Completed,
+            "architecture proving accepts a changed live load that remains inside the course envelope");
+        var receipt = traversal.IssueReceipt();
+        Check(receipt.MaximumObservedLoad == 4
+            && receipt.BuildFingerprint == VehicleArchitectureFingerprint.Compute(build),
+            "architecture receipt captures maximum live load and exact architecture fingerprint");
+        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
+        simulation.Move(vehicle.Id, ["architecture-live-pass-leg-2"]);
+        Check(vehicle.NodeId == "architecture-live-pass-middle"
+            && simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
+            "a passing live-load architecture receipt admits only its exact build to operational movement");
     }
 
     private static void VerifyArchitectureAirWaterCommissioning()
