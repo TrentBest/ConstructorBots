@@ -208,10 +208,6 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>
-    /// Adds a vehicle created from an assembly only when a matching passing receipt is supplied.
-    /// Receipt consumption occurs only after normal vehicle registration succeeds.
-    /// </summary>
     /// <summary>Completes commissioning for the exact vehicle that traversed its proving course.</summary>
     public void CommissionExistingVehicle(string vehicleId, VehicleAssemblyResultant assembly, VehicleCommissioningReceipt receipt)
     {
@@ -248,23 +244,21 @@ public sealed partial class Simulation
             throw new InvalidOperationException("Commissioning receipt does not match this exact vehicle assembly and lifecycle.");
     }
 
-    public void AddCommissionedVehicle(
-        Vehicle vehicle,
-        VehicleAssemblyResultant assembly,
-        VehicleCommissioningReceipt receipt)
+    /// <summary>
+    /// Legacy compatibility entry point for an already registered, enrolled vehicle.
+    /// The supplied object must be the exact instance that completed the proving traversal;
+    /// this method never inserts or substitutes a vehicle.
+    /// </summary>
+    [Obsolete("Register the vehicle before proving, then call CommissionExistingVehicle.")]
+    public void AddCommissionedVehicle(Vehicle vehicle, VehicleAssemblyResultant assembly, VehicleCommissioningReceipt receipt)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
         ArgumentNullException.ThrowIfNull(assembly);
         ArgumentNullException.ThrowIfNull(receipt);
         lock (_vehicleCommissioningSync)
         {
-            ValidateCommissioningReceipt(vehicle, assembly, receipt);
-            if (_consumedVehicleCommissioningReceipts.Contains(receipt.ReceiptId))
-                throw new InvalidOperationException("Commissioning receipt has already been consumed.");
-            AddVehicle(vehicle);
-            _consumedVehicleCommissioningReceipts.Add(receipt.ReceiptId);
-            vehicle.IsCommissioned = true;
-            _events.Add($"vehicle.commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
+            if (!_vehicles.TryGetValue(vehicle.Id, out var enrolled) || !ReferenceEquals(enrolled, vehicle))
+                throw new InvalidOperationException("A commissioned vehicle must be the exact registered instance that completed its proving traversal; register it before proving and use CommissionExistingVehicle.");
+            CommissionExistingVehicle(vehicle.Id, assembly, receipt);
         }
-    }
-}
+    }}

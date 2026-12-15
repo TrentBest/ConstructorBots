@@ -125,7 +125,7 @@ internal static class VehicleAssemblyAssertions
             && traversalReceipt.CompletedCheckpoints == 3
             && traversalReceipt.VehicleId == provingVehicle.Id,
             "a simulation-traversed course issues a receipt bound to the exact assembly and vehicle");
-        provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt);
+        provingGround.AddCommissionedVehicle(provingVehicle, assembly, traversalReceipt);
         Check(provingVehicle.IsCommissioned
             && provingGround.Events.Any(item => item.StartsWith("vehicle.commissioned:proving-kart:", StringComparison.Ordinal)),
             "the exact vehicle that traversed the course enters commissioned state in place");
