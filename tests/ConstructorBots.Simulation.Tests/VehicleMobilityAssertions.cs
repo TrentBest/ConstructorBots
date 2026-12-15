@@ -152,6 +152,44 @@ internal static class VehicleMobilityAssertions
             || walkerGame.Vehicles["walker-constructor"].NodeId != "walker-mine")
             throw new InvalidOperationException("FAIL: a commissioned architecture build must complete a mine delivery and return to its mine endpoint.");
 
+        // A generic commissioned flag from a different build contract must not bypass
+        // the exact architecture registered for mine-road service.
+        walkerRoads.ReleaseVehicle("walker-lane");
+        walkerRoads.RegisterVehicleProfile("walker-spare",
+            new RoadVehicleProfile(walkerBuild.DryMass, 1,
+                new VehicleMobilityProfile(MobilityInterfaceKind.Walking, MobilityInterfaceSize.Medium)),
+            walkerBuild);
+        var unrelatedAssembly = new VehicleAssemblyResultant("walker-spare-assembly",
+            VehicleChassisKind.UtilityTruck, VehicleDomain.Ground, Array.Empty<string>(),
+            walkerBuild.DryMass, walkerBuild.PayloadCapacity, walkerBuild.MaximumGrossMass,
+            walkerBuild.Propulsion, Array.Empty<VehicleMobilityProfile>());
+        var unrelatedTraversal = new VehicleTestDriveTraversal(walkerGame, "walker-spare",
+            unrelatedAssembly,
+            new VehicleTestDriveCourse("walker-spare-assembly-course", VehicleDomain.Ground, 2,
+                unrelatedAssembly.Propulsion, 4),
+            ["walker-proving-segment", "walker-proving-segment"]);
+        if (!unrelatedTraversal.AdvanceNextCheckpoint()
+            || !unrelatedTraversal.AdvanceNextCheckpoint()
+            || unrelatedTraversal.Status != VehicleTestDriveSessionStatus.Completed)
+            throw new InvalidOperationException("FAIL: the unrelated assembly proving fixture must complete before the bypass check.");
+        walkerGame.CommissionExistingVehicle("walker-spare", unrelatedAssembly,
+            unrelatedTraversal.IssueReceipt());
+        if (!walkerGame.Vehicles["walker-spare"].IsCommissioned
+            || walkerGame.IsArchitectureBuildCommissioned("walker-spare", walkerBuild))
+            throw new InvalidOperationException("FAIL: the unrelated assembly receipt must set only generic commissioning, not the registered architecture receipt state.");
+        var genericCommissionedEvents = walkerGame.Events.Count;
+        try
+        {
+            walkerRoads.AssignVehicle("walker-lane", "walker-spare");
+            throw new InvalidOperationException("FAIL: generic commissioning must not bypass the exact architecture registered for mine-road service.");
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("exact registered architecture build", StringComparison.Ordinal))
+        {
+        }
+        if (walkerRoads.Lanes["walker-lane"].AssignedVehicleId is not null
+            || walkerGame.Events.Count != genericCommissionedEvents)
+            throw new InvalidOperationException("FAIL: rejecting generic commissioning as an architecture substitute must preserve lane ownership and events.");
+
         var nonRoadChassis = new VehicleArchitectureResultant("airframe",
             new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air),
             Array.Empty<VehicleMountedModule>(), 4, 4, 10, 5,
