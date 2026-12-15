@@ -1,3 +1,18 @@
+## Failed proving setup and recovery gap — 2026-12-15
+
+A further lifecycle audit identified an unresolved case tracked in [issue #33](https://github.com/TrentBest/ConstructorBots/issues/33).
+
+Both proving paths bind a vehicle to its exact build before evaluating the course's static propulsion minimum:
+
+- Assembly traversal binds the assembly fingerprint before constructing `VehicleTestDriveSession`; the session can immediately enter `Failed` when propulsion is below the course minimum.
+- Architecture traversal binds the architecture fingerprint before initializing its status; insufficient propulsion initializes the traversal as `Failed`.
+
+The vehicle is consequently enrolled as awaiting commissioning against a build that cannot pass the selected course. A different build fingerprint is rejected by the existing binding, and no explicit abort, in-place reconfiguration, disassembly/rebuild, or retirement transition is currently exposed by this lifecycle.
+
+**Required correction:** define safe recovery semantics before implementing a shortcut. Static incompatibility may be rejected before enrollment, or the system may explicitly model quarantine and a supported recovery transition. In either case, an aborted or failed attempt must never grant operational privileges to an uncommissioned build. Preserve exact vehicle/build/world binding, one-shot receipt consumption, and fail-closed admission.
+
+Regression coverage must exercise both `VehicleAssemblyResultant` and `VehicleArchitectureResultant`, including insufficient propulsion, retry with the same build, attempted build substitution, and the chosen recovery/retirement semantics. This is a game-simulation lifecycle issue, not Physics certification.
+
 ## Vehicle proving API authority boundary — 2026-12-15
 
 The vehicle lifecycle currently has two distinct layers that must not be conflated:
