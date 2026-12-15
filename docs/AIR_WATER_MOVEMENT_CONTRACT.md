@@ -38,6 +38,9 @@ The verified baseline covers pre-commission dispatch rejection, successful domai
 
 ## Next
 
+The next lifecycle acceptance gate is tracked in [issue #35](https://github.com/TrentBest/ConstructorBots/issues/35). Existing traversal code samples live cargo at each checkpoint and evaluates course/build limits; the next tests must prove that behavior under cargo changes between checkpoints, independently exercise each envelope limit, and define the post-failure recovery contract across assembly and architecture resultants. They must also verify that failed enrolled traversals cannot issue receipts or regain operational admission through a generic commissioned flag.
+
+
 - Expand fail-closed regression coverage for out-of-envelope live cargo, interrupted traversal, retry after preflight rejection, and admission across every operational command.
 - Audit every production assignment and dispatch entry point for exact-build commissioning admission.
 - Integrate domain-specific proving into the player-facing garage only after the simulation contract is verified.
