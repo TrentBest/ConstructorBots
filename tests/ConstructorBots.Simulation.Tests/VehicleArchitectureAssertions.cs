@@ -50,6 +50,33 @@ internal static class VehicleArchitectureAssertions
         Check(invalidArchitectureCourseVehicle.NodeId == "architecture-course-finish",
             "rejecting an architecture proving setup must not strand a scenario vehicle in commissioning-required state");
 
+        var underpoweredArchitectureGround = new Simulation();
+        underpoweredArchitectureGround.Tracks.AddNode(new TrackNode("underpowered-architecture-start", 0, 0));
+        underpoweredArchitectureGround.Tracks.AddNode(new TrackNode("underpowered-architecture-finish", 1, 0));
+        underpoweredArchitectureGround.Tracks.Add(new TrackSegment("underpowered-architecture-leg",
+            "underpowered-architecture-start", "underpowered-architecture-finish", 1));
+        var underpoweredArchitectureVehicle = new Vehicle("underpowered-architecture-vehicle", VehicleRole.General,
+            "underpowered-architecture-start", 10, 10);
+        underpoweredArchitectureGround.AddVehicle(underpoweredArchitectureVehicle);
+        Throws(() => new VehicleArchitectureCommissioningTraversal(underpoweredArchitectureGround,
+            underpoweredArchitectureVehicle.Id, build,
+            new VehicleTestDriveCourse("underpowered-architecture-course", VehicleDomain.Ground, 1, 1, 51),
+            ["underpowered-architecture-leg"]),
+            "an underpowered architecture is rejected before the vehicle is enrolled");
+        Check(!underpoweredArchitectureGround.RequiresCommissioning(underpoweredArchitectureVehicle.Id),
+            "rejecting an underpowered architecture leaves the vehicle eligible for a valid proving setup");
+        var architectureRetry = new VehicleArchitectureCommissioningTraversal(underpoweredArchitectureGround,
+            underpoweredArchitectureVehicle.Id, build,
+            new VehicleTestDriveCourse("architecture-retry-course", VehicleDomain.Ground, 1, 1, 50),
+            ["underpowered-architecture-leg"]);
+        Check(architectureRetry.AdvanceNextCheckpoint(),
+            "the same architecture can retry after static incompatibility is rejected before enrollment");
+        Throws(() => new VehicleArchitectureCommissioningTraversal(underpoweredArchitectureGround,
+            underpoweredArchitectureVehicle.Id, build with { Propulsion = build.Propulsion + 1 },
+            new VehicleTestDriveCourse("architecture-substitution-course", VehicleDomain.Ground, 1, 1, 50),
+            ["underpowered-architecture-leg"]),
+            "an enrolled architecture vehicle cannot substitute a different build fingerprint");
+
         var multiLeg = new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4,
             TravelEnvironment.Road | TravelEnvironment.OffRoad);
         var flying = new VehicleLocomotionProfile(LocomotionMode.Flight, 2, TravelEnvironment.Air);
