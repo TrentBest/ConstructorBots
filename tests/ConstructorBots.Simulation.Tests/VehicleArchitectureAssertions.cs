@@ -424,6 +424,95 @@ internal static class VehicleArchitectureAssertions
         water.MoveWater(vessel.Id, ["architecture-water-return"]);
         Check(vessel.NodeId == "architecture-water-start" && water.IsArchitectureBuildCommissioned(vessel.Id, waterBuild),
             "water architecture receipt consumption admits only the exact commissioned build to operational water movement");
+
+        VerifyArchitectureDomainLiveLoadFailure(VehicleDomain.Air, flightBuild);
+        VerifyArchitectureDomainLiveLoadFailure(VehicleDomain.Water, waterBuild);
+    }
+
+    private static void VerifyArchitectureDomainLiveLoadFailure(
+        VehicleDomain domain, VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        var prefix = $"architecture-{domain.ToString().ToLowerInvariant()}-failure";
+        var start = $"{prefix}-start";
+        var middle = $"{prefix}-middle";
+        var finish = $"{prefix}-finish";
+        var recovery = $"{prefix}-recovery";
+        var firstLeg = $"{prefix}-leg-1";
+        var secondLeg = $"{prefix}-leg-2";
+        var recoveryLeg = $"{prefix}-recovery-leg";
+        var returnLeg = $"{prefix}-return";
+
+        if (domain == VehicleDomain.Air)
+        {
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(start, 0, 0, 20));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(middle, 4, 0, 22));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(finish, 8, 0, 25));
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(recovery, 12, 0, 24));
+            simulation.AirRoutes.Add(new AirCorridor(firstLeg, start, middle, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(secondLeg, middle, finish, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(recoveryLeg, finish, recovery, 5, 15, 30));
+            simulation.AirRoutes.Add(new AirCorridor(returnLeg, recovery, start, 5, 15, 30));
+        }
+        else if (domain == VehicleDomain.Water)
+        {
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(start, 0, 0, 9));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(middle, 4, 0, 8));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(finish, 8, 0, 7));
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(recovery, 12, 0, 8));
+            simulation.WaterRoutes.Add(new WaterwaySegment(firstLeg, start, middle, 4, 6));
+            simulation.WaterRoutes.Add(new WaterwaySegment(secondLeg, middle, finish, 4, 6));
+            simulation.WaterRoutes.Add(new WaterwaySegment(recoveryLeg, finish, recovery, 4, 6));
+            simulation.WaterRoutes.Add(new WaterwaySegment(returnLeg, recovery, start, 4, 6));
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(domain), domain, "This assertion covers only Air and Water.");
+        }
+
+        var vehicle = new Vehicle($"{prefix}-vehicle", VehicleRole.General, start, 40, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        if (domain == VehicleDomain.Air) simulation.AddAirVehicle(vehicle);
+        else simulation.AddWaterVehicle(vehicle);
+
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse($"{prefix}-course", domain, 2, build.Propulsion, 5),
+            [firstLeg, secondLeg]);
+        Check(traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Active,
+            $"{domain} architecture accepts its initial in-envelope live load");
+        vehicle.Cargo.Add(ResourceKind.RawOre, 4);
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 2
+            && vehicle.CargoCount == 6
+            && vehicle.NodeId == finish,
+            $"{domain} architecture fails after observing a live load above the course limit");
+        Throws(() => traversal.IssueReceipt(),
+            $"failed {domain} architecture proving cannot issue a receipt");
+        Throws(() =>
+        {
+            if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [recoveryLeg]);
+            else simulation.MoveWater(vehicle.Id, [recoveryLeg]);
+        }, $"failed {domain} architecture proving cannot authorize operational movement");
+        Throws(() => traversal.AdvanceNextCheckpoint(),
+            $"failed {domain} architecture proving remains terminal");
+
+        vehicle.Cargo.Remove(ResourceKind.RawOre, 4);
+        var recoveredTraversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse($"{prefix}-recovery-course", domain, 1, build.Propulsion, 5),
+            [recoveryLeg]);
+        Check(recoveredTraversal.AdvanceNextCheckpoint()
+            && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            $"a fresh {domain} architecture traversal can pass after the load is restored");
+        var receipt = recoveredTraversal.IssueReceipt();
+        simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
+        Check(simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
+            $"only fresh passing {domain} evidence commissions the exact architecture build");
+        if (domain == VehicleDomain.Air) simulation.MoveAir(vehicle.Id, [returnLeg]);
+        else simulation.MoveWater(vehicle.Id, [returnLeg]);
+        Check(vehicle.NodeId == start,
+            $"the recovered {domain} vehicle can move operationally only after consuming its fresh receipt");
     }
 
     private static void Check(bool condition, string message)
