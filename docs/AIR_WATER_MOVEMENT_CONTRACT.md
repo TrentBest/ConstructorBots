@@ -9,7 +9,7 @@ ConstructorBots now has separate, directed Air and Water movement domains:
 - `Simulation.MoveAir` and `Simulation.MoveWater` execute domain-specific movement with deterministic energy cost, destination progression, and separate event traces.
 - `VehicleTestDriveTraversal` and `VehicleArchitectureCommissioningTraversal` retain separate assembly-resultant and architecture-resultant contracts while selecting the correct domain movement path.
 
-The implementation candidate is source-checked at `0703f62aa9ef689db9312103c8fd550c69066606`; exact-head CI is pending.
+The movement implementation at `0703f62aa9ef689db9312103c8fd550c69066606` is verified: Simulation [#49469051749](https://github.com/TrentBest/ConstructorBots/actions/runs/49469051749) passed on macOS 15, Windows 2025, and Ubuntu 24.04; Pages [#49469052127](https://github.com/TrentBest/ConstructorBots/actions/runs/49469052127) passed source-derived projection, WebAssembly packaging, live Chromium Fabrication Yard acceptance, and artifact upload [16846751514](https://github.com/TrentBest/ConstructorBots/actions/runs/49469052127/artifacts/16846751514). Deployment was skipped on `development`.
 
 ## Why
 
@@ -34,11 +34,11 @@ Regression coverage is in:
 - `tests/ConstructorBots.Simulation.Tests/VehicleArchitectureAssertions.cs` — architecture-resultant Flight and WaterPropulsion commissioning.
 - `tests/ConstructorBots.Simulation.Tests/VehicleMobilityAssertions.cs` — ground-only mobility boundaries remain distinct.
 
-The candidate includes tests for pre-commission dispatch rejection, successful domain proving, receipt consumption, and operational movement after commissioning. Exact-head Simulation and Pages workflows are pending; do not label this candidate Verified until both finish successfully.
+The verified baseline covers pre-commission dispatch rejection, successful domain proving, receipt consumption, and operational movement after commissioning for both build abstractions. Follow-up candidate `1f15f634d2fb67594f5452e4c014835d582e8703` adds insufficient-energy and discontinuous-route failure-atomicity assertions for both domains; Simulation [#49470223133](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223133) and Pages [#49470223482](https://github.com/TrentBest/ConstructorBots/actions/runs/49470223482) are pending.
 
 ## Next
 
-- Expand fail-closed regression coverage for insufficient energy, blocked/invalid routes, and unchanged state/event history on rejected movement.
+- Expand fail-closed regression coverage for out-of-envelope live cargo, interrupted traversal, retry after preflight rejection, and admission across every operational command.
 - Audit every production assignment and dispatch entry point for exact-build commissioning admission.
 - Integrate domain-specific proving into the player-facing garage only after the simulation contract is verified.
 - Keep the Fabrication Yard browser narrative grounded in currently executable behavior.
