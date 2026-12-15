@@ -244,11 +244,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
 
-    const garageResponse = await page.goto("http://127.0.0.1:4173/fabrication-yard/garage/", {
+    const garageResponse = await page.goto("http://127.0.0.1:4173/fabrication-yard/garage/index.html", {
       waitUntil: "domcontentloaded",
       timeout: 30000
     });
-    assert(garageResponse && garageResponse.ok(), "modular garage route did not return HTTP success");
+    assert(garageResponse && garageResponse.ok(), `modular garage route did not return HTTP success (status=${garageResponse?.status()}, url=${garageResponse?.url()})`);
     await page.locator('[data-testid="garage-status"]').waitFor({ state: "visible", timeout: 30000 });
     await page.locator('[data-testid="garage-powertrain"]').selectOption("utility-motor");
     await page.locator('[data-testid="garage-build"]').click();
