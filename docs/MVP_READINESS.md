@@ -1,3 +1,13 @@
+## Latest playable-demo increment — modular garage candidate
+
+A player-operated ground-only modular garage has been added at the Blazor route `/garage`. The visitor selects a typed mobility package and powertrain, sees the `VehicleAssembly` resultant, and advances an exact two-checkpoint ground proving traversal. An underpowered configuration is rejected before vehicle registration. A valid player-built vehicle is registered as commissioning-required, earns a traversal-originated receipt, consumes it once, and then demonstrates ordinary operational movement by returning to the yard.
+
+Implementation: [Player Garage Vertical Slice](PLAYER_GARAGE_VERTICAL_SLICE.md), `src/ConstructorBots.Experience/PlayerGarageSession.cs`, `src/ConstructorBots.Browser/Pages/Garage.razor`, and `Simulation.RegisterPlayerBuiltVehicle`.
+
+**Verification status:** code and deterministic/browser acceptance coverage are committed on `development`; exact-head Simulation and Pages workflows are pending. Do not call this slice verified until both pass. The garage is ground-only and volatile; Air/Water remain headless capabilities, and no Physics certification is implied.
+
+---
+
 # ConstructorBots MVP readiness
 
 **Assessment:** The player-operated Fabrication Yard now runs the authoritative C# Simulation in a .NET 10 Blazor WebAssembly host, with a second project-backed mine lane, shared dual-lane delivery ticks, and a separate live lift-bridge control fixture. The expanded multi-lane and bridge experience was validated by Simulation #381 at C# source `93b77102067a6339b2904d2aead329e2f27b338c` and Pages #644 at exact candidate `94dd669ec41219ee3153a01f3c1a23cbf834b30d` (artifact `16360130140`; deployment skipped). Visitors can dispatch BridgeKit and RawOre orders independently, advance each order, observe the incomplete-manifest hold, advance crane-gated construction, commission the paved mine lane, and deliver ore to the warehouse. This is a bounded authored scenario with volatile browser-local state—not yet a general player-authored RTS world or persistent game session.
