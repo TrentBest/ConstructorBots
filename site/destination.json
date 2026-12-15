@@ -230,7 +230,7 @@
     {
       "claim": "At exact candidate source 16a7c7d627e350c4de3b8ab7089112a3028c3a33, Pages #49497608163 passed source-derived validation, Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested garage route. Artifact 16858795938 uploaded (21,332,263 bytes); canonical deployment gate and deploy job were skipped.",
       "classification": "verified",
-      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49496812364"
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49497608163"
     },
     {
       "claim": "The nested player-operated ground garage supports typed mobility/powertrain selection, calculated assembly resultants, pre-enrollment underpowered rejection, two live proving checkpoints, exact commissioning receipt consumption, and operational recall. Air/Water are not player-operated browser stations.",
@@ -261,6 +261,16 @@
       "claim": "A generic commissioned flag from an unrelated assembly receipt cannot bypass the exact architecture receipt registered for mine-road service; rejected assignment preserves lane ownership and event history.",
       "classification": "verified",
       "source": "tests/ConstructorBots.Simulation.Tests/VehicleMobilityAssertions.cs"
+    },
+    {
+      "claim": "At exact code revision f818e841ef1d62e811e8df72a2f163a0083030a8, Simulation #49498891354 passed the .NET 10 build and deterministic assertions on Ubuntu 24.04, Windows 2025, and macOS 15. Regression evidence verifies rejected static Air/Water setup leaves no stale enrollment (a different valid build fingerprint can enroll), failed traversal retains its original build binding, forged matching-looking receipts are rejected without state/event mutation, and completed traversals cannot issue duplicate receipts.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49498891354"
+    },
+    {
+      "claim": "At exact candidate source f818e841ef1d62e811e8df72a2f163a0083030a8, Pages #49498892031 passed source-derived validation, .NET 10 WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested ground garage. Artifact 16859272579 uploaded (21,329,053 bytes); canonical deployment gate and deploy job were skipped.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49498892031"
     }
   ],
   "interactionMode": "domain-specific-instrument",
