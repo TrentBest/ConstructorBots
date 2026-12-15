@@ -95,7 +95,7 @@ public sealed class PlayerGarageSession
             var vehicle = new Vehicle(
                 "player-yard-hauler", VehicleRole.Transfer, "garage",
                 batteryCapacity: 30, cargoCapacity: assembly.PayloadCapacity,
-                VehicleTool.CargoHandling);
+                tools: VehicleTool.CargoHandling);
             _simulation.RegisterPlayerBuiltVehicle(vehicle);
             var course = new VehicleTestDriveCourse(CourseId, VehicleDomain.Ground,
                 requiredCheckpoints: 2, minimumPropulsion: MinimumCoursePropulsion, maximumTestLoad: 4);
