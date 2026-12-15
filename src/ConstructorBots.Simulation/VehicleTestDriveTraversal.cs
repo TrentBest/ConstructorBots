@@ -36,6 +36,10 @@ public sealed class VehicleTestDriveTraversal
                 nameof(orderedSegmentIds));
         if (assembly.Domain != course.Domain)
             throw new InvalidOperationException($"Course domain {course.Domain} cannot test {assembly.Domain} assembly.");
+        if (assembly.Domain == VehicleDomain.Air && !simulation.IsAirVehicle(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} is not registered in the air domain.");
+        if (assembly.Domain == VehicleDomain.Water && !simulation.IsWaterVehicle(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} is not registered in the water domain.");
         var expectedNodes = new List<string> { vehicle.NodeId };
         switch (assembly.Domain)
         {

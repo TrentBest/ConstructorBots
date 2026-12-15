@@ -91,6 +91,10 @@ public sealed class VehicleArchitectureCommissioningTraversal
         var buildDomain = VehicleArchitectureFingerprint.DomainOf(build);
         if (buildDomain != course.Domain)
             throw new InvalidOperationException($"Course domain {course.Domain} cannot test {buildDomain} architecture.");
+        if (buildDomain == VehicleDomain.Air && !simulation.IsAirVehicle(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} is not registered in the air domain.");
+        if (buildDomain == VehicleDomain.Water && !simulation.IsWaterVehicle(vehicleId))
+            throw new InvalidOperationException($"Vehicle {vehicleId} is not registered in the water domain.");
         var segments = orderedSegmentIds.ToArray();
         if (segments.Length != course.RequiredCheckpoints)
             throw new ArgumentException($"Course {course.Id} requires {course.RequiredCheckpoints} traversal checkpoints; received {segments.Length}.", nameof(orderedSegmentIds));

@@ -13,6 +13,9 @@ public sealed partial class Simulation
     public AirRouteNetwork AirRoutes { get; } = new();
     public WaterRouteNetwork WaterRoutes { get; } = new();
 
+    internal bool IsAirVehicle(string vehicleId) => _airVehicleIds.Contains(vehicleId);
+    internal bool IsWaterVehicle(string vehicleId) => _waterVehicleIds.Contains(vehicleId);
+
     /// <summary>Registers a scenario aircraft at an existing air waypoint.</summary>
     public void AddAirVehicle(Vehicle vehicle)
     {
