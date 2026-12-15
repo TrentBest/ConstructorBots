@@ -1,3 +1,13 @@
+## Latest exact-head experience verification — 2026-12-15
+
+At exact `development` source `e61d5b50526b66c9fe49bd639822d14bd5732160`, Simulation [#49489618214](https://github.com/TrentBest/ConstructorBots/actions/runs/49489618214) passed on Ubuntu 24.04, Windows 2025, and macOS 15. Pages [#49489618644](https://github.com/TrentBest/ConstructorBots/actions/runs/49489618644) passed source-derived validation, Blazor WebAssembly packaging, and Chromium acceptance of the Fabrication Yard plus the nested player-operated ground garage. Artifact [16854688872](https://github.com/TrentBest/ConstructorBots/actions/runs/49489618644/artifacts/16854688872) uploaded (21,332,153 bytes; ZIP SHA-256 `6b7a06be924c998e4a752bff3a0af3756cabc8707d75c9c8248247417194006b`). Deployment was skipped on `development`; no public Pages deployment is claimed.
+
+The visitor can assemble a bounded ground hauler, see underpowered configurations rejected before enrollment, complete two live Simulation checkpoints, consume the exact commissioning receipt, and recall the commissioned vehicle using operational movement. The static Pages artifact now contains the nested garage entry point and its correct base path. Air/Water are implemented as separate headless movement and commissioning domains, with live-load failure/recovery assertions for both assembly and architecture builds; they are not browser-playable vehicle stations.
+
+**Presentation boundary:** keep the Fabrication Yard logistics/construction loop as the centerpiece and the ground garage as a linked playable bay. Air/Water can appear as clearly labeled engineering capability exhibits, not as player-operated flight or vessel stations. The simulation's altitude, depth, energy, and proving rules are deterministic game values, not Physics certification. StoryBuilder retains visitor narrative and destination authority; ConstructorBots owns mechanics and browser implementation.
+
+---
+
 ## Playable modular garage — exact-head verified
 
 The browser experience now has a separate `/garage` route for a bounded, player-operated ground hauler build/prove/commission/recall loop. The visitor chooses typed mobility and powertrain parts, inspects the calculated assembly resultant, and advances the exact vehicle through two ordered Simulation checkpoints. A low-propulsion choice fails before registration; a passing traversal consumes its one-shot receipt before ordinary movement is enabled.
