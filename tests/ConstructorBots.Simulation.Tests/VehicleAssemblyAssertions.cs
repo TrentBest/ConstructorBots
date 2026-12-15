@@ -310,6 +310,7 @@ internal static class VehicleAssemblyAssertions
         VerifyAssemblyDomainLiveLoadFailure(boat, VehicleDomain.Water);
         VerifyAssemblyDomainInterruptedRecovery(aircraft, VehicleDomain.Air);
         VerifyAssemblyDomainInterruptedRecovery(boat, VehicleDomain.Water);
+        VerifyAssemblyGroundInterruptedRecovery(assembly);
 
         var groundTraversalAircraft = VehicleAssembly.Assemble(
             new VehicleChassisSpecification("fixed-wing-airframe", VehicleChassisKind.FixedWingAirframe,
@@ -514,6 +515,60 @@ internal static class VehicleAssemblyAssertions
         else simulation.MoveWater(vehicle.Id, [returnLeg]);
         Check(vehicle.IsCommissioned && vehicle.NodeId == start,
             $"fresh {domain} assembly evidence is consumed before recovered operational movement");
+    }
+
+    private static void VerifyAssemblyGroundInterruptedRecovery(VehicleAssemblyResultant assembly)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("assembly-ground-interrupted-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("assembly-ground-interrupted-blocked", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("assembly-ground-interrupted-escape", 0, 1));
+        simulation.Tracks.AddNode(new TrackNode("assembly-ground-interrupted-recovery", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("assembly-ground-interrupted-bridge",
+            "assembly-ground-interrupted-start", "assembly-ground-interrupted-blocked", 1,
+            requiresBridge: true, bridgeWorkRequired: 2));
+        simulation.Tracks.Add(new TrackSegment("assembly-ground-interrupted-operational",
+            "assembly-ground-interrupted-start", "assembly-ground-interrupted-escape", 1));
+        simulation.Tracks.Add(new TrackSegment("assembly-ground-interrupted-recovery-leg",
+            "assembly-ground-interrupted-start", "assembly-ground-interrupted-recovery", 1));
+        simulation.Tracks.Add(new TrackSegment("assembly-ground-interrupted-return",
+            "assembly-ground-interrupted-recovery", "assembly-ground-interrupted-start", 1));
+        var vehicle = new Vehicle("assembly-ground-interrupted-vehicle", VehicleRole.General,
+            "assembly-ground-interrupted-start", 20, 10);
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        simulation.AddVehicle(vehicle);
+        var traversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
+            new VehicleTestDriveCourse("assembly-ground-interrupted-course",
+                VehicleDomain.Ground, 1, assembly.Propulsion, 100),
+            ["assembly-ground-interrupted-bridge"]);
+        var eventsBeforeFailure = simulation.Events.Count;
+        Check(!traversal.AdvanceNextCheckpoint()
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && traversal.CompletedCheckpoints == 1
+            && vehicle.NodeId == "assembly-ground-interrupted-start"
+            && vehicle.Energy == 20
+            && vehicle.CargoCount == 2
+            && simulation.Events.Count == eventsBeforeFailure,
+            "ground assembly proving fails atomically when its next bridge segment is not operational");
+        Throws(() => traversal.IssueReceipt(),
+            "interrupted ground assembly proving cannot issue a receipt");
+        Throws(() => traversal.AdvanceNextCheckpoint(),
+            "interrupted ground assembly traversal cannot be retried in place");
+        Throws(() => simulation.Move(vehicle.Id, ["assembly-ground-interrupted-operational"]),
+            "interrupted ground assembly proving cannot authorize an alternate operational route");
+
+        var recoveredTraversal = new VehicleTestDriveTraversal(simulation, vehicle.Id, assembly,
+            new VehicleTestDriveCourse("assembly-ground-interrupted-recovery-course",
+                VehicleDomain.Ground, 1, assembly.Propulsion, 100),
+            ["assembly-ground-interrupted-recovery-leg"]);
+        Check(recoveredTraversal.AdvanceNextCheckpoint()
+            && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
+            "fresh ground assembly proving can recover after a blocked route is replaced");
+        var receipt = recoveredTraversal.IssueReceipt();
+        simulation.CommissionExistingVehicle(vehicle.Id, assembly, receipt);
+        simulation.Move(vehicle.Id, ["assembly-ground-interrupted-return"]);
+        Check(vehicle.IsCommissioned && vehicle.NodeId == "assembly-ground-interrupted-start",
+            "fresh ground assembly evidence is consumed before recovered operational movement");
     }
 
     private static void VerifyAssemblyIndependentEnvelopeFailure(
