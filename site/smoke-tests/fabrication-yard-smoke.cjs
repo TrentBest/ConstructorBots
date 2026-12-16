@@ -184,6 +184,53 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="bridge-queued-count"]'), "0");
     await page.screenshot({ path: "_site/fabrication-yard/smoke-lift-bridge.png", fullPage: true });
 
+    await page.locator('a[href="garage"]').click();
+    await page.locator('[data-testid="garage-status"]').waitFor({ state: "visible", timeout: 30000 });
+    await page.locator('[data-testid="garage-powertrain"]').selectOption("utility-motor");
+    await page.locator('[data-testid="garage-build"]').click();
+    assert((await readText(page, '[data-testid="garage-status"]')).includes("BUILD REJECTED"),
+      "underpowered configuration must be rejected before registration");
+    await page.locator('[data-testid="garage-powertrain"]').selectOption("hauler-motor");
+    await page.locator('[data-testid="garage-mobility"]').selectOption("heavy-wheels");
+    await page.locator('[data-testid="garage-build"]').click();
+    assert((await readText(page, '[data-testid="garage-status"]')).includes("READY TO PROVE"),
+      "valid modular build must create a player-owned vehicle");
+    assert.equal(await readText(page, '[data-testid="garage-dry-mass"]'), "58");
+    assert.equal(await readText(page, '[data-testid="garage-propulsion"]'), "24");
+    assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "LOCKED");
+    await page.locator('[data-testid="garage-prove"]').click();
+    assert.equal(await readText(page, '[data-testid="garage-checkpoints"]'), "1 / 2");
+    assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "LOCKED",
+      "one checkpoint cannot commission the vehicle");
+    await page.locator('[data-testid="garage-prove"]').click();
+    assert.equal(await readText(page, '[data-testid="garage-checkpoints"]'), "2 / 2");
+    assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "RECEIPT CONSUMED");
+    assert.equal(await readText(page, '[data-testid="garage-position"]'), "construction-site",
+      "the second proving checkpoint must stage the same vehicle at the live Yard mine endpoint");
+    const runtimeTools = await readText(page, '[data-testid="garage-tools"]');
+    assert(runtimeTools.includes("MiningDrill") && runtimeTools.includes("CargoHandling"),
+      "the browser architecture must derive runtime tools from mounted Drill and CargoManipulator transactors");
+    const mineStockBeforePlayerDuty = Number(await readText(page, '[data-testid="garage-mine-stock"]'));
+    const yardOreBeforePlayerDuty = Number(await readText(page, '[data-testid="garage-yard-ore"]'));
+    assert.equal(await page.locator('[data-testid="garage-assign-mine-duty"]').isDisabled(), false,
+      "the already paved and staffed Yard lane must admit the commissioned player vehicle");
+    await page.locator('[data-testid="garage-assign-mine-duty"]').click();
+    assert((await readText(page, '[data-testid="garage-duty-status"]')).includes("PLAYER VEHICLE / PRODUCTION LANE"),
+      "production admission must hand the lane from its idle scenario fixture to the player vehicle");
+    await page.locator('[data-testid="garage-deliver-ore"]').click();
+    assert.equal(await readText(page, '[data-testid="garage-delivered"]'), "1");
+    assert.equal(Number(await readText(page, '[data-testid="garage-mine-stock"]')), mineStockBeforePlayerDuty - 1);
+    assert.equal(Number(await readText(page, '[data-testid="garage-yard-ore"]')), yardOreBeforePlayerDuty + 1);
+    await page.locator('[data-testid="garage-recall"]').click();
+    assert.equal(await readText(page, '[data-testid="garage-position"]'), "yard",
+      "ordinary operational movement should return the commissioned vehicle to the shared Yard node");
+    assert((await readText(page, '[data-testid="garage-status"]')).includes("OPERATIONAL / RECALLED"));
+    await page.locator('a[aria-label="Return to Fabrication Yard"]').click();
+    await page.locator(".reset-button").waitFor({ state: "visible", timeout: 30000 });
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-modular-garage.png", fullPage: true });
+    assert.deepEqual(browserErrors, [], "modular garage produced browser/runtime/network errors");
+    console.log("PASS: Chromium validated architecture assembly, transactor-derived tools, exact commissioning, fixture handoff, production mine delivery, and recall.");
+
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
     await page.screenshot({ path: "_site/fabrication-yard/smoke-preview.png", fullPage: true });
 
@@ -244,45 +291,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
 
-    const garageResponse = await page.goto("http://127.0.0.1:4173/fabrication-yard/garage/index.html", {
-      waitUntil: "domcontentloaded",
-      timeout: 30000
-    });
-    assert(garageResponse && garageResponse.ok(), `modular garage route did not return HTTP success (status=${garageResponse?.status()}, url=${garageResponse?.url()})`);
-    await page.locator('[data-testid="garage-status"]').waitFor({ state: "visible", timeout: 30000 });
-    await page.locator('[data-testid="garage-powertrain"]').selectOption("utility-motor");
-    await page.locator('[data-testid="garage-build"]').click();
-    assert((await readText(page, '[data-testid="garage-status"]')).includes("BUILD REJECTED"),
-      "underpowered configuration must be rejected before registration");
-    await page.locator('[data-testid="garage-powertrain"]').selectOption("hauler-motor");
-    await page.locator('[data-testid="garage-mobility"]').selectOption("heavy-wheels");
-    await page.locator('[data-testid="garage-build"]').click();
-    assert((await readText(page, '[data-testid="garage-status"]')).includes("READY TO PROVE"),
-      "valid modular build must create a player-owned vehicle");
-    assert.equal(await readText(page, '[data-testid="garage-dry-mass"]'), "58");
-    assert.equal(await readText(page, '[data-testid="garage-propulsion"]'), "24");
-    assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "LOCKED");
-    await page.locator('[data-testid="garage-prove"]').click();
-    assert.equal(await readText(page, '[data-testid="garage-checkpoints"]'), "1 / 2");
-    assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "LOCKED",
-      "one checkpoint cannot commission the vehicle");
-    await page.locator('[data-testid="garage-prove"]').click();
-    assert.equal(await readText(page, '[data-testid="garage-checkpoints"]'), "2 / 2");
-    assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "RECEIPT CONSUMED");
-    assert.equal(await readText(page, '[data-testid="garage-position"]'), "construction-site",
-      "the second proving checkpoint must stage the same vehicle at the live Yard mine endpoint");
-    const runtimeTools = await readText(page, '[data-testid="garage-tools"]');
-    assert(runtimeTools.includes("MiningDrill") && runtimeTools.includes("CargoHandling"),
-      "the browser architecture must derive runtime tools from mounted Drill and CargoManipulator transactors");
-    assert.equal(await page.locator('[data-testid="garage-assign-mine-duty"]').isDisabled(), true,
-      "a fresh Yard session must keep production assignment locked until its lane is paved and staffed");
-    await page.locator('[data-testid="garage-recall"]').click();
-    assert.equal(await readText(page, '[data-testid="garage-position"]'), "yard",
-      "ordinary operational movement should return the commissioned vehicle to the shared Yard node");
-    assert((await readText(page, '[data-testid="garage-status"]')).includes("OPERATIONAL / RECALLED"));
-    await page.screenshot({ path: "_site/fabrication-yard/smoke-modular-garage.png", fullPage: true });
-    assert.deepEqual(browserErrors, [], "modular garage produced browser/runtime/network errors");
-    console.log("PASS: Chromium validated architecture assembly, transactor-derived tools, exact two-checkpoint commissioning, operational recall, and fail-closed mine-lane prerequisite.");
+
   } finally {
     await browser.close();
   }
