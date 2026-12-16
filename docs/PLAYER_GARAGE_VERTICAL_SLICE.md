@@ -1,33 +1,65 @@
-# Player-operated modular garage vertical slice
+# Player-operated architecture garage and mine-duty vertical slice
 
-**Status: implemented and exact-source verified on `development`; latest browser acceptance at experience tree `68c76ddf472d9c6fc3059cba8fc67edba199045f`.**  
-**Scope: ground-only player garage.** Air and Water remain headless simulation domains; this page does not expose flight or vessel proving.
+**Status: implemented on `development`; exact Pages browser acceptance passed at commit `03ffe1f891f5cfa2e126235bd888ffd60b15d929`.**  
+**Scope: one volatile, browser-local ground vehicle session connected to the shared Fabrication Yard Simulation.** This is a bounded deterministic game experience, not a persistent fleet garage or open-world RTS.
 
 ## What the visitor can do
 
-1. Select one of two typed ground mobility packages and one of two powertrains for the Yard Utility Hauler chassis.
-2. Ask the authoritative `VehicleAssembly.Assemble` contract to calculate dry mass, payload capacity, gross-mass ceiling, propulsion, and mobility interfaces.
-3. Attempt a build. A powertrain below the proving course's minimum propulsion is rejected before a vehicle is registered or enrolled.
-4. Register a valid player-built vehicle through `Simulation.RegisterPlayerBuiltVehicle`, which rejects unknown track nodes, duplicate IDs, and controlled-transit/intersection conflicts, then marks the vehicle as requiring commissioning.
-5. Advance the two ordered ground checkpoints individually through `VehicleTestDriveTraversal`. The traversal uses the Simulation's restricted commissioning movement, observes the live vehicle, and issues the receipt only after the course is complete.
-6. Consume the exact traversal-issued receipt through `Simulation.AddCommissionedVehicle`. Only then does the UI unlock ordinary operational movement, demonstrated by recalling the vehicle along the route to the yard.
+The Garage is no longer only a legacy assembly/proving demonstration. It now builds a chassis-owned `VehicleArchitectureResultant`, derives the vehicle's operational tools from its mounted transactors, commissions that exact architecture, and hands the same player vehicle into the Yard's production mine-road system.
 
-## Why the boundary matters
+1. **Prepare the Yard.** The player first completes the Yard's project-bound BridgeKit and RawOre deliveries, advances the first road project to pavement, and assigns the Yard's scenario service hauler. The mine lane must be operational and staffed before the player vehicle can take it.
+2. **Choose modules.** The player selects one of two wheel packages and one of two powertrains for the Yard Utility Hauler architecture. The Drill and CargoManipulator are explicit mounted transactor modules, not hidden vehicle flags.
+3. **Inspect the architecture resultant.** `VehicleArchitecture.Assemble` calculates the chassis/module resultant, including dry mass, payload capacity, maximum gross mass, propulsion, locomotion, and transactor capabilities.
+4. **Reject an underpowered build before registration.** The utility motor supplies propulsion 12, below the proving course minimum 15. The build is rejected before the vehicle is registered or enrolled for commissioning. The hauler motor supplies propulsion 24 and passes static preflight.
+5. **Prove the exact player vehicle.** The registered vehicle advances two ordered Ground checkpoints through `VehicleArchitectureCommissioningTraversal` and authoritative Simulation movement. The traversal observes live cargo, validates the load envelope, and issues an immutable receipt only after both checkpoints complete safely.
+6. **Consume the architecture-bound receipt.** `Simulation.CommissionExistingArchitectureVehicle` consumes the exact traversal-issued receipt for this vehicle and build. Only then can the player request production mine duty.
+7. **Take the production mine lane.** Admission checks the exact architecture commissioning state and the Yard's lane readiness. The Yard releases its idle scenario service hauler only when it is at the mine endpoint, empty, and has no active trip; then the commissioned player vehicle is assigned through production `MineRoadSystem` admission.
+8. **Extract, deliver, and return.** The mounted Drill and CargoManipulator produce the runtime MiningDrill and CargoHandling tools. The player can execute mine extraction/delivery cycles, inspect mine stock and Yard RawOre balances, and recall the vehicle. Recall releases the player vehicle from mine duty at the mine endpoint and moves it back to the Yard on the shared live track network.
 
-The garage does not fabricate a successful test result from visitor input. It composes existing domain authorities: typed parts, resultant calculation, vehicle registration, route traversal, exact-build receipt issuance, one-shot commissioning, and ordinary movement. The low-propulsion configuration demonstrates fail-closed preflight without stranding a vehicle.
+## Verified build envelope
 
-The page is a bounded, deterministic, browser-local ground proving course. It is not a persistent fleet garage, a general-purpose editor, an open-world RTS, or Physics certification. Air/Water route and movement systems are not represented as playable visitor stations here. No aerodynamics, hydrodynamics, flightworthiness, seaworthiness, structural feasibility, or Physics certification is implied.
+The current authored architecture uses the following fixture values:
+
+| Property | Verified value |
+|---|---:|
+| Chassis | Yard architecture hauler |
+| Mobility choice | Standard or heavy wheels |
+| Powertrain choice | Utility motor (rejected) or hauler motor |
+| Proving minimum propulsion | 15 |
+| Utility motor propulsion | 12 |
+| Hauler motor propulsion | 24 |
+| Architecture dry mass (heavy wheels + hauler motor) | 58 |
+| Payload capacity | 4 |
+| Maximum gross mass | 60 |
+| Player vehicle battery capacity | 30 |
+| Proving checkpoints | 2 Ground route checkpoints |
+| Mounted work transactors | Drill + CargoManipulator |
+
+The 58 dry-mass resultant and the 60 gross-mass ceiling are preserved as calculated architecture values. The current paved-road envelope permits one ore unit per delivery cycle; the player-duty assertions exercise two successive deliveries with the same commissioned player vehicle.
+
+## Authority and failure boundaries
+
+- `VehicleArchitecture` owns the chassis/module resultant. Runtime tools are derived from the resultant's mounted transactors.
+- `Simulation.RegisterPlayerBuiltVehicle` registers the player vehicle into the Yard's shared Simulation and marks it as requiring commissioning.
+- `VehicleArchitectureCommissioningTraversal` owns ordered proving progress and the exact architecture receipt. A passing receipt is not caller-authored input.
+- `Simulation.CommissionExistingArchitectureVehicle` enforces the vehicle/build/Simulation binding and one-shot receipt consumption.
+- `FabricationYardSession` coordinates the browser experience with the existing ConstructionSystem and MineRoadSystem; it does not replace their production rules.
+- Mine duty is denied until the Yard lane is paved, operational, staffed, and idle at its mine endpoint. A failed admission does not fabricate a lane assignment or move the player vehicle.
+- Mine duty uses the same player vehicle that was built and proved. The scenario service hauler is handed off only after its safe-release conditions pass.
+- The session is volatile and browser-local. Reset creates a fresh Yard and garage session; no persistent save, autonomous world simulation, or long-lived fleet is claimed.
+
+This is deterministic game-simulation acceptance. It is not Physics certification, terrain/traction measurement, structural validation, real-world mining feasibility, or a claim that the broader world is persistent or unrestricted. Air and Water remain headless simulation domains, not player-operated visitor stations in this Garage.
 
 ## Verification
 
-- Experience assertions: `tests/ConstructorBots.Simulation.Tests/PlayerGarageSessionAssertions.cs`.
-- Browser acceptance: `site/smoke-tests/fabrication-yard-smoke.cjs` checks underpowered rejection, valid assembly/resultant values, checkpoint-by-checkpoint proving, receipt-backed commissioning, and post-commissioning operational movement.
-- Simulation [#49496807123](https://github.com/TrentBest/ConstructorBots/actions/runs/49496807123) passed on Ubuntu 24.04, Windows 2025, and macOS 15. Pages [#49498180924](https://github.com/TrentBest/ConstructorBots/actions/runs/49498180924) passed static validation, source-derived scenario projection, WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard plus nested `/fabrication-yard/garage/` route; artifact [16857709181](https://github.com/TrentBest/ConstructorBots/actions/runs/49498180924/artifacts/16857709181) uploaded (21,327,052 bytes; SHA-256 `b5f4719909794270b3ed001e4f42ab25461fef771e153e7850a075716f6fe31b`). The deployment gate was skipped on `development`; this is a verified artifact, not a public deployment.
+- Domain/experience assertions: `tests/ConstructorBots.Simulation.Tests/PlayerMineDutySessionAssertions.cs`. These cover Yard readiness, underpowered preflight rejection before registration, architecture resultant values, exact receipt-backed commissioning, refusal to take an unpaved/unassigned lane, guarded scenario-hauler handoff, two successive production mine delivery cycles, stock accounting, and safe recall.
+- Browser acceptance: `site/smoke-tests/fabrication-yard-smoke.cjs`. Chromium exercises the visitor's Yard preparation, rejects the underpowered motor, assembles the 58-mass architecture, advances both proving checkpoints, checks transactor-derived tools, admits the commissioned player vehicle to the staffed production lane, delivers ore, and recalls the same vehicle. It also checks the Yard's corridor authoring/revision, construction/material gates, mine expansion, lift-bridge traffic, mobile layout, reset, and browser errors.
+- Pages run [#1008](https://github.com/TrentBest/ConstructorBots/actions/runs/49714879000) passed static experience validation, source-derived scenario projection, .NET WebAssembly packaging, live Chromium acceptance, and upload of artifact [16960149194](https://github.com/TrentBest/ConstructorBots/actions/runs/49714879000/artifacts/16960149194) (21,415,482 bytes; SHA-256 `e0860ef09265f0d32a8b1029c3330142a108ef7dff976cae88916684f42169d1`). The workflow ran at exact source `03ffe1f891f5cfa2e126235bd888ffd60b15d929`. The canonical branch-pair gate and deploy job were skipped on `development`; this is a verified artifact, not a public Pages deployment.
 
-## Next playable-demo work
+## Next integration work
 
-- Add meaningful part/loadout choices without bypassing the authoritative assembly and commissioning contracts.
-- Connect the garage to the actual Fabrication Yard logistics and mine work loop rather than leaving it as a separate proving-ground fixture.
-- Let a commissioned player-built vehicle take a real, player-selected delivery or construction duty.
-- Add browser-level failure/recovery interaction for interrupted proving and stale build revisions.
-- Pair the interactive garage with source-derived, clearly classified visual evidence. StoryBuilder owns visitor narrative and destination placement; ConstructorBots owns mechanics, browser host, tests, and technical claims.
+- Expand the visitor's module choices while preserving architecture validation, exact-build commissioning, and the road's actual mass/mobility envelope.
+- Extend the browser interaction to demonstrate repeated mine cycles and meaningful cargo/stock changes, matching the repeated-cycle domain assertions.
+- Connect additional construction, manufacturing, and logistics capabilities only through their owning domain authorities.
+- Add a clearly classified source-derived evidence layer for what is live, what is fixture-authored, and what remains roadmap.
+- StoryBuilder owns visitor narrative, continuity, destination placement, and cross-experience links. ConstructorBots owns these mechanics, browser integration, tests, and technical claims.
