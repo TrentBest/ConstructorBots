@@ -1,0 +1,36 @@
+name: ConstructorBots CiAi Repository Contract
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - ".ciai/**"
+      - ".github/workflows/ciai-repository-contract.yml"
+      - ".gitmodules"
+      - "src/**"
+      - "tests/**"
+  pull_request:
+    branches: [development]
+    paths:
+      - ".ciai/**"
+      - ".github/workflows/ciai-repository-contract.yml"
+      - ".gitmodules"
+      - "src/**"
+      - "tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-contract:
+    name: Validate exact-source repository contract
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/ciai-repository.yml@eca7324f38a760d60f3a63ecbe754e96af802a53
+    with:
+      ciai-ref: eca7324f38a760d60f3a63ecbe754e96af802a53
+      target-sha: ${{ github.sha }}
+      solution-path: tests/ConstructorBots.Simulation.Tests/ConstructorBots.Simulation.Tests.csproj
+      test-project: tests/ConstructorBots.Simulation.Tests/ConstructorBots.Simulation.Tests.csproj
+      test-mode: dotnet-run
+      dotnet-version: 10.0.x
+      build-configuration: Release
