@@ -271,6 +271,11 @@
       "claim": "At exact candidate source f818e841ef1d62e811e8df72a2f163a0083030a8, Pages #49498892031 passed source-derived validation, .NET 10 WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested ground garage. Artifact 16859272579 uploaded (21,329,053 bytes); canonical deployment gate and deploy job were skipped.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49498892031"
+    },
+    {
+      "claim": "At exact development source 5eb01d282fbb2d6a24e6be3b4e099d0ab0d9e31d, Pages run #49499580785 passed source-derived scenario validation, .NET 10 Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested ground garage route. Artifact 16858932966 uploaded (21,327,938 bytes; SHA-256 8f32ab20c245a6ccee0d28920b49800a7490c8f6721ff32862c210d399124c09). The canonical branch-pair gate and deploy job were skipped on development; this is a validated artifact, not a public deployment.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49499580785"
     }
   ],
   "interactionMode": "domain-specific-instrument",
