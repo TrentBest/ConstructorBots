@@ -1,0 +1,17 @@
+{
+  "schema": "ciai.repository.v1",
+  "repository": "TrentBest/ConstructorBots",
+  "badges": [],
+  "dependencies": [
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Economy",
+      "capability": "fictional-currency-ledger-and-project-finance"
+    }
+  ],
+  "extensions": [],
+  "relationships": [],
+  "adp": {
+    "maximumRepairAttempts": 0,
+    "requireHumanApprovalForWrites": true
+  }
+}
