@@ -57,9 +57,10 @@ public sealed class ConstructionProject
 }
 
 /// <summary>
-/// Explicit factory manufacture, physical network delivery, and site-manifest gating.
-/// This first construction slice completes work accounting; archetype-to-operational-entity
-/// realization remains a separate contract.
+/// Coordinates factory manufacture, physical network delivery, site-manifest gating,
+/// deterministic project work, and explicit post-completion facility realization.
+/// A completed project can create one typed facility at its site; arbitrary design-archetype
+/// mapping and track/infrastructure realization remain separate contracts.
 /// </summary>
 public sealed class ConstructionSystem
 {
