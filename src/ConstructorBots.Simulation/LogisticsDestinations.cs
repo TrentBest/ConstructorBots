@@ -45,7 +45,8 @@ public sealed record LogisticsDestination
 
 /// <summary>
 /// Registers and upgrades explicit pallet and warehouse contracts against simulation facilities.
-/// This registry is a domain contract; lane delivery enforcement is a separate integration step.
+/// <see cref="MineRoadSystem"/> consumes these typed contracts when connecting mine lanes,
+/// validating road-surface access, and enforcing receiver-capacity constraints during delivery.
 /// </summary>
 public sealed class LogisticsDestinationRegistry
 {
