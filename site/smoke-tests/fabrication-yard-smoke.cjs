@@ -269,9 +269,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator('[data-testid="garage-prove"]').click();
     assert.equal(await readText(page, '[data-testid="garage-checkpoints"]'), "2 / 2");
     assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "RECEIPT CONSUMED");
+    assert.equal(await readText(page, '[data-testid="garage-position"]'), "construction-site",
+      "the second proving checkpoint must stage the same vehicle at the live Yard mine endpoint");
     await page.locator('[data-testid="garage-recall"]').click();
-    assert.equal(await readText(page, '[data-testid="garage-position"]'), "garage",
-      "ordinary operational movement should return the commissioned vehicle to the yard");
+    assert.equal(await readText(page, '[data-testid="garage-position"]'), "yard",
+      "ordinary operational movement should return the commissioned vehicle to the shared Yard node");
     assert((await readText(page, '[data-testid="garage-status"]')).includes("OPERATIONAL / RECALLED"));
     await page.screenshot({ path: "_site/fabrication-yard/smoke-modular-garage.png", fullPage: true });
     assert.deepEqual(browserErrors, [], "modular garage produced browser/runtime/network errors");

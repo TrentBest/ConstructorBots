@@ -21,8 +21,8 @@
         </div>
         <div class="intro-readout">
             <span class="readout-label">AUTHORITY</span>
-            <strong>LIVE C# SIMULATION</strong>
-            <span>Volatile browser-local session</span>
+            <strong>SHARED YARD SIMULATION</strong>
+            <span>Scoped live world / garage + mine works</span>
         </div>
     </section>
 
@@ -86,11 +86,11 @@
                 <span class="panel-index">GROUND / 2 CHECKPOINTS</span>
             </div>
             <div class="proving-route">
-                <div class="proving-node @(State.CompletedCheckpoints >= 0 ? "visited" : "")"><span>01</span><strong>GARAGE</strong><small>START</small></div>
+                <div class="proving-node @(State.CompletedCheckpoints >= 0 ? "visited" : "")"><span>01</span><strong>YARD</strong><small>START</small></div>
                 <div class="proving-leg @(State.CompletedCheckpoints >= 1 ? "passed" : "")"></div>
-                <div class="proving-node @(State.CompletedCheckpoints >= 1 ? "visited" : "")"><span>02</span><strong>QUARRY</strong><small>CHECKPOINT</small></div>
+                <div class="proving-node @(State.CompletedCheckpoints >= 1 ? "visited" : "")"><span>02</span><strong>DEPOSIT</strong><small>CHECKPOINT</small></div>
                 <div class="proving-leg @(State.CompletedCheckpoints >= 2 ? "passed" : "")"></div>
-                <div class="proving-node @(State.CompletedCheckpoints >= 2 ? "visited" : "")"><span>03</span><strong>MINE</strong><small>FINISH</small></div>
+                <div class="proving-node @(State.CompletedCheckpoints >= 2 ? "visited" : "")"><span>03</span><strong>CONSTRUCTION SITE</strong><small>MINE ENDPOINT</small></div>
             </div>
             <div class="garage-readouts">
                 <div><span>CHECKPOINTS</span><strong data-testid="garage-checkpoints">@State.CompletedCheckpoints / @State.RequiredCheckpoints</strong></div>
@@ -100,7 +100,7 @@
             </div>
             <button class="command-button primary wide" data-testid="garage-prove" disabled="@(!State.CanAdvanceProving)" @onclick="AdvanceProving">ADVANCE NEXT CHECKPOINT →</button>
             <button class="command-button wide" data-testid="garage-recall" disabled="@(!State.CanRecallToYard)" @onclick="RecallToYard">RECALL VIA OPERATIONAL ROUTE</button>
-            <p class="command-footnote">Only the traversal can issue the receipt. The Simulation consumes it once, bound to this vehicle, exact build fingerprint, and world. Dispatch uses ordinary movement after commissioning.</p>
+            <p class="command-footnote">Only the traversal can issue the receipt. The Simulation consumes it once, bound to this vehicle, exact build fingerprint, and shared Yard world. Dispatch uses the Yard's ordinary track network after commissioning.</p>
         </section>
 
         <section class="panel command-panel">
