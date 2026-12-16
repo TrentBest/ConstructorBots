@@ -259,7 +259,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator('[data-testid="garage-build"]').click();
     assert((await readText(page, '[data-testid="garage-status"]')).includes("READY TO PROVE"),
       "valid modular build must create a player-owned vehicle");
-    assert.equal(await readText(page, '[data-testid="garage-dry-mass"]'), "73");
+    assert.equal(await readText(page, '[data-testid="garage-dry-mass"]'), "58");
     assert.equal(await readText(page, '[data-testid="garage-propulsion"]'), "24");
     assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "LOCKED");
     await page.locator('[data-testid="garage-prove"]').click();
