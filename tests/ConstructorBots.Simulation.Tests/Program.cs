@@ -876,6 +876,7 @@ ResourceDeliveryOrderAssertions.Run();
 ConstructionDeliveryOrderAssertions.Run();
 FabricationYardSessionAssertions.Run();
 PlayerGarageSessionAssertions.Run();
+PlayerMineDutySessionAssertions.Run();
 LiftBridgeExperienceAssertions.Run();
 
 if (args.Length > 0)

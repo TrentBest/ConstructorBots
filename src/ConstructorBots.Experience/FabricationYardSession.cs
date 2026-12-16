@@ -132,6 +132,7 @@ public sealed class FabricationYardSession
     private readonly Vehicle _secondServiceHauler;
     private bool _serviceHaulerAssigned;
     private bool _secondServiceHaulerAssigned;
+    private string? _playerMineHaulerId;
     private IReadOnlyList<MineDeliveryResult> _lastDualLaneDeliveries = [];
     private CorridorAlignment? _corridorDesign;
     private RoadTechnology _corridorTechnology;
@@ -144,6 +145,41 @@ public sealed class FabricationYardSession
     /// <summary>Read-only vehicle location query for experience integration and acceptance checks.</summary>
     public string? GetVehicleNode(string vehicleId) =>
         _simulation.Vehicles.TryGetValue(vehicleId, out var vehicle) ? vehicle.NodeId : null;
+
+    public string? PlayerMineHaulerId => _playerMineHaulerId;
+
+    public bool CanAssignPlayerMineHauler
+    {
+        get
+        {
+            var lane = _roads.Lanes["yard-mine-lane"];
+            return _serviceHaulerAssigned && lane.IsOperational
+                && lane.AssignedVehicleId == _serviceHauler.Id && lane.ActiveTrip is null
+                && _serviceHauler.NodeId == lane.MineNodeId && _serviceHauler.CargoCount == 0;
+        }
+    }
+
+    public bool CanDeliverPlayerMineOre
+    {
+        get
+        {
+            var lane = _roads.Lanes["yard-mine-lane"];
+            return _playerMineHaulerId is not null && lane.AssignedVehicleId == _playerMineHaulerId
+                && lane.ActiveTrip is null && _roads.Mines["yard-mine"].Stock > 0;
+        }
+    }
+
+    public bool CanReleasePlayerMineHauler
+    {
+        get
+        {
+            if (_playerMineHaulerId is null) return false;
+            var lane = _roads.Lanes["yard-mine-lane"];
+            return lane.AssignedVehicleId == _playerMineHaulerId && lane.ActiveTrip is null
+                && _simulation.Vehicles.TryGetValue(_playerMineHaulerId, out var vehicle)
+                && vehicle.NodeId == lane.MineNodeId && vehicle.CargoCount == 0;
+        }
+    }
 
     public FabricationYardSession()
     {
@@ -346,6 +382,65 @@ public sealed class FabricationYardSession
         _roads.RegisterVehicleProfile(_serviceHauler.Id, new RoadVehicleProfile(emptyWeight: 10, weightPerCargoUnit: 2));
         _roads.AssignScenarioVehicle(lane.Id, _serviceHauler.Id);
         _serviceHaulerAssigned = true;
+    }
+
+    /// <summary>
+    /// Replaces the Yard's idle scenario service hauler with one exact, commissioned player
+    /// architecture. All checks run before the fixture is released; MineRoadSystem remains
+    /// the authority for production profile registration and lane assignment.
+    /// </summary>
+    public void AssignPlayerMineHauler(
+        string vehicleId, VehicleArchitectureResultant commissionedBuild, RoadVehicleProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(commissionedBuild);
+        ArgumentNullException.ThrowIfNull(profile);
+        if (!CanAssignPlayerMineHauler)
+            throw new InvalidOperationException("The paved first lane must have its idle scenario service hauler staged at the mine endpoint before player handoff.");
+        if (_playerMineHaulerId is not null)
+            throw new InvalidOperationException("A player mine hauler is already assigned to the Yard lane.");
+        if (!_simulation.Vehicles.TryGetValue(vehicleId, out var vehicle))
+            throw new InvalidOperationException($"Unknown player vehicle {vehicleId}.");
+        var lane = _roads.Lanes["yard-mine-lane"];
+        if (vehicle.NodeId != lane.MineNodeId || vehicle.CargoCount != 0)
+            throw new InvalidOperationException("The commissioned player vehicle must be staged at the mine endpoint with empty cargo.");
+        if (!_simulation.IsArchitectureBuildCommissioned(vehicleId, commissionedBuild))
+            throw new InvalidOperationException("The player vehicle must consume its exact architecture-bound commissioning receipt before mine-road admission.");
+        if ((vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling))
+            != (VehicleTool.MiningDrill | VehicleTool.CargoHandling))
+            throw new InvalidOperationException("The architecture must declare both Drill and CargoManipulator transactors.");
+        if ((commissionedBuild.Locomotion.Environments & TravelEnvironment.Road) == 0
+            || commissionedBuild.Locomotion.Mode != LocomotionMode.Wheels
+            || profile.Mobility?.Kind != MobilityInterfaceKind.Wheels)
+            throw new InvalidOperationException("The player architecture and road profile must declare compatible wheeled road mobility.");
+        if (profile.EmptyWeight != commissionedBuild.DryMass
+            || profile.EmptyWeight > lane.MaximumGrossWeight
+            || profile.WeightPerCargoUnit <= 0
+            || Math.Min(commissionedBuild.PayloadCapacity,
+                Math.Min(lane.MaximumPayloadWeight / profile.WeightPerCargoUnit,
+                    (lane.MaximumGrossWeight - profile.EmptyWeight) / profile.WeightPerCargoUnit)) < 1)
+            throw new InvalidOperationException("The player architecture and cargo profile cannot carry even one unit within the live paved-road gross/payload envelope.");
+
+        _roads.RegisterVehicleProfile(vehicleId, profile, commissionedBuild);
+        _roads.ReleaseVehicle(lane.Id);
+        _serviceHaulerAssigned = false;
+        _roads.AssignVehicle(lane.Id, vehicleId);
+        _playerMineHaulerId = vehicleId;
+    }
+
+    public MineDeliveryResult DeliverPlayerMineOre(string vehicleId)
+    {
+        if (_playerMineHaulerId != vehicleId || !CanDeliverPlayerMineOre)
+            throw new InvalidOperationException("The commissioned player hauler is not assigned and ready for a production mine delivery.");
+        return _roads.DeliverCycle("yard-mine-lane");
+    }
+
+    public void ReleasePlayerMineHauler(string vehicleId)
+    {
+        if (_playerMineHaulerId != vehicleId) return;
+        if (!CanReleasePlayerMineHauler)
+            throw new InvalidOperationException("The player hauler can be released only after its production trip has returned to the mine endpoint with empty cargo.");
+        _roads.ReleaseVehicle("yard-mine-lane");
+        _playerMineHaulerId = null;
     }
 
     public MineDeliveryResult DeliverMineOre()

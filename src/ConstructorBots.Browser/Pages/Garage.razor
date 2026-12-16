@@ -1,6 +1,6 @@
 @page "/garage"
 @page "/garage/index.html"
-@inject PlayerGarageSession GarageSession
+@inject PlayerMineDutySession GarageSession
 
 <PageTitle>Modular Garage | ConstructorBots Execution</PageTitle>
 
@@ -36,7 +36,7 @@
             {
                 <label class="garage-field">MOBILITY PACKAGE
                     <select data-testid="garage-mobility" @bind="MobilityPart">
-                        @foreach (var option in PlayerGarageSession.MobilityOptions)
+                        @foreach (var option in PlayerMineDutySession.MobilityOptions)
                         {
                             <option value="@option.Id">@option.Label — @option.Specification</option>
                         }
@@ -44,7 +44,7 @@
                 </label>
                 <label class="garage-field">POWERTRAIN
                     <select data-testid="garage-powertrain" @bind="PowertrainPart">
-                        @foreach (var option in PlayerGarageSession.PowertrainOptions)
+                        @foreach (var option in PlayerMineDutySession.PowertrainOptions)
                         {
                             <option value="@option.Id">@option.Label — @option.Specification</option>
                         }
@@ -77,7 +77,7 @@
                 <div><span>PROPULSION</span><strong data-testid="garage-propulsion">@State.Propulsion</strong></div>
                 <div><span>MOBILITY INTERFACE</span><strong>@State.Mobility</strong></div>
             </div>
-            <p class="command-footnote">Resultant values are calculated by VehicleAssembly from the selected chassis and typed part definitions. They are game-simulation attributes, not physical performance certification.</p>
+            <p class="command-footnote">Resultant values are calculated by VehicleArchitecture from chassis mount points and typed modules. Drill and CargoManipulator are mounted capabilities; runtime tools are derived from those transactors.</p>
         </section>
 
         <section class="panel command-panel">
@@ -99,7 +99,16 @@
                 <div><span>COMMISSIONING</span><strong data-testid="garage-commissioning">@(State.IsCommissioned ? "RECEIPT CONSUMED" : "LOCKED")</strong></div>
             </div>
             <button class="command-button primary wide" data-testid="garage-prove" disabled="@(!State.CanAdvanceProving)" @onclick="AdvanceProving">ADVANCE NEXT CHECKPOINT →</button>
-            <button class="command-button wide" data-testid="garage-recall" disabled="@(!State.CanRecallToYard)" @onclick="RecallToYard">RECALL VIA OPERATIONAL ROUTE</button>
+            <div class="garage-readouts">
+                <div><span>RUNTIME TOOLS</span><strong data-testid="garage-tools">@State.RuntimeTools</strong></div>
+                <div><span>PRODUCTION DUTY</span><strong data-testid="garage-duty-status">@State.DutyStatus</strong></div>
+                <div><span>ORE DELIVERED</span><strong data-testid="garage-delivered">@State.DeliveredOre</strong></div>
+                <div><span>MINE STOCK</span><strong data-testid="garage-mine-stock">@State.MineStock</strong></div>
+                <div><span>YARD RAW ORE</span><strong data-testid="garage-yard-ore">@State.YardRawOre</strong></div>
+            </div>
+            <button class="command-button primary wide" data-testid="garage-assign-mine-duty" disabled="@(!State.CanAssignMineDuty)" @onclick="AssignMineDuty">RELEASE FIXTURE / ASSIGN PLAYER HAULER</button>
+            <button class="command-button wide" data-testid="garage-deliver-ore" disabled="@(!State.CanDeliverMineOre)" @onclick="DeliverMineOre">RUN PRODUCTION MINE DELIVERY →</button>
+            <button class="command-button wide" data-testid="garage-recall" disabled="@(!State.CanRecallToYard)" @onclick="RecallToYard">RECALL TO YARD</button>
             <p class="command-footnote">Only the traversal can issue the receipt. The Simulation consumes it once, bound to this vehicle, exact build fingerprint, and shared Yard world. Dispatch uses the Yard's ordinary track network after commissioning.</p>
         </section>
 
@@ -108,19 +117,19 @@
                 <div><p class="eyebrow">04 / DOMAIN BOUNDARY</p><h2>What this bay proves</h2></div>
                 <span class="panel-index">HONEST SCOPE</span>
             </div>
-            <p class="panel-copy">This is a playable ground-vehicle garage and proving loop. Air and Water now have separate headless route/movement simulation contracts, but no visitor-operated aircraft or vessel garage is exposed here. Flightworthiness, seaworthiness, aerodynamics, hydrodynamics, and Physics certification are not claimed.</p>
+            <p class="panel-copy">This is a player-built ground hauler: typed chassis modules produce an architecture resultant, mounted transactors derive runtime tools, and an exact Simulation receipt gates production mine-road admission. Air and Water still have separate headless route/movement contracts; no visitor-operated aircraft or vessel garage is exposed here. Flightworthiness, seaworthiness, aerodynamics, hydrodynamics, and Physics certification are not claimed.</p>
             <a class="command-button" href="./">CONTINUE TO CONSTRUCTION & LOGISTICS</a>
         </section>
     </section>
 
     <footer class="yard-footer">
         <span>CONSTRUCTORBOTS / EXECUTION</span>
-        <span>BUILD → PROVE → RECEIPT → OPERATIONAL MOVEMENT</span>
+        <span>BUILD → PROVE → COMMISSION → MINE DUTY → DELIVER</span>
     </footer>
 </main>
 
 @code {
-    private PlayerGarageSnapshot State = default!;
+    private PlayerMineDutySnapshot State = default!;
     private string MobilityPart = "standard-wheels";
     private string PowertrainPart = "hauler-motor";
 
@@ -134,6 +143,24 @@
     private void AdvanceProving()
     {
         try { State = GarageSession.AdvanceProving(); }
+        catch (InvalidOperationException exception)
+        {
+            State = GarageSession.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
+        }
+    }
+
+    private void AssignMineDuty()
+    {
+        try { State = GarageSession.AssignMineDuty(); }
+        catch (InvalidOperationException exception)
+        {
+            State = GarageSession.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };
+        }
+    }
+
+    private void DeliverMineOre()
+    {
+        try { State = GarageSession.DeliverMineOre(); }
         catch (InvalidOperationException exception)
         {
             State = GarageSession.Snapshot() with { Status = "ACTION BLOCKED", Message = exception.Message };

@@ -1,16 +1,16 @@
 # Player-built mine duty vertical slice
 
-**Status: implementation target / not yet implemented.** This document records the source-derived integration contract for issue [#30](https://github.com/TrentBest/ConstructorBots/issues/30). It is not evidence of a working player mine-duty loop or a Pages deployment.
+**Status: implementation candidate added on development; exact-source Simulation and browser validation pending.** This document records the source-derived integration contract for issue [#30](https://github.com/TrentBest/ConstructorBots/issues/30). It is not evidence of a working player mine-duty loop or a Pages deployment.
 
 ## Current verified boundaries
 
-- `PlayerGarageSession` owns a private `Simulation` created by `CreateProvingGround()`. Its topology is `garage → quarry → mine`.
+- The legacy `PlayerGarageSession` remains an isolated `garage → quarry → mine` proving fixture for regression coverage. The browser production garage now uses `PlayerMineDutySession` over the scoped Yard world.
 - `FabricationYardSession` owns the authoritative live topology `yard → deposit → construction-site`, and the mine `yard-mine` is registered at `construction-site`. The shared-world Garage now builds at `yard`, proves over `yard-deposit` and `deposit-site`, and recalls over the reverse live route.
-- Browser DI registers both experience sessions as scoped services, but scoped lifetime does not make their independently constructed worlds shared.
+- Browser DI registers `FabricationYardSession`, the legacy garage fixture, and `PlayerMineDutySession` as scoped services. The production garage receives the Yard instance and uses its authoritative `Simulation`.
 - The Yard already has a second project-backed mine lane, `yard-mine-lane-2`. It is assigned to the scenario fixture `yard-service-hauler-2` through `AssignScenarioVehicle`; that is not a player-vehicle production path.
 - Production `MineRoadSystem.AssignVehicle` is distinct from the internal scenario-fixture assignment method. Keep that boundary intact.
-- The current garage's legacy `VehicleAssemblyResultant` is not the same contract as `VehicleArchitectureResultant`. The latter already declares `Transactors`, including `Drill` and `CargoManipulator`, and its commissioning path is the one accepted by the mine-road architecture-aware profile registration overload.
-- The current legacy garage build has dry mass 73, while the Yard's paved road is configured for 60 maximum gross mass and 40 maximum payload. Its constructed `Vehicle` currently receives `CargoHandling` only. These values do not satisfy mine duty and must not be papered over.
+- The browser garage now assembles a `VehicleArchitectureResultant` from typed wheel, engine, controller, Drill, and CargoManipulator modules. Runtime `VehicleTool` flags are derived from the resultant's declared transactors; the legacy `VehicleAssemblyResultant` remains a separate regression fixture.
+- The player mine-duty architecture fixture is designed at dry mass 58, payload capacity 4, and maximum gross mass 60. The live paved road remains 60 gross / 40 payload and cargo mass is 2 per unit, so gross mass limits the production load to one unit per cycle. No road limit is raised.
 
 ## Integration direction
 
@@ -55,3 +55,19 @@ The previous section describes required integration work; the following domain p
 Consequently, the missing work is not a new commissioning engine or a new mine-road admission engine. It is the **experience composition**: expose the Yard's authoritative Simulation and mine-road system to the Garage through a safe scoped-session boundary; let the browser assemble an actual `VehicleChassisArchitecture` from selected modules; map the resultant's declared transactors into the immutable runtime `Vehicle.Tools` flags; use the Yard's real mine endpoint and a valid route; and add end-to-end assertions proving the same player-owned vehicle flows through registration, architecture proving, exact receipt consumption, production profile registration, lane assignment, and delivery.
 
 The existing `RegisterPlayerBuiltVehicle` and architecture traversal must not be treated as two independent registration steps that create two vehicles. Register once, then let the architecture traversal bind the build fingerprint to that existing player vehicle. The mine-road profile overload's `RegisterBuiltVehicle` call is lifecycle marking, not vehicle creation; preserve that idempotent commissioning enrollment behavior.
+
+
+## Player architecture-to-mine-duty implementation candidate
+
+`PlayerMineDutySession` now composes the existing domain contracts in one browser-facing path:
+
+1. Assemble the selected wheel and powertrain with mandatory controller, Drill, and CargoManipulator mounts through `VehicleArchitecture.Assemble`.
+2. Derive `VehicleTool.MiningDrill` and `VehicleTool.CargoHandling` from the exact resultant transactors; reject underpowered builds before registering a vehicle.
+3. Register one player vehicle in the Yard Simulation and traverse the existing two-segment Yard proving route with `VehicleArchitectureCommissioningTraversal`.
+4. Consume the exact world/vehicle/build-bound architecture receipt through `CommissionExistingArchitectureVehicle`.
+5. Build the road profile from the actual architecture dry mass and selected wheel interface. Yard preflights the lane, fixture position, empty cargo, exact architecture commissioning, tools, mobility, mass, and one-unit live road load before releasing its idle scenario service hauler.
+6. Use production `MineRoadSystem.RegisterVehicleProfile` and `AssignVehicle`, then execute repeatable production delivery cycles and safely release/recall the player vehicle.
+
+The Yard's scenario fixture is never relabeled as the player vehicle. Handoff is permitted only when the first paved lane is operational, its scenario hauler is assigned but idle, and that fixture is at the mine endpoint with empty cargo. The player vehicle must already be commissioned at that same endpoint. Existing scenario and dual-lane paths remain separate.
+
+**Candidate evidence required:** exact-source Simulation assertions for rejected underpowered builds, failed preconditions, derived tools, exact receipt consumption, fixture release, production admission, repeated delivery, and return; then Pages WebAssembly/Chromium acceptance at the same SHA. The source change does not itself establish CI success, a Pages artifact, or public deployment.

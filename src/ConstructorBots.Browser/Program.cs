@@ -9,5 +9,7 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddScoped<FabricationYardSession>();
 builder.Services.AddScoped<PlayerGarageSession>(services =>
     new PlayerGarageSession(services.GetRequiredService<FabricationYardSession>()));
+builder.Services.AddScoped<PlayerMineDutySession>(services =>
+    new PlayerMineDutySession(services.GetRequiredService<FabricationYardSession>()));
 builder.Services.AddScoped<LiftBridgeExperienceSession>();
 await builder.Build().RunAsync();
