@@ -39,3 +39,19 @@ ConstructorBots owns assembly, commissioning, vehicle admission, road/load rules
 ## Evidence policy
 
 Record exact source SHA, Simulation workflow run and matrix result, Pages/browser workflow run and artifact digest, and any deployment status separately. A passing Pages artifact is not a public deployment. Development-branch deployment gates remain skipped unless explicitly authorized. No release, merge, master promotion, branch deletion, or public deployment is implied by this design note.
+
+
+## Existing primitives confirmed by the deeper follow-up audit
+
+The previous section describes required integration work; the following domain primitives already exist and should be reused rather than reimplemented:
+
+- `Simulation.RegisterPlayerBuiltVehicle(Vehicle)` registers a player-owned vehicle in the production lifecycle and marks commissioning as required.
+- `VehicleArchitectureCommissioningTraversal` already validates a complete ground/air/water route topology before lifecycle enrollment, advances one live Simulation segment per checkpoint, checks live cargo against the architecture envelope, and issues a simulation-bound receipt.
+- `Simulation.CommissionExistingArchitectureVehicle` consumes the traversal-issued receipt for the exact vehicle and architecture fingerprint. `IsArchitectureBuildCommissioned` exposes the exact-build check.
+- `MineRoadSystem.RegisterVehicleProfile(vehicleId, profile, commissionedBuild)` already checks that profile empty weight equals architecture dry mass, verifies the road environment and compatible mobility interface, and retains the architecture resultant for exact commissioning checks.
+- Production `AssignVehicle` and `BeginDeliveryCycle` already enforce commissioning, registered architecture identity, staging at the mine endpoint, and Drill plus CargoManipulator transactors.
+- Existing `VehicleArchitectureAssertions` exercise architecture assembly, failed/recovered proving, exact receipt identity, and rejection of a generic commissioned flag as a substitute for exact architecture commissioning. `PlayerGarageSessionAssertions` still exercise the older legacy garage route only.
+
+Consequently, the missing work is not a new commissioning engine or a new mine-road admission engine. It is the **experience composition**: expose the Yard's authoritative Simulation and mine-road system to the Garage through a safe scoped-session boundary; let the browser assemble an actual `VehicleChassisArchitecture` from selected modules; map the resultant's declared transactors into the immutable runtime `Vehicle.Tools` flags; use the Yard's real mine endpoint and a valid route; and add end-to-end assertions proving the same player-owned vehicle flows through registration, architecture proving, exact receipt consumption, production profile registration, lane assignment, and delivery.
+
+The existing `RegisterPlayerBuiltVehicle` and architecture traversal must not be treated as two independent registration steps that create two vehicles. Register once, then let the architecture traversal bind the build fingerprint to that existing player vehicle. The mine-road profile overload's `RegisterBuiltVehicle` call is lifecycle marking, not vehicle creation; preserve that idempotent commissioning enrollment behavior.
