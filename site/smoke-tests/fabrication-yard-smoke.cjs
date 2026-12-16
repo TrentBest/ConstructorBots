@@ -271,13 +271,18 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "RECEIPT CONSUMED");
     assert.equal(await readText(page, '[data-testid="garage-position"]'), "construction-site",
       "the second proving checkpoint must stage the same vehicle at the live Yard mine endpoint");
+    const runtimeTools = await readText(page, '[data-testid="garage-tools"]');
+    assert(runtimeTools.includes("MiningDrill") && runtimeTools.includes("CargoHandling"),
+      "the browser architecture must derive runtime tools from mounted Drill and CargoManipulator transactors");
+    assert.equal(await page.locator('[data-testid="garage-assign-mine-duty"]').isDisabled(), true,
+      "a fresh Yard session must keep production assignment locked until its lane is paved and staffed");
     await page.locator('[data-testid="garage-recall"]').click();
     assert.equal(await readText(page, '[data-testid="garage-position"]'), "yard",
       "ordinary operational movement should return the commissioned vehicle to the shared Yard node");
     assert((await readText(page, '[data-testid="garage-status"]')).includes("OPERATIONAL / RECALLED"));
     await page.screenshot({ path: "_site/fabrication-yard/smoke-modular-garage.png", fullPage: true });
     assert.deepEqual(browserErrors, [], "modular garage produced browser/runtime/network errors");
-    console.log("PASS: Chromium validated underpowered rejection, modular assembly, exact two-checkpoint commissioning, and post-commissioning operational movement.");
+    console.log("PASS: Chromium validated architecture assembly, transactor-derived tools, exact two-checkpoint commissioning, operational recall, and fail-closed mine-lane prerequisite.");
   } finally {
     await browser.close();
   }
