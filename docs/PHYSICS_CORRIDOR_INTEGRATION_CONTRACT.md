@@ -1,6 +1,6 @@
 # Physics corridor integration contract — discovery and acceptance gate
 
-**Status:** Partial Physics producer contract is now available for revision-bound 2D elevation point queries; no ConstructorBots adapter or corridor-feasibility claim is implemented.
+**Status:** Physics provides revision-bound 2D elevation point queries and bounded static-AABB movement primitives; ConstructorBots has no adapter, corridor-feasibility claim, or route traversal evidence integration.
 
 **Owning consumer:** ConstructorBots  
 **Authoritative producer:** TheSingularityWorkshop.Physics  
@@ -75,3 +75,29 @@ Physics `development` now exposes `GeologicalTerrainRevision2D.QueryElevation(wo
 The producer's 2 × 2 analytical plane fixture (base 10 m, X slope 2, Y slope 3) verifies 12.5 m at (0.5 m, 0.5 m), along with bounds, non-finite-input, null-value, and metadata behavior. Physics Build and Tests [#47987576896](https://github.com/TrentBest/TheSingularityWorkshop.Physics/actions/runs/47987576896) passed at exact Physics source `ae1afeddcb4e7d535c4a318ef65515d8e5e9a98a`. Producer documentation: [TERRAIN_ELEVATION_QUERY_EVIDENCE_2D.md](https://github.com/TrentBest/TheSingularityWorkshop.Physics/blob/development/docs/TERRAIN_ELEVATION_QUERY_EVIDENCE_2D.md).
 
 This is a useful point-query contract, not a corridor profile contract. It does not establish continuous/complete coverage along an ordered segment, 3D caves/overhangs/multiple surfaces, obstacle intersections, material properties, cut/fill, waterway identity, or structural capacity. The 3D material/voxel query is separate and its absent samples remain unsupported without declared coverage bounds. ConstructorBots must not yet call a corridor buildable from one or more successful point samples. A consumer adapter remains gated on segment/profile coverage and representation-aware unsupported outcomes.
+
+
+## Producer update — bounded static-world movement primitives (2026-12-16)
+
+A source audit of Physics `development` found additional collision/movement capabilities that materially refine the integration opportunity. They are real executable primitives, but they are not yet a vehicle-route traversal service:
+
+- `Physics/Collision/SweptAabbCollisionQuery.cs` performs continuous linear translation queries for one AABB visitor proxy against caller-supplied, identified, static AABB obstacles. It reports `Clear`, `Impact`, or `InitialOverlap`, earliest normalized impact fraction, obstacle IDs, and approach normals. It does not move an actor or own a world revision.
+- `Physics/Collision/SweptAabbMovementResponse.cs` composes the query with a stop-at-first-impact policy. A clear request achieves its full displacement; one unambiguous impact truncates displacement at first contact; initial overlap, ambiguous corner response, and multiple tied impacts are explicitly unsupported. The result retains requested and achieved displacement plus the collision query evidence.
+- `Physics/Collision/SweptAabbTangentialSlideResponse.cs` adds a bounded single-plane tangential continuation. It is not iterative multi-contact/corner resolution.
+- `Physics/Collision/SweptAabbSupportObservation.cs` reports bounded geometric top-face support proximity; it does not establish dynamic grounding or stability. A separate static support-polygon capability also exists, but neither is a moving vehicle stability model.
+- Physics documentation `docs/INHABITED_WORLD_COLLISION_SOURCE_AUDIT.md` records these exact boundaries and the corresponding microbundle contracts (5204–5208). The browser exhibits are fixture replays, not a live .NET bridge.
+
+This is enough to identify a plausible next producer seam for a bounded, explicitly declared AABB movement request against one immutable static-obstacle set. It is **not** enough to claim a ConstructorBots vehicle has traversed a road segment. The Physics results do not themselves carry a world/snapshot/revision identity, actor or commissioned-build identity, route/lane identity, logical step, persistent obstacle-set provenance, or a multi-segment traversal record. The caller/host must own snapshot consistency and commit. The current response also excludes dynamic obstacles, moving bodies, arbitrary meshes, slopes/ramps, rotation, general vehicle contact, and general multi-contact response.
+
+### Consumer decision
+
+Do not duplicate these solvers in ConstructorBots. Before consuming them, establish a narrow, versioned adapter boundary that:
+
+1. Supplies a caller-owned immutable obstacle snapshot with exact world/snapshot/revision/frame/unit metadata and stable obstacle IDs.
+2. Supplies a declared visitor proxy derived from a commissioned vehicle/build profile; do not substitute a generic AABB without recording that approximation and its supported envelope.
+3. Issues one bounded segment movement request in the declared world frame and retains the exact Physics result (requested/achieved displacement, collision classification, impacts, and support observations where relevant).
+4. Wraps that result with corridor/segment identity, direction, vehicle/task identity, lane assignment, logical step, Physics model/bundle version, and the exact obstacle-snapshot identity.
+5. Rejects stale snapshots, unsupported response statuses, mismatched vehicle/build/task, discontinuous route mappings, and duplicate/out-of-order evidence before advancing any instruction cursor.
+6. Treats the result as evidence only for the bounded linear movement model and supplied obstacle set; it does not certify traction, powertrain capability, load stability, road bearing capacity, bridge safety, terrain buildability, or arbitrary vehicle dynamics.
+
+This movement seam is distinct from the terrain-height-field point query above. The point query cannot be promoted into corridor coverage; the AABB movement response cannot be promoted into a complete vehicle or world simulation. ConstructorBots still owns game-specific lane policy, route/task lifecycle, and deterministic evidence consumption; Physics owns the physical query/response calculations. The browser Pages prototype cannot directly invoke the Physics .NET assemblies, so no live browser integration should be claimed until an explicit supported host bridge exists.
