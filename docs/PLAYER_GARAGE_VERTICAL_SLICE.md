@@ -1,6 +1,6 @@
 # Player-operated architecture garage and mine-duty vertical slice
 
-**Status: implemented on `development`; exact Pages browser acceptance passed at commit `03ffe1f891f5cfa2e126235bd888ffd60b15d929`.**  
+**Status: implemented on `development`; integrated Yard-to-Garage browser acceptance passed at commit `9b0d6b3ae6a50e4527a73b38db9196ff328a0e41`.**  
 **Scope: one volatile, browser-local ground vehicle session connected to the shared Fabrication Yard Simulation.** This is a bounded deterministic game experience, not a persistent fleet garage or open-world RTS.
 
 ## What the visitor can do
@@ -54,7 +54,7 @@ This is deterministic game-simulation acceptance. It is not Physics certificatio
 
 - Domain/experience assertions: `tests/ConstructorBots.Simulation.Tests/PlayerMineDutySessionAssertions.cs`. These cover Yard readiness, underpowered preflight rejection before registration, architecture resultant values, exact receipt-backed commissioning, refusal to take an unpaved/unassigned lane, guarded scenario-hauler handoff, two successive production mine delivery cycles, stock accounting, and safe recall.
 - Browser acceptance: `site/smoke-tests/fabrication-yard-smoke.cjs`. Chromium exercises the visitor's Yard preparation, rejects the underpowered motor, assembles the 58-mass architecture, advances both proving checkpoints, checks transactor-derived tools, admits the commissioned player vehicle to the staffed production lane, delivers ore, and recalls the same vehicle. It also checks the Yard's corridor authoring/revision, construction/material gates, mine expansion, lift-bridge traffic, mobile layout, reset, and browser errors.
-- Pages run [#1008](https://github.com/TrentBest/ConstructorBots/actions/runs/49714879000) passed static experience validation, source-derived scenario projection, .NET WebAssembly packaging, live Chromium acceptance, and upload of artifact [16960149194](https://github.com/TrentBest/ConstructorBots/actions/runs/49714879000/artifacts/16960149194) (21,415,482 bytes; SHA-256 `e0860ef09265f0d32a8b1029c3330142a108ef7dff976cae88916684f42169d1`). The workflow ran at exact source `03ffe1f891f5cfa2e126235bd888ffd60b15d929`. The canonical branch-pair gate and deploy job were skipped on `development`; this is a verified artifact, not a public Pages deployment.
+- Pages run [#1010](https://github.com/TrentBest/ConstructorBots/actions/runs/49715178668) passed source-derived scenario projection, .NET WebAssembly packaging, live Chromium acceptance, and upload of artifact [16961975535](https://github.com/TrentBest/ConstructorBots/actions/runs/49715178668/artifacts/16961975535) (22,781,108 bytes; SHA-256 `fe02918bb90597834fe4b6f70c2e2f7b268d10704f942f9d66843c2f8e19ed06`). The browser path enters Garage from the already-operational Yard without resetting the scoped Simulation, performs the guarded scenario-hauler handoff, completes one player production delivery, checks stock/inventory deltas, and recalls the same vehicle. The workflow ran at exact smoke candidate `9b0d6b3ae6a50e4527a73b38db9196ff328a0e41`. The canonical branch-pair gate and deploy job were skipped on `development`; this is a verified artifact, not a public Pages deployment.
 
 ## Next integration work
 
