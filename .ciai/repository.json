@@ -1,6 +1,7 @@
 {
   "schema": "ciai.repository.v1",
   "repository": "TrentBest/ConstructorBots",
+  "observerProfile": null,
   "badges": [],
   "dependencies": [
     {
