@@ -10,13 +10,14 @@ This note records the exact boundary between player-authored road intent and ope
 - `RoadSegmentInstructionSet` binds one complete ordered list of Straight/Curve and signed grade declarations to the exact road-corridor revision and endpoint coordinates.
 - `RoadSegmentInstructionExecution` is a deterministic acknowledgement cursor. It returns the current instruction idempotently, advances only when the active segment ID is acknowledged, rejects out-of-order completion, and rejects a mismatched active corridor revision.
 - `MineRoadSystem` owns operational mine lanes. A lane has mine and transfer network-node identities, a configured road class and travel duration, an assigned vehicle, and an optional active delivery trip. Assignment checks vehicle staging and mobility compatibility. Beginning a delivery checks tools, load envelope, mine stock, receiver throughput, and destination requirements. Advancing the trip transfers cargo at the receiver and returns the vehicle to the mine endpoint.
+- `TrackNetwork` is an existing undirected abstract gameplay topology: each `TrackSegment` joins endpoint node IDs `A` and `B`, with an integer energy cost, layer, and optional bridge-open state. `ResolveRouteTopology` validates an ordered sequence's endpoint continuity without requiring a bridge to be open; `ResolveRoute` additionally requires every segment to be open. This is useful topology evidence, but it does not supply physical distance, a world-snapshot binding, a mapping from authored corridor geometry to edges, or physical traversal evidence.
 
 ## The missing join
 
 These are currently separate models; there is no authoritative route-to-lane binding:
 
 1. Corridor endpoint ports and route-ghost endpoint slots are design-side identities. Mine-road lanes refer to mine/transfer facilities and network node IDs. No shared typed endpoint contract currently proves that a selected corridor connects a particular lane's two nodes.
-2. Corridor waypoints use a declared world coordinate frame and unit. Mine-road travel uses scenario-authored abstract ticks between endpoint nodes. There is no mapping from each authored span to a traversable TrackNetwork edge or physical distance.
+2. Corridor waypoints use a declared world coordinate frame and unit. Mine-road travel uses scenario-authored abstract ticks between endpoint nodes. `TrackNetwork` can validate a caller-supplied ordered edge sequence between node IDs, but no binding maps each authored span to one edge, ties the graph to the corridor's `WorldSnapshotReference`, or establishes physical distance.
 3. The instruction cursor accepts caller-supplied completion acknowledgements. The mine-road scheduler advances by ticks and emits endpoint arrival/return events; those events do not prove that any particular geometric segment was traversed.
 4. There is no operational reservation/occupancy, obstruction, destroyed-road, safe-stop, reroute, or recovery protocol joining the two models.
 
@@ -27,7 +28,7 @@ Consequently, neither an elapsed tick nor a mine/receiver arrival may be used as
 A future adapter must not infer identity or geometry. It must require and validate:
 
 - A stable route/lane binding that names the exact corridor ID and revision, route identity/revision, lane ID, mine endpoint node, transfer endpoint node, and world snapshot reference.
-- An explicit ordered mapping from every authored segment identity to an operational network-edge identity (or a separately defined geometric traversal primitive). Direction and endpoint continuity must be validated; reverse travel must be represented explicitly rather than silently reusing outbound order.
+- An explicit ordered mapping from every authored segment identity to an operational `TrackSegment` identity (or a separately defined geometric traversal primitive). Validate continuity with `TrackNetwork.ResolveRouteTopology` from the declared start node, and separately require operational/open topology where appropriate. Because edges are undirected, reverse travel must be resolved from the opposite endpoint in explicit reverse order; do not silently reuse outbound order.
 - A vehicle/task execution identity bound to the commissioned vehicle build and the lane's current assignment. Reassignment, route edits, world-snapshot changes, or lane reconfiguration must invalidate the active binding.
 - A completion-evidence contract emitted by the owning traversal system. Evidence must identify the vehicle/task, route and corridor revisions, segment, direction, and authoritative traversal result. Acknowledgements must be idempotent and ordered, and stale or duplicated evidence must not advance a different task.
 - Explicit policies for lane occupancy, conflicts, blocked/destroyed spans, stop/yield, retry, return travel, and recovery. Physics must own physical feasibility and collision/traction/stability evidence; ConstructorBots must consume that evidence rather than impersonate it.
