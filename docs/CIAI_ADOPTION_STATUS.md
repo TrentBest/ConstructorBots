@@ -6,6 +6,10 @@
 
 At exact `development` candidate `69797c3cfcbf1fc379d70cce8d95f6cb0a4e427b`, CiAi Repository Contract run [#49692676476](https://github.com/TrentBest/ConstructorBots/actions/runs/49692676476) passed manifest identity and canonical serialization, dependency restore, Release build, and the deterministic simulation assertion harness. It referenced the pinned reusable workflow at `eca7324f38a760d60f3a63ecbe754e96af802a53`. Exact-source evidence artifact [16951606475](https://github.com/TrentBest/ConstructorBots/actions/runs/49692676476/artifacts/16951606475) uploaded (2,107 bytes; SHA-256 `f55713f93d823690a40af95294f8d7a2ac862b862eb499f641be57dd5cb1c642`). The optional remote report endpoint is not configured; the evidence remains in the GitHub Actions artifact. This proves the repository-contract candidate check, not formal Participant admission or live autonomous execution.
 
+## Follow-up exact-source validation — 2026-12-16
+
+CiAi [#11](https://github.com/TrentBest/ConstructorBots/actions/runs/49716042169), triggered by the README update at `e12808e3a09cc5abe7d88d95b6e4ac1bc9968153`, completed successfully: immutable-input validation, exact candidate checkout, pinned CiAi tooling, manifest validation, restore, Release build, deterministic repository tests, exact-source evidence creation/upload, bounded report delivery, ADP status, and the build gate all passed. A later README evidence-refresh commit `f1b994e1e673375b14391324c62d1399e15f867f` triggered CiAi [#12](https://github.com/TrentBest/ConstructorBots/actions/runs/49716293018), which is still queued at the latest inspection. Neither run establishes formal Participant admission, CODE RED, or live autonomous execution.
+
 ## Repository contract and ADP candidate status
 
 - `.ciai/repository.json` declares `TrentBest/ConstructorBots`, its direct Economy source dependency, no unsupported badge or relationship claims, zero autonomous repair attempts, and human approval for writes.
