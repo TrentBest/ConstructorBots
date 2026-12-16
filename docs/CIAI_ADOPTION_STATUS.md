@@ -2,6 +2,10 @@
 
 **Status: partial, explicit integration.** ConstructorBots now declares the canonical `ciai.repository.v1` manifest and invokes CiAi's reusable repository-contract workflow at immutable source commit `eca7324f38a760d60f3a63ecbe754e96af802a53`. The existing Pages publication handoff remains a separate CiAi reusable workflow pinned to `1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf`. These are two distinct integrations: repository conformance/build evidence and Pages deployment.
 
+## Latest exact-source repository-contract verification — 2026-12-15
+
+At exact `development` candidate `69797c3cfcbf1fc379d70cce8d95f6cb0a4e427b`, CiAi Repository Contract run [#49692676476](https://github.com/TrentBest/ConstructorBots/actions/runs/49692676476) passed manifest identity and canonical serialization, dependency restore, Release build, and the deterministic simulation assertion harness. It referenced the pinned reusable workflow at `eca7324f38a760d60f3a63ecbe754e96af802a53`. Exact-source evidence artifact [16951606475](https://github.com/TrentBest/ConstructorBots/actions/runs/49692676476/artifacts/16951606475) uploaded (2,107 bytes; SHA-256 `f55713f93d823690a40af95294f8d7a2ac862b862eb499f641be57dd5cb1c642`). The optional remote report endpoint is not configured; the evidence remains in the GitHub Actions artifact. This proves the repository-contract candidate check, not formal Participant admission or live autonomous execution.
+
 ## Repository contract and ADP candidate status
 
 - `.ciai/repository.json` declares `TrentBest/ConstructorBots`, its direct Economy source dependency, no unsupported badge or relationship claims, zero autonomous repair attempts, and human approval for writes.
