@@ -28,5 +28,18 @@ internal static class PlayerGarageSessionAssertions
         var recalled = garage.RecallToYard();
         if (!recalled.IsRecalled || recalled.CurrentNode != "garage" || recalled.Status != "OPERATIONAL / RECALLED")
             throw new InvalidOperationException("FAIL: only a commissioned vehicle may use ordinary operational movement.");
+
+        var yard = new FabricationYardSession();
+        var yardGarage = new PlayerGarageSession(yard);
+        var yardBuild = yardGarage.Build("heavy-wheels", "hauler-motor");
+        if (!yardBuild.HasBuild || yard.GetVehicleNode("player-yard-hauler") != "yard")
+            throw new InvalidOperationException("FAIL: a browser garage built against the Yard must register its player vehicle in the Yard's authoritative Simulation.");
+        yardGarage.AdvanceProving();
+        var yardCommissioned = yardGarage.AdvanceProving();
+        if (!yardCommissioned.IsCommissioned || yard.GetVehicleNode("player-yard-hauler") != "construction-site")
+            throw new InvalidOperationException("FAIL: the shared-world proving traversal must move and commission the same Yard-registered player vehicle at the live mine endpoint.");
+        var yardRecalled = yardGarage.RecallToYard();
+        if (!yardRecalled.IsRecalled || yard.GetVehicleNode("player-yard-hauler") != "yard")
+            throw new InvalidOperationException("FAIL: operational recall must use the Yard's live track network and return the same player vehicle to the Yard.");
     }
 }

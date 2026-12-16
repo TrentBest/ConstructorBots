@@ -66,7 +66,19 @@ public sealed class PlayerGarageSession
         new("hauler-motor", "Hauler motor", VehiclePartSlot.Powertrain, "Mass 16 · Propulsion 24 · Proving capable")
     ];
 
-    private readonly SimulationWorld _simulation = CreateProvingGround();
+    private readonly SimulationWorld _simulation;
+    private readonly bool _usesYardWorld;
+
+    public PlayerGarageSession() : this(CreateProvingGround(), usesYardWorld: false) { }
+
+    public PlayerGarageSession(FabricationYardSession yard)
+        : this((yard ?? throw new ArgumentNullException(nameof(yard))).World, usesYardWorld: true) { }
+
+    private PlayerGarageSession(SimulationWorld simulation, bool usesYardWorld)
+    {
+        _simulation = simulation;
+        _usesYardWorld = usesYardWorld;
+    }
     private Vehicle? _vehicle;
     private VehicleAssemblyResultant? _assembly;
     private VehicleTestDriveTraversal? _traversal;
@@ -93,14 +105,15 @@ public sealed class PlayerGarageSession
                     $"Proving preflight rejected propulsion {assembly.Propulsion}; course minimum is {MinimumCoursePropulsion}. No vehicle was registered or enrolled.");
 
             var vehicle = new Vehicle(
-                "player-yard-hauler", VehicleRole.Transfer, "garage",
+                "player-yard-hauler", VehicleRole.Transfer, _usesYardWorld ? "yard" : "garage",
                 batteryCapacity: 30, cargoCapacity: assembly.PayloadCapacity,
                 tools: VehicleTool.CargoHandling);
             _simulation.RegisterPlayerBuiltVehicle(vehicle);
             var course = new VehicleTestDriveCourse(CourseId, VehicleDomain.Ground,
                 requiredCheckpoints: 2, minimumPropulsion: MinimumCoursePropulsion, maximumTestLoad: 4);
             var traversal = new VehicleTestDriveTraversal(
-                _simulation, vehicle.Id, assembly, course, ["garage-quarry", "quarry-mine"]);
+                _simulation, vehicle.Id, assembly, course,
+                _usesYardWorld ? ["yard-deposit", "deposit-site"] : ["garage-quarry", "quarry-mine"]);
 
             _assembly = assembly;
             _vehicle = vehicle;
@@ -153,7 +166,9 @@ public sealed class PlayerGarageSession
         if (_recalled)
             throw new InvalidOperationException("The vehicle has already returned to the yard.");
 
-        _simulation.Move(_vehicle.Id, ["quarry-mine", "garage-quarry"]);
+        _simulation.Move(_vehicle.Id, _usesYardWorld
+            ? ["deposit-site", "yard-deposit"]
+            : ["quarry-mine", "garage-quarry"]);
         _recalled = true;
         _status = "OPERATIONAL / RECALLED";
         _message = "The commissioned vehicle completed an ordinary operational route back to the yard.";
@@ -167,7 +182,7 @@ public sealed class PlayerGarageSession
             _assembly?.PartIds ?? [], _assembly?.DryMass ?? 0, _assembly?.PayloadCapacity ?? 0,
             _assembly?.MaximumGrossMass ?? 0, _assembly?.Propulsion ?? 0,
             _assembly is null ? "—" : string.Join(", ", _assembly.MobilityInterfaces.Select(item => $"{item.Kind} / {item.Size}")),
-            _vehicle?.NodeId ?? "garage", _vehicle?.Energy ?? 30,
+            _vehicle?.NodeId ?? (_usesYardWorld ? "yard" : "garage"), _vehicle?.Energy ?? 30,
             _traversal?.CompletedCheckpoints ?? 0, 2,
             _vehicle?.IsCommissioned ?? false,
             _traversal is not null && _traversal.Status == VehicleTestDriveSessionStatus.Active,

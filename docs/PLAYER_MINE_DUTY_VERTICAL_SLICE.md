@@ -5,7 +5,7 @@
 ## Current verified boundaries
 
 - `PlayerGarageSession` owns a private `Simulation` created by `CreateProvingGround()`. Its topology is `garage → quarry → mine`.
-- `FabricationYardSession` independently owns another `Simulation`. Its live topology is `yard → deposit → construction-site`, and the mine `yard-mine` is registered at `construction-site`.
+- `FabricationYardSession` owns the authoritative live topology `yard → deposit → construction-site`, and the mine `yard-mine` is registered at `construction-site`. The shared-world Garage now builds at `yard`, proves over `yard-deposit` and `deposit-site`, and recalls over the reverse live route.
 - Browser DI registers both experience sessions as scoped services, but scoped lifetime does not make their independently constructed worlds shared.
 - The Yard already has a second project-backed mine lane, `yard-mine-lane-2`. It is assigned to the scenario fixture `yard-service-hauler-2` through `AssignScenarioVehicle`; that is not a player-vehicle production path.
 - Production `MineRoadSystem.AssignVehicle` is distinct from the internal scenario-fixture assignment method. Keep that boundary intact.
@@ -14,7 +14,7 @@
 
 ## Integration direction
 
-1. **One scoped world.** Make the Garage operate on the Yard's authoritative scoped `Simulation`; do not copy vehicles between worlds or create a second topology. Avoid a singleton/global world. Keep the dependency one-way (Garage may depend on Yard/world authority; Yard must not depend on Garage).
+1. **One scoped world — first composition step implemented.** Browser DI injects the scoped Yard into the Garage; the Garage uses the Yard's existing `Simulation` and track segments. The Garage's parameterless constructor remains only as an isolated proving-ground test fixture. No singleton, copied vehicle, or second browser topology is introduced. Keep the dependency one-way (Garage depends on Yard/world authority; Yard does not depend on Garage).
 2. **One real proving route.** Use the Yard's existing track network and a route that ends at the mine node `construction-site`. The proving traversal must move the same registered player vehicle that is later commissioned and assigned. Preserve exact-build, world-bound receipt consumption.
 3. **Use the architecture contract for work capability.** Prefer `VehicleArchitectureResultant.Transactors` over adding a parallel, weaker tool declaration to legacy `VehicleAssemblyResultant`. The selected Drill and CargoManipulator modules must be part of the architecture fingerprint. Derive the runtime `VehicleTool` flags from those declared transactors through an explicit, tested mapping; never hard-code tools onto a player vehicle.
 4. **Respect the road envelope.** Build a vehicle whose actual architecture dry mass and declared mobility satisfy the selected lane's live road specification, or introduce a separately justified, project-backed road specification with deterministic construction/evidence. Do not falsify `RoadVehicleProfile.EmptyWeight`, increase limits merely to make a fixture pass, or treat a design-only corridor as constructed road.

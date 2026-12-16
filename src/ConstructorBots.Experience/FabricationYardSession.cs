@@ -138,6 +138,13 @@ public sealed class FabricationYardSession
     private int _corridorLaneCount;
     private RoadSegmentInstructionSet? _corridorInstructions;
 
+    /// <summary>Shared authoritative world used by scoped experience adapters.</summary>
+    internal SimulationWorld World => _simulation;
+
+    /// <summary>Read-only vehicle location query for experience integration and acceptance checks.</summary>
+    public string? GetVehicleNode(string vehicleId) =>
+        _simulation.Vehicles.TryGetValue(vehicleId, out var vehicle) ? vehicle.NodeId : null;
+
     public FabricationYardSession()
     {
         _simulation = new SimulationWorld();
