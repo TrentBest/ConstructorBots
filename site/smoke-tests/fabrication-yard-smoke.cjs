@@ -221,6 +221,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="garage-delivered"]'), "1");
     assert.equal(Number(await readText(page, '[data-testid="garage-mine-stock"]')), mineStockBeforePlayerDuty - 1);
     assert.equal(Number(await readText(page, '[data-testid="garage-yard-ore"]')), yardOreBeforePlayerDuty + 1);
+    await page.locator('[data-testid="garage-deliver-ore"]').click();
+    assert.equal(await readText(page, '[data-testid="garage-delivered"]'), "2",
+      "the same commissioned player vehicle must complete a second production delivery cycle");
+    assert.equal(Number(await readText(page, '[data-testid="garage-mine-stock"]')), mineStockBeforePlayerDuty - 2);
+    assert.equal(Number(await readText(page, '[data-testid="garage-yard-ore"]')), yardOreBeforePlayerDuty + 2);
     await page.locator('[data-testid="garage-recall"]').click();
     assert.equal(await readText(page, '[data-testid="garage-position"]'), "yard",
       "ordinary operational movement should return the commissioned vehicle to the shared Yard node");
