@@ -87,14 +87,23 @@ public sealed partial class Simulation
             foreach (var reservation in intersection.Reservations.Where(x =>
                 x.Status is IntersectionReservationStatus.Requested or IntersectionReservationStatus.Granted or IntersectionReservationStatus.Occupied))
             {
-                if (!Vehicles.TryGetValue(reservation.VehicleId, out var vehicle)
-                    || !activeVehicles.Add(vehicle.Id)
-                    || vehicle.NodeId != Tracks.Segments.Single(x => x.Id == reservation.IncomingSegmentId).Other(intersection.NodeId))
-                    throw new ArgumentException($"Intersection {intersection.Id} has an unresolved or conflicting vehicle reservation.", nameof(state));
+                var incoming = Tracks.Segments.SingleOrDefault(x => x.Id == reservation.IncomingSegmentId);
                 var outgoing = Tracks.Segments.SingleOrDefault(x => x.Id == reservation.OutgoingSegmentId);
-                if (outgoing is null || outgoing.RequiresBridge
+                if (incoming is null || incoming.RequiresBridge || !incoming.IsOpen
+                    || incoming.Id == reservation.OutgoingSegmentId
+                    || (incoming.A != intersection.NodeId && incoming.B != intersection.NodeId)
+                    || outgoing is null || outgoing.RequiresBridge || !outgoing.IsOpen
                     || (outgoing.A != intersection.NodeId && outgoing.B != intersection.NodeId))
-                    throw new ArgumentException($"Intersection {intersection.Id} has an invalid outgoing segment.", nameof(state));
+                    throw new ArgumentException($"Intersection {intersection.Id} has invalid incoming/outgoing topology.", nameof(state));
+                if (!Vehicles.TryGetValue(reservation.VehicleId, out var vehicle)
+                    || !activeVehicles.Add(vehicle.Id))
+                    throw new ArgumentException($"Intersection {intersection.Id} has an unresolved or conflicting vehicle reservation.", nameof(state));
+                var expectedVehicleNode = reservation.Status == IntersectionReservationStatus.Requested
+                    ? incoming.Other(intersection.NodeId) : intersection.NodeId;
+                var requiredRemainingEnergy = reservation.Status == IntersectionReservationStatus.Requested
+                    ? checked(incoming.EnergyCost + outgoing.EnergyCost) : outgoing.EnergyCost;
+                if (vehicle.NodeId != expectedVehicleNode || vehicle.Energy < requiredRemainingEnergy)
+                    throw new ArgumentException($"Intersection {intersection.Id} vehicle position or remaining energy does not match reservation phase.", nameof(state));
             }
         }
 
