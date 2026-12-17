@@ -102,6 +102,64 @@ internal static class ResourceAcquisitionAssertions
             || overflowSource.RemainingStock != 7 || overflowJob.WorkTicksIntoCycle != 1)
             throw new InvalidOperationException("A blocked completed cycle must retry atomically without charging an extra work tick.");
 
+        // In-flight acquisition state: partial work and a completed-but-blocked
+        // capture must resume against explicitly rebound source and destination objects.
+        var resumableSource = new ResourceSource(mine, 10);
+        var resumableInventory = new Inventory(capacity: 20);
+        var resumableJob = new ResourceAcquisitionJob(
+            resumableSource, resumableInventory, ResourceCollectionTool.MiningDrill,
+            maximumTotalQuantity: 7, unitsPerWorkCycleMultiplier: 2);
+        if (resumableJob.Advance(2) != 0)
+            throw new InvalidOperationException("A partial acquisition cycle must not capture early.");
+        var partialJobState = resumableJob.CaptureState();
+        var partialSourceState = resumableSource.CaptureState();
+        var restoredPartialSource = ResourceSource.RestoreState(partialSourceState);
+        var restoredPartialInventory = new Inventory(capacity: 20);
+        var restoredPartialJob = ResourceAcquisitionJob.RestoreState(
+            partialJobState, restoredPartialSource, restoredPartialInventory);
+        if (restoredPartialJob.WorkTicksIntoCycle != 2
+            || restoredPartialJob.TotalCaptured != 0
+            || restoredPartialJob.Advance(2) != 4
+            || restoredPartialJob.WorkTicksIntoCycle != 0
+            || restoredPartialJob.TotalCaptured != 4
+            || restoredPartialInventory[ResourceKind.RawOre] != 4)
+            throw new InvalidOperationException("A restored partial acquisition must continue at the same work-cycle position and capture the same quantity.");
+
+        var blockedResumeSource = new ResourceSource(mine, 10);
+        var blockedResumeInventory = new Inventory(capacity: 1);
+        blockedResumeInventory.Add(ResourceKind.BridgeKit, 1);
+        var blockedResumeJob = new ResourceAcquisitionJob(
+            blockedResumeSource, blockedResumeInventory, ResourceCollectionTool.MiningDrill,
+            maximumTotalQuantity: 5, unitsPerWorkCycleMultiplier: 2);
+        Throws<InvalidOperationException>(() => blockedResumeJob.Advance(4),
+            "a completed work cycle blocked by destination capacity must remain pending");
+        var pendingJobState = blockedResumeJob.CaptureState();
+        var pendingSourceState = blockedResumeSource.CaptureState();
+        var restoredPendingSource = ResourceSource.RestoreState(pendingSourceState);
+        var restoredPendingInventory = new Inventory(capacity: 10);
+        var restoredPendingJob = ResourceAcquisitionJob.RestoreState(
+            pendingJobState, restoredPendingSource, restoredPendingInventory);
+        if (restoredPendingJob.WorkTicksIntoCycle != mine.WorkTicksPerCycle
+            || restoredPendingJob.Advance(1) != 4
+            || restoredPendingJob.WorkTicksIntoCycle != 0
+            || restoredPendingJob.TotalCaptured != 4
+            || restoredPendingSource.RemainingStock != 6
+            || restoredPendingInventory[ResourceKind.RawOre] != 4)
+            throw new InvalidOperationException("A restored completed-but-blocked capture must retry without charging another work tick or debiting stock twice.");
+
+        Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
+            partialJobState with { SchemaVersion = 99 }, restoredPartialSource, new Inventory()),
+            "unknown acquisition-job state schemas must fail closed");
+        Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
+            partialJobState with { SourceId = "another-source" }, restoredPartialSource, new Inventory()),
+            "an acquisition job must reject a mismatched restored source");
+        Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
+            partialJobState with { WorkTicksIntoCycle = mine.WorkTicksPerCycle + 1 }, restoredPartialSource, new Inventory()),
+            "an acquisition job must reject a work-cycle position beyond its pending-capture marker");
+        Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
+            partialJobState with { TotalCaptured = partialJobState.MaximumTotalQuantity + 1 }, restoredPartialSource, new Inventory()),
+            "an acquisition job must reject captured quantity beyond its accepted limit");
+
         // Spatial deposit proof: a four-unit starter hold removes four individually
         // inspectable underground blocks in deterministic order, not just a stock counter.
         var spatialProfile = new ResourceAcquisitionProfile("starter-underground-seam", ResourceKind.RawOre,

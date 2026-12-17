@@ -297,6 +297,19 @@ public sealed class ResourceSource
 }
 
 /// <summary>
+/// Versioned in-flight acquisition progress. The destination inventory is intentionally
+/// supplied by the restoring owner; its own contents/identity belong to inventory/world state.
+/// </summary>
+public sealed record ResourceAcquisitionJobState(
+    int SchemaVersion,
+    string SourceId,
+    ResourceCollectionTool EquippedTool,
+    int WorkTicksIntoCycle,
+    int TotalCaptured,
+    int MaximumTotalQuantity,
+    int UnitsPerWorkCycleMultiplier);
+
+/// <summary>
 /// Tick-stepped work against one registered source profile. The caller supplies the
 /// tool actually equipped; no vehicle role or faction receives a special-case bypass.
 /// </summary>
@@ -334,6 +347,53 @@ public sealed class ResourceAcquisitionJob
         EquippedTool = equippedTool;
         MaximumTotalQuantity = maximumTotalQuantity;
         UnitsPerWorkCycleMultiplier = unitsPerWorkCycleMultiplier;
+    }
+
+    /// <summary>Captures the job's exact work-cycle and accepted-quantity progress.</summary>
+    public ResourceAcquisitionJobState CaptureState() => new(
+        SchemaVersion: 1,
+        SourceId: Source.Profile.SourceId,
+        EquippedTool,
+        WorkTicksIntoCycle,
+        TotalCaptured,
+        MaximumTotalQuantity,
+        UnitsPerWorkCycleMultiplier);
+
+    /// <summary>
+    /// Restores job progress against caller-resolved source and destination instances.
+    /// Destination identity and inventory contents must be restored by their owning domain.
+    /// </summary>
+    public static ResourceAcquisitionJob RestoreState(
+        ResourceAcquisitionJobState state,
+        ResourceSource source,
+        Inventory destination)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(destination);
+        if (state.SchemaVersion != 1)
+            throw new ArgumentException($"Unsupported acquisition-job state schema version {state.SchemaVersion}.", nameof(state));
+        if (!StringComparer.Ordinal.Equals(state.SourceId, source.Profile.SourceId))
+            throw new ArgumentException("The acquisition-job state does not belong to the supplied source.", nameof(source));
+        if (!Enum.IsDefined(state.EquippedTool) || state.EquippedTool != source.Profile.RequiredTool)
+            throw new ArgumentException("The restored acquisition job has an incompatible collection tool.", nameof(state));
+        if (state.MaximumTotalQuantity <= 0 || state.TotalCaptured < 0
+            || state.TotalCaptured > state.MaximumTotalQuantity)
+            throw new ArgumentException("The acquisition-job quantity ledger is invalid.", nameof(state));
+        if (state.UnitsPerWorkCycleMultiplier <= 0)
+            throw new ArgumentException("The acquisition-job capture multiplier must be positive.", nameof(state));
+        if (state.WorkTicksIntoCycle < 0
+            || state.WorkTicksIntoCycle > source.Profile.CaptureRate.WorkTicksPerCycle)
+            throw new ArgumentException("The acquisition-job work-cycle position is invalid.", nameof(state));
+
+        var restored = new ResourceAcquisitionJob(
+            source, destination, state.EquippedTool,
+            state.MaximumTotalQuantity, state.UnitsPerWorkCycleMultiplier)
+        {
+            WorkTicksIntoCycle = state.WorkTicksIntoCycle,
+            TotalCaptured = state.TotalCaptured
+        };
+        return restored;
     }
 
     /// <summary>Advances discrete work ticks and returns the quantity captured during this call.</summary>
