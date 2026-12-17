@@ -137,7 +137,32 @@ public sealed class Inventory
     }
 }
 
-public sealed record Facility(string Id, string NodeId, FacilityKind Kind, Inventory Stock);
+public sealed record FacilityState(
+    int SchemaVersion,
+    string Id,
+    string NodeId,
+    FacilityKind Kind,
+    InventoryState Stock);
+
+public sealed record Facility(string Id, string NodeId, FacilityKind Kind, Inventory Stock)
+{
+    /// <summary>Captures stable facility identity and its detached stock component.</summary>
+    public FacilityState CaptureState() => new(
+        SchemaVersion: 1, Id, NodeId, Kind, Stock.CaptureState());
+
+    /// <summary>Restores a detached facility; Simulation registration and node ownership are validated separately.</summary>
+    public static Facility RestoreState(FacilityState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.SchemaVersion != 1)
+            throw new ArgumentException($"Unsupported facility state schema version {state.SchemaVersion}.", nameof(state));
+        if (string.IsNullOrWhiteSpace(state.Id) || string.IsNullOrWhiteSpace(state.NodeId))
+            throw new ArgumentException("Facility state requires nonblank facility and node IDs.", nameof(state));
+        if (!Enum.IsDefined(state.Kind))
+            throw new ArgumentException("Facility state contains an unknown facility kind.", nameof(state));
+        return new Facility(state.Id, state.NodeId, state.Kind, Inventory.RestoreState(state.Stock));
+    }
+}
 
 public sealed class Vehicle
 {
