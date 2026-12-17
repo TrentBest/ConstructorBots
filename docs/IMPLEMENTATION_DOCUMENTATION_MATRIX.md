@@ -54,13 +54,14 @@ Candidate source: `6e7ac696ba732ed38a8a4d74cb899f7fd4bef9ee` on `development`.
 
 ## Failed proving setup and recovery gap — 2026-12-15
 
-A further lifecycle audit identified an unresolved case tracked in [issue #33](https://github.com/TrentBest/ConstructorBots/issues/33).
+The lifecycle gap tracked in [issue #33](https://github.com/TrentBest/ConstructorBots/issues/33) is resolved by static preflight rejection before vehicle enrollment.
 
-**Resolution implemented on 2026-12-15:** both simulation-backed traversal constructors now compare the build's propulsion against the course minimum before calling `BindVehicleCommissioningBuild`. An incompatible static setup throws without enrolling the vehicle, so it remains eligible for a valid proving setup. Once a vehicle is enrolled, the existing exact build-kind/fingerprint binding still rejects substitution.
+**Resolution implemented on 2026-12-15 and regression-verified:** both simulation-backed traversal constructors compare build propulsion with the course minimum before calling `BindVehicleCommissioningBuild`. An incompatible setup throws without enrolling the vehicle, so a valid proving setup remains possible. Once enrolled, the exact build-kind/fingerprint binding still rejects substitution.
 
 - Assembly traversal rejects insufficient propulsion before binding and before creating its stateful evidence session.
 - Architecture traversal rejects insufficient propulsion before binding and before initializing traversal state.
 - Regression assertions cover pre-enrollment rejection for both abstractions, retrying the same architecture build successfully, and rejecting a different fingerprint after enrollment. Assembly coverage also rejects post-enrollment substitution.
+- Simulation [#718](https://github.com/TrentBest/ConstructorBots/actions/runs/49936218840) passed the .NET 10 deterministic assertion suite on Ubuntu 24.04, Windows 2025, and macOS 15 at executable source `402089316ef1d911ad579883ba90fc04c7e2affc`. Pages [#1013](https://github.com/TrentBest/ConstructorBots/actions/runs/49936222725) passed Chromium acceptance and uploaded artifact [17063625777](https://github.com/TrentBest/ConstructorBots/actions/runs/49936222725/artifacts/17063625777) at that executable source.
 
 This deliberately chooses static preflight rejection rather than inventing abort, quarantine, in-place reconfiguration, disassembly/rebuild, or retirement semantics. A failed traversal caused by dynamic route or safety evidence remains failed closed; it does not gain an automatic recovery path. Operational admission, exact vehicle/build/world binding, and one-shot receipt consumption remain unchanged. This is a game-simulation lifecycle correction, not Physics certification.
 
