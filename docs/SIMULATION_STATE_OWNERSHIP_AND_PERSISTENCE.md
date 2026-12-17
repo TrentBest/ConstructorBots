@@ -1,6 +1,6 @@
 # Simulation State Ownership and Persistence Readiness
 
-**Status:** architecture inventory and incremental component-state implementation for issue [#37](https://github.com/TrentBest/ConstructorBots/issues/37). `Inventory`, `ResourceSource`, and `ResourceAcquisitionJob` now have validated schema-version-1 component capture/restore contracts. These are detached component states, not a composed world snapshot; durable saves, process-restart restore, and browser resume do not exist.
+**Status:** architecture inventory and incremental component-state implementation for issue [#37](https://github.com/TrentBest/ConstructorBots/issues/37). `Inventory`, `Facility`, `Vehicle`, `ResourceSource`, and `ResourceAcquisitionJob` now have validated schema-version-1 component capture/restore contracts. These are detached component states, not a composed world snapshot; durable saves, process-restart restore, and browser resume do not exist.
 
 ## Why this inventory exists
 
