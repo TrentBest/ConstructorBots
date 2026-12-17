@@ -1,3 +1,13 @@
+## Exact-head commissioning and documentation reconciliation — 2026-12-17
+
+Current documentation head: `ce9cb0db8dc95264a3149801e337de6fbdf44381` on `development`. The executable commissioning regression baseline is `977645accae64bcd509688a721e8aa01cb84cdd4`: Simulation [49980863190](https://github.com/TrentBest/ConstructorBots/actions/runs/49980863190), CiAi repository contract [49980863518](https://github.com/TrentBest/ConstructorBots/actions/runs/49980863518), and Pages [49980863548](https://github.com/TrentBest/ConstructorBots/actions/runs/49980863548) all passed against that exact source. Pages completed the deterministic experience build, .NET 10 WebAssembly publish, Chromium acceptance, and artifact upload; the deployment gate was skipped on `development`.
+
+The commissioning regression now directly exercises restored, pre-commissioned Ground, Air, and Water vehicles at scenario and manufactured registration boundaries, plus player-built Ground registration. Each rejected admission is asserted to leave its vehicle registry and event history unchanged. The shared registration guard prevents a component-restored `IsCommissioned` flag from becoming Simulation-issued trust.
+
+The implementation/documentation matrix was corrected at `ce9cb0d`: it now distinguishes implemented admission paths from universal future-adapter enforcement and states that these are in-simulation rules, not real-world Physics certification. The browser visitor journey remains grounded in the existing player-operated Fabrication Yard and Ground Garage; this commissioning hardening does not itself add new visitor-facing Air/Water stations, persistent world saves, or an open-world RTS. StoryBuilder retains narrative and destination authority; ConstructorBots owns mechanics, technical evidence, and browser implementation.
+
+---
+
 ## Latest exact-head experience verification — 2026-12-17
 
 At exact `development` source `9434cf60992864642662ba3930a0a3b5196db4a5`, Simulation [49979011369](https://github.com/TrentBest/ConstructorBots/actions/runs/49979011369), CiAi repository contract [49979012090](https://github.com/TrentBest/ConstructorBots/actions/runs/49979012090), and Pages [49979011986](https://github.com/TrentBest/ConstructorBots/actions/runs/49979011986) all passed. Pages assembled the static experience, emitted the deterministic source-derived scenario projection, published the player-operated .NET 10 Fabrication Yard WebAssembly app, passed live Chromium acceptance, and uploaded artifact [17082790945](https://github.com/TrentBest/ConstructorBots/actions/runs/49979011986/artifacts/17082790945) (22,837,673 bytes). The deployment gate and deploy job were skipped on `development`; this is a validated artifact, not a public deployment.
