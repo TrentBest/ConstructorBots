@@ -28,6 +28,8 @@ Air corridors and waterways are not ground roads. Reusing `TrackSegment`, ground
 
 The two build abstractions retain distinct fingerprints, receipt types, and consumption authorities. Air/Water movement does not call ground `MoveForCommissioning`.
 
+**Registration trust-boundary hardening:** `AddAirVehicle`, `AddWaterVehicle`, manufactured Air/Water registration, and `RegisterPlayerBuiltVehicle` reject a component-restored `IsCommissioned = true` flag before registry or event mutation. Regression assertions cover restored aircraft, vessels, and player-built vehicles and verify rejected registration is side-effect free. The same invariant applies to Ground registration. Component restore never manufactures Simulation-issued commissioning evidence.
+
 ## See it
 
 Regression coverage is in:
