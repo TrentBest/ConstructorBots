@@ -14,7 +14,7 @@ The Simulation is implemented as a set of partial-domain modules. Snapshot desig
 |---|---|---|
 | Core topology and world entities | `Simulation.cs` | Track nodes/segments and bridge progress; facilities and inventories; vehicle identity, role, tools, node, energy, cargo, and lifecycle classification; event history and cargo-transfer receipts. |
 | Design intent | `Simulation.cs` (`DesignPlan`) | Preserve schema, revision, elements, and connections independently of whether they are currently buildable. Existing `DesignPlan.ToJson/FromJson` is a component codec, not a world snapshot. |
-| Resource sources and acquisition | `ResourceAcquisition.cs`, `Simulation.cs` | `ResourceSourceState` now captures/restores source identity, acquisition profile, capture rate, initial/remaining stock, and spatial remaining/extracted blocks with validation. Still required: Simulation node registration, active job progress/work-cycle position, vehicle/job association, and restored destination-inventory binding. |
+| Resource sources and acquisition | `ResourceAcquisition.cs`, `Simulation.cs` | `ResourceSourceState` schema version 1 now captures/restores source identity, acquisition profile, capture rate, initial/remaining stock, and spatial remaining/extracted blocks with validation. Still required: Simulation node registration, active job progress/work-cycle position, vehicle/job association, and restored destination-inventory binding. |
 | Domain-specific routes | `DomainRouteNetworks.cs`, `VehicleDomainMovement.cs` | Air and water waypoint/route topology and any authoritative movement state; do not coerce these networks into ground track segments. |
 | Mine-road logistics | `MineRoads.cs`, `ResourceDeliveryOrders.cs`, `ResourceDeliveryPlanning.cs`, `ConstructionDeliveryOrders.cs` | Lane identity/configuration, source and receiver bindings, vehicle profiles/assignments, active trips and stages, finite stock, upgrade/reconfiguration progress, and replay/idempotency receipts. |
 | Controlled traffic | `AtGradeIntersections.cs`, `LiftBridgeOperations.cs` | Junction definitions, reservations, pending passage/bridge operations, ownership and expiry/progress state. A restored vehicle must not be admitted through a stale or duplicated reservation. |
@@ -52,7 +52,7 @@ This map is a starting inventory from the current source tree, not proof that ev
 
 ## Current capability statement
 
-- Implemented: in-process Simulation domain model; separate design-plan JSON codec; route-ghost ledger codec and host-file ledger adapter; independent in-memory map simulations; validated `ResourceSourceState` component capture/restore for finite source profile, reserve totals, and spatial extracted/remaining block ledger.
+- Implemented: in-process Simulation domain model; separate design-plan JSON codec; route-ghost ledger codec and host-file ledger adapter; independent in-memory map simulations; validated, explicitly versioned `ResourceSourceState` component capture/restore for finite source profile, reserve totals, and spatial extracted/remaining block ledger.
 - Not implemented: authoritative Simulation-world snapshot/restore, acquisition-job/inventory/vehicle rebinding or continuation; durable world store; process-restart map persistence; browser save/reload/resume; deterministic continuation across a restored world.
 - Not implied: Economy ledger restoration, Physics-world restoration, public Pages deployment, or validated 100,000+ bot performance.
 
