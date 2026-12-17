@@ -16,7 +16,8 @@ internal static class TrackNetworkStateAssertions
 
     public static void Run()
     {
-        var network = new TrackNetwork();
+        var world = new Simulation();
+        var network = world.Tracks;
         network.AddNode(new TrackNode("center", 0, 0));
         network.AddNode(new TrackNode("east", 2, 0));
         network.AddNode(new TrackNode("north", 0, 2));
@@ -25,7 +26,7 @@ internal static class TrackNetworkStateAssertions
             requiresBridge: true, bridgeWorkRequired: 5));
         network.Add(new TrackSegment("north-link", "center", "north", 1));
         network.Add(new TrackSegment("south-link", "center", "south", 1));
-        network.RegisterControlledJunction("center");
+        world.RegisterAtGradeIntersection("junction", "center", new[] { "north-link" }, new[] { "south-link" });
         network.Segments.Single(segment => segment.Id == "bridge-east").BridgeWorkCompleted = 2;
 
         var state = network.CaptureState();
