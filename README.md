@@ -9,7 +9,7 @@ All commits since tested executable source `402089316ef1d911ad579883ba90fc04c7e2
 
 ## Persistence capability boundary — 2026-12-17
 
-The browser Fabrication Yard and Garage remain volatile, browser-local Simulation experiences. The only implemented host-file persistence adapter stores the independent revision-bound route-ghost ledger. It does **not** save or restore Simulation/world state, vehicles, inventories, resource deposits/jobs, construction projects, factories, commissioning/replay receipts, or Economy state. A durable Simulation composition snapshot and restart/resume contract is not implemented; see [issue #5](https://github.com/TrentBest/ConstructorBots/issues/5). The full-domain persistence responsibility listed below is an architectural target, not a delivered capability.
+The browser Fabrication Yard and Garage remain volatile, browser-local Simulation experiences. The only implemented host-file persistence adapter stores the independent revision-bound route-ghost ledger. It does **not** save or restore Simulation/world state, vehicles, inventories, resource deposits/jobs, construction projects, factories, commissioning/replay receipts, or Economy state. A durable Simulation composition snapshot and restart/resume contract is not implemented; see [issue #37](https://github.com/TrentBest/ConstructorBots/issues/37). The full-domain persistence responsibility listed below is an architectural target, not a delivered capability.
 
 ---
 
