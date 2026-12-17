@@ -127,6 +127,24 @@ public sealed record ResourceSourceTripPlan(
 public sealed record ResourceDepositBlock(string Id, ResourceKind Resource, int X, int Y, int Z);
 
 /// <summary>
+/// Immutable, versioned-by-contract state for one finite resource source.
+/// This component snapshot is not a Simulation-world save and does not include
+/// acquisition jobs, destination inventories, vehicles, or source-node registration.
+/// </summary>
+public sealed record ResourceSourceState(
+    string SourceId,
+    ResourceKind Resource,
+    ResourceAcquisitionMethod Method,
+    ResourceCollectionTool RequiredTool,
+    int UnitsPerWorkCycle,
+    int WorkTicksPerCycle,
+    int InitialStock,
+    int RemainingStock,
+    bool IsSpatiallyInspectable,
+    IReadOnlyList<ResourceDepositBlock> RemainingDepositBlocks,
+    IReadOnlyList<ResourceDepositBlock> ExtractedDepositBlocks);
+
+/// <summary>
 /// A finite, scenario-owned world source. Stock is distinct from inventory material:
 /// it is debited only when a capture transaction succeeds. A source may additionally
 /// expose its reserve as individual spatial blocks for underground inspection.
@@ -138,6 +156,7 @@ public sealed class ResourceSource
     private readonly List<ResourceDepositBlock> _extractedDepositBlocks = new();
 
     public ResourceAcquisitionProfile Profile { get; }
+    public int InitialStock { get; private set; }
     public int RemainingStock { get; private set; }
     public bool IsSpatiallyInspectable => _hasSpatialDeposit;
     public IReadOnlyList<ResourceDepositBlock> RemainingDepositBlocks => _remainingDepositBlocks.AsReadOnly();
@@ -148,6 +167,7 @@ public sealed class ResourceSource
         ArgumentNullException.ThrowIfNull(profile);
         if (initialStock < 0) throw new ArgumentOutOfRangeException(nameof(initialStock));
         Profile = profile;
+        InitialStock = initialStock;
         RemainingStock = initialStock;
     }
 
@@ -169,6 +189,7 @@ public sealed class ResourceSource
             throw new ArgumentException("Deposit block IDs must be unique.", nameof(depositBlocks));
 
         Profile = profile;
+        InitialStock = blocks.Length;
         _hasSpatialDeposit = true;
         _remainingDepositBlocks.AddRange(blocks
             .OrderBy(block => block.Z)
@@ -176,6 +197,76 @@ public sealed class ResourceSource
             .ThenBy(block => block.X)
             .ThenBy(block => block.Id, StringComparer.Ordinal));
         RemainingStock = _remainingDepositBlocks.Count;
+    }
+
+    /// <summary>Captures the finite source's authoritative state in deterministic order.</summary>
+    public ResourceSourceState CaptureState() => new(
+        Profile.SourceId,
+        Profile.Resource,
+        Profile.Method,
+        Profile.RequiredTool,
+        Profile.CaptureRate.UnitsPerWorkCycle,
+        Profile.CaptureRate.WorkTicksPerCycle,
+        InitialStock,
+        RemainingStock,
+        _hasSpatialDeposit,
+        Array.AsReadOnly(_remainingDepositBlocks.ToArray()),
+        Array.AsReadOnly(_extractedDepositBlocks.ToArray()));
+
+    /// <summary>
+    /// Reconstructs one source component after validating its complete reserve ledger.
+    /// The caller must separately rebind the source to a Simulation node and any jobs.
+    /// </summary>
+    public static ResourceSource RestoreState(ResourceSourceState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (string.IsNullOrWhiteSpace(state.SourceId))
+            throw new ArgumentException("A source state requires a stable source ID.", nameof(state));
+        if (!Enum.IsDefined(state.Resource) || !Enum.IsDefined(state.Method) || !Enum.IsDefined(state.RequiredTool))
+            throw new ArgumentException("A source state contains an unknown resource, method, or collection tool.", nameof(state));
+        if (state.InitialStock < 0 || state.RemainingStock < 0 || state.RemainingStock > state.InitialStock)
+            throw new ArgumentException("A source state has an invalid initial or remaining reserve.", nameof(state));
+        if (state.UnitsPerWorkCycle <= 0 || state.WorkTicksPerCycle <= 0)
+            throw new ArgumentException("A source state has an invalid capture rate.", nameof(state));
+        ArgumentNullException.ThrowIfNull(state.RemainingDepositBlocks);
+        ArgumentNullException.ThrowIfNull(state.ExtractedDepositBlocks);
+
+        var profile = new ResourceAcquisitionProfile(
+            state.SourceId, state.Resource, state.Method, state.RequiredTool,
+            new ResourceCaptureRate(state.UnitsPerWorkCycle, state.WorkTicksPerCycle));
+        ResourceSource restored;
+        if (state.IsSpatiallyInspectable)
+        {
+            var allBlocks = state.RemainingDepositBlocks.Concat(state.ExtractedDepositBlocks).ToArray();
+            if (state.RemainingDepositBlocks.Count != state.RemainingStock
+                || allBlocks.Length != state.InitialStock
+                || allBlocks.Any(block => block is null
+                    || string.IsNullOrWhiteSpace(block.Id)
+                    || block.Resource != state.Resource)
+                || allBlocks.Select(block => block.Id).Distinct(StringComparer.Ordinal).Count() != allBlocks.Length)
+                throw new ArgumentException("A spatial source state has an inconsistent reserve/block ledger.", nameof(state));
+
+            static IEnumerable<ResourceDepositBlock> Ordered(IEnumerable<ResourceDepositBlock> blocks) =>
+                blocks.OrderBy(block => block.Z).ThenBy(block => block.Y)
+                    .ThenBy(block => block.X).ThenBy(block => block.Id, StringComparer.Ordinal);
+            if (!state.RemainingDepositBlocks.SequenceEqual(Ordered(state.RemainingDepositBlocks))
+                || !state.ExtractedDepositBlocks.SequenceEqual(Ordered(state.ExtractedDepositBlocks)))
+                throw new ArgumentException("Spatial deposit blocks must retain canonical extraction order.", nameof(state));
+
+            restored = new ResourceSource(profile, state.RemainingDepositBlocks);
+            restored._extractedDepositBlocks.AddRange(state.ExtractedDepositBlocks);
+        }
+        else
+        {
+            if (state.RemainingDepositBlocks.Count != 0 || state.ExtractedDepositBlocks.Count != 0)
+                throw new ArgumentException("A non-spatial source cannot contain spatial deposit blocks.", nameof(state));
+            restored = new ResourceSource(profile, state.InitialStock);
+            restored.RemainingStock = state.RemainingStock;
+        }
+
+        if (restored.RemainingStock != state.RemainingStock || restored.InitialStock != state.InitialStock)
+            throw new ArgumentException("The restored source reserve does not match its declared totals.", nameof(state));
+        return restored;
     }
 
     internal int CaptureInto(Inventory destination, int maximumQuantity, int unitsPerWorkCycleMultiplier = 1)

@@ -139,6 +139,24 @@ internal static class ResourceAcquisitionAssertions
             || spatialSource.ExtractedDepositBlocks.Count != 4)
             throw new InvalidOperationException("A blocked full-hold capture must leave every underground block in place.");
 
+        // Component-state round trip: spatial stock, extracted cells, profile and capture
+        // rates survive reconstruction. This deliberately does not claim whole-world persistence.
+        var spatialState = spatialSource.CaptureState();
+        var restoredSpatialSource = ResourceSource.RestoreState(spatialState);
+        if (restoredSpatialSource.CaptureState() != spatialState
+            || !restoredSpatialSource.RemainingDepositBlocks.SequenceEqual(spatialSource.RemainingDepositBlocks)
+            || !restoredSpatialSource.ExtractedDepositBlocks.SequenceEqual(spatialSource.ExtractedDepositBlocks))
+            throw new InvalidOperationException("A spatial resource-source state must round-trip its profile, finite reserve, and extracted-cell ledger.");
+        var restoredNonSpatial = ResourceSource.RestoreState(finiteSource.CaptureState());
+        if (restoredNonSpatial.CaptureState() != finiteSource.CaptureState())
+            throw new InvalidOperationException("A non-spatial resource source must round-trip its initial and remaining reserve.");
+        Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with { RemainingStock = spatialState.RemainingStock + 1 }),
+            "a spatial source state must reject reserve/block count disagreement");
+        Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with
+        {
+            RemainingDepositBlocks = spatialState.RemainingDepositBlocks.Concat(spatialState.ExtractedDepositBlocks.Take(1)).ToArray()
+        }), "a spatial source state must reject duplicated or inconsistent deposit blocks");
+
         var world = new Simulation();
         world.Tracks.AddNode(new TrackNode("resource-node", 0, 0));
         world.Tracks.AddNode(new TrackNode("remote-node", 1, 0));
