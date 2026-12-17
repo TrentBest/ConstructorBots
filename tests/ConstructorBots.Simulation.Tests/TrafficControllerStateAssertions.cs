@@ -34,6 +34,9 @@ public static class TrafficControllerStateAssertions
             "lift-bridge restore rejects a reused reservation sequence");
         Throws<ArgumentException>(() => LiftBridgeCrossing.RestoreState(bridgeState with { Queue = Array.Empty<string>() }),
             "lift-bridge restore rejects a queue that drops a pending request");
+        Throws<ArgumentException>(() => LiftBridgeCrossing.RestoreState(bridgeState with
+            { Reservations = bridgeState.Reservations.Select(x => x with { RemainingTicks = 0 }).ToArray() }),
+            "lift-bridge restore rejects queued reservations with impossible traversal progress");
 
         var intersectionWorld = new Simulation();
         intersectionWorld.Tracks.AddNode(new TrackNode("west", 0, 0));
@@ -70,6 +73,10 @@ public static class TrafficControllerStateAssertions
             "intersection restore rejects a queue that drops pending requests");
         Throws<ArgumentException>(() => AtGradeIntersection.RestoreState(intersectionState with { NextSequence = 1 }),
             "intersection restore rejects a reused reservation sequence");
+        Throws<ArgumentException>(() => AtGradeIntersection.RestoreState(intersectionState with
+            { Reservations = intersectionState.Reservations.Select(x => x.Status == IntersectionReservationStatus.Occupied
+                ? x with { RemainingTicks = 0 } : x).ToArray() }),
+            "intersection restore rejects an occupied passage with no remaining traversal ticks");
 
         var aggregateSource = CreateCombinedTrafficWorld(registerControllers: true);
         var aggregateState = aggregateSource.CaptureTrafficState();
