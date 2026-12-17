@@ -67,6 +67,7 @@ internal static class DomainRouteNetworkAssertions
             || !water.FindRoute("water-origin", "water-origin").SequenceEqual(Array.Empty<string>()))
             throw new InvalidOperationException("FAIL: same-waypoint route queries must be deterministic empty routes.");
         VerifyAssemblyAirWaterCommissioning();
+        VerifyRestoredCommissioningAdmissionBoundaries();
         VerifyAirWaterMovementFailureAtomicity();
     }
 
@@ -126,6 +127,42 @@ internal static class DomainRouteNetworkAssertions
             throw new InvalidOperationException("FAIL: commissioned vessels must use authoritative water movement and its domain energy ledger.");
     }
 
+
+
+    private static void VerifyRestoredCommissioningAdmissionBoundaries()
+    {
+        static Vehicle Restored(string id, string node) => Vehicle.RestoreState(new VehicleState(
+            SchemaVersion: 1, Id: id, Role: VehicleRole.General, Tools: VehicleTool.None,
+            NodeId: node, BatteryCapacity: 20, Energy: 20, CargoCapacity: 5,
+            Cargo: new InventoryState(1, 5, Array.Empty<InventoryLineState>()), IsCommissioned: true));
+
+        var air = new Simulation();
+        air.AirRoutes.AddWaypoint(new AirWaypoint("restore-air", 0, 0, 10));
+        var aircraft = Restored("restored-aircraft", "restore-air");
+        var airEvents = air.Events.Count;
+        Throws<InvalidOperationException>(() => air.AddAirVehicle(aircraft),
+            "component-restored commissioning cannot bypass aircraft commissioning");
+        if (air.Vehicles.ContainsKey(aircraft.Id) || air.Events.Count != airEvents)
+            throw new InvalidOperationException("FAIL: rejected restored aircraft registration must be side-effect free.");
+
+        var water = new Simulation();
+        water.WaterRoutes.AddWaypoint(new WaterWaypoint("restore-water", 0, 0, 8));
+        var vessel = Restored("restored-vessel", "restore-water");
+        var waterEvents = water.Events.Count;
+        Throws<InvalidOperationException>(() => water.AddWaterVehicle(vessel),
+            "component-restored commissioning cannot bypass vessel commissioning");
+        if (water.Vehicles.ContainsKey(vessel.Id) || water.Events.Count != waterEvents)
+            throw new InvalidOperationException("FAIL: rejected restored vessel registration must be side-effect free.");
+
+        var player = new Simulation();
+        player.Tracks.AddNode(new TrackNode("restore-player", 0, 0));
+        var playerVehicle = Restored("restored-player", "restore-player");
+        var playerEvents = player.Events.Count;
+        Throws<InvalidOperationException>(() => player.RegisterPlayerBuiltVehicle(playerVehicle),
+            "component-restored commissioning cannot bypass player-built vehicle commissioning");
+        if (player.Vehicles.ContainsKey(playerVehicle.Id) || player.Events.Count != playerEvents)
+            throw new InvalidOperationException("FAIL: rejected restored player vehicle registration must be side-effect free.");
+    }
 
     private static void VerifyAirWaterMovementFailureAtomicity()
     {
