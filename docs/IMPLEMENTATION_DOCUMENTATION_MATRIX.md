@@ -1,3 +1,9 @@
+## Latest exact-source verification — 2026-12-17
+
+At `development` head `9434cf60992864642662ba3930a0a3b5196db4a5`, Simulation [49979011369](https://github.com/TrentBest/ConstructorBots/actions/runs/49979011369), CiAi repository contract [49979012090](https://github.com/TrentBest/ConstructorBots/actions/runs/49979012090), and Pages [49979011986](https://github.com/TrentBest/ConstructorBots/actions/runs/49979011986) passed. Pages completed source-derived scenario projection, .NET 10 WebAssembly publish, live Chromium acceptance, and uploaded artifact [17082790945](https://github.com/TrentBest/ConstructorBots/actions/runs/49979011986/artifacts/17082790945) (22,837,673 bytes). Deployment was skipped; no public Pages deployment occurred.
+
+Persistence now has validated component states for Inventory, Facility, Vehicle, TrackNetwork, ResourceSource, ResourceAcquisitionJob, LiftBridgeCrossing, and AtGradeIntersection, plus the Simulation-owned traffic aggregate. The aggregate requires an already populated vehicle/track graph and restores controller registration/reservation indexes only after cross-reference validation. It does not provide a complete world snapshot, durable save, process-restart restore, or browser resume. See [Simulation State Ownership and Persistence Readiness](SIMULATION_STATE_OWNERSHIP_AND_PERSISTENCE.md) and [issue #37](https://github.com/TrentBest/ConstructorBots/issues/37).
+
 ## Player-operated modular garage — exact-source verified
 
 | Capability | Implementation authority | Browser surface | Evidence/status | Boundary |
