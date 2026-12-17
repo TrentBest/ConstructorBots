@@ -139,9 +139,11 @@ internal static class ResourceAcquisitionAssertions
         var restoredPendingInventory = new Inventory(capacity: 10);
         var restoredPendingJob = ResourceAcquisitionJob.RestoreState(
             pendingJobState, restoredPendingSource, restoredPendingInventory);
+        // The already-completed capture retries first; the one newly requested tick
+        // then advances the following cycle, leaving its counter at one.
         if (restoredPendingJob.WorkTicksIntoCycle != mine.CaptureRate.WorkTicksPerCycle
             || restoredPendingJob.Advance(1) != 4
-            || restoredPendingJob.WorkTicksIntoCycle != 0
+            || restoredPendingJob.WorkTicksIntoCycle != 1
             || restoredPendingJob.TotalCaptured != 4
             || restoredPendingSource.RemainingStock != 6
             || restoredPendingInventory[ResourceKind.RawOre] != 4)
