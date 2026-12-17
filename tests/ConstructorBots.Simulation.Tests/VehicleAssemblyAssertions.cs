@@ -113,6 +113,26 @@ internal static class VehicleAssemblyAssertions
         Throws(() => failedSession.RecordCheckpoint(1, 4, true),
             "a failed session cannot be advanced or rehabilitated");
 
+        var restoredCommissionedVehicle = Vehicle.RestoreState(new VehicleState(
+            SchemaVersion: 1,
+            Id: "forged-restored-scenario-kart",
+            Role: VehicleRole.General,
+            Tools: VehicleTool.None,
+            NodeId: "restored-scenario-yard",
+            BatteryCapacity: 10,
+            Energy: 10,
+            CargoCapacity: 5,
+            Cargo: new InventoryState(1, 5, Array.Empty<InventoryLineState>()),
+            IsCommissioned: true));
+        var restoredScenarioWorld = new Simulation();
+        restoredScenarioWorld.Tracks.AddNode(new TrackNode("restored-scenario-yard", 0, 0));
+        var restoredScenarioEventsBefore = restoredScenarioWorld.Events.Count;
+        Throws(() => restoredScenarioWorld.AddVehicle(restoredCommissionedVehicle),
+            "a component-restored commissioning flag cannot bypass the receipt-backed lifecycle through scenario registration");
+        Check(!restoredScenarioWorld.Vehicles.ContainsKey(restoredCommissionedVehicle.Id)
+            && restoredScenarioWorld.Events.Count == restoredScenarioEventsBefore,
+            "rejected restored commissioning state leaves scenario registration and event history unchanged");
+
         var provingGround = new Simulation();
         provingGround.Tracks.AddNode(new TrackNode("course-start", 0, 0));
         provingGround.Tracks.AddNode(new TrackNode("course-east", 1, 0));
