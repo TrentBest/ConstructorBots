@@ -72,7 +72,6 @@ public sealed class AtGradeIntersection
             throw new ArgumentException("Intersection approaches must be non-empty, disjoint, unique, and canonical.", nameof(state));
         var restored = new AtGradeIntersection(state.Id, state.NodeId, a, b, state.TraversalTicks)
         { _nextDirection = state.NextDirection };
-        string? previousId = null;
         var maxSequence = 0;
         foreach (var reservation in state.Reservations)
         {
@@ -92,7 +91,6 @@ public sealed class AtGradeIntersection
                 || (reservation.Direction == IntersectionDirection.A ? !a.Contains(reservation.IncomingSegmentId, StringComparer.Ordinal) : !b.Contains(reservation.IncomingSegmentId, StringComparer.Ordinal)))
                 throw new ArgumentException("Intersection reservations must be valid, unique, and canonically ordered.", nameof(state));
             restored._reservations.Add(reservation.Id, reservation);
-            previousId = reservation.Id;
             maxSequence = sequence;
         }
         if (state.NextSequence <= maxSequence)
