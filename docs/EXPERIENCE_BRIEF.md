@@ -5,6 +5,12 @@ The current `development` tree includes the verified Garage-to-production-mine b
 All commits since tested executable source `402089316ef1d911ad579883ba90fc04c7e2affc` are documentation-only; executable source is unchanged, CiAi #21 validated the exact current documentation tip; Simulation and Pages have not rerun because the intervening changes are documentation-only. The deployment guard and deploy job were skipped on `development`, so the artifact is validated but not publicly deployed.
 
 Chromium verifies the player architecture build, pre-enrollment rejection of underpowered propulsion, exact receipt-backed commissioning, guarded scenario-hauler handoff, two consecutive production ore deliveries with the same player vehicle, stock changes, and recall. The Fabrication Yard logistics/construction loop remains the centerpiece and the ground garage a linked playable bay. Air/Water remain headless movement and commissioning domains, not player-operated vehicle stations. Corridor/Physics traversal is not a live browser feature: the existing abstract track topology and bounded Physics collision primitives do not yet provide the identity-bound, multi-segment traversal evidence contract. StoryBuilder retains visitor narrative and destination authority; ConstructorBots owns mechanics and browser implementation.
+
+
+## Persistence capability boundary — 2026-12-17
+
+The browser Fabrication Yard and Garage remain volatile, browser-local Simulation experiences. The only implemented host-file persistence adapter stores the independent revision-bound route-ghost ledger. It does **not** save or restore Simulation/world state, vehicles, inventories, resource deposits/jobs, construction projects, factories, commissioning/replay receipts, or Economy state. A durable Simulation composition snapshot and restart/resume contract is not implemented; see [issue #5](https://github.com/TrentBest/ConstructorBots/issues/5). The full-domain persistence responsibility listed below is an architectural target, not a delivered capability.
+
 ---
 
 ## Playable modular garage — exact-head verified
