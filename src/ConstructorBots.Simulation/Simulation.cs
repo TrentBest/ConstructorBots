@@ -249,6 +249,16 @@ public sealed class Vehicle
 
 public sealed record TrackNode(string Id, int X, int Y, int Layer = 0);
 
+public sealed record TrackSegmentState(
+    string Id, string A, string B, int EnergyCost, bool RequiresBridge,
+    int BridgeWorkRequired, int BridgeWorkCompleted, int Layer);
+
+public sealed record TrackNetworkState(
+    int SchemaVersion,
+    IReadOnlyList<TrackNode> Nodes,
+    IReadOnlyList<TrackSegmentState> Segments,
+    IReadOnlyList<string> ControlledJunctionNodeIds);
+
 public sealed class TrackSegment
 {
     public string Id { get; }
@@ -282,6 +292,66 @@ public sealed class TrackNetwork
     private readonly HashSet<string> _controlledJunctionNodes = new(StringComparer.Ordinal);
     public IReadOnlyCollection<TrackNode> Nodes => _nodes.Values;
     public IReadOnlyCollection<TrackSegment> Segments => _segments.Values;
+    public IReadOnlyCollection<string> ControlledJunctionNodeIds => _controlledJunctionNodes;
+
+    /// <summary>Captures canonical topology and bridge-construction progress.</summary>
+    public TrackNetworkState CaptureState() => new(
+        SchemaVersion: 1,
+        Nodes: _nodes.Values.OrderBy(node => node.Id, StringComparer.Ordinal).ToArray(),
+        Segments: _segments.Values.OrderBy(segment => segment.Id, StringComparer.Ordinal)
+            .Select(segment => new TrackSegmentState(segment.Id, segment.A, segment.B,
+                segment.EnergyCost, segment.RequiresBridge, segment.BridgeWorkRequired,
+                segment.BridgeWorkCompleted, segment.Layer)).ToArray(),
+        ControlledJunctionNodeIds: _controlledJunctionNodes.OrderBy(id => id, StringComparer.Ordinal).ToArray());
+
+    /// <summary>
+    /// Rebuilds a detached topology through normal registration rules. All endpoints,
+    /// layers, crossings, bridge progress, and controlled junctions are revalidated.
+    /// </summary>
+    public static TrackNetwork RestoreState(TrackNetworkState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.SchemaVersion != 1)
+            throw new ArgumentException($"Unsupported track-network state schema version {state.SchemaVersion}.", nameof(state));
+        ArgumentNullException.ThrowIfNull(state.Nodes);
+        ArgumentNullException.ThrowIfNull(state.Segments);
+        ArgumentNullException.ThrowIfNull(state.ControlledJunctionNodeIds);
+        static bool IsCanonical<T>(IReadOnlyList<T> values, Func<T, string> key) =>
+            values.Select(key).SequenceEqual(values.Select(key).OrderBy(value => value, StringComparer.Ordinal));
+        if (!IsCanonical(state.Nodes, node => node.Id)
+            || !IsCanonical(state.Segments, segment => segment.Id)
+            || !state.ControlledJunctionNodeIds.SequenceEqual(
+                state.ControlledJunctionNodeIds.OrderBy(id => id, StringComparer.Ordinal)))
+            throw new ArgumentException("Track-network state collections must use canonical ID order.", nameof(state));
+
+        var restored = new TrackNetwork();
+        foreach (var node in state.Nodes)
+        {
+            if (node is null || string.IsNullOrWhiteSpace(node.Id))
+                throw new ArgumentException("Track-network state contains an invalid node.", nameof(state));
+            restored.AddNode(node);
+        }
+        foreach (var segment in state.Segments)
+        {
+            if (segment is null || string.IsNullOrWhiteSpace(segment.Id))
+                throw new ArgumentException("Track-network state contains an invalid segment.", nameof(state));
+            if (segment.BridgeWorkCompleted < 0
+                || (segment.RequiresBridge
+                    ? segment.BridgeWorkRequired <= 0 || segment.BridgeWorkCompleted > segment.BridgeWorkRequired
+                    : segment.BridgeWorkRequired != 0 || segment.BridgeWorkCompleted != 0))
+                throw new ArgumentException("Track-network state contains invalid bridge construction progress.", nameof(state));
+            var restoredSegment = new TrackSegment(segment.Id, segment.A, segment.B,
+                segment.EnergyCost, segment.RequiresBridge, segment.BridgeWorkRequired, segment.Layer)
+            {
+                BridgeWorkCompleted = segment.BridgeWorkCompleted
+            };
+            restored.Add(restoredSegment);
+        }
+        foreach (var nodeId in state.ControlledJunctionNodeIds)
+            restored.RegisterControlledJunction(nodeId);
+        return restored;
+    }
+
     public bool ContainsNode(string nodeId) => _nodes.ContainsKey(nodeId);
 
     internal void RegisterControlledJunction(string nodeId)
