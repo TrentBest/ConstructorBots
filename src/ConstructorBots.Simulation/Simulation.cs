@@ -9,6 +9,17 @@ public enum FacilityKind { Mine, ResourceDump, FreightInterchange, Refinery, Pal
 public enum VehicleRole { Miner, Transfer, Freight, General }
 public enum ResourceKind { RawOre, RefinedAlloy, BridgeKit }
 
+public sealed record InventoryLineState(ResourceKind Resource, int Quantity);
+
+/// <summary>
+/// Deterministic component state for inventory contents and capacity. Inventory identity
+/// belongs to its owning Facility or Vehicle and is deliberately not invented here.
+/// </summary>
+public sealed record InventoryState(
+    int SchemaVersion,
+    int? Capacity,
+    IReadOnlyList<InventoryLineState> Items);
+
 public sealed class Inventory
 {
     private readonly SortedDictionary<ResourceKind, int> _items = new();
@@ -22,6 +33,42 @@ public sealed class Inventory
         if (capacity is <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
         Capacity = capacity;
     }
+
+    /// <summary>Captures capacity and resource lines in enum order for deterministic serialization.</summary>
+    public InventoryState CaptureState() => new(
+        SchemaVersion: 1,
+        Capacity,
+        Array.AsReadOnly(_items.Select(item => new InventoryLineState(item.Key, item.Value)).ToArray()));
+
+    /// <summary>
+    /// Restores a detached inventory component. The owning Facility/Vehicle must rebind it
+    /// explicitly; this component state does not carry or assign an owner identity.
+    /// </summary>
+    public static Inventory RestoreState(InventoryState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.SchemaVersion != 1)
+            throw new ArgumentException($"Unsupported inventory state schema version {state.SchemaVersion}.", nameof(state));
+        if (state.Capacity is <= 0)
+            throw new ArgumentException("Inventory state capacity must be positive when bounded.", nameof(state));
+        ArgumentNullException.ThrowIfNull(state.Items);
+
+        var restored = new Inventory(state.Capacity);
+        ResourceKind? previous = null;
+        foreach (var item in state.Items)
+        {
+            if (!Enum.IsDefined(item.Resource))
+                throw new ArgumentException("Inventory state contains an unknown resource kind.", nameof(state));
+            if (item.Quantity <= 0)
+                throw new ArgumentException("Inventory state lines must contain positive quantities.", nameof(state));
+            if (previous is ResourceKind prior && prior.CompareTo(item.Resource) >= 0)
+                throw new ArgumentException("Inventory state lines must be unique and in canonical resource order.", nameof(state));
+            restored.Add(item.Resource, item.Quantity);
+            previous = item.Resource;
+        }
+        return restored;
+    }
+
 
     internal void EnsureCanAdd(ResourceKind resource, int quantity)
     {
