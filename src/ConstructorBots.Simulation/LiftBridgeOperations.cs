@@ -88,7 +88,8 @@ public sealed class LiftBridgeCrossing
                         ? reservation.RemainingTicks != 0 : reservation.RemainingTicks <= 0)
                 || (previousId is not null && StringComparer.Ordinal.Compare(previousId, reservation.Id) >= 0)
                 || !reservation.Id.StartsWith(state.Id + "-transit-", StringComparison.Ordinal)
-                || !int.TryParse(reservation.Id[(state.Id.Length + 9)..], out var sequence) || sequence <= 0)
+                || !int.TryParse(reservation.Id[(state.Id.Length + 9)..], out var sequence) || sequence <= 0
+                || reservation.Id != $"{state.Id}-transit-{sequence:D6}")
                 throw new ArgumentException("Lift-bridge reservations must be valid, unique, and in canonical order.", nameof(state));
             restored._reservations.Add(reservation.Id, reservation);
             previousId = reservation.Id;
