@@ -258,6 +258,9 @@ public sealed class ResourceSource
                 throw new ArgumentException("Spatial deposit blocks must retain canonical extraction order.", nameof(state));
 
             restored = new ResourceSource(profile, state.RemainingDepositBlocks);
+            // The public spatial constructor initializes both totals from the supplied
+            // remaining blocks. A restored source must retain the original finite reserve.
+            restored.InitialStock = state.InitialStock;
             restored._extractedDepositBlocks.AddRange(state.ExtractedDepositBlocks);
         }
         else
