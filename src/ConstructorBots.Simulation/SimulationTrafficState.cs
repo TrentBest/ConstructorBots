@@ -63,6 +63,7 @@ public sealed partial class Simulation
                 if (!Vehicles.TryGetValue(reservation.VehicleId, out var vehicle)
                     || !activeVehicles.Add(vehicle.Id)
                     || vehicle.NodeId != reservation.OriginNodeId
+                    || vehicle.Energy < segment.EnergyCost
                     || !((reservation.OriginNodeId == bridge.NodeA && reservation.DestinationNodeId == bridge.NodeB)
                         || (reservation.OriginNodeId == bridge.NodeB && reservation.DestinationNodeId == bridge.NodeA)))
                     throw new ArgumentException($"Lift bridge {bridge.Id} has an unresolved or conflicting vehicle reservation.", nameof(state));
