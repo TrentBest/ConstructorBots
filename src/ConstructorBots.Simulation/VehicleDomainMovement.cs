@@ -55,6 +55,7 @@ public sealed partial class Simulation
     internal void RegisterManufacturedAirVehicle(Vehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
+        EnsureUncommissionedAtRegistration(vehicle);
         if (!AirRoutes.Waypoints.Any(item => StringComparer.Ordinal.Equals(item.Id, vehicle.NodeId)))
             throw new InvalidOperationException($"Aircraft {vehicle.Id} references unknown air waypoint {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle))
@@ -68,6 +69,7 @@ public sealed partial class Simulation
     internal void RegisterManufacturedWaterVehicle(Vehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
+        EnsureUncommissionedAtRegistration(vehicle);
         if (!WaterRoutes.Waypoints.Any(item => StringComparer.Ordinal.Equals(item.Id, vehicle.NodeId)))
             throw new InvalidOperationException($"Vessel {vehicle.Id} references unknown water waypoint {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle))
