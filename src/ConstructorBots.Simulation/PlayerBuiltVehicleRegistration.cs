@@ -9,6 +9,7 @@ public sealed partial class Simulation
     public void RegisterPlayerBuiltVehicle(Vehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
+        EnsureUncommissionedAtRegistration(vehicle);
         if (!Tracks.ContainsNode(vehicle.NodeId))
             throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
         if (_vehicles.ContainsKey(vehicle.Id))
