@@ -23,8 +23,12 @@ public static class TrafficControllerStateAssertions
         bridgeWorld.RequestBridgeTransit(bridge.Id, "bridge-v2");
         var bridgeState = bridge.CaptureState();
         var restoredBridge = LiftBridgeCrossing.RestoreState(bridgeState);
-        Check(restoredBridge.CaptureState() == bridgeState
-            && restoredBridge.CaptureState().Queue.SequenceEqual(bridgeState.Queue),
+        var restoredBridgeState = restoredBridge.CaptureState();
+        Check(restoredBridgeState.Id == bridgeState.Id
+            && restoredBridgeState.NextSequence == bridgeState.NextSequence
+            && restoredBridgeState.State == bridgeState.State
+            && restoredBridgeState.Queue.SequenceEqual(bridgeState.Queue)
+            && restoredBridgeState.Reservations.SequenceEqual(bridgeState.Reservations),
             "lift-bridge round trip preserves cancelled FIFO tombstones and next sequence");
         Throws<ArgumentException>(() => LiftBridgeCrossing.RestoreState(bridgeState with { NextSequence = 1 }),
             "lift-bridge restore rejects a reused reservation sequence");
