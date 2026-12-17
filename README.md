@@ -203,6 +203,7 @@ Prior exact-head .NET 10 evidence is recorded in [Simulation run #9](https://git
 - [Issue #9 — Disembodied planetary fly camera](https://github.com/TrentBest/ConstructorBots/issues/9)
 - [StoryBuilder coordination](https://github.com/TrentBest/StoryBuilder/issues/47)
 - [Implementation/Documentation Matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md)
+- [Simulation State Ownership and Persistence Readiness](docs/SIMULATION_STATE_OWNERSHIP_AND_PERSISTENCE.md)
 
 Run the dependency-free scenario harness:
 
