@@ -70,6 +70,68 @@ public static class TrafficControllerStateAssertions
             "intersection restore rejects a queue that drops pending requests");
         Throws<ArgumentException>(() => AtGradeIntersection.RestoreState(intersectionState with { NextSequence = 1 }),
             "intersection restore rejects a reused reservation sequence");
+
+        var aggregateSource = CreateCombinedTrafficWorld(registerControllers: true);
+        var aggregateState = aggregateSource.CaptureTrafficState();
+        var aggregateTarget = CreateCombinedTrafficWorld(registerControllers: false);
+        aggregateTarget.RestoreTrafficState(aggregateState);
+        var restoredAggregate = aggregateTarget.CaptureTrafficState();
+        Check(restoredAggregate.LiftBridges.Count == aggregateState.LiftBridges.Count
+            && restoredAggregate.Intersections.Count == aggregateState.Intersections.Count
+            && restoredAggregate.LiftBridges[0].Queue.SequenceEqual(aggregateState.LiftBridges[0].Queue)
+            && restoredAggregate.Intersections[0].QueueA.SequenceEqual(aggregateState.Intersections[0].QueueA)
+            && restoredAggregate.Intersections[0].OccupantId == aggregateState.Intersections[0].OccupantId,
+            "Simulation traffic aggregate restores controller registries, queues, occupants, and topology bindings");
+        Throws<InvalidOperationException>(() => aggregateTarget.RequestBridgeTransit("bridge-controller", "aggregate-bridge-vehicle"),
+            "aggregate restore rebuilds the Simulation-wide lift-bridge vehicle index");
+        Throws<InvalidOperationException>(() => aggregateTarget.RequestIntersectionPassage("junction-controller",
+            "aggregate-intersection-vehicle", "west-in", "east-out"),
+            "aggregate restore rebuilds the Simulation-wide intersection vehicle index");
+
+        var invalidAggregateTarget = CreateCombinedTrafficWorld(registerControllers: false);
+        var malformedAggregate = aggregateState with
+        {
+            Intersections = new[] { aggregateState.Intersections[0] with { NodeId = "missing-junction" } }
+        };
+        Throws<ArgumentException>(() => invalidAggregateTarget.RestoreTrafficState(malformedAggregate),
+            "aggregate restore rejects missing topology references before publication");
+        Check(invalidAggregateTarget.Intersections.Count == 0 && invalidAggregateTarget.LiftBridges.Count == 0,
+            "failed aggregate restore leaves controller registries unpublished");
+    }
+
+
+    private static Simulation CreateCombinedTrafficWorld(bool registerControllers)
+    {
+        var world = new Simulation();
+        world.Tracks.AddNode(new TrackNode("bridge-a", 0, 0));
+        world.Tracks.AddNode(new TrackNode("bridge-b", 1, 0));
+        world.Tracks.AddNode(new TrackNode("west", 10, 0));
+        world.Tracks.AddNode(new TrackNode("junction", 11, 0));
+        world.Tracks.AddNode(new TrackNode("east", 12, 0));
+        world.Tracks.AddNode(new TrackNode("north", 11, -1));
+        world.Tracks.AddNode(new TrackNode("south", 11, 1));
+        world.Tracks.Add(new TrackSegment("bridge-span", "bridge-a", "bridge-b", 2,
+            requiresBridge: true, bridgeWorkRequired: 1));
+        world.Tracks.Add(new TrackSegment("west-in", "west", "junction", 1));
+        world.Tracks.Add(new TrackSegment("east-out", "junction", "east", 1));
+        world.Tracks.Add(new TrackSegment("north-in", "north", "junction", 1));
+        world.Tracks.Add(new TrackSegment("south-out", "junction", "south", 1));
+        var stock = new Facility("aggregate-bridge-stock", "bridge-a", FacilityKind.ResourceDump, new Inventory());
+        stock.Stock.Add(ResourceKind.BridgeKit, 1);
+        world.AddFacility(stock);
+        world.BuildBridge("bridge-span", stock.Id, ResourceKind.BridgeKit, 1, 1);
+        world.AddVehicle(new Vehicle("aggregate-bridge-vehicle", VehicleRole.General, "bridge-a", 20, 2));
+        world.AddVehicle(new Vehicle("aggregate-intersection-vehicle", VehicleRole.General, "west", 20, 2));
+        if (registerControllers)
+        {
+            var bridge = world.RegisterLiftBridge("bridge-controller", "bridge-span", traversalTicks: 3);
+            world.RequestBridgeTransit(bridge.Id, "aggregate-bridge-vehicle");
+            var intersection = world.RegisterAtGradeIntersection("junction-controller", "junction",
+                ["west-in"], ["north-in"], traversalTicks: 3);
+            world.RequestIntersectionPassage(intersection.Id, "aggregate-intersection-vehicle", "west-in", "east-out");
+            world.AdvanceTrafficTick();
+        }
+        return world;
     }
 
     private static void Check(bool condition, string message)
