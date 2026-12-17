@@ -164,6 +164,18 @@ public sealed record Facility(string Id, string NodeId, FacilityKind Kind, Inven
     }
 }
 
+public sealed record VehicleState(
+    int SchemaVersion,
+    string Id,
+    VehicleRole Role,
+    VehicleTool Tools,
+    string NodeId,
+    int BatteryCapacity,
+    int Energy,
+    int CargoCapacity,
+    InventoryState Cargo,
+    bool IsCommissioned);
+
 public sealed class Vehicle
 {
     public string Id { get; }
@@ -191,6 +203,47 @@ public sealed class Vehicle
 
     public int CargoCount => Cargo.Items.Values.Sum();
     public bool IsCommissioned { get; internal set; }
+
+    public VehicleState CaptureState() => new(
+        SchemaVersion: 1, Id, Role, Tools, NodeId, BatteryCapacity, Energy,
+        CargoCapacity, Cargo.CaptureState(), IsCommissioned);
+
+    /// <summary>
+    /// Restores vehicle-local state. Simulation registration, topology resolution,
+    /// architecture/part ownership, and active-job rebinding remain aggregate responsibilities.
+    /// </summary>
+    public static Vehicle RestoreState(VehicleState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.SchemaVersion != 1)
+            throw new ArgumentException($"Unsupported vehicle state schema version {state.SchemaVersion}.", nameof(state));
+        if (string.IsNullOrWhiteSpace(state.Id) || string.IsNullOrWhiteSpace(state.NodeId))
+            throw new ArgumentException("Vehicle state requires nonblank vehicle and node IDs.", nameof(state));
+        if (!Enum.IsDefined(state.Role))
+            throw new ArgumentException("Vehicle state contains an unknown role.", nameof(state));
+        const VehicleTool validTools = VehicleTool.MiningDrill | VehicleTool.CargoHandling
+            | VehicleTool.HandCollection | VehicleTool.HarvestingImplement;
+        if ((state.Tools & ~validTools) != 0)
+            throw new ArgumentException("Vehicle state contains unknown tool flags.", nameof(state));
+        if (state.BatteryCapacity <= 0 || state.Energy < 0 || state.Energy > state.BatteryCapacity)
+            throw new ArgumentException("Vehicle state energy must be within its positive battery capacity.", nameof(state));
+        if (state.CargoCapacity <= 0)
+            throw new ArgumentException("Vehicle state cargo capacity must be positive.", nameof(state));
+        if (state.Cargo is null || state.Cargo.Capacity != state.CargoCapacity)
+            throw new ArgumentException("Vehicle cargo state capacity must match vehicle cargo capacity.", nameof(state));
+
+        var cargo = Inventory.RestoreState(state.Cargo);
+        var restored = new Vehicle(state.Id, state.Role, state.NodeId,
+            state.BatteryCapacity, state.CargoCapacity, state.Tools)
+        {
+            Energy = state.Energy,
+            IsCommissioned = state.IsCommissioned
+        };
+        foreach (var item in cargo.Items)
+            restored.Cargo.Add(item.Key, item.Value);
+        return restored;
+    }
+
     public void Recharge() => Energy = BatteryCapacity;
 }
 
