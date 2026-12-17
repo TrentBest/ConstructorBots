@@ -1,3 +1,9 @@
+
+
+## Persistence capability boundary — 2026-12-17
+
+The browser Fabrication Yard and Garage remain volatile, browser-local Simulation experiences. The only implemented host-file persistence adapter stores the independent revision-bound route-ghost ledger. It does **not** save or restore Simulation/world state, vehicles, inventories, resource deposits/jobs, construction projects, factories, commissioning/replay receipts, or Economy state. A durable Simulation composition snapshot and restart/resume contract is not implemented; see [issue #5](https://github.com/TrentBest/ConstructorBots/issues/5). The full-domain persistence responsibility listed below is an architectural target, not a delivered capability.
+
 ## Latest exact-source architecture status — 2026-12-16
 
 The player-operated Garage is integrated with the shared Fabrication Yard Simulation. `PlayerMineDutySession` builds and commissions an exact `VehicleArchitectureResultant`, derives work tools from mounted Drill/CargoManipulator transactors, and hands the same vehicle into production `MineRoadSystem` only after the Yard lane is paved, operational, and staffed. Pages [#1012](https://github.com/TrentBest/ConstructorBots/actions/runs/49717030397) passed live Chromium acceptance at exact candidate `7d846e862f290e2988ccc393525296d99cfb627e`: Yard-to-Garage transition without resetting the scoped Simulation, underpowered-build rejection, exact receipt commissioning, guarded fixture handoff, two consecutive production ore deliveries by the same vehicle, stock deltas, and recall. Artifact [16961607763](https://github.com/TrentBest/ConstructorBots/actions/runs/49717030397/artifacts/16961607763) is a validated development artifact, not a public Pages deployment.
