@@ -236,6 +236,8 @@ internal static class ResourceAcquisitionAssertions
             "unknown resource-source state schema versions must fail closed");
         Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with { RemainingStock = spatialState.RemainingStock + 1 }),
             "a spatial source state must reject reserve/block count disagreement");
+        Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with { InitialStock = spatialState.InitialStock + 1 }),
+            "a spatial source state must reject an initial reserve that disagrees with its complete block ledger");
         Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with
         {
             RemainingDepositBlocks = spatialState.RemainingDepositBlocks.Concat(spatialState.ExtractedDepositBlocks.Take(1)).ToArray()
