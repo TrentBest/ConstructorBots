@@ -30,7 +30,12 @@ internal static class FacilityStateAssertions
 
         var restored = Facility.RestoreState(state);
         var roundTrip = restored.CaptureState();
-        Check(roundTrip == state
+        Check(roundTrip.SchemaVersion == state.SchemaVersion
+            && roundTrip.Id == state.Id
+            && roundTrip.NodeId == state.NodeId
+            && roundTrip.Kind == state.Kind
+            && roundTrip.Stock.SchemaVersion == state.Stock.SchemaVersion
+            && roundTrip.Stock.Capacity == state.Stock.Capacity
             && roundTrip.Stock.Items.SequenceEqual(state.Stock.Items),
             "facility identity and stock round-trip deterministically");
 
