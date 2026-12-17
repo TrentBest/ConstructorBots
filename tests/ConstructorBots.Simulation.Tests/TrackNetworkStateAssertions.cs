@@ -46,6 +46,18 @@ internal static class TrackNetworkStateAssertions
             "unknown track-network schemas fail closed");
         Throws<ArgumentException>(() => TrackNetwork.RestoreState(state with
         {
+            Nodes = new TrackNode[] { null! }.Concat(state.Nodes.Skip(1)).ToArray()
+        }), "null node entries fail with state validation");
+        Throws<ArgumentException>(() => TrackNetwork.RestoreState(state with
+        {
+            Segments = new TrackSegmentState[] { null! }.Concat(state.Segments.Skip(1)).ToArray()
+        }), "null segment entries fail with state validation");
+        Throws<ArgumentException>(() => TrackNetwork.RestoreState(state with
+        {
+            ControlledJunctionNodeIds = new[] { "center", "center" }
+        }), "duplicate controlled junction identities are rejected");
+        Throws<ArgumentException>(() => TrackNetwork.RestoreState(state with
+        {
             Nodes = state.Nodes.Reverse().ToArray()
         }), "noncanonical node ordering is rejected");
         Throws<ArgumentException>(() => TrackNetwork.RestoreState(state with
