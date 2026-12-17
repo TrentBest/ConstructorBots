@@ -13,6 +13,14 @@ public sealed record IntersectionReservation(
     IntersectionReservationStatus Status,
     int RemainingTicks);
 
+public sealed record AtGradeIntersectionState(
+    int SchemaVersion, string Id, string NodeId, int TraversalTicks,
+    IReadOnlyList<string> ApproachA, IReadOnlyList<string> ApproachB,
+    int NextSequence, IntersectionDirection NextDirection,
+    IReadOnlyList<IntersectionReservation> Reservations,
+    IReadOnlyList<string> QueueA, IReadOnlyList<string> QueueB,
+    string? OccupantId, int RemainingTicks);
+
 public sealed class AtGradeIntersection
 {
     private readonly HashSet<string> _approachA;
@@ -31,6 +39,92 @@ public sealed class AtGradeIntersection
     public int TraversalTicks { get; }
     public IReadOnlyList<IntersectionReservation> Reservations => _reservations.Values.OrderBy(item => int.Parse(item.Id[(item.Id.LastIndexOf('-') + 1)..], System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     public IntersectionReservation? Occupant => _occupantId is not null ? _reservations[_occupantId] : null;
+
+    public IntersectionDirection NextDirection => _nextDirection;
+
+    public IntersectionReservation? ActiveOccupant => Occupant;
+
+    public AtGradeIntersectionState CaptureState() => new(
+        1, Id, NodeId, TraversalTicks,
+        Array.AsReadOnly(_approachA.Order(StringComparer.Ordinal).ToArray()),
+        Array.AsReadOnly(_approachB.Order(StringComparer.Ordinal).ToArray()),
+        _nextSequence, _nextDirection,
+        Array.AsReadOnly(Reservations.ToArray()),
+        Array.AsReadOnly(_queueA.ToArray()), Array.AsReadOnly(_queueB.ToArray()),
+        _occupantId, _remainingTicks);
+
+    /// <summary>Restores a detached controller; Simulation vehicle/track indexes are rebuilt by its aggregate.</summary>
+    public static AtGradeIntersection RestoreState(AtGradeIntersectionState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.SchemaVersion != 1) throw new ArgumentException($"Unsupported intersection state schema {state.SchemaVersion}.", nameof(state));
+        if (string.IsNullOrWhiteSpace(state.Id) || string.IsNullOrWhiteSpace(state.NodeId)
+            || state.TraversalTicks <= 0 || state.NextSequence <= 0 || !Enum.IsDefined(state.NextDirection)
+            || state.ApproachA is null || state.ApproachB is null || state.Reservations is null
+            || state.QueueA is null || state.QueueB is null)
+            throw new ArgumentException("Intersection state contains invalid identity, configuration, or collections.", nameof(state));
+        var a = state.ApproachA.ToArray();
+        var b = state.ApproachB.ToArray();
+        if (a.Length == 0 || b.Length == 0 || a.Any(string.IsNullOrWhiteSpace) || b.Any(string.IsNullOrWhiteSpace)
+            || !a.SequenceEqual(a.Order(StringComparer.Ordinal)) || !b.SequenceEqual(b.Order(StringComparer.Ordinal))
+            || a.Distinct(StringComparer.Ordinal).Count() != a.Length || b.Distinct(StringComparer.Ordinal).Count() != b.Length
+            || a.Intersect(b, StringComparer.Ordinal).Any())
+            throw new ArgumentException("Intersection approaches must be non-empty, disjoint, unique, and canonical.", nameof(state));
+        var restored = new AtGradeIntersection(state.Id, state.NodeId, a, b, state.TraversalTicks)
+        { _nextDirection = state.NextDirection };
+        string? previousId = null;
+        var maxSequence = 0;
+        foreach (var reservation in state.Reservations)
+        {
+            if (reservation is null || string.IsNullOrWhiteSpace(reservation.Id)
+                || reservation.IntersectionId != state.Id || string.IsNullOrWhiteSpace(reservation.VehicleId)
+                || !Enum.IsDefined(reservation.Direction) || !Enum.IsDefined(reservation.Status)
+                || reservation.RemainingTicks < 0 || reservation.RemainingTicks > state.TraversalTicks
+                || (previousId is not null && StringComparer.Ordinal.Compare(previousId, reservation.Id) >= 0)
+                || !reservation.Id.StartsWith(state.Id + "-reservation-", StringComparison.Ordinal)
+                || !int.TryParse(reservation.Id[(state.Id.Length + 13)..], out var sequence) || sequence <= 0
+                || (reservation.Direction == IntersectionDirection.A ? !a.Contains(reservation.IncomingSegmentId, StringComparer.Ordinal) : !b.Contains(reservation.IncomingSegmentId, StringComparer.Ordinal)))
+                throw new ArgumentException("Intersection reservations must be valid, unique, and canonically ordered.", nameof(state));
+            restored._reservations.Add(reservation.Id, reservation);
+            previousId = reservation.Id;
+            maxSequence = Math.Max(maxSequence, sequence);
+        }
+        if (state.NextSequence <= maxSequence)
+            throw new ArgumentException("Intersection next sequence must exceed every captured reservation.", nameof(state));
+        ValidateQueue(state.QueueA, IntersectionDirection.A);
+        ValidateQueue(state.QueueB, IntersectionDirection.B);
+        var activeIds = restored._reservations.Values.Where(x => x.Status is IntersectionReservationStatus.Requested or IntersectionReservationStatus.Cancelled)
+            .Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        if (!activeIds.SetEquals(state.QueueA.Concat(state.QueueB)))
+            throw new ArgumentException("Intersection queues must preserve all requested reservations and cancelled tombstones.", nameof(state));
+        var occupants = restored._reservations.Values.Where(x => x.Status is IntersectionReservationStatus.Granted or IntersectionReservationStatus.Occupied).ToArray();
+        if (occupants.Length > 1 || (occupants.Length == 0) != (state.OccupantId is null)
+            || (occupants.Length == 1 && (occupants[0].Id != state.OccupantId || occupants[0].RemainingTicks <= 0
+                || occupants[0].RemainingTicks != state.RemainingTicks))
+            || (occupants.Length == 0 && state.RemainingTicks != 0))
+            throw new ArgumentException("Intersection occupant and remaining-tick state is inconsistent.", nameof(state));
+        foreach (var reservation in restored._reservations.Values.Where(x =>
+            x.Status is IntersectionReservationStatus.Requested or IntersectionReservationStatus.Granted or IntersectionReservationStatus.Occupied))
+            if (!restored._reservationByVehicle.TryAdd(reservation.VehicleId, reservation.Id))
+                throw new ArgumentException("A vehicle cannot hold multiple active reservations at one intersection.", nameof(state));
+        restored._queueA.Clear();
+        foreach (var id in state.QueueA) restored._queueA.Enqueue(id);
+        restored._queueB.Clear();
+        foreach (var id in state.QueueB) restored._queueB.Enqueue(id);
+        restored._nextSequence = state.NextSequence;
+        restored._occupantId = state.OccupantId;
+        restored._remainingTicks = state.RemainingTicks;
+        return restored;
+
+        void ValidateQueue(IReadOnlyList<string> queue, IntersectionDirection direction)
+        {
+            if (queue.Any(string.IsNullOrWhiteSpace) || queue.Distinct(StringComparer.Ordinal).Count() != queue.Count
+                || queue.Any(id => !restored._reservations.TryGetValue(id, out var item)
+                    || item.Direction != direction || item.Status is not (IntersectionReservationStatus.Requested or IntersectionReservationStatus.Cancelled)))
+                throw new ArgumentException("Intersection queue contains an invalid, duplicate, or wrong-direction reservation.", nameof(state));
+        }
+    }
+
 
     internal AtGradeIntersection(string id, string nodeId, IEnumerable<string> approachA, IEnumerable<string> approachB, int traversalTicks)
     {
