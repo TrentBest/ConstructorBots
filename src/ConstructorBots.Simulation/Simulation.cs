@@ -811,6 +811,8 @@ public sealed partial class Simulation
     internal void AddScenarioVehicle(Vehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
+        if (vehicle.IsCommissioned)
+            throw new InvalidOperationException("Scenario vehicles cannot enter the world with restored or caller-asserted commissioning state.");
         if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
         _scenarioVehicleIds.Add(vehicle.Id);
@@ -821,6 +823,8 @@ public sealed partial class Simulation
     internal void RegisterManufacturedVehicle(Vehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
+        if (vehicle.IsCommissioned)
+            throw new InvalidOperationException("Manufactured vehicles must enter the commissioning lifecycle before becoming commissioned.");
         if (!Tracks.ContainsNode(vehicle.NodeId)) throw new InvalidOperationException($"Vehicle {vehicle.Id} references unknown track node {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle)) throw new InvalidOperationException($"Duplicate vehicle {vehicle.Id}.");
         _commissioningRequiredVehicleIds.Add(vehicle.Id);
