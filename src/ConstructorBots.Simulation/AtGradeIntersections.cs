@@ -78,16 +78,22 @@ public sealed class AtGradeIntersection
         {
             if (reservation is null || string.IsNullOrWhiteSpace(reservation.Id)
                 || reservation.IntersectionId != state.Id || string.IsNullOrWhiteSpace(reservation.VehicleId)
+                || string.IsNullOrWhiteSpace(reservation.IncomingSegmentId) || string.IsNullOrWhiteSpace(reservation.OutgoingSegmentId)
                 || !Enum.IsDefined(reservation.Direction) || !Enum.IsDefined(reservation.Status)
                 || reservation.RemainingTicks < 0 || reservation.RemainingTicks > state.TraversalTicks
-                || (previousId is not null && StringComparer.Ordinal.Compare(previousId, reservation.Id) >= 0)
                 || !reservation.Id.StartsWith(state.Id + "-reservation-", StringComparison.Ordinal)
                 || !int.TryParse(reservation.Id[(state.Id.Length + 13)..], out var sequence) || sequence <= 0
+                || reservation.Id != $"{state.Id}-reservation-{sequence:D6}"
+                || sequence <= maxSequence
+                || (reservation.Status is IntersectionReservationStatus.Requested or IntersectionReservationStatus.Cancelled
+                    ? reservation.RemainingTicks != state.TraversalTicks
+                    : reservation.Status == IntersectionReservationStatus.Cleared
+                        ? reservation.RemainingTicks != 0 : reservation.RemainingTicks <= 0)
                 || (reservation.Direction == IntersectionDirection.A ? !a.Contains(reservation.IncomingSegmentId, StringComparer.Ordinal) : !b.Contains(reservation.IncomingSegmentId, StringComparer.Ordinal)))
                 throw new ArgumentException("Intersection reservations must be valid, unique, and canonically ordered.", nameof(state));
             restored._reservations.Add(reservation.Id, reservation);
             previousId = reservation.Id;
-            maxSequence = Math.Max(maxSequence, sequence);
+            maxSequence = sequence;
         }
         if (state.NextSequence <= maxSequence)
             throw new ArgumentException("Intersection next sequence must exceed every captured reservation.", nameof(state));
