@@ -72,8 +72,8 @@ public sealed partial class Simulation
 
         foreach (var intersection in intersections)
         {
-            if (!intersectionNodes.Add(intersection.NodeId) || controlledNodes.Contains(intersection.NodeId))
-                throw new ArgumentException($"Intersection node {intersection.NodeId} is already controlled or duplicated.", nameof(state));
+            if (!intersectionNodes.Add(intersection.NodeId))
+                throw new ArgumentException($"Intersection node {intersection.NodeId} is duplicated.", nameof(state));
             var junctionNode = Tracks.Nodes.SingleOrDefault(x => x.Id == intersection.NodeId);
             if (junctionNode is null || junctionNode.Layer != 0
                 || Tracks.Segments.Count(x => x.A == intersection.NodeId || x.B == intersection.NodeId) < 3)
@@ -108,10 +108,17 @@ public sealed partial class Simulation
             }
         }
 
-        // All state and cross-domain references have been checked. The remaining registrations
-        // repeat the same prevalidated topology constraints and publish the detached components.
+        // A restored TrackNetworkState may already contain the controlled-junction IDs.
+        // They must correspond exactly to the controllers being restored; otherwise the
+        // topology/controller aggregate is incomplete or forged.
+        if (controlledNodes.Except(intersectionNodes, StringComparer.Ordinal).Any())
+            throw new ArgumentException("Track topology contains a controlled junction with no restored intersection controller.", nameof(state));
+
+        // All state and cross-domain references have been checked. Register only nodes not
+        // already marked controlled by a previously restored TrackNetworkState.
         foreach (var intersection in intersections)
-            Tracks.RegisterControlledJunction(intersection.NodeId);
+            if (!controlledNodes.Contains(intersection.NodeId))
+                Tracks.RegisterControlledJunction(intersection.NodeId);
         foreach (var bridge in bridges)
         {
             _liftBridges.Add(bridge.Id, bridge);
