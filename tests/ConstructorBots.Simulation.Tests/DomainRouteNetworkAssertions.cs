@@ -144,6 +144,10 @@ internal static class DomainRouteNetworkAssertions
             "component-restored commissioning cannot bypass aircraft commissioning");
         if (air.Vehicles.ContainsKey(aircraft.Id) || air.Events.Count != airEvents)
             throw new InvalidOperationException("FAIL: rejected restored aircraft registration must be side-effect free.");
+        Throws<InvalidOperationException>(() => air.RegisterManufacturedAirVehicle(aircraft),
+            "component-restored commissioning cannot bypass manufactured aircraft registration");
+        if (air.Vehicles.ContainsKey(aircraft.Id) || air.Events.Count != airEvents)
+            throw new InvalidOperationException("FAIL: rejected manufactured aircraft registration must be side-effect free.");
 
         var water = new Simulation();
         water.WaterRoutes.AddWaypoint(new WaterWaypoint("restore-water", 0, 0, 8));
@@ -153,6 +157,10 @@ internal static class DomainRouteNetworkAssertions
             "component-restored commissioning cannot bypass vessel commissioning");
         if (water.Vehicles.ContainsKey(vessel.Id) || water.Events.Count != waterEvents)
             throw new InvalidOperationException("FAIL: rejected restored vessel registration must be side-effect free.");
+        Throws<InvalidOperationException>(() => water.RegisterManufacturedWaterVehicle(vessel),
+            "component-restored commissioning cannot bypass manufactured vessel registration");
+        if (water.Vehicles.ContainsKey(vessel.Id) || water.Events.Count != waterEvents)
+            throw new InvalidOperationException("FAIL: rejected manufactured vessel registration must be side-effect free.");
 
         var player = new Simulation();
         player.Tracks.AddNode(new TrackNode("restore-player", 0, 0));
@@ -162,6 +170,15 @@ internal static class DomainRouteNetworkAssertions
             "component-restored commissioning cannot bypass player-built vehicle commissioning");
         if (player.Vehicles.ContainsKey(playerVehicle.Id) || player.Events.Count != playerEvents)
             throw new InvalidOperationException("FAIL: rejected restored player vehicle registration must be side-effect free.");
+
+        var manufactured = new Simulation();
+        manufactured.Tracks.AddNode(new TrackNode("restore-manufactured", 0, 0));
+        var manufacturedVehicle = Restored("restored-manufactured", "restore-manufactured");
+        var manufacturedEvents = manufactured.Events.Count;
+        Throws<InvalidOperationException>(() => manufactured.RegisterManufacturedVehicle(manufacturedVehicle),
+            "component-restored commissioning cannot bypass manufactured ground vehicle registration");
+        if (manufactured.Vehicles.ContainsKey(manufacturedVehicle.Id) || manufactured.Events.Count != manufacturedEvents)
+            throw new InvalidOperationException("FAIL: rejected manufactured ground registration must be side-effect free.");
     }
 
     private static void VerifyAirWaterMovementFailureAtomicity()
