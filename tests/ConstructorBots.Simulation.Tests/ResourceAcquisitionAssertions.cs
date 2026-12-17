@@ -139,7 +139,7 @@ internal static class ResourceAcquisitionAssertions
         var restoredPendingInventory = new Inventory(capacity: 10);
         var restoredPendingJob = ResourceAcquisitionJob.RestoreState(
             pendingJobState, restoredPendingSource, restoredPendingInventory);
-        if (restoredPendingJob.WorkTicksIntoCycle != mine.WorkTicksPerCycle
+        if (restoredPendingJob.WorkTicksIntoCycle != mine.CaptureRate.WorkTicksPerCycle
             || restoredPendingJob.Advance(1) != 4
             || restoredPendingJob.WorkTicksIntoCycle != 0
             || restoredPendingJob.TotalCaptured != 4
@@ -160,7 +160,7 @@ internal static class ResourceAcquisitionAssertions
             partialJobState with { SourceId = "another-source" }, restoredPartialSource, new Inventory()),
             "an acquisition job must reject a mismatched restored source");
         Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
-            partialJobState with { WorkTicksIntoCycle = mine.WorkTicksPerCycle + 1 }, restoredPartialSource, new Inventory()),
+            partialJobState with { WorkTicksIntoCycle = mine.CaptureRate.WorkTicksPerCycle + 1 }, restoredPartialSource, new Inventory()),
             "an acquisition job must reject a work-cycle position beyond its pending-capture marker");
         Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
             partialJobState with { TotalCaptured = partialJobState.MaximumTotalQuantity + 1 }, restoredPartialSource, new Inventory()),
