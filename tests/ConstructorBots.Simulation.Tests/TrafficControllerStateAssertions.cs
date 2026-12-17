@@ -121,7 +121,7 @@ public static class TrafficControllerStateAssertions
         world.AddFacility(stock);
         world.BuildBridge("bridge-span", stock.Id, ResourceKind.BridgeKit, 1, 1);
         world.AddVehicle(new Vehicle("aggregate-bridge-vehicle", VehicleRole.General, "bridge-a", 20, 2));
-        world.AddVehicle(new Vehicle("aggregate-intersection-vehicle", VehicleRole.General, "west", 20, 2));
+        world.AddVehicle(new Vehicle("aggregate-intersection-vehicle", VehicleRole.General, registerControllers ? "west" : "junction", 20, 2));
         if (registerControllers)
         {
             var bridge = world.RegisterLiftBridge("bridge-controller", "bridge-span", traversalTicks: 3);
