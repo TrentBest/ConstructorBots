@@ -16,10 +16,18 @@ public sealed partial class Simulation
     internal bool IsAirVehicle(string vehicleId) => _airVehicleIds.Contains(vehicleId);
     internal bool IsWaterVehicle(string vehicleId) => _waterVehicleIds.Contains(vehicleId);
 
+    /// <summary>Component-restored state cannot assert Simulation-issued commissioning trust.</summary>
+    private static void EnsureUncommissionedAtRegistration(Vehicle vehicle)
+    {
+        if (vehicle.IsCommissioned)
+            throw new InvalidOperationException("A restored or caller-asserted commissioning flag cannot bypass the Simulation-owned receipt lifecycle.");
+    }
+
     /// <summary>Registers a scenario aircraft at an existing air waypoint.</summary>
     public void AddAirVehicle(Vehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
+        EnsureUncommissionedAtRegistration(vehicle);
         if (!AirRoutes.Waypoints.Any(item => StringComparer.Ordinal.Equals(item.Id, vehicle.NodeId)))
             throw new InvalidOperationException($"Aircraft {vehicle.Id} references unknown air waypoint {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle))
@@ -33,6 +41,7 @@ public sealed partial class Simulation
     public void AddWaterVehicle(Vehicle vehicle)
     {
         ArgumentNullException.ThrowIfNull(vehicle);
+        EnsureUncommissionedAtRegistration(vehicle);
         if (!WaterRoutes.Waypoints.Any(item => StringComparer.Ordinal.Equals(item.Id, vehicle.NodeId)))
             throw new InvalidOperationException($"Vessel {vehicle.Id} references unknown water waypoint {vehicle.NodeId}.");
         if (!_vehicles.TryAdd(vehicle.Id, vehicle))
