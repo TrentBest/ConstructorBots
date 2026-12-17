@@ -521,6 +521,17 @@ At exact development source `099331f17b0d65fba52c32c0811f371b855a1667`, Simulati
 
 This persists the route-ghost design ledger only. It does not persist world sessions, construction projects, vehicles, inventories, or Economy state. It does not turn authored route geometry into constructed roads or Physics-certified corridors. Filesystem-specific crash and power-loss guarantees remain unqualified.
 
+## Simulation aggregate persistence boundary — 2026-12-17
+
+The current source does not expose a durable Simulation snapshot or process-restart restore contract. The route-ghost host-file adapter is a separate document store and must not be described as world/session persistence.
+
+A correct save boundary spans a composition of bound operational systems, not a serializer around one project or one `Simulation` instance. `ConstructionSystem` is separately constructed against a Simulation and owns factory/manufacturing provenance, construction projects, realized-facility identity, batch replay receipts, and construction commissioning issuance/consumption state. The Simulation partials own topology (including controlled-junction membership), design-plan content/revision, facilities and inventories, vehicles and their energy/cargo/commissioning state, scenario/manufactured registration, resource sources and active acquisition jobs, cargo-transfer receipts, event history, and operational/commissioning receipt registries. Additional operational systems (including mine-road and relocation coordinators) bind to these same domain objects and must be included or reconstructed through an explicit composition contract.
+
+Resource-source state is not reducible to a remaining-stock integer: spatial deposits retain remaining and extracted block identities/order. Active acquisition jobs are live per-vehicle state created against that vehicle's cargo inventory. A restore must preserve source depletion, extraction history, job progress, and the single vehicle/cargo relationship. Similarly, receipt object identity, consumed fingerprints, build bindings, and relocation guards are correctness state, not disposable telemetry.
+
+The safe design is versioned immutable DTOs with stable identities, dependency-ordered hydration into a private unpublished composition, cross-reference and invariant validation, and atomic publication only after validation succeeds. Each transitional subsystem must either have a reconstructable continuation DTO or an explicit quiescent-save rejection policy; opaque object-bound traversal/commissioning continuations must never be serialized as if they were durable. This contract is not implemented yet; see [issue #5](https://github.com/TrentBest/ConstructorBots/issues/5) for the implementation sequence and acceptance requirements.
+
+
 
 ## Primary lander — bootstrap industry and modular progression
 
