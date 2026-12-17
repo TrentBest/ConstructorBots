@@ -316,13 +316,22 @@ public sealed class TrackNetwork
         ArgumentNullException.ThrowIfNull(state.Nodes);
         ArgumentNullException.ThrowIfNull(state.Segments);
         ArgumentNullException.ThrowIfNull(state.ControlledJunctionNodeIds);
+        // Validate null entries before deriving sort keys so hostile/incomplete payloads
+        // fail with a domain validation error rather than a NullReferenceException.
+        if (state.Nodes.Any(node => node is null || string.IsNullOrWhiteSpace(node.Id))
+            || state.Segments.Any(segment => segment is null || string.IsNullOrWhiteSpace(segment.Id))
+            || state.ControlledJunctionNodeIds.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException("Track-network state contains a null entry or blank identity.", nameof(state));
         static bool IsCanonical<T>(IReadOnlyList<T> values, Func<T, string> key) =>
             values.Select(key).SequenceEqual(values.Select(key).OrderBy(value => value, StringComparer.Ordinal));
         if (!IsCanonical(state.Nodes, node => node.Id)
             || !IsCanonical(state.Segments, segment => segment.Id)
             || !state.ControlledJunctionNodeIds.SequenceEqual(
-                state.ControlledJunctionNodeIds.OrderBy(id => id, StringComparer.Ordinal)))
-            throw new ArgumentException("Track-network state collections must use canonical ID order.", nameof(state));
+                state.ControlledJunctionNodeIds.OrderBy(id => id, StringComparer.Ordinal))
+            || state.Nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count() != state.Nodes.Count
+            || state.Segments.Select(segment => segment.Id).Distinct(StringComparer.Ordinal).Count() != state.Segments.Count
+            || state.ControlledJunctionNodeIds.Distinct(StringComparer.Ordinal).Count() != state.ControlledJunctionNodeIds.Count)
+            throw new ArgumentException("Track-network state collections must use unique, canonical ID order.", nameof(state));
 
         var restored = new TrackNetwork();
         foreach (var node in state.Nodes)
