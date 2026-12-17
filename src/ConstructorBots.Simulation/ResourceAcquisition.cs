@@ -132,6 +132,7 @@ public sealed record ResourceDepositBlock(string Id, ResourceKind Resource, int 
 /// acquisition jobs, destination inventories, vehicles, or source-node registration.
 /// </summary>
 public sealed record ResourceSourceState(
+    int SchemaVersion,
     string SourceId,
     ResourceKind Resource,
     ResourceAcquisitionMethod Method,
@@ -201,7 +202,8 @@ public sealed class ResourceSource
 
     /// <summary>Captures the finite source's authoritative state in deterministic order.</summary>
     public ResourceSourceState CaptureState() => new(
-        Profile.SourceId,
+        SchemaVersion: 1,
+        SourceId: Profile.SourceId,
         Profile.Resource,
         Profile.Method,
         Profile.RequiredTool,
@@ -220,6 +222,8 @@ public sealed class ResourceSource
     public static ResourceSource RestoreState(ResourceSourceState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (state.SchemaVersion != 1)
+            throw new ArgumentException($"Unsupported resource-source state schema version {state.SchemaVersion}.", nameof(state));
         if (string.IsNullOrWhiteSpace(state.SourceId))
             throw new ArgumentException("A source state requires a stable source ID.", nameof(state));
         if (!Enum.IsDefined(state.Resource) || !Enum.IsDefined(state.Method) || !Enum.IsDefined(state.RequiredTool))

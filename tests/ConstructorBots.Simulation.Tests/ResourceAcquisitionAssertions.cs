@@ -144,7 +144,8 @@ internal static class ResourceAcquisitionAssertions
         var spatialState = spatialSource.CaptureState();
         var restoredSpatialSource = ResourceSource.RestoreState(spatialState);
         var spatialRoundTrip = restoredSpatialSource.CaptureState();
-        if (spatialRoundTrip.SourceId != spatialState.SourceId
+        if (spatialRoundTrip.SchemaVersion != 1
+            || spatialRoundTrip.SourceId != spatialState.SourceId
             || spatialRoundTrip.Resource != spatialState.Resource
             || spatialRoundTrip.Method != spatialState.Method
             || spatialRoundTrip.RequiredTool != spatialState.RequiredTool
@@ -158,12 +159,15 @@ internal static class ResourceAcquisitionAssertions
         var nonSpatialState = finiteSource.CaptureState();
         var restoredNonSpatial = ResourceSource.RestoreState(nonSpatialState);
         var nonSpatialRoundTrip = restoredNonSpatial.CaptureState();
-        if (nonSpatialRoundTrip.SourceId != nonSpatialState.SourceId
+        if (nonSpatialRoundTrip.SchemaVersion != 1
+            || nonSpatialRoundTrip.SourceId != nonSpatialState.SourceId
             || nonSpatialRoundTrip.InitialStock != nonSpatialState.InitialStock
             || nonSpatialRoundTrip.RemainingStock != nonSpatialState.RemainingStock
             || nonSpatialRoundTrip.UnitsPerWorkCycle != nonSpatialState.UnitsPerWorkCycle
             || nonSpatialRoundTrip.WorkTicksPerCycle != nonSpatialState.WorkTicksPerCycle)
             throw new InvalidOperationException("A non-spatial resource source must round-trip its profile and initial/remaining reserve.");
+        Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with { SchemaVersion = 999 }),
+            "unknown resource-source state schema versions must fail closed");
         Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with { RemainingStock = spatialState.RemainingStock + 1 }),
             "a spatial source state must reject reserve/block count disagreement");
         Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with
