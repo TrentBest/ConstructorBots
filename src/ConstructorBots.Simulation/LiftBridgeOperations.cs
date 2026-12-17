@@ -78,9 +78,14 @@ public sealed class LiftBridgeCrossing
             if (reservation is null || string.IsNullOrWhiteSpace(reservation.Id)
                 || reservation.BridgeId != state.Id || string.IsNullOrWhiteSpace(reservation.VehicleId)
                 || string.IsNullOrWhiteSpace(reservation.OriginNodeId) || string.IsNullOrWhiteSpace(reservation.DestinationNodeId)
-                || reservation.OriginNodeId == reservation.DestinationNodeId
+                || !((reservation.OriginNodeId == state.NodeA && reservation.DestinationNodeId == state.NodeB)
+                    || (reservation.OriginNodeId == state.NodeB && reservation.DestinationNodeId == state.NodeA))
                 || !Enum.IsDefined(reservation.Status) || reservation.RemainingTicks < 0
                 || reservation.RemainingTicks > state.TraversalTicks
+                || (reservation.Status is BridgeTransitStatus.Queued or BridgeTransitStatus.Cancelled
+                    ? reservation.RemainingTicks != state.TraversalTicks
+                    : reservation.Status == BridgeTransitStatus.Cleared
+                        ? reservation.RemainingTicks != 0 : reservation.RemainingTicks <= 0)
                 || (previousId is not null && StringComparer.Ordinal.Compare(previousId, reservation.Id) >= 0)
                 || !reservation.Id.StartsWith(state.Id + "-transit-", StringComparison.Ordinal)
                 || !int.TryParse(reservation.Id[(state.Id.Length + 9)..], out var sequence) || sequence <= 0)
