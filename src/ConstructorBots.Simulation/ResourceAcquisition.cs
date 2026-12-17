@@ -303,7 +303,11 @@ public sealed class ResourceSource
 public sealed record ResourceAcquisitionJobState(
     int SchemaVersion,
     string SourceId,
+    ResourceKind Resource,
+    ResourceAcquisitionMethod Method,
     ResourceCollectionTool EquippedTool,
+    int UnitsPerWorkCycle,
+    int WorkTicksPerCycle,
     int WorkTicksIntoCycle,
     int TotalCaptured,
     int MaximumTotalQuantity,
@@ -353,7 +357,11 @@ public sealed class ResourceAcquisitionJob
     public ResourceAcquisitionJobState CaptureState() => new(
         SchemaVersion: 1,
         SourceId: Source.Profile.SourceId,
+        Resource: Source.Profile.Resource,
+        Method: Source.Profile.Method,
         EquippedTool,
+        UnitsPerWorkCycle: Source.Profile.CaptureRate.UnitsPerWorkCycle,
+        WorkTicksPerCycle: Source.Profile.CaptureRate.WorkTicksPerCycle,
         WorkTicksIntoCycle,
         TotalCaptured,
         MaximumTotalQuantity,
@@ -375,8 +383,14 @@ public sealed class ResourceAcquisitionJob
             throw new ArgumentException($"Unsupported acquisition-job state schema version {state.SchemaVersion}.", nameof(state));
         if (!StringComparer.Ordinal.Equals(state.SourceId, source.Profile.SourceId))
             throw new ArgumentException("The acquisition-job state does not belong to the supplied source.", nameof(source));
-        if (!Enum.IsDefined(state.EquippedTool) || state.EquippedTool != source.Profile.RequiredTool)
-            throw new ArgumentException("The restored acquisition job has an incompatible collection tool.", nameof(state));
+        if (!Enum.IsDefined(state.Resource) || !Enum.IsDefined(state.Method)
+            || !Enum.IsDefined(state.EquippedTool)
+            || state.Resource != source.Profile.Resource
+            || state.Method != source.Profile.Method
+            || state.EquippedTool != source.Profile.RequiredTool
+            || state.UnitsPerWorkCycle != source.Profile.CaptureRate.UnitsPerWorkCycle
+            || state.WorkTicksPerCycle != source.Profile.CaptureRate.WorkTicksPerCycle)
+            throw new ArgumentException("The restored acquisition job source profile does not match the captured job contract.", nameof(state));
         if (state.MaximumTotalQuantity <= 0 || state.TotalCaptured < 0
             || state.TotalCaptured > state.MaximumTotalQuantity)
             throw new ArgumentException("The acquisition-job quantity ledger is invalid.", nameof(state));

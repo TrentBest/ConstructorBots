@@ -150,6 +150,12 @@ internal static class ResourceAcquisitionAssertions
         Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
             partialJobState with { SchemaVersion = 99 }, restoredPartialSource, new Inventory()),
             "unknown acquisition-job state schemas must fail closed");
+        var incompatibleProfileSource = new ResourceSource(new ResourceAcquisitionProfile(
+            "deep-ore", ResourceKind.RawOre, ResourceAcquisitionMethod.Mine,
+            ResourceCollectionTool.MiningDrill, new ResourceCaptureRate(3, 4)), 10);
+        Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
+            partialJobState, incompatibleProfileSource, new Inventory()),
+            "an acquisition job must reject a same-ID source with a different capture profile");
         Throws<ArgumentException>(() => ResourceAcquisitionJob.RestoreState(
             partialJobState with { SourceId = "another-source" }, restoredPartialSource, new Inventory()),
             "an acquisition job must reject a mismatched restored source");
