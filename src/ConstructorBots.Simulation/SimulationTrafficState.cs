@@ -73,8 +73,10 @@ public sealed partial class Simulation
         {
             if (!intersectionNodes.Add(intersection.NodeId) || controlledNodes.Contains(intersection.NodeId))
                 throw new ArgumentException($"Intersection node {intersection.NodeId} is already controlled or duplicated.", nameof(state));
-            if (!Tracks.ContainsNode(intersection.NodeId))
-                throw new ArgumentException($"Intersection {intersection.Id} references an unknown node.", nameof(state));
+            var junctionNode = Tracks.Nodes.SingleOrDefault(x => x.Id == intersection.NodeId);
+            if (junctionNode is null || junctionNode.Layer != 0
+                || Tracks.Segments.Count(x => x.A == intersection.NodeId || x.B == intersection.NodeId) < 3)
+                throw new ArgumentException($"Intersection {intersection.Id} requires a surface node with at least three connected segments.", nameof(state));
             foreach (var approachId in intersection.CaptureState().ApproachA.Concat(intersection.CaptureState().ApproachB))
             {
                 var approach = Tracks.Segments.SingleOrDefault(x => x.Id == approachId);
