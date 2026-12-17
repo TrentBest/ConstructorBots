@@ -182,6 +182,7 @@ ResourceDeliveryPlanningAssertions.Run();
 InventoryStateAssertions.Run();
 FacilityStateAssertions.Run();
 VehicleStateAssertions.Run();
+TrackNetworkStateAssertions.Run();
 ConstructorBots.Simulation.Tests.FacilityProductionPortAssertions.Run();
 CorridorVisualFixtureAssertions.Run();
 CorridorRouteGhostCommitAssertions.Run();
