@@ -143,13 +143,27 @@ internal static class ResourceAcquisitionAssertions
         // rates survive reconstruction. This deliberately does not claim whole-world persistence.
         var spatialState = spatialSource.CaptureState();
         var restoredSpatialSource = ResourceSource.RestoreState(spatialState);
-        if (restoredSpatialSource.CaptureState() != spatialState
-            || !restoredSpatialSource.RemainingDepositBlocks.SequenceEqual(spatialSource.RemainingDepositBlocks)
-            || !restoredSpatialSource.ExtractedDepositBlocks.SequenceEqual(spatialSource.ExtractedDepositBlocks))
+        var spatialRoundTrip = restoredSpatialSource.CaptureState();
+        if (spatialRoundTrip.SourceId != spatialState.SourceId
+            || spatialRoundTrip.Resource != spatialState.Resource
+            || spatialRoundTrip.Method != spatialState.Method
+            || spatialRoundTrip.RequiredTool != spatialState.RequiredTool
+            || spatialRoundTrip.UnitsPerWorkCycle != spatialState.UnitsPerWorkCycle
+            || spatialRoundTrip.WorkTicksPerCycle != spatialState.WorkTicksPerCycle
+            || spatialRoundTrip.InitialStock != spatialState.InitialStock
+            || spatialRoundTrip.RemainingStock != spatialState.RemainingStock
+            || !spatialRoundTrip.RemainingDepositBlocks.SequenceEqual(spatialState.RemainingDepositBlocks)
+            || !spatialRoundTrip.ExtractedDepositBlocks.SequenceEqual(spatialState.ExtractedDepositBlocks))
             throw new InvalidOperationException("A spatial resource-source state must round-trip its profile, finite reserve, and extracted-cell ledger.");
-        var restoredNonSpatial = ResourceSource.RestoreState(finiteSource.CaptureState());
-        if (restoredNonSpatial.CaptureState() != finiteSource.CaptureState())
-            throw new InvalidOperationException("A non-spatial resource source must round-trip its initial and remaining reserve.");
+        var nonSpatialState = finiteSource.CaptureState();
+        var restoredNonSpatial = ResourceSource.RestoreState(nonSpatialState);
+        var nonSpatialRoundTrip = restoredNonSpatial.CaptureState();
+        if (nonSpatialRoundTrip.SourceId != nonSpatialState.SourceId
+            || nonSpatialRoundTrip.InitialStock != nonSpatialState.InitialStock
+            || nonSpatialRoundTrip.RemainingStock != nonSpatialState.RemainingStock
+            || nonSpatialRoundTrip.UnitsPerWorkCycle != nonSpatialState.UnitsPerWorkCycle
+            || nonSpatialRoundTrip.WorkTicksPerCycle != nonSpatialState.WorkTicksPerCycle)
+            throw new InvalidOperationException("A non-spatial resource source must round-trip its profile and initial/remaining reserve.");
         Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with { RemainingStock = spatialState.RemainingStock + 1 }),
             "a spatial source state must reject reserve/block count disagreement");
         Throws<ArgumentException>(() => ResourceSource.RestoreState(spatialState with
