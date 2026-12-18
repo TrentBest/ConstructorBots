@@ -514,6 +514,13 @@ internal static class VehicleAssemblyAssertions
             && recoveredTraversal.Status == VehicleTestDriveSessionStatus.Completed,
             $"a fresh {domain} assembly traversal can pass after the load is restored");
         var receipt = recoveredTraversal.IssueReceipt();
+        Check(receipt.RouteEvidence is not null
+            && receipt.RouteEvidence.Domain == domain
+            && receipt.RouteEvidence.StartNodeId == finish
+            && receipt.RouteEvidence.EndNodeId == recovery
+            && receipt.RouteEvidence.OrderedSegmentIds.SequenceEqual([recoveryLeg])
+            && receipt.RouteEvidence.ExpectedNodeIds.SequenceEqual([finish, recovery]),
+            $"{domain} assembly receipt binds its exact ordered directed route and endpoints");
         simulation.CommissionExistingVehicle(vehicle.Id, assembly, receipt);
         Check(vehicle.IsCommissioned,
             $"only fresh passing {domain} evidence commissions the exact assembly build");
