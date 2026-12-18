@@ -179,6 +179,7 @@ static object CreateAtGradeTrafficProjection()
 }
 
 ResourceDeliveryPlanningAssertions.Run();
+ConstructionArchetypeAssertions.Run();
 InventoryStateAssertions.Run();
 FacilityStateAssertions.Run();
 VehicleStateAssertions.Run();
