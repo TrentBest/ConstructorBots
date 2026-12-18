@@ -185,6 +185,45 @@ internal static class VehicleAssemblyAssertions
         Throws(() => provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt),
             "a consumed vehicle-bound receipt cannot be replayed");
 
+        var staleAssemblyGround = new Simulation();
+        staleAssemblyGround.Tracks.AddNode(new TrackNode("assembly-stale-start", 0, 0));
+        staleAssemblyGround.Tracks.AddNode(new TrackNode("assembly-stale-middle", 1, 0));
+        staleAssemblyGround.Tracks.AddNode(new TrackNode("assembly-stale-finish", 2, 0));
+        staleAssemblyGround.Tracks.Add(new TrackSegment("assembly-stale-leg-1",
+            "assembly-stale-start", "assembly-stale-middle", 1));
+        staleAssemblyGround.Tracks.Add(new TrackSegment("assembly-stale-leg-2",
+            "assembly-stale-middle", "assembly-stale-finish", 1));
+        var staleAssemblyVehicle = new Vehicle("assembly-stale-kart", VehicleRole.General,
+            "assembly-stale-start", 10, 10);
+        staleAssemblyGround.AddVehicle(staleAssemblyVehicle);
+        var staleAssemblyTraversal = new VehicleTestDriveTraversal(staleAssemblyGround,
+            staleAssemblyVehicle.Id, assembly,
+            new VehicleTestDriveCourse("assembly-stale-course", VehicleDomain.Ground, 2, 0, 0),
+            ["assembly-stale-leg-1", "assembly-stale-leg-2"]);
+        Check(staleAssemblyTraversal.AdvanceNextCheckpoint()
+            && staleAssemblyTraversal.AdvanceNextCheckpoint(),
+            "assembly proving traversal completes its exact two-leg Ground route");
+        var staleAssemblyReceipt = staleAssemblyTraversal.IssueReceipt();
+        Check(staleAssemblyReceipt.RouteEvidence is not null
+            && staleAssemblyReceipt.RouteEvidence.OrderedSegmentIds.SequenceEqual(
+                ["assembly-stale-leg-1", "assembly-stale-leg-2"])
+            && staleAssemblyReceipt.RouteEvidence.ExpectedNodeIds.SequenceEqual(
+                ["assembly-stale-start", "assembly-stale-middle", "assembly-stale-finish"]),
+            "assembly receipt binds exact ordered Ground segments and node sequence");
+        staleAssemblyGround.Tracks.AddNode(new TrackNode("assembly-stale-branch", 1, 1));
+        staleAssemblyGround.Tracks.Add(new TrackSegment("assembly-stale-branch-leg",
+            "assembly-stale-middle", "assembly-stale-branch", 1));
+        var staleAssemblyEvents = staleAssemblyGround.Events.Count;
+        Throws(() => staleAssemblyGround.CommissionExistingVehicle(staleAssemblyVehicle.Id,
+            assembly, staleAssemblyReceipt),
+            "assembly receipt consumption rejects Ground topology that became ineligible after traversal");
+        Check(staleAssemblyVehicle.NodeId == "assembly-stale-finish"
+            && !staleAssemblyVehicle.IsCommissioned
+            && !staleAssemblyGround.IsArchitectureBuildCommissioned(staleAssemblyVehicle.Id, assembly)
+            && staleAssemblyGround.Events.Count == staleAssemblyEvents
+            && !staleAssemblyReceipt.RouteEvidence.IsCurrentFor(staleAssemblyGround, staleAssemblyVehicle),
+            "stale assembly route rejection preserves terminal position, commissioned state, build fingerprint, and events");
+
         var foreignProvingGround = new Simulation();
         foreignProvingGround.Tracks.AddNode(new TrackNode("course-start", 0, 0));
         foreignProvingGround.Tracks.AddNode(new TrackNode("course-east", 1, 0));
