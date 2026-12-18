@@ -1,3 +1,11 @@
+## Player-facing vehicle bay visualization — implementation added; exact-source verification pending
+
+`src/ConstructorBots.Browser/Pages/Garage.razor` now renders a live SVG side elevation of the selected Yard hauler, marks the difference between a design preview and a registered architecture, and moves the visual rig only when the browser session reports accepted Simulation proving checkpoints. `site/smoke-tests/fabrication-yard-smoke.cjs` asserts preview state, registered build state, and `0 / 2` → `1 / 2` → `2 / 2` accepted checkpoints, and captures built/commissioned screenshots in the Pages artifact. The visual is a schematic projection, not measured geometry or Physics output.
+
+The existing player journey remains configuration → validated architecture assembly → exact vehicle registration → Simulation-backed Ground proving → route-bound receipt consumption → production mine duty → ore delivery → recall. The vehicle is not yet manufactured through a material-fed, work-stepped Construction project; the current architecture adapter assembles it as one validated operation. This is a deliberately explicit domain gap and a next implementation target. Exact-source Simulation/CiAi/Pages verification for this visual increment is pending until the current development candidate completes its workflows.
+
+---
+
 ## Explicit construction-archetype mapping — exact-source verified and Pages deployed 2026-12-18
 
 At exact `development` source `afa544399b10462c96c51c1a962740fa7ee9cc16`, Construction now has an explicit mapping boundary from authored design archetype IDs to typed facility outputs. `ConstructionArchetypeSpecification` records the archetype ID, output facility kind, construction-unit requirements, material requirements, and required work. Registration validates identifiers, enum values, positive quantities/work, nonempty unit requirements, duplicate IDs, and defensively copies recipe dictionaries. `CreateProjectFromDesign` requires a registered mapping; unknown/future archetypes remain in the design plan but are not guessed into buildable output. Projects capture the planned output kind, and realization rejects mismatched facility kinds before mutation. `RealizeDesignedFacility` uses the mapped kind and retains same-identity idempotency.
