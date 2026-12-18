@@ -2296,7 +2296,7 @@ buttons.forEach((button) => {
 previous.addEventListener("click", () => showStation(current - 1));
 next.addEventListener("click", () => showStation(current + 1));
 
-const screens = ["threshold", "orientation", "workcells", "field-manual", "evidence", "invitation"]
+const screens = ["threshold", "orientation", "workcells", "field-manual", "live-proving-ground", "evidence", "invitation"]
   .map((id) => document.getElementById(id));
 const screenButtons = [...document.querySelectorAll(".screen-nav [data-screen]")];
 let activeScreen = 0;
