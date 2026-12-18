@@ -15,6 +15,7 @@ public sealed class VehicleTestDriveTraversal
     private readonly IReadOnlyList<string> _segments;
     private readonly IReadOnlyList<string> _expectedNodes;
     private readonly VehicleDomain _domain;
+    private readonly VehicleCommissioningRouteEvidence _routeEvidence;
 
     public VehicleTestDriveTraversal(
         Simulation simulation,
@@ -81,6 +82,8 @@ public sealed class VehicleTestDriveTraversal
         _segments = Array.AsReadOnly(segments);
         _expectedNodes = Array.AsReadOnly(expectedNodes.ToArray());
         _domain = assembly.Domain;
+        _routeEvidence = new VehicleCommissioningRouteEvidence(assembly.Domain, expectedNodes[0],
+            expectedNodes[^1], segments, expectedNodes);
         _session = new VehicleTestDriveSession(assembly, course);
     }
 
@@ -133,7 +136,8 @@ public sealed class VehicleTestDriveTraversal
 
     public VehicleCommissioningReceipt IssueReceipt()
     {
-        var receipt = _session.IssueReceipt().BindToVehicle(_vehicle.Id).BindToSimulation(_simulation);
+        var receipt = _session.IssueReceiptWithRouteEvidence(_routeEvidence)
+            .BindToVehicle(_vehicle.Id).BindToSimulation(_simulation);
         _simulation.RegisterVehicleCommissioningReceipt(receipt);
         return receipt;
     }
