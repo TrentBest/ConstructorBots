@@ -8,6 +8,18 @@ public enum ConstructionProjectState { AwaitingApproval, WaitingForEquipment, Wa
 public sealed record ConstructionFactory(string Id, string NodeId, Inventory Stock);
 public sealed record ConstructionUnit(string VehicleId, ConstructionUnitKind Kind);
 
+/// <summary>
+/// Explicit, owner-authored mapping from a design archetype to a construction manifest
+/// and typed operational facility output. Registration never makes an unknown design
+/// buildable by inference.
+/// </summary>
+public sealed record ConstructionArchetypeSpecification(
+    string ArchetypeId,
+    FacilityKind OutputFacilityKind,
+    IReadOnlyDictionary<ConstructionUnitKind, int> RequiredUnits,
+    IReadOnlyDictionary<ResourceKind, int> RequiredMaterials,
+    int WorkRequired);
+
 public sealed record ConstructionManufactureBatchReceipt(
     string OperationId, string FactoryId, ConstructionUnitKind Kind,
     IReadOnlyList<string> VehicleIds, IReadOnlyDictionary<ResourceKind, int> MaterialCost,
@@ -19,13 +31,14 @@ public sealed class ConstructionProject
     internal ConstructionProject(string id, string designElementId, string siteFacilityId,
         IReadOnlyDictionary<ConstructionUnitKind, int> requiredUnits,
         IReadOnlyDictionary<ResourceKind, int> requiredMaterials, int workRequired,
-        DesignElement designSnapshot, long designPlanRevision)
+        DesignElement designSnapshot, long designPlanRevision, FacilityKind? plannedOutputKind)
     {
         Id = id;
         DesignElementId = designElementId;
         DesignSnapshot = designSnapshot with { Ports = Array.AsReadOnly(designSnapshot.Ports.ToArray()) };
         DesignPlanRevision = designPlanRevision;
         SiteFacilityId = siteFacilityId;
+        PlannedOutputKind = plannedOutputKind;
         RequiredUnits = new ReadOnlyDictionary<ConstructionUnitKind, int>(new SortedDictionary<ConstructionUnitKind, int>(requiredUnits.ToDictionary(item => item.Key, item => item.Value)));
         RequiredMaterials = new ReadOnlyDictionary<ResourceKind, int>(new SortedDictionary<ResourceKind, int>(requiredMaterials.ToDictionary(item => item.Key, item => item.Value)));
         WorkRequired = workRequired;
@@ -38,6 +51,8 @@ public sealed class ConstructionProject
     /// <summary>The plan-wide edit revision observed at project creation; informational, not a per-element version.</summary>
     public long DesignPlanRevision { get; }
     public string SiteFacilityId { get; }
+    /// <summary>The explicitly mapped operational output, captured when this project is created.</summary>
+    public FacilityKind? PlannedOutputKind { get; }
     public IReadOnlyDictionary<ConstructionUnitKind, int> RequiredUnits { get; }
     public IReadOnlyDictionary<ResourceKind, int> RequiredMaterials { get; }
     private readonly List<string> _assignedUnitIds = new();
@@ -66,6 +81,7 @@ public sealed class ConstructionSystem
 {
     private readonly Simulation _simulation;
     private readonly SortedDictionary<string, ConstructionFactory> _factories = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, ConstructionArchetypeSpecification> _archetypes = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, ConstructionUnit> _units = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, ConstructionProject> _projects = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, Facility> _realizedFacilities = new(StringComparer.Ordinal);
@@ -78,9 +94,51 @@ public sealed class ConstructionSystem
     public ConstructionSystem(Simulation simulation) => _simulation = simulation;
     internal bool IsBoundTo(Simulation simulation) => ReferenceEquals(_simulation, simulation);
     public IReadOnlyDictionary<string, ConstructionFactory> Factories => _factories;
+    public IReadOnlyDictionary<string, ConstructionArchetypeSpecification> Archetypes => _archetypes;
     public IReadOnlyDictionary<string, ConstructionUnit> Units => _units;
     public IReadOnlyDictionary<string, ConstructionProject> Projects => _projects;
     public IReadOnlyDictionary<string, Facility> RealizedFacilities => _realizedFacilities;
+
+    /// <summary>
+    /// Registers an explicit design-archetype recipe. The mapping is copied into canonical
+    /// immutable dictionaries; unsupported archetypes remain valid design intent but cannot
+    /// create construction projects until an owner supplies a specification.
+    /// </summary>
+    public void RegisterArchetype(ConstructionArchetypeSpecification specification)
+    {
+        ArgumentNullException.ThrowIfNull(specification);
+        if (string.IsNullOrWhiteSpace(specification.ArchetypeId))
+            throw new ArgumentException("A construction archetype needs a stable ID.", nameof(specification));
+        if (!Enum.IsDefined(specification.OutputFacilityKind))
+            throw new ArgumentOutOfRangeException(nameof(specification), "The output facility kind must be defined.");
+        ArgumentNullException.ThrowIfNull(specification.RequiredUnits);
+        ArgumentNullException.ThrowIfNull(specification.RequiredMaterials);
+        if (specification.WorkRequired <= 0 || specification.RequiredUnits.Count == 0
+            || specification.RequiredUnits.Any(item => !Enum.IsDefined(item.Key) || item.Value <= 0)
+            || specification.RequiredMaterials.Any(item => !Enum.IsDefined(item.Key) || item.Value <= 0))
+            throw new ArgumentException("An archetype recipe needs positive work, at least one valid construction-unit requirement, and only positive material quantities.", nameof(specification));
+        var normalized = new ConstructionArchetypeSpecification(
+            specification.ArchetypeId,
+            specification.OutputFacilityKind,
+            new ReadOnlyDictionary<ConstructionUnitKind, int>(
+                new SortedDictionary<ConstructionUnitKind, int>(specification.RequiredUnits.ToDictionary(item => item.Key, item => item.Value))),
+            new ReadOnlyDictionary<ResourceKind, int>(
+                new SortedDictionary<ResourceKind, int>(specification.RequiredMaterials.ToDictionary(item => item.Key, item => item.Value))),
+            specification.WorkRequired);
+        if (!_archetypes.TryAdd(normalized.ArchetypeId, normalized))
+            throw new InvalidOperationException($"Construction archetype {normalized.ArchetypeId} is already registered.");
+    }
+
+    /// <summary>Creates a project only when the selected design element has an explicit registered archetype recipe.</summary>
+    public ConstructionProject CreateProjectFromDesign(string id, string designElementId, string siteFacilityId)
+    {
+        var design = _simulation.Design.Elements.FirstOrDefault(item => item.Id == designElementId)
+            ?? throw new InvalidOperationException($"Unknown design element {designElementId}.");
+        if (!_archetypes.TryGetValue(design.ArchetypeId, out var specification))
+            throw new InvalidOperationException($"Design archetype {design.ArchetypeId} has no registered construction specification.");
+        return CreateProject(id, designElementId, siteFacilityId, specification.RequiredUnits,
+            specification.RequiredMaterials, specification.WorkRequired, specification.OutputFacilityKind);
+    }
 
     public void RegisterFactory(ConstructionFactory factory)
     {
@@ -185,7 +243,8 @@ public sealed class ConstructionSystem
 
     public ConstructionProject CreateProject(string id, string designElementId, string siteFacilityId,
         IReadOnlyDictionary<ConstructionUnitKind, int> requiredUnits,
-        IReadOnlyDictionary<ResourceKind, int> requiredMaterials, int workRequired)
+        IReadOnlyDictionary<ResourceKind, int> requiredMaterials, int workRequired,
+        FacilityKind? plannedOutputKind = null)
     {
         if (string.IsNullOrWhiteSpace(id) || _projects.ContainsKey(id))
             throw new InvalidOperationException($"Construction project ID {id} is unavailable.");
@@ -197,11 +256,13 @@ public sealed class ConstructionSystem
         _ = _simulation.Facilities.TryGetValue(siteFacilityId, out var site)
             ? site : throw new InvalidOperationException($"Unknown construction site facility {siteFacilityId}.");
         _simulation.EnsureFacilityAvailable(siteFacilityId);
-        if (workRequired <= 0 || requiredUnits.Count == 0 || requiredUnits.Any(item => item.Value <= 0)
-            || requiredMaterials.Any(item => item.Value <= 0))
+        if (plannedOutputKind is FacilityKind outputKind && !Enum.IsDefined(outputKind))
+            throw new ArgumentOutOfRangeException(nameof(plannedOutputKind));
+        if (workRequired <= 0 || requiredUnits.Count == 0 || requiredUnits.Any(item => !Enum.IsDefined(item.Key) || item.Value <= 0)
+            || requiredMaterials.Any(item => !Enum.IsDefined(item.Key) || item.Value <= 0))
             throw new ArgumentOutOfRangeException(nameof(workRequired), "Project work and all manifest quantities must be positive.");
         var project = new ConstructionProject(id, designElementId, siteFacilityId, requiredUnits, requiredMaterials, workRequired,
-            designSnapshot, _simulation.Design.Revision);
+            designSnapshot, _simulation.Design.Revision, plannedOutputKind);
         _projects.Add(id, project);
         _simulation.RecordConstructionEvent($"construction.project.created:{id}:{designElementId}:{siteFacilityId}");
         return project;
@@ -379,6 +440,8 @@ public sealed class ConstructionSystem
         var project = ProjectById(projectId);
         if (project.State != ConstructionProjectState.WorkComplete)
             throw new InvalidOperationException($"Construction project {projectId} must complete before facility realization.");
+        if (project.PlannedOutputKind is FacilityKind plannedKind && plannedKind != kind)
+            throw new InvalidOperationException($"Construction project {projectId} is mapped to {plannedKind}, not {kind}.");
         if (_realizedFacilities.TryGetValue(projectId, out var realized))
         {
             if (!StringComparer.Ordinal.Equals(realized.Id, facilityId) || realized.Kind != kind)
@@ -395,6 +458,15 @@ public sealed class ConstructionSystem
         _realizedFacilities.Add(projectId, facility);
         _simulation.RecordConstructionEvent($"construction.project.realized:{projectId}:{project.DesignElementId}:{facility.Id}:{facility.Kind}:{facility.NodeId}");
         return facility;
+    }
+
+    /// <summary>Realizes the exact typed output captured by an explicitly mapped design archetype.</summary>
+    public Facility RealizeDesignedFacility(string projectId, string facilityId, Inventory? initialStock = null)
+    {
+        var project = ProjectById(projectId);
+        if (project.PlannedOutputKind is not FacilityKind outputKind)
+            throw new InvalidOperationException($"Construction project {projectId} has no mapped operational output kind.");
+        return RealizeFacility(projectId, facilityId, outputKind, initialStock);
     }
 
     internal void BeginFactoryRelocation(string factoryId)
