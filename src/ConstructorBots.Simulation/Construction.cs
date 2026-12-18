@@ -357,7 +357,11 @@ public sealed class ConstructionSystem
         if (project.AssignedUnitIds.Count == 0)
             project.AssignUnits(selectedUnitIds);
 
-        var next = Math.Min(project.WorkRequired, checked(project.WorkCompleted + workUnits));
+        // Cap the requested work before adding it. A valid large work grant must not
+        // overflow after materials have been committed and the crew has been reserved.
+        var remainingWork = project.WorkRequired - project.WorkCompleted;
+        var appliedWork = Math.Min(workUnits, remainingWork);
+        var next = project.WorkCompleted + appliedWork;
         project.WorkCompleted = next;
         project.State = next == project.WorkRequired ? ConstructionProjectState.WorkComplete : ConstructionProjectState.InProgress;
         _simulation.RecordConstructionEvent($"construction.project.worked:{project.Id}:{project.WorkCompleted}/{project.WorkRequired}:{project.State}:crew={string.Join(",", project.AssignedUnitIds)}");
