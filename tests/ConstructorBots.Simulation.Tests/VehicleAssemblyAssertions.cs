@@ -198,7 +198,7 @@ internal static class VehicleAssemblyAssertions
         staleAssemblyGround.AddVehicle(staleAssemblyVehicle);
         var staleAssemblyTraversal = new VehicleTestDriveTraversal(staleAssemblyGround,
             staleAssemblyVehicle.Id, assembly,
-            new VehicleTestDriveCourse("assembly-stale-course", VehicleDomain.Ground, 2, 0, 0),
+            new VehicleTestDriveCourse("assembly-stale-course", VehicleDomain.Ground, 2, 1, 0),
             ["assembly-stale-leg-1", "assembly-stale-leg-2"]);
         Check(staleAssemblyTraversal.AdvanceNextCheckpoint()
             && staleAssemblyTraversal.AdvanceNextCheckpoint(),
