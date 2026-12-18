@@ -109,7 +109,7 @@
             <button class="command-button primary wide" data-testid="garage-assign-mine-duty" disabled="@(!State.CanAssignMineDuty)" @onclick="AssignMineDuty">RELEASE FIXTURE / ASSIGN PLAYER HAULER</button>
             <button class="command-button wide" data-testid="garage-deliver-ore" disabled="@(!State.CanDeliverMineOre)" @onclick="DeliverMineOre">RUN PRODUCTION MINE DELIVERY →</button>
             <button class="command-button wide" data-testid="garage-recall" disabled="@(!State.CanRecallToYard)" @onclick="RecallToYard">RECALL TO YARD</button>
-            <p class="command-footnote">Only the traversal can issue the receipt. The Simulation consumes it once, bound to this vehicle, exact build fingerprint, and shared Yard world. Dispatch uses the Yard's ordinary track network after commissioning.</p>
+            <p class="command-footnote">Only the traversal can issue the receipt. It binds this vehicle and exact build to the ordered proving route and terminal node; the Simulation revalidates that route against live Yard topology before one-shot consumption. A changed junction or stale route cannot commission the hauler. Dispatch uses the Yard's ordinary track network after commissioning.</p>
         </section>
 
         <section class="panel command-panel">
