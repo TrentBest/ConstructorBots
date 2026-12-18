@@ -72,10 +72,9 @@ public sealed class ConstructionProject
 }
 
 /// <summary>
-/// Coordinates factory manufacture, physical network delivery, site-manifest gating,
-/// deterministic project work, and explicit post-completion facility realization.
-/// A completed project can create one typed facility at its site; arbitrary design-archetype
-/// mapping and track/infrastructure realization remain separate contracts.
+/// Coordinates factory manufacture, physical network delivery, explicit design-archetype
+/// recipes, site-manifest gating, deterministic project work, and post-completion facility
+/// realization. Track/road infrastructure realization remains a separate contract.
 /// </summary>
 public sealed class ConstructionSystem
 {
