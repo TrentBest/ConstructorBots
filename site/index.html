@@ -184,8 +184,31 @@
       <p class="manual-footnote"><a href="#workcells">OPEN THE NETWORK INSPECTOR ↗</a> — expand the source-derived construction-yard, mine-road, world-map, corridor, topology, and event-trace panels to inspect the current fixture instances and their measured state.</p>
     </section>
 
+    <section class="live-proving-ground" id="live-proving-ground" aria-labelledby="live-proving-ground-title">
+      <div class="section-index">05 <span>LIVE PROVING GROUND</span></div>
+      <div class="live-proving-heading">
+        <div>
+          <p class="eyebrow">NOT A SCREENSHOT · THE RUNNING BROWSER SIMULATION</p>
+          <h2 id="live-proving-ground-title">Step inside<br><em>the Fabrication Yard.</em></h2>
+        </div>
+        <div class="live-proving-copy">
+          <p>This is the actual .NET 10 WebAssembly experience running in your browser. The Yard and Garage operate on the same browser-local Simulation: configure a ground vehicle, inspect its calculated build, complete its proving route, commission it, and try the mine-duty slice.</p>
+          <p class="fine-print">SESSION BOUNDARY: this is a live local simulation, not a server-hosted persistent world. Reloading the page does not restore a saved world. Air and Water remain headless simulation domains; the playable garage is Ground.</p>
+          <div class="live-proving-actions">
+            <a class="primary-button link-button" href="./fabrication-yard/">OPEN THE YARD FULLSCREEN <span>↗</span></a>
+            <a class="text-link" href="./fabrication-yard/garage/">GO DIRECTLY TO THE GARAGE ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="live-yard-frame-wrap">
+        <div class="live-yard-frame-bar"><span><i></i> CONSTRUCTORBOTS / FABRICATION YARD</span><span>LIVE BROWSER SESSION · GROUND DOMAIN</span></div>
+        <iframe class="live-yard-frame" src="./fabrication-yard/" title="Live ConstructorBots Fabrication Yard browser simulation" loading="lazy"></iframe>
+      </div>
+      <p class="live-yard-caption">If the embedded runtime is still starting, <a href="./fabrication-yard/">open the Yard in its own tab</a>. The full-screen route is the best way to explore the controls.</p>
+    </section>
+
     <section class="status-section" id="evidence" aria-labelledby="evidence-title">
-      <div class="section-index">05 <span>TRUTH IN THE OPEN</span></div>
+      <div class="section-index">06 <span>TRUTH IN THE OPEN</span></div>
       <div class="status-heading"><div><p class="eyebrow">NO THEATER WITHOUT RECEIPTS</p><h2 id="evidence-title">What exists.<br><em>What doesn't.</em></h2></div><p class="body-copy">The headless .NET 10 domain proves constrained track routing, persistent design intent, factory-manufactured construction crews, physical site delivery, and a tick-stepped mine service lane. ConstructionTreasury consumes Economy's typed fictional currency and journal-backed ledger for finite capital, project allocation, and supplier settlement. Financial records do not prove physical fulfilment. The first map-session catalog now retains independent in-memory worlds across switches and routes commands only to the selected map. Durable world saves, process-restart persistence, a general simulation clock, concurrent traffic scheduling, a live marketplace, and a playable world remain unimplemented.</p></div>
       <div class="evidence-grid">
         <div class="evidence-card"><span class="evidence-state state-ready">CONFIRMED</span><strong>Public repository</strong><p>ConstructorBots is public on GitHub.</p><a href="https://github.com/TrentBest/ConstructorBots">Inspect source ↗</a></div>
