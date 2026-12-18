@@ -243,6 +243,14 @@ public sealed partial class Simulation
             || receipt.VehicleId != vehicle.Id || receipt.CompletedCheckpoints <= 0
             || string.IsNullOrWhiteSpace(receipt.CourseId) || string.IsNullOrWhiteSpace(receipt.ReceiptId))
             throw new InvalidOperationException("Commissioning receipt does not match this exact vehicle assembly and lifecycle.");
+
+        if (receipt.MaximumObservedLoad < 0
+            || receipt.MaximumObservedLoad > assembly.PayloadCapacity
+            || checked(assembly.DryMass + receipt.MaximumObservedLoad) > assembly.MaximumGrossMass
+            || vehicle.CargoCount > receipt.MaximumObservedLoad
+            || vehicle.CargoCount > assembly.PayloadCapacity
+            || checked(assembly.DryMass + vehicle.CargoCount) > assembly.MaximumGrossMass)
+            throw new InvalidOperationException("The vehicle's live cargo no longer matches its proven commissioning load or assembly envelope.");
     }
 
     /// <summary>
