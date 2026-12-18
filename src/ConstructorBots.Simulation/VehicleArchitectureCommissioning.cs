@@ -372,8 +372,6 @@ public sealed partial class Simulation
                 throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
             if (_consumedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId))
                 throw new InvalidOperationException("Architecture commissioning receipt has already been consumed.");
-            if (vehicle.IsCommissioned)
-                throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
             _consumedArchitectureCommissioningReceipts.Add(receipt.ReceiptId);
             _architectureCommissionedBuildFingerprints[vehicle.Id] = fingerprint;
             vehicle.IsCommissioned = true;
