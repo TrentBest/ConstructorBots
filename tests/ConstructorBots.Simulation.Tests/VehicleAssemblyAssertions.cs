@@ -220,7 +220,7 @@ internal static class VehicleAssemblyAssertions
         Check(staleAssemblyVehicle.NodeId == "assembly-stale-finish"
             && !staleAssemblyVehicle.IsCommissioned
             && staleAssemblyGround.Events.Count == staleAssemblyEvents
-            && !staleAssemblyReceipt.RouteEvidence.IsCurrentFor(staleAssemblyGround, staleAssemblyVehicle),
+            && staleAssemblyReceipt.RouteEvidence?.IsCurrentFor(staleAssemblyGround, staleAssemblyVehicle) == false,
             "stale assembly route rejection preserves terminal position, commissioned state, build fingerprint, and events");
 
         var foreignProvingGround = new Simulation();
