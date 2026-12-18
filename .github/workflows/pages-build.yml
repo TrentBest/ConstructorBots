@@ -141,6 +141,7 @@ jobs:
           grep -q 'RouteEvidence.IsCurrentFor' src/ConstructorBots.Simulation/VehicleCommissioning.cs
           grep -q 'assembly-stale-course' tests/ConstructorBots.Simulation.Tests/VehicleAssemblyAssertions.cs
           grep -q 'architecture-stale-route-course' tests/ConstructorBots.Simulation.Tests/VehicleArchitectureAssertions.cs
+          grep -q 'assembly receipt binds its exact ordered directed route and endpoints' tests/ConstructorBots.Simulation.Tests/VehicleAssemblyAssertions.cs
           grep -q 'ordered proving route and terminal node' src/ConstructorBots.Browser/Pages/Garage.razor
                     grep -q 'OperationalRelocationAssertions' tests/ConstructorBots.Simulation.Tests/OperationalRelocationAssertions.cs
           grep -q 'INDUSTRIAL SITE RELOCATION' _site/app.js
