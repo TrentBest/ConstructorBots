@@ -79,6 +79,7 @@ internal static class VehicleArchitectureAssertions
 
         VerifyArchitectureAirWaterCommissioning();
         VerifyArchitectureGroundInterruptedRecovery(build);
+        VerifyArchitectureGroundStaleRouteRejection(build);
         VerifyArchitectureLiveLoadFailure(build);
         VerifyArchitectureLiveLoadSuccess(build);
         VerifyArchitectureIndependentEnvelopeFailures(build);
@@ -617,6 +618,51 @@ internal static class VehicleArchitectureAssertions
             $"architecture {limitName} failure cannot authorize operational movement");
         Check(!simulation.IsArchitectureBuildCommissioned(vehicle.Id, limitedBuild),
             $"architecture {limitName} failure leaves the exact build uncommissioned");
+    }
+
+    private static void VerifyArchitectureGroundStaleRouteRejection(VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("architecture-stale-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-stale-middle", 1, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-stale-finish", 2, 0));
+        simulation.Tracks.Add(new TrackSegment("architecture-stale-leg-1",
+            "architecture-stale-start", "architecture-stale-middle", 1));
+        simulation.Tracks.Add(new TrackSegment("architecture-stale-leg-2",
+            "architecture-stale-middle", "architecture-stale-finish", 1));
+        var vehicle = new Vehicle("architecture-stale-route-vehicle", VehicleRole.General,
+            "architecture-stale-start", 10, 10);
+        simulation.AddVehicle(vehicle);
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse("architecture-stale-route-course", VehicleDomain.Ground, 2,
+                build.Propulsion, 0),
+            ["architecture-stale-leg-1", "architecture-stale-leg-2"]);
+        Check(traversal.AdvanceNextCheckpoint() && traversal.AdvanceNextCheckpoint(),
+            "architecture route evidence is issued only after the exact Ground route is traversed");
+        var receipt = traversal.IssueReceipt();
+        Check(receipt.RouteEvidence.Domain == VehicleDomain.Ground
+            && receipt.RouteEvidence.StartNodeId == "architecture-stale-start"
+            && receipt.RouteEvidence.EndNodeId == "architecture-stale-finish"
+            && receipt.RouteEvidence.OrderedSegmentIds.SequenceEqual(
+                ["architecture-stale-leg-1", "architecture-stale-leg-2"])
+            && receipt.RouteEvidence.ExpectedNodeIds.SequenceEqual(
+                ["architecture-stale-start", "architecture-stale-middle", "architecture-stale-finish"]),
+            "architecture receipt binds the exact ordered Ground segments and node sequence");
+
+        // Adding a third approach after the proof turns the middle node into an unregistered
+        // multi-approach junction. The exact old route must no longer be commissionable.
+        simulation.Tracks.AddNode(new TrackNode("architecture-stale-branch", 1, 1));
+        simulation.Tracks.Add(new TrackSegment("architecture-stale-branch-leg",
+            "architecture-stale-middle", "architecture-stale-branch", 1));
+        var eventsBefore = simulation.Events.Count;
+        Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt),
+            "architecture receipt consumption rejects Ground topology that became ineligible after traversal");
+        Check(vehicle.NodeId == "architecture-stale-finish"
+            && !vehicle.IsCommissioned
+            && !simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
+            && simulation.Events.Count == eventsBefore
+            && !receipt.RouteEvidence.IsCurrentFor(simulation, vehicle),
+            "stale Ground route rejection preserves endpoint, commissioning state, fingerprint, and event history");
     }
 
     private static void VerifyArchitectureLiveLoadSuccess(VehicleArchitectureResultant build)
