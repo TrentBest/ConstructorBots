@@ -26,6 +26,69 @@
         </div>
     </section>
 
+    <section class="panel garage-vehicle-stage step-@State.CompletedCheckpoints @(State.HasBuild ? "assembled" : "preview")" data-testid="garage-vehicle-stage">
+        <div class="panel-heading">
+            <div><p class="eyebrow">LIVE VEHICLE BAY // SIDE ELEVATION</p><h2>From modules to machine</h2></div>
+            <span class="panel-index" data-testid="garage-vehicle-build-state">@(State.HasBuild ? "ASSEMBLED / " + State.VehicleId : "DESIGN PREVIEW / NOT REGISTERED")</span>
+        </div>
+        <div class="vehicle-stage-canvas">
+            <svg data-testid="garage-vehicle-visual" viewBox="0 0 920 300" role="img" aria-labelledby="garage-vehicle-title garage-vehicle-description">
+                <title id="garage-vehicle-title">Player hauler configuration and proving-ground position</title>
+                <desc id="garage-vehicle-description">A modular ground hauler side elevation. Its wheel package and powertrain reflect the selected modules. Its position advances only when the Simulation accepts a proving checkpoint.</desc>
+                <defs>
+                    <linearGradient id="vehicle-metal" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#b8d4d0" />
+                        <stop offset="1" stop-color="#48666b" />
+                    </linearGradient>
+                    <pattern id="vehicle-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                        <path d="M32 0H0V32" fill="none" stroke="rgba(112,190,190,.10)" stroke-width="1" />
+                    </pattern>
+                </defs>
+                <rect x="1" y="1" width="918" height="298" rx="10" class="vehicle-stage-backdrop" />
+                <rect x="1" y="1" width="918" height="298" rx="10" fill="url(#vehicle-grid)" />
+                <path d="M70 244H850" class="vehicle-track" />
+                <path d="M70 253H850" class="vehicle-track-secondary" />
+                @for (var checkpoint = 0; checkpoint < 3; checkpoint++)
+                {
+                    var x = 235 + checkpoint * 230;
+                    <g class="vehicle-checkpoint @(State.CompletedCheckpoints >= checkpoint ? "accepted" : "")">
+                        <circle cx="@x" cy="248" r="17" />
+                        <text x="@x" y="253" text-anchor="middle">0@(checkpoint + 1)</text>
+                        <text x="@x" y="282" text-anchor="middle" class="vehicle-checkpoint-label">@(checkpoint == 0 ? "YARD" : checkpoint == 1 ? "DEPOSIT" : "MINE SITE")</text>
+                    </g>
+                }
+                <g class="vehicle-rig @(State.HasBuild && !State.IsCommissioned ? "rolling" : "")" transform="translate(@(State.CompletedCheckpoints * 230) 0)">
+                    <path d="M85 175H385L404 194H72Z" class="vehicle-chassis" />
+                    <path d="M98 174L122 119H204L229 174Z" class="vehicle-cab" />
+                    <path d="M135 130H190L207 166H119Z" class="vehicle-window" />
+                    <path d="M238 127H354V174H238Z" class="vehicle-bed" />
+                    <path d="M248 117H344" class="vehicle-bed-rail" />
+                    <rect x="259" y="136" width="76" height="28" rx="4" class="vehicle-powertrain" />
+                    <path d="M275 136V122H320V136" class="vehicle-powertrain-detail" />
+                    <path d="M352 126L380 99L391 108L369 142" class="vehicle-drill-boom" />
+                    <path d="M382 101L404 88L412 98L391 112" class="vehicle-drill-head" />
+                    <path d="M86 188H392" class="vehicle-frame-line" />
+                    <circle cx="151" cy="202" r="25" class="vehicle-wheel @(MobilityPart == "heavy-wheels" ? "heavy" : "standard")" />
+                    <circle cx="151" cy="202" r="10" class="vehicle-wheel-hub" />
+                    <circle cx="326" cy="202" r="25" class="vehicle-wheel @(MobilityPart == "heavy-wheels" ? "heavy" : "standard")" />
+                    <circle cx="326" cy="202" r="10" class="vehicle-wheel-hub" />
+                    <path d="M151 177V227M126 202H176M326 177V227M301 202H351" class="vehicle-wheel-spoke" />
+                    <text x="247" y="94" text-anchor="middle" class="vehicle-rig-label">YARD UTILITY HAULER</text>
+                    <text x="247" y="109" text-anchor="middle" class="vehicle-rig-subtitle">@(PowertrainPart == "hauler-motor" ? "HAULER MOTOR / 24 PROPULSION" : "UTILITY MOTOR / 12 PROPULSION")</text>
+                </g>
+                <text x="28" y="28" class="vehicle-telemetry">GROUND / PLAYER ARCHITECTURE</text>
+                <text x="892" y="28" text-anchor="end" class="vehicle-telemetry">LIVE SIMULATION CHECKPOINTS</text>
+            </svg>
+        </div>
+        <div class="vehicle-stage-readouts">
+            <div><span>ASSEMBLY STATE</span><strong>@(State.HasBuild ? "REGISTERED / " + State.VehicleId : "PREVIEW ONLY")</strong></div>
+            <div><span>PROVING POSITION</span><strong data-testid="garage-vehicle-step">@State.CompletedCheckpoints / @State.RequiredCheckpoints ACCEPTED</strong></div>
+            <div><span>SELECTED MOBILITY</span><strong>@(MobilityPart == "heavy-wheels" ? "HEAVY / LARGE WHEELS" : "STANDARD / SMALL WHEELS")</strong></div>
+            <div><span>PROPULSION OUTPUT</span><strong>@(State.HasBuild ? State.Propulsion : PowertrainPart == "hauler-motor" ? 24 : 12)</strong></div>
+        </div>
+        <p class="command-footnote">The side elevation is a live configuration and route-state projection, not a photorealistic vehicle or Physics result. The rig moves between route markers only when the authoritative Yard Simulation accepts the corresponding checkpoint.</p>
+    </section>
+
     <section class="garage-grid">
         <section class="panel command-panel">
             <div class="panel-heading">
@@ -195,5 +258,37 @@
 .proving-node.visited strong{color:var(--text)}
 .proving-leg{height:2px;flex:1;background:var(--line)}
 .proving-leg.passed{background:var(--cyan);box-shadow:0 0 9px rgba(110,224,212,.35)}
-@@media(max-width:760px){.garage-grid{grid-template-columns:1fr}.garage-shell .yard-intro{align-items:flex-start}.proving-node{min-width:55px}}
+.garage-vehicle-stage{grid-column:1/-1;overflow:hidden}
+.vehicle-stage-canvas{position:relative;margin:12px 0;border:1px solid var(--line-soft);background:#061118}
+.vehicle-stage-canvas svg{display:block;width:100%;height:auto;min-height:190px}
+.vehicle-stage-backdrop{fill:#071720;stroke:rgba(120,196,194,.28)}
+.vehicle-track{fill:none;stroke:#60777a;stroke-width:7;stroke-dasharray:12 8}
+.vehicle-track-secondary{fill:none;stroke:#263e45;stroke-width:2}
+.vehicle-checkpoint circle{fill:#0b2028;stroke:#577277;stroke-width:2}
+.vehicle-checkpoint text{fill:#8ca4a5;font:9px var(--mono)}
+.vehicle-checkpoint.accepted circle{fill:rgba(110,224,212,.18);stroke:#6ee0d4;stroke-width:3}
+.vehicle-checkpoint.accepted text{fill:#b6fff4}
+.vehicle-checkpoint .vehicle-checkpoint-label{fill:#81999a;font-size:8px;letter-spacing:1px}
+.vehicle-rig{transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+.vehicle-chassis{fill:#526f73;stroke:#b3d4ce;stroke-width:2}
+.vehicle-cab{fill:url(#vehicle-metal);stroke:#c2e4df;stroke-width:2}
+.vehicle-window{fill:#102f3a;stroke:#78c8c3;stroke-width:2}
+.vehicle-bed{fill:#314c53;stroke:#91b6b1;stroke-width:2}
+.vehicle-bed-rail,.vehicle-frame-line{fill:none;stroke:#c4ddd6;stroke-width:3}
+.vehicle-powertrain{fill:#b98748;stroke:#f0c57e;stroke-width:2}
+.vehicle-powertrain-detail{fill:none;stroke:#f0c57e;stroke-width:3}
+.vehicle-drill-boom{fill:none;stroke:#d4a85c;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.vehicle-drill-head{fill:none;stroke:#f0c57e;stroke-width:7;stroke-linecap:round}
+.vehicle-wheel{fill:#10191c;stroke:#789196;stroke-width:7}
+.vehicle-wheel.heavy{stroke-width:12}
+.vehicle-wheel-hub{fill:#8fa8a6;stroke:#d7e8df;stroke-width:2}
+.vehicle-wheel-spoke{fill:none;stroke:#31494e;stroke-width:2}
+.vehicle-rig-label{fill:#d7e8df;font:10px var(--mono);letter-spacing:2px}
+.vehicle-rig-subtitle{fill:#9bc8c1;font:8px var(--mono);letter-spacing:1px}
+.vehicle-telemetry{fill:#6ee0d4;font:8px var(--mono);letter-spacing:1px}
+.vehicle-stage-readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vehicle-stage-readouts>div{min-width:0;padding:10px;border:1px solid var(--line-soft);background:rgba(1,10,15,.36)}
+.vehicle-stage-readouts span{display:block;color:var(--muted);font:7px var(--mono)}
+.vehicle-stage-readouts strong{display:block;margin-top:7px;color:var(--cyan);font:600 9px var(--mono);overflow-wrap:anywhere}
+@@media(max-width:760px){.vehicle-stage-readouts{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@@media(max-width:760px){.garage-grid{grid-template-columns:1fr}.garage-shell .yard-intro{align-items:flex-start}.proving-node{min-width:55px}}
 </style>
