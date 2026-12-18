@@ -222,7 +222,7 @@ internal static class VehicleArchitectureAssertions
         var receipt = traversal.IssueReceipt();
         var forgedRouteEvidence = receipt.RouteEvidence;
         var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
-            vehicleId, traversal.BuildFingerprint, course.Id, course.RequiredCheckpoints, 1,
+            string.Empty, traversal.BuildFingerprint, course.Id, course.RequiredCheckpoints, 1,
             forgedRouteEvidence.Fingerprint);
         var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation, forgedReceiptId,
             vehicleId, traversal.BuildFingerprint, build.ChassisId, course.Id, course.Domain,
