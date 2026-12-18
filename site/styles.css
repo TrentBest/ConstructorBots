@@ -455,3 +455,21 @@ main>section.screen-active{animation:screen-enter .42s cubic-bezier(.2,.7,.2,1) 
 .mine-expansion-metrics strong{color:#e0e9e4;font:10px var(--mono);overflow-wrap:anywhere}
 @media(max-width:760px){.mine-expansion-timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.mine-expansion-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.mine-expansion-timeline{grid-template-columns:1fr}.mine-expansion-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Live proving ground: embed the real browser-hosted Simulation without
+   making the rest of the visitor journey wait for the WebAssembly runtime. */
+.live-proving-ground{padding:112px 8vw 120px;border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(19,34,47,.72),rgba(9,15,24,.96))}
+.live-proving-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.8fr);gap:5vw;align-items:end;margin:24px 0 38px}
+.live-proving-heading h2{font-size:clamp(42px,6vw,76px);line-height:1.02;letter-spacing:-.055em;margin:0}
+.live-proving-heading h2 em{color:var(--cyan);font-style:normal}
+.live-proving-copy p{max-width:680px;color:var(--muted)}
+.live-proving-actions{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:22px}
+.live-yard-frame-wrap{border:1px solid rgba(131,217,212,.35);background:#080d14;box-shadow:0 28px 90px rgba(0,0,0,.36)}
+.live-yard-frame-bar{height:38px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);color:var(--muted);font:9px var(--mono);letter-spacing:.12em}
+.live-yard-frame-bar i{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.live-yard-frame{display:block;width:100%;height:min(78vh,820px);min-height:580px;border:0;background:#090f18}
+.live-yard-caption{margin:14px 0 0;color:var(--muted);font:10px var(--mono);letter-spacing:.04em}
+.live-yard-caption a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px){.live-proving-ground{padding:76px 6vw}.live-proving-heading{grid-template-columns:1fr;gap:16px}.live-yard-frame-bar{font-size:8px}.live-yard-frame{height:72vh;min-height:520px}}
+@media(max-width:480px){.live-yard-frame-bar{padding:0 9px;letter-spacing:.04em}.live-yard-frame{height:68vh;min-height:480px}.live-proving-actions{align-items:flex-start;flex-direction:column}}
