@@ -114,7 +114,7 @@ internal static class ConstructionDeliveryOrderAssertions
 
         var secondProject = construction.CreateProject("project-road-paving-2", "project-road-design", "project-site",
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
-            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 1);
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 }, workRequired: 3);
         construction.ApproveProject(secondProject.Id);
         var secondProjectOrder = simulation.CreateScenarioConstructionDeliveryOrder(
             "project-material-order-2", competingHauler.Id, source.Profile.SourceId,
@@ -213,10 +213,15 @@ internal static class ConstructionDeliveryOrderAssertions
             && simulation.Facilities[secondProject.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 1,
             "a separate project's reserved material order must complete without being mistaken for the first project's inbound reservation");
         construction.Advance(secondProject.Id, 1);
-        Check(secondProject.State == ConstructionProjectState.WorkComplete
+        Check(secondProject.State == ConstructionProjectState.InProgress
+            && secondProject.WorkCompleted == 1
             && secondProject.AssignedUnitIds.Contains("project-crane", StringComparer.Ordinal)
             && simulation.Facilities[secondProject.SiteFacilityId].Stock[ResourceKind.BridgeKit] == 0,
             "the same finite construction crew must be reusable by a second project after the first project completes");
+        construction.Advance(secondProject.Id, int.MaxValue);
+        Check(secondProject.State == ConstructionProjectState.WorkComplete
+            && secondProject.WorkCompleted == secondProject.WorkRequired,
+            "a maximum positive work grant must cap at remaining work without overflowing after material commitment or crew reservation");
 
         var serviceHauler = new Vehicle("project-service-hauler", VehicleRole.Transfer,
             "project-site-node", batteryCapacity: 20, cargoCapacity: 8, VehicleTool.MiningDrill | VehicleTool.CargoHandling);
