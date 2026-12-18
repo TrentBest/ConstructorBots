@@ -32,16 +32,98 @@ public static class VehicleArchitectureFingerprint
     };
 }
 
+
+/// <summary>
+/// Simulation-owned identity for the exact ordered route and endpoint sequence proven by a
+/// commissioning traversal. It is re-resolved at receipt consumption; it is not a route
+/// suggestion and cannot be substituted with a newly discovered path.
+/// </summary>
+internal sealed class VehicleCommissioningRouteEvidence
+{
+    public VehicleDomain Domain { get; }
+    public string StartNodeId { get; }
+    public string EndNodeId { get; }
+    public IReadOnlyList<string> OrderedSegmentIds { get; }
+    public IReadOnlyList<string> ExpectedNodeIds { get; }
+    public string Fingerprint { get; }
+
+    public VehicleCommissioningRouteEvidence(VehicleDomain domain, string startNodeId,
+        string endNodeId, IEnumerable<string> orderedSegmentIds, IEnumerable<string> expectedNodeIds)
+    {
+        Domain = domain;
+        StartNodeId = startNodeId;
+        EndNodeId = endNodeId;
+        OrderedSegmentIds = Array.AsReadOnly(orderedSegmentIds.ToArray());
+        ExpectedNodeIds = Array.AsReadOnly(expectedNodeIds.ToArray());
+        if (string.IsNullOrWhiteSpace(StartNodeId) || string.IsNullOrWhiteSpace(EndNodeId)
+            || OrderedSegmentIds.Count == 0 || ExpectedNodeIds.Count != OrderedSegmentIds.Count + 1
+            || ExpectedNodeIds[0] != StartNodeId || ExpectedNodeIds[^1] != EndNodeId)
+            throw new ArgumentException("Commissioning route evidence must describe one complete ordered route.");
+        var canonical = string.Join("|", Domain, StartNodeId, EndNodeId,
+            string.Join(",", OrderedSegmentIds), string.Join(",", ExpectedNodeIds));
+        Fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+    }
+
+    public bool IsCurrentFor(Simulation simulation, Vehicle vehicle)
+    {
+        if (vehicle.NodeId != EndNodeId) return false;
+        try
+        {
+            IReadOnlyList<string> resolvedNodes;
+            switch (Domain)
+            {
+                case VehicleDomain.Ground:
+                {
+                    _ = simulation.Tracks.ResolveRouteTopology(StartNodeId, OrderedSegmentIds);
+                    var nodes = new List<string> { StartNodeId };
+                    var cursor = StartNodeId;
+                    foreach (var id in OrderedSegmentIds)
+                    {
+                        var segment = simulation.Tracks.Segments.Single(item => item.Id == id);
+                        cursor = segment.Other(cursor);
+                        nodes.Add(cursor);
+                    }
+                    resolvedNodes = nodes;
+                    break;
+                }
+                case VehicleDomain.Air:
+                {
+                    var route = simulation.AirRoutes.ResolveRoute(StartNodeId, OrderedSegmentIds);
+                    resolvedNodes = new[] { StartNodeId }.Concat(route.Select(item => item.ToWaypointId)).ToArray();
+                    break;
+                }
+                case VehicleDomain.Water:
+                {
+                    var route = simulation.WaterRoutes.ResolveRoute(StartNodeId, OrderedSegmentIds);
+                    resolvedNodes = new[] { StartNodeId }.Concat(route.Select(item => item.ToWaypointId)).ToArray();
+                    break;
+                }
+                default:
+                    return false;
+            }
+            return ExpectedNodeIds.SequenceEqual(resolvedNodes, StringComparer.Ordinal)
+                && resolvedNodes.Count == OrderedSegmentIds.Count + 1
+                && resolvedNodes[^1] == EndNodeId;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+}
+
 /// <summary>Immutable proof that one exact architecture build completed its simulation proving route.</summary>
 public sealed class VehicleArchitectureCommissioningReceipt
 {
     internal VehicleArchitectureCommissioningReceipt(Simulation simulation, string receiptId, string vehicleId,
         string buildFingerprint, string chassisId, string courseId, VehicleDomain domain,
-        int completedCheckpoints, int maximumObservedLoad)
+        int completedCheckpoints, int maximumObservedLoad,
+        VehicleCommissioningRouteEvidence routeEvidence)
     {
         Simulation = simulation; ReceiptId = receiptId; VehicleId = vehicleId; BuildFingerprint = buildFingerprint;
         ChassisId = chassisId; CourseId = courseId; Domain = domain;
         CompletedCheckpoints = completedCheckpoints; MaximumObservedLoad = maximumObservedLoad;
+        RouteEvidence = routeEvidence ?? throw new ArgumentNullException(nameof(routeEvidence));
     }
 
     internal Simulation Simulation { get; }
@@ -53,11 +135,12 @@ public sealed class VehicleArchitectureCommissioningReceipt
     public VehicleDomain Domain { get; }
     public int CompletedCheckpoints { get; }
     public int MaximumObservedLoad { get; }
+    internal VehicleCommissioningRouteEvidence RouteEvidence { get; }
 
     internal static string ComputeId(string vehicleId, string fingerprint, string courseId,
-        int checkpoints, int maximumLoad) =>
+        int checkpoints, int maximumLoad, string routeFingerprint) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            string.Join("|", vehicleId, fingerprint, courseId, checkpoints, maximumLoad))));
+            string.Join("|", vehicleId, fingerprint, courseId, checkpoints, maximumLoad, routeFingerprint))));
 }
 
 /// <summary>
@@ -73,6 +156,7 @@ public sealed class VehicleArchitectureCommissioningTraversal
     private readonly IReadOnlyList<string> _segments;
     private readonly IReadOnlyList<string> _expectedNodes;
     private readonly VehicleDomain _domain;
+    private readonly VehicleCommissioningRouteEvidence _routeEvidence;
     private int _completed;
     private int _maximumLoad;
     private bool _receiptIssued;
@@ -139,6 +223,8 @@ public sealed class VehicleArchitectureCommissioningTraversal
         _segments = Array.AsReadOnly(segments);
         _expectedNodes = Array.AsReadOnly(expectedNodes.ToArray());
         _domain = buildDomain;
+        _routeEvidence = new VehicleCommissioningRouteEvidence(buildDomain, expectedNodes[0],
+            expectedNodes[^1], segments, expectedNodes);
         _status = build.Propulsion >= course.MinimumPropulsion
             ? VehicleTestDriveSessionStatus.Active : VehicleTestDriveSessionStatus.Failed;
     }
@@ -211,9 +297,9 @@ public sealed class VehicleArchitectureCommissioningTraversal
         _receiptIssued = true;
         var fingerprint = BuildFingerprint;
         var id = VehicleArchitectureCommissioningReceipt.ComputeId(
-            _vehicle.Id, fingerprint, _course.Id, _completed, _maximumLoad);
+            _vehicle.Id, fingerprint, _course.Id, _completed, _maximumLoad, _routeEvidence.Fingerprint);
         var receipt = new VehicleArchitectureCommissioningReceipt(_simulation, id, _vehicle.Id, fingerprint,
-            _build.ChassisId, _course.Id, _course.Domain, _completed, _maximumLoad);
+            _build.ChassisId, _course.Id, _course.Domain, _completed, _maximumLoad, _routeEvidence);
         _simulation.RegisterArchitectureCommissioningReceipt(receipt);
         return receipt;
     }
@@ -267,7 +353,7 @@ public sealed partial class Simulation
                 || !StringComparer.Ordinal.Equals(enrolledBuild, $"architecture:{fingerprint}")
                 || !_issuedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId)
                 || receipt.ReceiptId != VehicleArchitectureCommissioningReceipt.ComputeId(
-                    vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad)
+                    vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad, receipt.RouteEvidence.Fingerprint)
                 || receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
                 || receipt.ChassisId != build.ChassisId
                 || receipt.Domain != VehicleArchitectureFingerprint.DomainOf(build)
@@ -283,6 +369,8 @@ public sealed partial class Simulation
                 || vehicle.CargoCount > build.PayloadCapacity
                 || checked(build.DryMass + vehicle.CargoCount) > build.MaximumGrossMass)
                 throw new InvalidOperationException("The vehicle's live cargo no longer matches its proven architecture commissioning load or build envelope.");
+            if (!receipt.RouteEvidence.IsCurrentFor(this, vehicle))
+                throw new InvalidOperationException("The architecture proving route or its terminal vehicle position no longer matches the issued commissioning evidence.");
             if (vehicle.IsCommissioned)
                 throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
             if (_consumedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId))
