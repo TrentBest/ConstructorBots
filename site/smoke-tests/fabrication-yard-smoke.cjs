@@ -186,6 +186,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
 
     await page.locator('a[href="garage"]').click();
     await page.locator('[data-testid="garage-status"]').waitFor({ state: "visible", timeout: 30000 });
+    assert((await readText(page, '[data-testid="garage-vehicle-build-state"]')).includes("DESIGN PREVIEW"),
+      "the Garage must distinguish a preview from a registered vehicle");
+    assert.equal(await readText(page, '[data-testid="garage-vehicle-step"]'), "0 / 2 ACCEPTED");
+    assert.equal(await page.locator('[data-testid="garage-vehicle-visual"] .vehicle-rig').count(), 1,
+      "the player-facing bay must render its vehicle configuration");
     await page.locator('[data-testid="garage-powertrain"]').selectOption("utility-motor");
     await page.locator('[data-testid="garage-build"]').click();
     assert((await readText(page, '[data-testid="garage-status"]')).includes("BUILD REJECTED"),
@@ -198,15 +203,23 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     assert.equal(await readText(page, '[data-testid="garage-dry-mass"]'), "58");
     assert.equal(await readText(page, '[data-testid="garage-propulsion"]'), "24");
     assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "LOCKED");
+    assert((await readText(page, '[data-testid="garage-vehicle-build-state"]')).includes("ASSEMBLED"),
+      "the visual bay must reflect the successfully registered architecture");
+    assert.equal(await readText(page, '[data-testid="garage-vehicle-step"]'), "0 / 2 ACCEPTED");
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-garage-built.png", fullPage: true });
     await page.locator('[data-testid="garage-prove"]').click();
     assert.equal(await readText(page, '[data-testid="garage-checkpoints"]'), "1 / 2");
     assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "LOCKED",
       "one checkpoint cannot commission the vehicle");
+    assert.equal(await readText(page, '[data-testid="garage-vehicle-step"]'), "1 / 2 ACCEPTED",
+      "the visual vehicle position must follow only accepted Simulation checkpoints");
     await page.locator('[data-testid="garage-prove"]').click();
     assert.equal(await readText(page, '[data-testid="garage-checkpoints"]'), "2 / 2");
     assert.equal(await readText(page, '[data-testid="garage-commissioning"]'), "RECEIPT CONSUMED");
     assert.equal(await readText(page, '[data-testid="garage-position"]'), "construction-site",
       "the second proving checkpoint must stage the same vehicle at the live Yard mine endpoint");
+    assert.equal(await readText(page, '[data-testid="garage-vehicle-step"]'), "2 / 2 ACCEPTED");
+    await page.screenshot({ path: "_site/fabrication-yard/smoke-garage-commissioned.png", fullPage: true });
     const runtimeTools = await readText(page, '[data-testid="garage-tools"]');
     assert(runtimeTools.includes("MiningDrill") && runtimeTools.includes("CargoHandling"),
       "the browser architecture must derive runtime tools from mounted Drill and CargoManipulator transactors");
