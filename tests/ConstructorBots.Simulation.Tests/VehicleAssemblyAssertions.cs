@@ -171,6 +171,13 @@ internal static class VehicleAssemblyAssertions
             && traversalReceipt.CompletedCheckpoints == 3
             && traversalReceipt.VehicleId == provingVehicle.Id,
             "a simulation-traversed course issues a receipt bound to the exact assembly and vehicle");
+        provingVehicle.Cargo.Add(ResourceKind.RawOre, 1);
+        var eventsBeforeLiveLoadRejection = provingGround.Events.Count;
+        Throws(() => provingGround.CommissionExistingVehicle(provingVehicle.Id, assembly, traversalReceipt),
+            "assembly commissioning rejects cargo added after the successful proving traversal");
+        Check(!provingVehicle.IsCommissioned && provingGround.Events.Count == eventsBeforeLiveLoadRejection,
+            "rejected assembly live-load commissioning leaves the vehicle and event history unchanged");
+        provingVehicle.Cargo.Remove(ResourceKind.RawOre, 1);
         provingGround.AddCommissionedVehicle(provingVehicle, assembly, traversalReceipt);
         Check(provingVehicle.IsCommissioned
             && provingGround.Events.Any(item => item.StartsWith("vehicle.commissioned:proving-kart:", StringComparison.Ordinal)),
