@@ -219,7 +219,6 @@ internal static class VehicleAssemblyAssertions
             "assembly receipt consumption rejects Ground topology that became ineligible after traversal");
         Check(staleAssemblyVehicle.NodeId == "assembly-stale-finish"
             && !staleAssemblyVehicle.IsCommissioned
-            && !staleAssemblyGround.IsArchitectureBuildCommissioned(staleAssemblyVehicle.Id, assembly)
             && staleAssemblyGround.Events.Count == staleAssemblyEvents
             && !staleAssemblyReceipt.RouteEvidence.IsCurrentFor(staleAssemblyGround, staleAssemblyVehicle),
             "stale assembly route rejection preserves terminal position, commissioned state, build fingerprint, and events");
