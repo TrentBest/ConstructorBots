@@ -279,6 +279,10 @@ public sealed partial class Simulation
                 || receipt.ReceiptId != VehicleArchitectureCommissioningReceipt.ComputeId(
                     vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad))
                 throw new InvalidOperationException("Architecture commissioning receipt does not match this exact vehicle build and proving lifecycle.");
+            if (vehicle.CargoCount > receipt.MaximumObservedLoad
+                || vehicle.CargoCount > build.PayloadCapacity
+                || checked(build.DryMass + vehicle.CargoCount) > build.MaximumGrossMass)
+                throw new InvalidOperationException("The vehicle's live cargo no longer matches its proven architecture commissioning load or build envelope.");
             if (vehicle.IsCommissioned)
                 throw new InvalidOperationException($"Vehicle {vehicleId} is already commissioned.");
             if (_consumedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId))
