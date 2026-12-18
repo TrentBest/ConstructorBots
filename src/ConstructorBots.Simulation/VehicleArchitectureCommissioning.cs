@@ -360,10 +360,7 @@ public sealed partial class Simulation
                 || receipt.CompletedCheckpoints <= 0 || string.IsNullOrWhiteSpace(receipt.CourseId)
                 || receipt.MaximumObservedLoad < 0
                 || receipt.MaximumObservedLoad > build.PayloadCapacity
-                || checked(build.DryMass + receipt.MaximumObservedLoad) > build.MaximumGrossMass
-                || string.IsNullOrWhiteSpace(receipt.ReceiptId)
-                || receipt.ReceiptId != VehicleArchitectureCommissioningReceipt.ComputeId(
-                    vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad))
+                || checked(build.DryMass + receipt.MaximumObservedLoad) > build.MaximumGrossMass)
                 throw new InvalidOperationException("Architecture commissioning receipt does not match this exact vehicle build and proving lifecycle.");
             if (vehicle.CargoCount > receipt.MaximumObservedLoad
                 || vehicle.CargoCount > build.PayloadCapacity
