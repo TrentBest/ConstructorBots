@@ -738,6 +738,12 @@ internal static class VehicleArchitectureAssertions
         var flightReceipt = flight.IssueReceipt();
         Check(flightReceipt.MaximumObservedLoad == 5,
             "flight architecture receipt records the maximum live cargo observed across air checkpoints");
+        Check(flightReceipt.RouteEvidence.Domain == VehicleDomain.Air
+            && flightReceipt.RouteEvidence.OrderedSegmentIds.SequenceEqual(
+                ["architecture-air-leg-1", "architecture-air-leg-2"])
+            && flightReceipt.RouteEvidence.ExpectedNodeIds.SequenceEqual(
+                ["architecture-air-start", "architecture-air-middle", "architecture-air-finish"]),
+            "flight architecture receipt binds the exact ordered directed corridor and waypoint chain");
         air.CommissionExistingArchitectureVehicle(aircraft.Id, flightBuild, flightReceipt);
         air.MoveAir(aircraft.Id, ["architecture-air-return"]);
         Check(aircraft.NodeId == "architecture-air-start" && air.IsArchitectureBuildCommissioned(aircraft.Id, flightBuild),
@@ -770,6 +776,12 @@ internal static class VehicleArchitectureAssertions
         var voyageReceipt = voyage.IssueReceipt();
         Check(voyageReceipt.MaximumObservedLoad == 5,
             "water architecture receipt records the maximum live cargo observed across voyage checkpoints");
+        Check(voyageReceipt.RouteEvidence.Domain == VehicleDomain.Water
+            && voyageReceipt.RouteEvidence.OrderedSegmentIds.SequenceEqual(
+                ["architecture-water-leg-1", "architecture-water-leg-2"])
+            && voyageReceipt.RouteEvidence.ExpectedNodeIds.SequenceEqual(
+                ["architecture-water-start", "architecture-water-middle", "architecture-water-finish"]),
+            "water architecture receipt binds the exact ordered directed waterway and waypoint chain");
         water.CommissionExistingArchitectureVehicle(vessel.Id, waterBuild, voyageReceipt);
         water.MoveWater(vessel.Id, ["architecture-water-return"]);
         Check(vessel.NodeId == "architecture-water-start" && water.IsArchitectureBuildCommissioned(vessel.Id, waterBuild),
