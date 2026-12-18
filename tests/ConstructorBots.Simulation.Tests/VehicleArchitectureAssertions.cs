@@ -641,6 +641,15 @@ internal static class VehicleArchitectureAssertions
         Check(receipt.MaximumObservedLoad == 4
             && receipt.BuildFingerprint == VehicleArchitectureFingerprint.Compute(build),
             "architecture receipt captures maximum live load and exact architecture fingerprint");
+        vehicle.Cargo.Add(ResourceKind.RawOre, 2);
+        var eventsBeforeLiveLoadRejection = simulation.Events.Count;
+        Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt),
+            "architecture commissioning rejects cargo added after the successful proving traversal");
+        Check(!vehicle.IsCommissioned
+            && !simulation.IsArchitectureBuildCommissioned(vehicle.Id, build)
+            && simulation.Events.Count == eventsBeforeLiveLoadRejection,
+            "rejected architecture live-load commissioning leaves receipt state, vehicle state, and events unchanged");
+        vehicle.Cargo.Remove(ResourceKind.RawOre, 2);
         simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
         simulation.Move(vehicle.Id, ["architecture-live-pass-leg-2"]);
         Check(vehicle.NodeId == "architecture-live-pass-middle"
