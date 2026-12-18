@@ -1,3 +1,11 @@
+## Construction work-cap overflow correction — exact-source verified and deployed 2026-12-18
+
+`ConstructionSystem.Advance` computes remaining work and caps the requested grant before addition. This prevents integer overflow when a project has partial progress and receives a large valid work grant after its material manifest has been committed and crew reserved. The deterministic regression advances a partially completed project with `int.MaxValue` and requires `WorkCompleted == WorkRequired`, `WorkComplete` state, and preservation of the committed material/crew state.
+
+Implementation commit: `56661b0da8ce4ed3ccbb2b8a25c90754532076f9`. Regression commit and exact development source: `34f0fa269ae2c3a1d31dab58c018c4fabd383bf1`. Simulation [#789](https://github.com/TrentBest/ConstructorBots/actions/runs/50223580454) passed Ubuntu 24.04, Windows 2025, and macOS 15; CiAi repository-contract [#117](https://github.com/TrentBest/ConstructorBots/actions/runs/50223580968) passed; Pages [#1091](https://github.com/TrentBest/ConstructorBots/actions/runs/50223580795) passed the canonical branch-pair gate, .NET 10 WebAssembly packaging, live Chromium acceptance, and public deployment. All three ran against the same exact source SHA.
+
+**Boundary:** this closes a work-grant arithmetic defect only. It does not complete design-archetype/output mapping, prerequisite or technology evaluation, full infrastructure realization, or durable Simulation aggregate persistence.
+
 ## Current implementation update — 2026-12-18 (Pages deployed; route evidence verified)
 
 ## Route-bound commissioning update — 2026-12-18 (exact-source CI pending)
