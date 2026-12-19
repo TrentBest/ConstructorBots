@@ -14,6 +14,7 @@ export function start(surface, dotnet) {
     const keyboardHeld = new Set();
     const pointerHeld = new Map();
     let lastFrame = 0;
+    let frameCallbackPending = false;
     let lastForward = 0;
     let lastStrafe = 0;
     let source = "keyboard";
@@ -136,7 +137,18 @@ export function start(surface, dotnet) {
         if (active !== state) return;
         const elapsed = lastFrame === 0 ? 0 : Math.min(0.25, (timestamp - lastFrame) / 1000);
         lastFrame = timestamp;
-        invoke("OnFrame", elapsed);
+        // Do not enqueue an unbounded stream of .NET interop calls when a host
+        // frame takes longer than one browser animation interval. Input callbacks
+        // remain event-driven; frame advancement is serialized and may skip a
+        // presentation interval rather than building latency in the interop queue.
+        if (!frameCallbackPending) {
+            frameCallbackPending = true;
+            void dotnet.invokeMethodAsync("OnFrame", elapsed)
+                .catch(() => {
+                    if (active === state) stop();
+                })
+                .finally(() => { frameCallbackPending = false; });
+        }
         state.frame = requestAnimationFrame(tick);
     };
 
