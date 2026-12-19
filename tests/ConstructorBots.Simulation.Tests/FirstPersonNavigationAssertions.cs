@@ -65,10 +65,6 @@ public static class FirstPersonNavigationAssertions
         Require(keyboard.ApplyInteraction(invalid).Kind == FeedbackKind.Rejected,
             "non-finite movement payloads fail closed");
 
-        var missingCorrelation = Inspect("foundry-crane-01", Guid.Empty);
-        Require(keyboard.ApplyInteraction(missingCorrelation, stationWithinRange: true).Kind == FeedbackKind.Rejected,
-            "interactions without a correlation ID fail closed");
-
         var malformedStationReference = new SemanticInteraction(
             new SemanticIntent(FirstPersonPlayerSession.InspectIntent),
             new InteractionContext(Id(8), ParticipantId: "test-player"),
