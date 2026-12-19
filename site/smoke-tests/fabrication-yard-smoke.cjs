@@ -342,6 +342,26 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       "main Pages report must expose the committed C# batch receipt, resulting inventory, and physical-transfer boundary");
     await page.locator(".junction-recovery-scene").screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery-exhibit.png" });
     await page.locator(".mine-expansion-scene").screenshot({ path: "_site/fabrication-yard/smoke-mine-level-two-exhibit.png" });
+    // Exercise the new browser semantic-input adapter independently of the existing Yard scenario.
+    await page.locator('a[href="navigation-probe"]').click();
+    await page.locator("h1").waitFor({ state: "visible", timeout: 30000 });
+    assert.equal(await page.locator("h1").innerText(), "First-person navigation probe");
+    assert((await page.locator(".status").innerText()).includes("UNDER DEVELOPMENT — THIS IS WHAT WE HAVE SO FAR"),
+      "navigation probe must disclose that the rendered first-person worksite is not yet implemented");
+    await page.keyboard.down("w");
+    await page.waitForTimeout(550);
+    await page.keyboard.up("w");
+    await page.waitForTimeout(250);
+    const poseText = await page.locator(".telemetry").innerText();
+    const positionLine = poseText.split("\\n").find(line => line.includes("Position X / Z"));
+    assert(positionLine, "navigation probe must expose host-owned player position telemetry");
+    const position = positionLine.match(/Position X \/ Z\\s+(-?[0-9.]+) \/ (-?[0-9.]+)/);
+    assert(position && Number(position[2]) < -0.5,
+      "W input must travel forward through the semantic adapter and advance the host-owned player session");
+    const axesLine = poseText.split("\\n").find(line => line.includes("Movement axes"));
+    assert(axesLine && /0\\.00\\s*\/\\s*0\\.00/.test(axesLine),
+      "key release must clear held movement axes");
+
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
 
