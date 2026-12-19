@@ -122,3 +122,16 @@ Recommended integration order:
 - This audit records source inspection, not integration or runtime acceptance.
 - ConstructorBots current browser smoke run must pass before claiming a validated Pages artifact. The current candidate's Simulation and CiAi contract passed; the live Chromium Pages acceptance failed at the touch-look telemetry read because the page/context/browser closed. The cause remains unresolved.
 - Work on `development`; preserve the canonical `development` + `master` pair. No branch deletion, merge, master promotion, NuGet publication, or public Pages deployment is authorized by this audit.
+
+
+## Branch-policy observation from the same repository survey
+
+The canonical policy is exactly `development` + `master`. The branch listings inspected during this audit showed:
+
+- ConstructorBots, Physics, Singularity City, Renderer, FSM_UserIO, WebApp, SingularityBunnies, MyCity and GameSystems: the two canonical branches only.
+- Visualize: two additional branches — `architecture/visualize-microbundle-delivery`, `experience/visualize-cinematic-arrival`.
+- AnyApp: one additional branch — `work/anyapp-live-branch-audit`.
+- MyVR: fourteen additional `docs/*` / `feature/*` branches, including Quest 2 host spikes and lifecycle work.
+- TheForge: six additional legacy/exploration/feature branches, including Unity-era work.
+
+These are identification findings only. No branch was deleted, adopted, merged, or rewritten. Review useful work against the canonical development head before deciding whether to preserve it or discard it; do not mistake the legacy Unity repository for the production ConstructorBots rendering path.
