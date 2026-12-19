@@ -911,6 +911,8 @@ if (args.Length > 0)
     var roadCorridorBuildPlan = RoadCorridorBuildPlanAssertions.CreateProjection();
 
 
+    FirstPersonNavigationAssertions.Run();
+
     var report = new
     {
         schema = "constructorbots.scenario-report.v1",
