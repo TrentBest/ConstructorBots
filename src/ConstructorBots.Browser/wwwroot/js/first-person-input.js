@@ -1,27 +1,37 @@
 let active = null;
+
 const keyMap = new Map([
     ["w", "w"], ["arrowup", "w"], ["s", "s"], ["arrowdown", "s"],
     ["a", "a"], ["arrowleft", "a"], ["d", "d"], ["arrowright", "d"]
 ]);
 
 export function start(surface, dotnet) {
+    if (!surface || typeof dotnet?.invokeMethodAsync !== "function")
+        throw new TypeError("A look surface and .NET callback reference are required.");
+
     stop();
-    const held = new Set();
-    let frame = 0;
+
+    const keyboardHeld = new Set();
+    const pointerHeld = new Map();
     let lastFrame = 0;
     let lastForward = 0;
     let lastStrafe = 0;
     let source = "keyboard";
 
+    const state = { surface, frame: 0, handlers: null };
+    active = state;
+
+    const isHeld = key => keyboardHeld.has(key) || [...pointerHeld.values()].includes(key);
     const axes = () => ({
-        forward: Number(held.has("w")) - Number(held.has("s")),
-        strafe: Number(held.has("d")) - Number(held.has("a"))
+        forward: Number(isHeld("w")) - Number(isHeld("s")),
+        strafe: Number(isHeld("d")) - Number(isHeld("a"))
     });
     const invoke = (method, ...args) => {
-        if (!active) return;
-        void dotnet.invokeMethodAsync(method, ...args).catch(() => stop());
+        if (active !== state) return;
+        void dotnet.invokeMethodAsync(method, ...args).catch(() => {
+            if (active === state) stop();
+        });
     };
-    const navButton = target => target instanceof Element ? target.closest("[data-nav-key]") : null;
     const publishMove = (reason = source) => {
         const value = axes();
         if (value.forward === lastForward && value.strafe === lastStrafe) return;
@@ -29,12 +39,13 @@ export function start(surface, dotnet) {
         lastStrafe = value.strafe;
         invoke("OnMove", value.forward, value.strafe, reason);
     };
+    const navButton = target => target instanceof Element ? target.closest("[data-nav-key]") : null;
     const keydown = event => {
         const key = keyMap.get(event.key.toLowerCase());
         if (!key) return;
         event.preventDefault();
         source = "keyboard";
-        held.add(key);
+        keyboardHeld.add(key);
         publishMove();
     };
     const keyup = event => {
@@ -42,11 +53,12 @@ export function start(surface, dotnet) {
         if (!key) return;
         event.preventDefault();
         source = "keyboard";
-        held.delete(key);
+        keyboardHeld.delete(key);
         publishMove();
     };
     const releaseAll = reason => {
-        held.clear();
+        keyboardHeld.clear();
+        pointerHeld.clear();
         source = reason;
         publishMove(reason);
     };
@@ -55,15 +67,19 @@ export function start(surface, dotnet) {
         if (document.visibilityState !== "visible") releaseAll("document-hidden");
     };
     const click = () => {
-        if (document.pointerLockElement !== surface && surface.requestPointerLock)
-            void surface.requestPointerLock();
+        if (document.pointerLockElement === surface || !surface.requestPointerLock) return;
+        try {
+            const request = surface.requestPointerLock();
+            if (request && typeof request.catch === "function") void request.catch(() => {});
+        } catch {
+            // Pointer lock is optional; the probe remains usable without it.
+        }
     };
     const mousemove = event => {
         if (document.pointerLockElement !== surface) return;
         const yaw = Math.max(-360, Math.min(360, event.movementX * 0.12));
         const pitch = Math.max(-180, Math.min(180, -event.movementY * 0.12));
-        if (yaw !== 0 || pitch !== 0)
-            invoke("OnLook", yaw, pitch, "pointer");
+        if (yaw !== 0 || pitch !== 0) invoke("OnLook", yaw, pitch, "pointer");
     };
     const pointerdown = event => {
         const button = navButton(event.target);
@@ -71,25 +87,30 @@ export function start(surface, dotnet) {
         event.preventDefault();
         source = "touch";
         button.setPointerCapture?.(event.pointerId);
-        held.add(button.dataset.navKey);
+        pointerHeld.set(event.pointerId, button.dataset.navKey);
         publishMove("touch");
     };
-    const pointerup = event => {
-        const button = event.target.closest("[data-nav-key]");
-        if (!button) return;
-        event.preventDefault();
-        held.delete(button.dataset.navKey);
+    const releasePointer = event => {
+        if (!pointerHeld.has(event.pointerId)) return;
+        pointerHeld.delete(event.pointerId);
+        source = "touch";
         publishMove("touch");
     };
+    const pointerup = event => releasePointer(event);
+    const pointercancel = event => releasePointer(event);
+    const lostpointercapture = event => releasePointer(event);
     const tick = timestamp => {
-        if (!active) return;
+        if (active !== state) return;
         const elapsed = lastFrame === 0 ? 0 : Math.min(0.25, (timestamp - lastFrame) / 1000);
         lastFrame = timestamp;
-        void dotnet.invokeMethodAsync("OnFrame", elapsed);
-        frame = requestAnimationFrame(tick);
+        invoke("OnFrame", elapsed);
+        state.frame = requestAnimationFrame(tick);
     };
 
-    active = { surface, frame, handlers: { keydown, keyup, blur, visibility, click, mousemove, pointerdown, pointerup } };
+    state.handlers = {
+        keydown, keyup, blur, visibility, click, mousemove,
+        pointerdown, pointerup, pointercancel, lostpointercapture
+    };
     window.addEventListener("keydown", keydown, { passive: false });
     window.addEventListener("keyup", keyup, { passive: false });
     window.addEventListener("blur", blur);
@@ -104,8 +125,11 @@ export function start(surface, dotnet) {
 }
 
 export function stop() {
-    if (!active) return;
-    const { surface, frame, handlers } = active;
+    const state = active;
+    if (!state) return;
+    active = null;
+
+    const { surface, frame, handlers } = state;
     cancelAnimationFrame(frame);
     window.removeEventListener("keydown", handlers.keydown);
     window.removeEventListener("keyup", handlers.keyup);
@@ -118,5 +142,4 @@ export function stop() {
     document.removeEventListener("pointercancel", handlers.pointercancel);
     document.removeEventListener("lostpointercapture", handlers.lostpointercapture);
     if (document.pointerLockElement === surface) document.exitPointerLock?.();
-    active = null;
 }
