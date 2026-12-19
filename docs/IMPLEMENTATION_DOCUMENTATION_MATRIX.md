@@ -24,6 +24,7 @@ Development source dependencies are pinned under `dependencies/FSM_API` and `dep
 
 Full input schemas, host update ordering, lifecycle, dependency mode, and limits are in [FIRST_PERSON_NAVIGATION_CONTRACT.md](FIRST_PERSON_NAVIGATION_CONTRACT.md).
 
+---
 
 ## Factory-fed vehicle manufacturing — canonical architecture and registry encapsulation; exact-source verification pending
 
