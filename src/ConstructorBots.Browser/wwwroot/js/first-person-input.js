@@ -60,6 +60,7 @@ export function start(surface, dotnet) {
     const releaseAll = reason => {
         keyboardHeld.clear();
         pointerHeld.clear();
+        touchLook = null;
         source = reason;
         publishMove(reason);
     };
@@ -67,7 +68,8 @@ export function start(surface, dotnet) {
     const visibility = () => {
         if (document.visibilityState !== "visible") releaseAll("document-hidden");
     };
-    const click = () => {
+    const click = event => {
+        if (event.pointerType === "touch" || window.matchMedia("(pointer: coarse)").matches) return;
         if (document.pointerLockElement === surface || !surface.requestPointerLock) return;
         try {
             const request = surface.requestPointerLock();
@@ -84,12 +86,28 @@ export function start(surface, dotnet) {
     };
     const pointerdown = event => {
         const button = navButton(event.target);
-        if (!button) return;
-        event.preventDefault();
-        source = "touch";
-        button.setPointerCapture?.(event.pointerId);
-        pointerHeld.set(event.pointerId, button.dataset.navKey);
-        publishMove("touch");
+        if (button) {
+            event.preventDefault();
+            source = "touch";
+            button.setPointerCapture?.(event.pointerId);
+            pointerHeld.set(event.pointerId, button.dataset.navKey);
+            publishMove("touch");
+            return;
+        }
+        if (event.pointerType === "touch" && event.target instanceof Element
+            && event.target.closest("[data-look-surface]")) {
+            event.preventDefault();
+            touchLook = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            surface.setPointerCapture?.(event.pointerId);
+        }
+    };
+    const pointermove = event => {
+        if (!touchLook || event.pointerId !== touchLook.id) return;
+        const dx = event.clientX - touchLook.x;
+        const dy = event.clientY - touchLook.y;
+        touchLook.x = event.clientX;
+        touchLook.y = event.clientY;
+        if (dx !== 0 || dy !== 0) invoke("OnLook", dx * 0.35, -dy * 0.35, "touch");
     };
     const releasePointer = event => {
         if (!pointerHeld.has(event.pointerId)) return;
@@ -97,8 +115,17 @@ export function start(surface, dotnet) {
         source = "touch";
         publishMove("touch");
     };
-    const pointerup = event => releasePointer(event);
-    const pointercancel = event => releasePointer(event);
+    const pointerup = event => {
+        if (touchLook && event.pointerId === touchLook.id) {
+            touchLook = null;
+            return;
+        }
+        releasePointer(event);
+    };
+    const pointercancel = event => {
+        if (touchLook && event.pointerId === touchLook.id) touchLook = null;
+        releasePointer(event);
+    };
     const lostpointercapture = event => releasePointer(event);
     const tick = timestamp => {
         if (active !== state) return;
@@ -122,7 +149,6 @@ export function start(surface, dotnet) {
     document.addEventListener("pointermove", pointermove, { passive: false });
     document.addEventListener("pointerup", pointerup, { passive: false });
     document.addEventListener("pointercancel", pointercancel, { passive: false });
-    document.addEventListener("pointercancel", pointercancel, { passive: false });
     document.addEventListener("lostpointercapture", lostpointercapture);
     state.frame = requestAnimationFrame(tick);
 }
@@ -143,7 +169,6 @@ export function stop() {
     document.removeEventListener("pointerdown", handlers.pointerdown);
     document.removeEventListener("pointermove", handlers.pointermove);
     document.removeEventListener("pointerup", handlers.pointerup);
-    document.removeEventListener("pointercancel", handlers.pointercancel);
     document.removeEventListener("pointercancel", handlers.pointercancel);
     document.removeEventListener("lostpointercapture", handlers.lostpointercapture);
     if (document.pointerLockElement === surface) document.exitPointerLock?.();
