@@ -16,7 +16,7 @@
         <p class="status">UNDER DEVELOPMENT — THIS IS WHAT WE HAVE SO FAR</p>
     </header>
     <section class="probe-layout" aria-label="Navigation input test">
-        <div class="look-surface" @ref="_lookSurface">
+        <div class="look-surface" data-look-surface @ref="_lookSurface">
             <div class="crosshair" aria-hidden="true">+</div>
             <p><strong>Look surface</strong></p>
             <p>Click to capture the pointer, then move the mouse to look. Press Escape to release.</p>
@@ -53,7 +53,7 @@
     .status{display:inline-block;padding:.7rem 1rem;border:1px solid #8bd4c4;border-radius:4px;color:#fff;letter-spacing:.08em}
     .probe-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:1rem}
     .look-surface,.telemetry,.touch-controls{background:#14212b;border:1px solid #344957;border-radius:12px;padding:1.25rem}
-    .look-surface{min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:crosshair;background:radial-gradient(ellipse at center,#294454,#101a22 72%)}
+    .look-surface{min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:crosshair;touch-action:none;background:radial-gradient(ellipse at center,#294454,#101a22 72%)}
     .crosshair{font-size:2rem;color:#8bd4c4}
     .hint{color:#a8bac4;font-size:.9rem}
     .telemetry h2{margin-top:0}
