@@ -8,6 +8,8 @@ public static class VehicleManufacturingAssertions
     {
         var simulation = new Simulation();
         simulation.Tracks.AddNode(new TrackNode("vehicle-factory-node", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("vehicle-yard-node", 1, 0));
+        simulation.Tracks.Add(new TrackSegment("factory-yard-road", "vehicle-factory-node", "vehicle-yard-node", 1));
         var stock = new Inventory();
         stock.Add(ResourceKind.RawOre, 4);
         stock.Add(ResourceKind.BridgeKit, 2);
@@ -75,6 +77,9 @@ public static class VehicleManufacturingAssertions
         True(simulation.Vehicles.TryGetValue("factory-built-hauler", out var vehicle), "completed order registers exact vehicle identity");
         True(vehicle is not null && !vehicle.IsCommissioned, "manufactured vehicle remains uncommissioned");
         Throws<InvalidOperationException>(() => simulation.Move("factory-built-hauler", Array.Empty<string>()));
+        Throws<InvalidOperationException>(() => simulation.Move("factory-built-hauler", ["factory-yard-road"]));
+        Equal("vehicle-factory-node", vehicle!.NodeId,
+            "uncommissioned vehicle cannot traverse a valid road before commissioning");
         True(vehicle is not null && (vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection))
             == (VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection),
             "drill, cargo, and hand-collection runtime tools derive from typed architecture transactors");
