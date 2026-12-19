@@ -1,12 +1,12 @@
 ## Factory-fed vehicle manufacturing — implementation added, verification pending
 
-A Simulation-domain manufacturing path now exists at `Simulation.VehicleManufacturing`. Explicit recipes bind a validated `VehicleChassisArchitecture` and mounted modules to finite resource costs, required work, battery capacity, and output role. Factory order creation preflights the complete material manifest and output identity before committing stock; deterministic work operations are idempotent on identical replay and reject conflicting reuse. Completion registers the exact vehicle identity at the factory node and derives supported runtime tools from the mounted architecture. The result remains uncommissioned and must pass the existing proving/commissioning lifecycle.
+A Simulation-domain manufacturing path now exists at `Simulation.VehicleManufacturing`. Explicit recipes bind a validated `VehicleChassisArchitecture` and mounted modules to finite resource costs, required work, battery capacity, and output role. Factory order creation preflights the complete material manifest and output identity before committing stock; deterministic work operations are idempotent on identical replay and reject conflicting reuse. Completion registers the exact vehicle identity at the factory node and derives MiningDrill, CargoHandling, and HandCollection capabilities from mounted Drill, CargoManipulator, and MechanicalHand transactors. The result remains uncommissioned and must pass the existing proving/commissioning lifecycle.
 
 The implementation, regression coverage, and current limitations are documented in [VEHICLE_MANUFACTURING.md](docs/VEHICLE_MANUFACTURING.md) and the [implementation matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md). Exact-source CI has not yet returned for this increment; it is not yet described as verified or deployed.
 
 This does **not** yet provide physical inbound supply, durable order/work persistence, factory-to-Garage delivery, or a player-facing manufacturing scene. The existing direct Garage assembly path remains intact.
 
-Implementation commits: `1e4e87071c5a4af2312a438d9b5db6868155193f`, `aa2d99a57777974a859288e57204a5cf0a746a02`, `285c4fc0d064f2088f35f2f9fc5fa6dcd7b31ed4`; tests `fc8049d7c914d1869c6dfcf26297825bc6e4db49`, `b438b406c9d81a5a917849fd2b32f27de784c641`.
+Implementation commits: `1e4e87071c5a4af2312a438d9b5db6868155193f`, `aa2d99a57777974a859288e57204a5cf0a746a02`, `285c4fc0d064f2088f35f2f9fc5fa6dcd7b31ed4`, `3fafbd9a081f9f04dfde81ea0acb5f54f7c86f02`; tests `fc8049d7c914d1869c6dfcf26297825bc6e4db49`, `b438b406c9d81a5a917849fd2b32f27de784c641`, `99f12766affcbe3a8dc73b2078d8e9fabc72e292`.
 
 ---
 
