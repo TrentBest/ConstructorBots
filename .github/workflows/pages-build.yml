@@ -680,6 +680,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Verify exactly development and master exist
         env:
@@ -694,6 +695,44 @@ jobs:
             exit 1
           fi
           echo "PASS: publication branch policy is satisfied."
+
+      - name: Require exact-source CiAi and Simulation success
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          wait_for_exact_source() {
+            local workflow="$1"
+            local label="$2"
+            local deadline=$((SECONDS + 1800))
+            while (( SECONDS < deadline )); do
+              local response run status conclusion
+              response="$(gh api "repos/$GH_REPO/actions/workflows/$workflow/runs?head_sha=$SOURCE_SHA&per_page=20")"
+              run="$(jq -c --arg sha "$SOURCE_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .event == "push")] | sort_by(.run_started_at) | last // empty' <<< "$response")"
+              if [[ -n "$run" ]]; then
+                status="$(jq -r '.status' <<< "$run")"
+                if [[ "$status" == "completed" ]]; then
+                  conclusion="$(jq -r '.conclusion' <<< "$run")"
+                  if [[ "$conclusion" != "success" ]]; then
+                    printf '::error::Exact-source %s run concluded %s for %s.\n' "$label" "$conclusion" "$SOURCE_SHA"
+                    exit 1
+                  fi
+                  printf 'PASS: exact-source %s succeeded for %s.\n' "$label" "$SOURCE_SHA"
+                  return 0
+                fi
+              fi
+              sleep 15
+            done
+            printf '::error::Timed out waiting for exact-source %s run for %s.\n' "$label" "$SOURCE_SHA"
+            exit 1
+          }
+
+          wait_for_exact_source "ciai-repository-contract.yml" "CiAi repository contract"
+          wait_for_exact_source "simulation.yml" "Simulation matrix"
 
 
   deploy:
