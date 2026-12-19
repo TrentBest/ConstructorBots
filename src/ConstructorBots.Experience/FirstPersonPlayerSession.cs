@@ -71,6 +71,9 @@ public sealed class FirstPersonPlayerSession : IDisposable
         ArgumentNullException.ThrowIfNull(interaction);
         ThrowIfDisposed();
 
+        if (interaction.Context.CorrelationId == Guid.Empty)
+            return Feedback(interaction, FeedbackKind.Rejected, "The interaction correlation ID is required.");
+
         if (_context.PauseRequested || _context.CompletionRequested || CurrentState != ActiveState)
             return Feedback(interaction, FeedbackKind.Rejected, "The player session is not accepting input in its current state.");
 
@@ -281,7 +284,16 @@ public sealed class FirstPersonPlayerSession : IDisposable
             return false;
         }
 
-        stationId = Encoding.UTF8.GetString(payload.Data.Span);
+        try
+        {
+            stationId = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
+                .GetString(payload.Data.Span);
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
+
         return !string.IsNullOrWhiteSpace(stationId)
             && stationId.Length <= 128
             && !stationId.Any(char.IsControl);
