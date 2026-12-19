@@ -2,7 +2,7 @@
 
 ## Status
 
-The /navigation-probe route is an input/session probe for the host-neutral FirstPersonPlayerSession. It is not a rendered 3D scene or a playable construction loop. The Experience layer now has a separate tested FirstPersonPhysicsAdapter, but this Browser route does not call it and does not supply a revisioned obstacle snapshot.
+The /navigation-probe route is an input/session probe for the host-neutral FirstPersonPlayerSession. It is not a rendered 3D scene or a playable construction loop. The Pages artifact emits a static index fallback at /fabrication-yard/navigation-probe/ so direct navigation and browser refresh resolve the Blazor route instead of depending on client-side navigation history. The Experience layer now has a separate tested FirstPersonPhysicsAdapter, but this Browser route does not call it and does not supply a revisioned obstacle snapshot.
 
 ## Implemented boundary
 
