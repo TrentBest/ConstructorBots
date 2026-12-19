@@ -59,8 +59,11 @@ public sealed class VehicleManufacturingSystem
     public void RegisterFactory(VehicleManufacturingFactory factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
-        if (string.IsNullOrWhiteSpace(factory.Id) || !_simulation.Tracks.ContainsNode(factory.NodeId))
-            throw new InvalidOperationException("A vehicle factory needs a stable ID and registered network node.");
+        if (string.IsNullOrWhiteSpace(factory.Id) || string.IsNullOrWhiteSpace(factory.NodeId))
+            throw new InvalidOperationException("A vehicle factory needs stable identity and node IDs.");
+        ArgumentNullException.ThrowIfNull(factory.Stock);
+        if (!_simulation.Tracks.ContainsNode(factory.NodeId))
+            throw new InvalidOperationException($"Vehicle factory {factory.Id} references unregistered network node {factory.NodeId}.");
         if (!_factories.TryAdd(factory.Id, factory))
             throw new InvalidOperationException($"Vehicle factory {factory.Id} is already registered.");
     }
@@ -68,8 +71,9 @@ public sealed class VehicleManufacturingSystem
     public void RegisterRecipe(VehicleManufacturingRecipe recipe)
     {
         ArgumentNullException.ThrowIfNull(recipe);
-        if (string.IsNullOrWhiteSpace(recipe.Id) || recipe.WorkRequired <= 0 || recipe.BatteryCapacity <= 0)
-            throw new ArgumentException("A vehicle recipe needs an ID, positive work, and positive battery capacity.", nameof(recipe));
+        if (string.IsNullOrWhiteSpace(recipe.Id) || recipe.WorkRequired <= 0 || recipe.BatteryCapacity <= 0
+            || !Enum.IsDefined(recipe.Role))
+            throw new ArgumentException("A vehicle recipe needs an ID, positive work, positive battery capacity, and a defined vehicle role.", nameof(recipe));
         ArgumentNullException.ThrowIfNull(recipe.Chassis);
         ArgumentNullException.ThrowIfNull(recipe.Modules);
         ArgumentNullException.ThrowIfNull(recipe.MaterialCost);
