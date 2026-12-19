@@ -17,6 +17,7 @@ export function start(surface, dotnet) {
     let lastForward = 0;
     let lastStrafe = 0;
     let source = "keyboard";
+    let touchLook = null;
 
     const state = { surface, frame: 0, handlers: null };
     active = state;
@@ -118,7 +119,9 @@ export function start(surface, dotnet) {
     surface.addEventListener("click", click);
     document.addEventListener("mousemove", mousemove);
     document.addEventListener("pointerdown", pointerdown, { passive: false });
+    document.addEventListener("pointermove", pointermove, { passive: false });
     document.addEventListener("pointerup", pointerup, { passive: false });
+    document.addEventListener("pointercancel", pointercancel, { passive: false });
     document.addEventListener("pointercancel", pointercancel, { passive: false });
     document.addEventListener("lostpointercapture", lostpointercapture);
     state.frame = requestAnimationFrame(tick);
@@ -138,7 +141,9 @@ export function stop() {
     surface.removeEventListener("click", handlers.click);
     document.removeEventListener("mousemove", handlers.mousemove);
     document.removeEventListener("pointerdown", handlers.pointerdown);
+    document.removeEventListener("pointermove", handlers.pointermove);
     document.removeEventListener("pointerup", handlers.pointerup);
+    document.removeEventListener("pointercancel", handlers.pointercancel);
     document.removeEventListener("pointercancel", handlers.pointercancel);
     document.removeEventListener("lostpointercapture", handlers.lostpointercapture);
     if (document.pointerLockElement === surface) document.exitPointerLock?.();
