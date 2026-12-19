@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: constructorbots-pages-${{ github.ref }}
+  group: constructorbots-pages-development-preview-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
