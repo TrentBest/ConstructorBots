@@ -359,6 +359,34 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     const axesText = await page.locator(".telemetry dd").nth(3).innerText();
     assert.equal(axesText, "0.00 / 0.00", "key release must clear held movement axes");
 
+    const beforeTouch = Number(positionParts[1]);
+    await page.evaluate(async () => {
+      const button = document.querySelector('[data-nav-key="w"]');
+      const pointer = (type, x, y) => new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 42, pointerType: "touch", clientX: x, clientY: y
+      });
+      button.dispatchEvent(pointer("pointerdown", 20, 20));
+      await new Promise(resolve => setTimeout(resolve, 350));
+      button.dispatchEvent(pointer("pointerup", 20, 20));
+    });
+    await page.waitForTimeout(250);
+    const touchPosition = (await page.locator(".telemetry dd").nth(0).innerText()).split(" / ").map(Number);
+    assert(touchPosition.length === 2 && touchPosition[1] < beforeTouch - 0.5,
+      "touch directional input must advance the same host-owned player session");
+
+    await page.evaluate(() => {
+      const surface = document.querySelector("[data-look-surface]");
+      const pointer = (type, x, y) => new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 43, pointerType: "touch", clientX: x, clientY: y
+      });
+      surface.dispatchEvent(pointer("pointerdown", 100, 100));
+      document.dispatchEvent(pointer("pointermove", 120, 80));
+      document.dispatchEvent(pointer("pointerup", 120, 80));
+    });
+    await page.waitForTimeout(250);
+    const touchYaw = Number(await page.locator(".telemetry dd").nth(1).innerText().replace("°", ""));
+    assert(touchYaw > 0, "touch dragging on the look surface must produce an independent look delta");
+
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
 
