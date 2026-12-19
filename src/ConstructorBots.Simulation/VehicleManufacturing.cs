@@ -51,8 +51,10 @@ public sealed class VehicleManufacturingSystem
     public VehicleManufacturingSystem(Simulation simulation) =>
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
 
-    public IReadOnlyDictionary<string, VehicleManufacturingFactory> Factories => _factories;
-    public IReadOnlyDictionary<string, VehicleManufacturingRecipe> Recipes => _recipes;
+    public IReadOnlyDictionary<string, VehicleManufacturingFactory> Factories =>
+        new ReadOnlyDictionary<string, VehicleManufacturingFactory>(_factories);
+    public IReadOnlyDictionary<string, VehicleManufacturingRecipe> Recipes =>
+        new ReadOnlyDictionary<string, VehicleManufacturingRecipe>(_recipes);
     public IReadOnlyDictionary<string, VehicleManufacturingOrderSnapshot> Orders =>
         new ReadOnlyDictionary<string, VehicleManufacturingOrderSnapshot>(
             _orders.ToDictionary(pair => pair.Key, pair => Snapshot(pair.Value), StringComparer.Ordinal));
