@@ -74,6 +74,8 @@ public static class VehicleManufacturingAssertions
         Equal(2, simulation.VehicleManufacturing.Advance(order.Id, "work-2", 1).WorkCompleted, "second work operation advances");
         var completed = simulation.VehicleManufacturing.Advance(order.Id, "work-3", 1);
         Equal(VehicleManufacturingOrderState.Complete, completed.State, "final work completes the order");
+        True(ReferenceEquals(order.Architecture, completed.Architecture),
+            "order progression retains the exact canonical architecture validated at recipe registration");
         True(simulation.Vehicles.TryGetValue("factory-built-hauler", out var vehicle), "completed order registers exact vehicle identity");
         True(vehicle is not null && !vehicle.IsCommissioned, "manufactured vehicle remains uncommissioned");
         Throws<InvalidOperationException>(() => simulation.Move("factory-built-hauler", Array.Empty<string>()));
