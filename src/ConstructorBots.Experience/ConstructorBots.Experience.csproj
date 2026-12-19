@@ -7,5 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ConstructorBots.Simulation/ConstructorBots.Simulation.csproj" />
+    <ProjectReference Include="../../dependencies/FSM_API/FSM_API/FSM_API.csproj" />
+    <ProjectReference Include="../../dependencies/FSM_UserIO/TheSingularityWorkshop.FSM_UserIO.csproj" />
   </ItemGroup>
 </Project>
