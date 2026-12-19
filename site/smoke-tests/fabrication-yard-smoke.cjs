@@ -18,10 +18,20 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
   const browserErrors = [];
   const lifecycleErrors = [];
+  let contextClosed = false;
   let intentionalShutdown = false;
+  context.on("close", () => {
+    contextClosed = true;
+    if (!intentionalShutdown) {
+      lifecycleErrors.push("browser context closed before test cleanup");
+      console.error("BROWSER LIFECYCLE: context closed before test cleanup");
+    }
+  });
+  page.on("framenavigated", frame => console.log("BROWSER FRAME NAVIGATED:", frame.url()));
   page.on("crash", () => { lifecycleErrors.push("page crashed"); console.error("BROWSER LIFECYCLE: page crashed"); });
   page.on("close", () => { if (!intentionalShutdown) { lifecycleErrors.push("page closed before test cleanup"); console.error("BROWSER LIFECYCLE: page closed before test cleanup"); } });
   browser.on("disconnected", () => { if (!intentionalShutdown) { lifecycleErrors.push("browser disconnected before test cleanup"); console.error("BROWSER LIFECYCLE: browser disconnected before test cleanup"); } });
@@ -414,6 +424,12 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       document.dispatchEvent(pointer("pointerup", 120, 80));
     });
     await page.waitForTimeout(250);
+    console.log("TOUCH-LOOK LIFECYCLE:", JSON.stringify({
+      pageClosed: page.isClosed(),
+      contextClosed,
+      browserConnected: browser.isConnected(),
+      url: page.isClosed() ? null : page.url()
+    }));
     const navigationTouchYaw = Number(await page.locator(".telemetry dd").nth(1).innerText().replace("°", ""));
     assert(navigationTouchYaw > 0, "touch dragging on the look surface must produce an independent look delta");
     assert.deepEqual(lifecycleErrors, [], "browser lifecycle failed during touch-look acceptance");
