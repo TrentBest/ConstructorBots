@@ -42,7 +42,7 @@ The host owns cadence. On each host frame it must:
 
 Do not call the FSM group update once per session; it updates all handles in the group. FSM_API runtime operations and synchronous handle destruction must remain serialized on the host thread. `FirstPersonPlayerSession.Dispose()` explicitly unregisters its handle; it does not transfer or dispose the caller-owned context through FSM_API.
 
-Regression coverage also verifies that an empty correlation ID and malformed UTF-8 station reference are rejected before state changes. The current default movement speed is 5 world units/second. Frame deltas are accepted only when finite and between 0 and 0.25 seconds. The current pose is planar X/Z with yaw/pitch; the host has not yet connected a camera, vertical motion, collision, or grounding.
+FSM_UserIO's `InteractionContext` constructor rejects empty correlation IDs before an envelope can reach this session; the session retains a defensive check for default or otherwise invalid envelopes. Regression coverage verifies malformed UTF-8 station references are rejected before state changes. The current default movement speed is 5 world units/second. Frame deltas are accepted only when finite and between 0 and 0.25 seconds. The current pose is planar X/Z with yaw/pitch; the host has not yet connected a camera, vertical motion, collision, or grounding.
 
 ## Dependency mode
 
