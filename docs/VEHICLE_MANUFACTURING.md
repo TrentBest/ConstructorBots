@@ -10,7 +10,7 @@ Vehicle architecture remains authored and validated by `VehicleArchitecture`. A 
 2. Register a `VehicleManufacturingRecipe`. Registration validates the complete mounted architecture through `VehicleArchitecture.Assemble` and copies the recipe's module and material collections.
 3. Create an order with stable order, factory, vehicle, and recipe identities. The system checks the factory, recipe, output identity, and every material quantity before committing any stock. A shortage leaves the entire inventory unchanged.
 4. Advance deterministic work using a stable operation ID. Replaying the same operation and work quantity returns the original snapshot without advancing again; reusing that ID with different work is rejected.
-5. On the final work operation, the Simulation registers the exact vehicle identity at the factory node. Runtime mining and cargo tools are derived from the architecture's Drill and CargoManipulator transactors.
+5. On the final work operation, the Simulation registers the exact vehicle identity at the factory node. Runtime MiningDrill, CargoHandling, and HandCollection tools are derived from the architecture's Drill, CargoManipulator, and MechanicalHand transactors.
 
 The produced vehicle is deliberately **uncommissioned**. It enters the existing Simulation-backed proving and commissioning lifecycle; manufacturing is not an operational admission shortcut.
 
