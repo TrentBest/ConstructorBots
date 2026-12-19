@@ -1,4 +1,4 @@
-## Factory-fed vehicle manufacturing — hardened implementation; latest hardening verification pending
+## Factory-fed vehicle manufacturing — hardened implementation; canonical recipe resultant regression pending
 
 `src/ConstructorBots.Simulation/VehicleManufacturing.cs` adds a dedicated Simulation-domain factory path. Owner-authored recipes bind validated `VehicleArchitecture` chassis/modules to explicit finite resource costs, work, battery capacity, and output role. Order creation preflights factory, recipe, vehicle identity, and all stock before atomically committing materials. Stable work-operation IDs make identical retries idempotent and conflicting retries fail. Completion registers the exact vehicle at the factory node, derives supported MiningDrill/CargoHandling/HandCollection runtime tools from mounted Drill/CargoManipulator/MechanicalHand transactors, and leaves the vehicle uncommissioned for the existing commissioning gate. `Simulation.VehicleManufacturing` exposes the service.
 
