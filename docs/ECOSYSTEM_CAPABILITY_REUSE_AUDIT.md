@@ -135,3 +135,61 @@ The canonical policy is exactly `development` + `master`. The branch listings in
 - TheForge: six additional legacy/exploration/feature branches, including Unity-era work.
 
 These are identification findings only. No branch was deleted, adopted, merged, or rewritten. Review useful work against the canonical development head before deciding whether to preserve it or discard it; do not mistake the legacy Unity repository for the production ConstructorBots rendering path.
+
+
+## Manifest-loaded Workshop convergence — composition is shared, host roles are distinct
+
+**Source heads inspected (2026-12-19):**
+- Experiences `e40b839a3219bb7ee8aca3aaf77eec8b874edf90`
+- MicroBundleRepository `7fadef355044abdf3c84ed4462da6dfaf6e8e8b1`
+- FSM_COS `15051dd8ef78939be141e8c7fd9d07fc3af3d8b0`
+- FSM_Execution `fa08b84a4e42460a8437b3a04ff0af0f7453196c`
+- AnyApp `69f0de94087a65828e3b29ecd565d58863bf0537`
+- WebApp `c38b1a220befab33cda5d5e8f8eb7b700b1c75a7`
+- MyVR `0f4adb7d13e77daff3c7e9270f5f56fa07a14d01`
+- ServerApp `4295085d3a4684c784cfbd2758f91406ff8afd3f`
+- ConsoleApp `a283df9c141a90d813d1580935434951ee057fb5`
+
+### The existing canonical chain
+
+The repositories already contain a substantial shared architecture. Do not replace it with a ConstructorBots-local manifest loader:
+
+1. **Experiences owns authored identity and manifest/session semantics.** Experiences #11 defines the host-neutral Workshop session manifest separately from the per-Experience composition manifest and the FSM_COS runtime manifest. Experiences #55 owns portable Experience → Repository cache → FSM_COS binding; #74 tracks the missing immutable Experience-level identity/content-hash contract. The schema and identity work are still being reconciled; do not manufacture Experience IDs, immutable artifact roots, or hashes for ConstructorBots.
+2. **MicroBundleRepository owns delivery and integrity.** Its portable artifact identity is canonical ontology + exact version + SHA-256. Repository-local storage addresses stay private. Its Experience artifact client/repository endpoints are a delivery boundary, not a composition or execution engine.
+3. **FSM_COS owns portable closure and composition.** The source-integrated `RestPortableMicroBundleCatalog` retrieves/verifies/materializes a digest-pinned transitive closure, creates explicit platform-slot ↔ Domain-ID bindings, and publishes the catalog generation only after the closure passes validation. `PortableRuntimeManifest` is a runtime projection, not the canonical authored Experience or session schema. These additions are guarded by `WORKSHOP_USE_REPOSITORY_SOURCES`; the released NuGet package does not contain the full development-only path.
+4. **FSM_Execution owns execution lifecycle—but the RuntimeAssembly handoff is not complete.** Its current workflow runtime accepts WorkflowDefinition/registered handlers; it does not yet execute FSM_COS RuntimeAssembly as a first-class composed runtime. FSM_Execution #23 is the typed handoff contract. Do not equate a composed RuntimeAssembly with a started, ticking, cancellable Experience.
+5. **Hosts manifest, adapt, and present; they do not fork composition or execution.**
+
+### Host role distinctions and current source state
+
+| Host | Correct role | Current source evidence / remaining boundary |
+|---|---|---|
+| AnyApp | Native desktop client host; discovery, trust, consent, selection, launch and native presentation | Already has Experience manifest codecs, repository-backed publication/readback, a portable repository client, portable composition adapter, startup/offline recovery, and tests. Its legacy numeric `ExperienceManifest` and its source-only `PortableExperienceManifest` are host implementation contracts; reconcile them with the canonical Experiences session/Experience schemas rather than declaring either a second authoring authority. AnyApp #65/#70/#72 track the remaining portable identity, launch/trust and proven-catalogue work. |
+| WebApp | Browser/server host and browser presentation | Has `WebAppCosRuntime` and a `WebAppExperienceRuntime`, but its current local runtime owns page/actor FSMs, a heartbeat and lifecycle behavior. WebApp #14 tracks moving generic composed-runtime execution to FSM_Execution while preserving domain-specific web simulation and host behavior. |
+| MyVR | Standalone immersive device/session host | Has Experience identity and device-session lifecycle plus Quest 2/OpenXR foundations. It must own headset presentation, frame-critical rendering and device input; it must not require AnyApp. Manifest → FSM_COS → FSM_Execution and actual rendered Moniker startup remain open under MyVR #27 and the Experience 0 work. |
+| ServerApp | Optional remote service/compute and server-role host | Its `ServerRoleManifest` is a distinct server provisioning contract, not the canonical client Experience manifest. Its Pages `serverapp.pages-experience.v1` is static site/build metadata and explicitly says there is no live ServerApp connection. ServerApp remains an optional authenticated server process; do not classify it as another peer client manifestation or imply Pages runs it. ServerApp #29 tracks the static/runtime boundary. |
+| ConsoleApp | Optional local operations companion / terminal operator host | Current ConsoleApp is a small .NET 10 terminal host with in-process executor registration; it is not yet a manifest-driven Experience executor or a mandatory AnyApp bootstrap. ConsoleApp #3 explores the optional local operations host and must not duplicate FSM_Execution. |
+
+**Important schema distinction:** Experiences #11's session manifest, an authored Experience manifest, AnyApp's source-only portable publication document, FSM_COS's `PortableRuntimeManifest`, and FSM_COS's internal numeric `RuntimeManifest` are not interchangeable. Likewise, ServerApp's role manifest and Pages experience manifest have different purposes. The adapter chain must preserve these distinctions and map each contract explicitly; no host should silently reinterpret another host's JSON.
+
+### ConstructorBots implications
+
+- ConstructorBots is an Experience/domain consumer, not a new host runtime. It owns construction simulation and Experience-specific interactions.
+- Its canonical Experience/session identity must eventually be authored through Experiences and published with exact portable roots only after the corresponding MicroBundles and immutable artifact hashes exist.
+- The first host preview can continue to be a static Pages experience, but it is not proof that AnyApp/WebApp/MyVR has loaded the same Experience artifact.
+- The future native/browser/VR execution path is: canonical session selection → selected Experience manifest + configuration → Repository verified artifacts → FSM_COS atomic composition → typed FSM_Execution handoff → host-specific presentation/input. ServerApp/ConsoleApp participate only when the Experience declares an optional capability requiring those host roles.
+- Keep NuGet frozen. Development source integration is the current path for opt-in portable APIs; do not publish development-only FSM_COS/Domain contracts over existing package versions.
+
+### Active coordination points — reuse these, do not open duplicate issues
+
+- Experiences #11 (session manifest), #55 (portable binding), #74 (immutable Experience identity).
+- MicroBundleRepository #24 (verified portable artifact resolution).
+- FSM_COS #51 (portable identity to platform-local slot, closure and materialization).
+- FSM_Execution #23 (typed RuntimeAssembly execution handoff).
+- AnyApp #65, #70 and #72 (portable composition, manifest-first host, proven Experience catalogue).
+- WebApp #14 (shared manifest/composition/execution path).
+- MyVR #27 (shared runtime and standalone immersive manifestation).
+- ServerApp #29 (Pages versus optional server runtime).
+- ConsoleApp #3 (optional local operations host).
+
+This inventory reflects the inspected development sources and current issue boundaries; it does not claim those cross-repository integrations have all passed end-to-end acceptance.
