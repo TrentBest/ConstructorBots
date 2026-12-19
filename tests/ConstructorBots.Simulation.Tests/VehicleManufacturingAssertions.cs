@@ -1,0 +1,91 @@
+using ConstructorBots.Simulation;
+
+namespace ConstructorBots.Simulation.Tests;
+
+public static class VehicleManufacturingAssertions
+{
+    public static void Run()
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("vehicle-factory-node", 0, 0));
+        var stock = new Inventory();
+        stock.Add(ResourceKind.RawOre, 4);
+        stock.Add(ResourceKind.BridgeKit, 2);
+        simulation.VehicleManufacturing.RegisterFactory(
+            new VehicleManufacturingFactory("vehicle-factory", "vehicle-factory-node", stock));
+
+        var chassis = new VehicleChassisArchitecture(
+            "manufacturing-hauler-chassis", 15, 4, 60,
+            new VehicleLocomotionProfile(LocomotionMode.Wheels, 4, TravelEnvironment.Road),
+            [
+                new VehicleMountPoint("locomotion", VehicleMountKind.Locomotion, 20, [VehicleModuleKind.WheelSet]),
+                new VehicleMountPoint("powertrain", VehicleMountKind.Powertrain, 20, [VehicleModuleKind.Engine]),
+                new VehicleMountPoint("drill", VehicleMountKind.Transactor, 8, [VehicleModuleKind.Drill]),
+                new VehicleMountPoint("cargo", VehicleMountKind.Transactor, 8, [VehicleModuleKind.CargoManipulator])
+            ]);
+        var modules = new VehicleMountedModule[]
+        {
+            new("locomotion", new VehicleModuleDefinition("wheel-set", VehicleModuleKind.WheelSet, VehicleMountKind.Locomotion, 8)),
+            new("powertrain", new VehicleModuleDefinition("hauler-engine", VehicleModuleKind.Engine, VehicleMountKind.Powertrain, 16, propulsionContribution: 24)),
+            new("drill", new VehicleModuleDefinition("mine-drill", VehicleModuleKind.Drill, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.Drill)),
+            new("cargo", new VehicleModuleDefinition("cargo-manipulator", VehicleModuleKind.CargoManipulator, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.CargoManipulator))
+        };
+        simulation.VehicleManufacturing.RegisterRecipe(new VehicleManufacturingRecipe(
+            "mine-hauler-v1", chassis, modules,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2, [ResourceKind.BridgeKit] = 1 },
+            WorkRequired: 3, BatteryCapacity: 30, Role: VehicleRole.Transfer));
+
+        var insufficient = new Inventory();
+        insufficient.Add(ResourceKind.RawOre, 1);
+        var failedSimulation = new Simulation();
+        failedSimulation.Tracks.AddNode(new TrackNode("short-node", 0, 0));
+        failedSimulation.VehicleManufacturing.RegisterFactory(
+            new VehicleManufacturingFactory("short-factory", "short-node", insufficient));
+        failedSimulation.VehicleManufacturing.RegisterRecipe(new VehicleManufacturingRecipe(
+            "mine-hauler-v1", chassis, modules,
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2, [ResourceKind.BridgeKit] = 1 },
+            WorkRequired: 3, BatteryCapacity: 30, Role: VehicleRole.Transfer));
+        Throws<InvalidOperationException>(() => failedSimulation.VehicleManufacturing.CreateOrder(
+            "short-order", "short-factory", "short-hauler", "mine-hauler-v1"));
+        Equal(1, insufficient[ResourceKind.RawOre], "shortage leaves all factory stock untouched");
+
+        var order = simulation.VehicleManufacturing.CreateOrder(
+            "mine-hauler-order", "vehicle-factory", "factory-built-hauler", "mine-hauler-v1");
+        Equal(2, stock[ResourceKind.RawOre], "order atomically commits raw ore");
+        Equal(1, stock[ResourceKind.BridgeKit], "order atomically commits bridge kit");
+        Equal(VehicleManufacturingOrderState.InProgress, order.State, "new order starts in progress");
+
+        var first = simulation.VehicleManufacturing.Advance(order.Id, "work-1", 1);
+        var replay = simulation.VehicleManufacturing.Advance(order.Id, "work-1", 1);
+        Equal(1, first.WorkCompleted, "first work operation advances once");
+        Equal(1, replay.WorkCompleted, "identical work replay is idempotent");
+        Throws<InvalidOperationException>(() => simulation.VehicleManufacturing.Advance(order.Id, "work-1", 2));
+        Equal(2, simulation.VehicleManufacturing.Advance(order.Id, "work-2", 1).WorkCompleted, "second work operation advances");
+        var completed = simulation.VehicleManufacturing.Advance(order.Id, "work-3", 1);
+        Equal(VehicleManufacturingOrderState.Complete, completed.State, "final work completes the order");
+        True(simulation.Vehicles.TryGetValue("factory-built-hauler", out var vehicle), "completed order registers exact vehicle identity");
+        True(vehicle is not null && !vehicle.IsCommissioned, "manufactured vehicle remains uncommissioned");
+        True(vehicle is not null && (vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling))
+            == (VehicleTool.MiningDrill | VehicleTool.CargoHandling), "runtime tools derive from typed architecture transactors");
+        Equal(3, simulation.VehicleManufacturing.Advance(order.Id, "work-3", 1).WorkCompleted,
+            "completion operation replay returns original result");
+    }
+
+    private static void True(bool value, string message)
+    {
+        if (!value) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void Equal<T>(T expected, T actual, string message)
+    {
+        if (!EqualityComparer<T>.Default.Equals(expected, actual))
+            throw new InvalidOperationException($"FAIL: {message}; expected {expected}, received {actual}.");
+    }
+
+    private static void Throws<T>(Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}.");
+    }
+}
