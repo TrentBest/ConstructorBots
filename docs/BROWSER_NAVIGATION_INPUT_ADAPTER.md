@@ -7,11 +7,11 @@ The /navigation-probe route is an integration probe for the host-neutral FirstPe
 ## Implemented boundary
 
 - Browser keyboard WASD/arrow-key observations map to the source-neutral constructorbots.navigation.move semantic intent.
-- Touch directional controls map to the same movement intent.
+- Touch directional controls map to the same movement intent; dragging on the look surface maps touch deltas independently to constructorbots.navigation.look.
 - Pointer-lock mouse deltas map independently to constructorbots.navigation.look.
 - The browser host constructs FSM_UserIO SemanticInteraction envelopes using the exact payload schemas accepted by FirstPersonPlayerSession.
 - The browser animation-frame callback owns cadence: it updates the shared ConstructorBots.Player FSM_API processing group once per frame, then advances the player session.
-- Window blur and document visibility loss clear held movement. Component disposal stops the animation loop, removes DOM listeners, releases pointer lock, and destroys the session handle.
+- Window blur and document visibility loss clear held movement; pointer cancellation clears touch look and any captured movement control. Component disposal stops the animation loop, removes DOM listeners, releases pointer lock, and destroys the session handle.
 - The page displays the host-owned planar pose as telemetry and explicitly identifies its limitations.
 
 ## Explicit non-claims
