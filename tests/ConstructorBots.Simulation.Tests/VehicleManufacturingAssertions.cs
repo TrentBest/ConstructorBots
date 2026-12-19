@@ -51,6 +51,15 @@ public static class VehicleManufacturingAssertions
         Throws<NotSupportedException>(() =>
             ((IDictionary<string, VehicleManufacturingRecipe>)simulation.VehicleManufacturing.Recipes)
             .Add("bypass-recipe", recipe with { Id = "bypass-recipe" }));
+        modules[0] = modules[1];
+        ((Dictionary<ResourceKind, int>)recipe.MaterialCost)[ResourceKind.RawOre] = 99;
+        var registeredRecipe = simulation.VehicleManufacturing.Recipes["mine-hauler-v1"];
+        Equal("locomotion", registeredRecipe.Modules[0].MountPointId,
+            "recipe registration snapshots caller-owned module collections");
+        Equal(2, registeredRecipe.MaterialCost[ResourceKind.RawOre],
+            "recipe registration snapshots caller-owned material-cost dictionaries");
+        Equal(1, registeredRecipe.MaterialCost[ResourceKind.BridgeKit],
+            "recipe registration preserves the complete registered material manifest");
 
         var insufficient = new Inventory();
         insufficient.Add(ResourceKind.RawOre, 1);
