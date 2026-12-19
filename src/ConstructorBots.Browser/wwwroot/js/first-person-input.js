@@ -30,7 +30,8 @@ export function start(surface, dotnet) {
     });
     const invoke = (method, ...args) => {
         if (active !== state) return;
-        void dotnet.invokeMethodAsync(method, ...args).catch(() => {
+        void dotnet.invokeMethodAsync(method, ...args).catch(error => {
+            console.error("ConstructorBots semantic callback failed; stopping input adapter.", method, error);
             if (active === state) stop();
         });
     };
@@ -144,7 +145,8 @@ export function start(surface, dotnet) {
         if (!frameCallbackPending) {
             frameCallbackPending = true;
             void dotnet.invokeMethodAsync("OnFrame", elapsed)
-                .catch(() => {
+                .catch(error => {
+                    console.error("ConstructorBots OnFrame callback failed; stopping input adapter.", error);
                     if (active === state) stop();
                 })
                 .finally(() => { frameCallbackPending = false; });
