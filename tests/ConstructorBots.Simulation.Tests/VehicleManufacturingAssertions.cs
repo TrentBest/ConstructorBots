@@ -19,6 +19,9 @@ public static class VehicleManufacturingAssertions
             new VehicleManufacturingFactory("unbound-factory", "missing-node", new Inventory())));
         simulation.VehicleManufacturing.RegisterFactory(
             new VehicleManufacturingFactory("vehicle-factory", "vehicle-factory-node", stock));
+        Throws<NotSupportedException>(() =>
+            ((IDictionary<string, VehicleManufacturingFactory>)simulation.VehicleManufacturing.Factories)
+            .Add("bypass-factory", new VehicleManufacturingFactory("bypass-factory", "vehicle-factory-node", stock)));
 
         var chassis = new VehicleChassisArchitecture(
             "manufacturing-hauler-chassis", 15, 4, 60,
@@ -45,6 +48,9 @@ public static class VehicleManufacturingAssertions
         Throws<ArgumentException>(() => simulation.VehicleManufacturing.RegisterRecipe(
             recipe with { Role = (VehicleRole)999 }));
         simulation.VehicleManufacturing.RegisterRecipe(recipe);
+        Throws<NotSupportedException>(() =>
+            ((IDictionary<string, VehicleManufacturingRecipe>)simulation.VehicleManufacturing.Recipes)
+            .Add("bypass-recipe", recipe with { Id = "bypass-recipe" }));
 
         var insufficient = new Inventory();
         insufficient.Add(ResourceKind.RawOre, 1);
