@@ -114,6 +114,62 @@ public static class VehicleManufacturingAssertions
         True(simulation.Vehicles.TryGetValue("large-work-hauler", out var largeWorkVehicle)
             && largeWorkVehicle is not null && !largeWorkVehicle.IsCommissioned,
             "overflow-safe manufacturing still requires commissioning");
+
+        AssertDomainManufacturing(
+            VehicleDomain.Air,
+            new VehicleLocomotionProfile(LocomotionMode.Flight, 1, TravelEnvironment.Air),
+            VehicleModuleKind.FlightSystem,
+            "air-factory-node");
+        AssertDomainManufacturing(
+            VehicleDomain.Water,
+            new VehicleLocomotionProfile(LocomotionMode.Buoyancy, 1, TravelEnvironment.Water),
+            VehicleModuleKind.FloatSystem,
+            "water-factory-node");
+    }
+
+    private static void AssertDomainManufacturing(
+        VehicleDomain domain,
+        VehicleLocomotionProfile locomotion,
+        VehicleModuleKind mobilityModuleKind,
+        string nodeId)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode(nodeId, 0, 0));
+        var stock = new Inventory();
+        stock.Add(ResourceKind.RawOre, 1);
+        if (domain == VehicleDomain.Air)
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(nodeId, 0, 0, 100));
+        else
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(nodeId, 0, 0, 10));
+        simulation.VehicleManufacturing.RegisterFactory(new VehicleManufacturingFactory(
+            $"{domain}-factory", nodeId, stock));
+
+        var chassis = new VehicleChassisArchitecture(
+            $"{domain}-chassis", 5, 1, 30, locomotion,
+            [
+                new VehicleMountPoint("mobility", VehicleMountKind.Locomotion, 10, [mobilityModuleKind]),
+                new VehicleMountPoint("powertrain", VehicleMountKind.Powertrain, 10, [VehicleModuleKind.Engine])
+            ]);
+        var recipe = new VehicleManufacturingRecipe(
+            $"{domain}-recipe", chassis,
+            [
+                new VehicleMountedModule("mobility",
+                    new VehicleModuleDefinition($"{domain}-mobility", mobilityModuleKind, VehicleMountKind.Locomotion, 4)),
+                new VehicleMountedModule("powertrain",
+                    new VehicleModuleDefinition($"{domain}-engine", VehicleModuleKind.Engine, VehicleMountKind.Powertrain, 4, propulsionContribution: 10))
+            ],
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 },
+            WorkRequired: 1, BatteryCapacity: 10);
+        simulation.VehicleManufacturing.RegisterRecipe(recipe);
+        var order = simulation.VehicleManufacturing.CreateOrder(
+            $"{domain}-order", $"{domain}-factory", $"{domain}-vehicle", $"{domain}-recipe");
+        var completed = simulation.VehicleManufacturing.Advance(order.Id, $"{domain}-work");
+        Equal(VehicleManufacturingOrderState.Complete, completed.State,
+            $"{domain} architecture completes its manufacturing order");
+        if (domain == VehicleDomain.Air)
+            ThrowsContaining<InvalidOperationException>(() => simulation.MoveAir($"{domain}-vehicle", ["missing-air-corridor"]), "commission");
+        else
+            ThrowsContaining<InvalidOperationException>(() => simulation.MoveWater($"{domain}-vehicle", ["missing-waterway"]), "commission");
     }
 
     private static void True(bool value, string message)
@@ -125,6 +181,17 @@ public static class VehicleManufacturingAssertions
     {
         if (!EqualityComparer<T>.Default.Equals(expected, actual))
             throw new InvalidOperationException($"FAIL: {message}; expected {expected}, received {actual}.");
+    }
+
+    private static void ThrowsContaining<T>(Action action, string expectedText) where T : Exception
+    {
+        try { action(); }
+        catch (T exception)
+        {
+            if (exception.Message.Contains(expectedText, StringComparison.OrdinalIgnoreCase)) return;
+            throw new InvalidOperationException($"FAIL: expected {typeof(T).Name} containing '{expectedText}', received '{exception.Message}'.");
+        }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}.");
     }
 
     private static void Throws<T>(Action action) where T : Exception
