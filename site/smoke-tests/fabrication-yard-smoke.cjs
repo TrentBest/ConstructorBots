@@ -299,6 +299,27 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.waitForTimeout(250);
     const touchPosition = await readPosition();
     assert(touchPosition[0] > keyboardPosition[0], "pointer/touch movement controls must feed the same player session");
+    const yawBeforeTouchLook = Number((await page.locator(".telemetry dd").nth(1).textContent()).replace("°", "").trim());
+    await page.evaluate(() => {
+      const surface = document.querySelector("[data-look-surface]");
+      const bounds = surface.getBoundingClientRect();
+      const x = bounds.left + bounds.width / 2;
+      const y = bounds.top + bounds.height / 2;
+      surface.dispatchEvent(new PointerEvent("pointerdown", {
+        bubbles: true, cancelable: true, pointerId: 77, pointerType: "touch", clientX: x, clientY: y
+      }));
+      document.dispatchEvent(new PointerEvent("pointermove", {
+        bubbles: true, cancelable: true, pointerId: 77, pointerType: "touch", clientX: x + 40, clientY: y
+      }));
+      document.dispatchEvent(new PointerEvent("pointerup", {
+        bubbles: true, cancelable: true, pointerId: 77, pointerType: "touch", clientX: x + 40, clientY: y
+      }));
+    });
+    await page.waitForTimeout(250);
+    const yawAfterTouchLook = Number((await page.locator(".telemetry dd").nth(1).textContent()).replace("°", "").trim());
+    assert.notEqual(yawAfterTouchLook, yawBeforeTouchLook,
+      "touch dragging on the look surface must update yaw independently of movement");
+
     await page.keyboard.down("w");
     await page.evaluate(() => window.dispatchEvent(new Event("blur")));
     await page.waitForTimeout(250);
