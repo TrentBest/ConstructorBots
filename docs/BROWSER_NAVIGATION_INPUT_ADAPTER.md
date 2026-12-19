@@ -2,7 +2,7 @@
 
 ## Status
 
-The /navigation-probe route is an integration probe for the host-neutral FirstPersonPlayerSession. It is not a rendered 3D scene, a Physics consumer, or a playable construction loop.
+The /navigation-probe route is an input/session probe for the host-neutral FirstPersonPlayerSession. It is not a rendered 3D scene or a playable construction loop. The Experience layer now has a separate tested FirstPersonPhysicsAdapter, but this Browser route does not call it and does not supply a revisioned obstacle snapshot.
 
 ## Implemented boundary
 
