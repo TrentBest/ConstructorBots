@@ -126,7 +126,10 @@ export function start(surface, dotnet) {
         if (touchLook && event.pointerId === touchLook.id) touchLook = null;
         releasePointer(event);
     };
-    const lostpointercapture = event => releasePointer(event);
+    const lostpointercapture = event => {
+        if (touchLook && event.pointerId === touchLook.id) touchLook = null;
+        releasePointer(event);
+    };
     const tick = timestamp => {
         if (active !== state) return;
         const elapsed = lastFrame === 0 ? 0 : Math.min(0.25, (timestamp - lastFrame) / 1000);
@@ -137,7 +140,7 @@ export function start(surface, dotnet) {
 
     state.handlers = {
         keydown, keyup, blur, visibility, click, mousemove,
-        pointerdown, pointerup, pointercancel, lostpointercapture
+        pointerdown, pointermove, pointerup, pointercancel, lostpointercapture
     };
     window.addEventListener("keydown", keydown, { passive: false });
     window.addEventListener("keyup", keyup, { passive: false });
