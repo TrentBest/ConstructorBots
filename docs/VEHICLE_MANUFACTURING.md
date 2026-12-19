@@ -9,7 +9,7 @@ Vehicle architecture remains authored and validated by `VehicleArchitecture`. A 
 1. Register a `VehicleManufacturingFactory` at an existing Simulation network node with its finite `Inventory`. Registration rejects null stock, blank identity/node IDs, and nodes absent from the Simulation network.
 2. Register a `VehicleManufacturingRecipe`. Registration rejects undefined vehicle roles and invalid work/battery/material values, validates the complete mounted architecture through `VehicleArchitecture.Assemble`, and copies the recipe's module and material collections.
 3. Create an order with stable order, factory, vehicle, and recipe identities. The system checks the factory, recipe, output identity, and every material quantity before committing any stock. A shortage leaves the entire inventory unchanged.
-4. Advance deterministic work using a stable operation ID. Replaying the same operation and work quantity returns the original snapshot without advancing again; reusing that ID with different work is rejected.
+4. Advance deterministic work using a stable operation ID. Replaying the same operation and work quantity returns the original snapshot without advancing again; reusing that ID with different work is rejected. A work grant is capped against the remaining requirement before addition, so even `int.MaxValue` completes a partially worked order without integer overflow.
 5. On the final work operation, the Simulation registers the exact vehicle identity at the factory node. Runtime MiningDrill, CargoHandling, and HandCollection tools are derived from the architecture's Drill, CargoManipulator, and MechanicalHand transactors.
 
 The produced vehicle is deliberately **uncommissioned**. It enters the existing Simulation-backed proving and commissioning lifecycle; manufacturing is not an operational admission shortcut.
@@ -24,6 +24,6 @@ The produced vehicle is deliberately **uncommissioned**. It enters the existing 
 
 ## Verification
 
-`VehicleManufacturingAssertions.Run` covers null-stock and unregistered-node factory rejection, undefined-role recipe rejection, shortage atomicity, finite material commitment, deterministic work progression, idempotent work replay, conflicting replay rejection, exact output registration, typed transactor-derived tools, rejection of both empty movement requests and valid road traversal before commissioning, and the uncommissioned output boundary.
+`VehicleManufacturingAssertions.Run` covers null-stock and unregistered-node factory rejection, undefined-role recipe rejection, shortage atomicity, finite material commitment, deterministic work progression, idempotent work replay, conflicting replay rejection, exact output registration, typed transactor-derived tools, rejection of both empty movement requests and valid road traversal before commissioning, the uncommissioned output boundary, and overflow-safe completion from partial progress using an `int.MaxValue` work grant.
 
 This is a Simulation-domain increment, not a claim that the full factory-to-Garage-to-proving-to-mine-duty loop is already playable.
