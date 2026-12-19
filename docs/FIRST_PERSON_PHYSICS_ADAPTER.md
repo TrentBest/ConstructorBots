@@ -29,7 +29,7 @@ Unsupported initial overlap, ambiguous first impact, and secondary tangential im
 
 ## Verified scope and exclusions
 
-The deterministic assertion suite covers:
+The deterministic assertion suite covers (Simulation [#50445711853](https://github.com/TrentBest/ConstructorBots/actions/runs/50445711853) passed on Ubuntu 24.04, macOS 15, and Windows 2025 at exact source `9695d286cdc31b94fcddce53346e67088cab02c4`):
 - clear movement with no obstacles and explicit no-support status;
 - one-wall tangential slide and a geometric floor observation;
 - a secondary obstacle on the tangent leg, preserving the unsupported status and safe first-contact segment;
