@@ -21,14 +21,16 @@ public static class VehicleManufacturingAssertions
                 new VehicleMountPoint("locomotion", VehicleMountKind.Locomotion, 20, [VehicleModuleKind.WheelSet]),
                 new VehicleMountPoint("powertrain", VehicleMountKind.Powertrain, 20, [VehicleModuleKind.Engine]),
                 new VehicleMountPoint("drill", VehicleMountKind.Transactor, 8, [VehicleModuleKind.Drill]),
-                new VehicleMountPoint("cargo", VehicleMountKind.Transactor, 8, [VehicleModuleKind.CargoManipulator])
+                new VehicleMountPoint("cargo", VehicleMountKind.Transactor, 8, [VehicleModuleKind.CargoManipulator]),
+                new VehicleMountPoint("hand", VehicleMountKind.Transactor, 8, [VehicleModuleKind.MechanicalHand])
             ]);
         var modules = new VehicleMountedModule[]
         {
             new("locomotion", new VehicleModuleDefinition("wheel-set", VehicleModuleKind.WheelSet, VehicleMountKind.Locomotion, 8)),
             new("powertrain", new VehicleModuleDefinition("hauler-engine", VehicleModuleKind.Engine, VehicleMountKind.Powertrain, 16, propulsionContribution: 24)),
             new("drill", new VehicleModuleDefinition("mine-drill", VehicleModuleKind.Drill, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.Drill)),
-            new("cargo", new VehicleModuleDefinition("cargo-manipulator", VehicleModuleKind.CargoManipulator, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.CargoManipulator))
+            new("cargo", new VehicleModuleDefinition("cargo-manipulator", VehicleModuleKind.CargoManipulator, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.CargoManipulator)),
+            new("hand", new VehicleModuleDefinition("mechanical-hand", VehicleModuleKind.MechanicalHand, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.MechanicalHand))
         };
         simulation.VehicleManufacturing.RegisterRecipe(new VehicleManufacturingRecipe(
             "mine-hauler-v1", chassis, modules,
@@ -65,8 +67,9 @@ public static class VehicleManufacturingAssertions
         Equal(VehicleManufacturingOrderState.Complete, completed.State, "final work completes the order");
         True(simulation.Vehicles.TryGetValue("factory-built-hauler", out var vehicle), "completed order registers exact vehicle identity");
         True(vehicle is not null && !vehicle.IsCommissioned, "manufactured vehicle remains uncommissioned");
-        True(vehicle is not null && (vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling))
-            == (VehicleTool.MiningDrill | VehicleTool.CargoHandling), "runtime tools derive from typed architecture transactors");
+        True(vehicle is not null && (vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection))
+            == (VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection),
+            "drill, cargo, and hand-collection runtime tools derive from typed architecture transactors");
         Equal(3, simulation.VehicleManufacturing.Advance(order.Id, "work-3", 1).WorkCompleted,
             "completion operation replay returns original result");
     }
