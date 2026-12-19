@@ -137,10 +137,6 @@ public static class VehicleManufacturingAssertions
         simulation.Tracks.AddNode(new TrackNode(nodeId, 0, 0));
         var stock = new Inventory();
         stock.Add(ResourceKind.RawOre, 1);
-        if (domain == VehicleDomain.Air)
-            simulation.AirRoutes.AddWaypoint(new AirWaypoint(nodeId, 0, 0, 100));
-        else
-            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(nodeId, 0, 0, 10));
         simulation.VehicleManufacturing.RegisterFactory(new VehicleManufacturingFactory(
             $"{domain}-factory", nodeId, stock));
 
@@ -161,6 +157,14 @@ public static class VehicleManufacturingAssertions
             new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 },
             WorkRequired: 1, BatteryCapacity: 10);
         simulation.VehicleManufacturing.RegisterRecipe(recipe);
+        Throws<InvalidOperationException>(() => simulation.VehicleManufacturing.CreateOrder(
+            $"{domain}-unbound-order", $"{domain}-factory", $"{domain}-unbound-vehicle", $"{domain}-recipe"));
+        Equal(1, stock[ResourceKind.RawOre],
+            $"{domain} factory/domain mismatch is rejected before material commitment");
+        if (domain == VehicleDomain.Air)
+            simulation.AirRoutes.AddWaypoint(new AirWaypoint(nodeId, 0, 0, 100));
+        else
+            simulation.WaterRoutes.AddWaypoint(new WaterWaypoint(nodeId, 0, 0, 10));
         var order = simulation.VehicleManufacturing.CreateOrder(
             $"{domain}-order", $"{domain}-factory", $"{domain}-vehicle", $"{domain}-recipe");
         var completed = simulation.VehicleManufacturing.Advance(order.Id, $"{domain}-work");
