@@ -11,6 +11,10 @@ public static class VehicleManufacturingAssertions
         var stock = new Inventory();
         stock.Add(ResourceKind.RawOre, 4);
         stock.Add(ResourceKind.BridgeKit, 2);
+        Throws<ArgumentNullException>(() => simulation.VehicleManufacturing.RegisterFactory(
+            new VehicleManufacturingFactory("null-stock-factory", "vehicle-factory-node", null!)));
+        Throws<InvalidOperationException>(() => simulation.VehicleManufacturing.RegisterFactory(
+            new VehicleManufacturingFactory("unbound-factory", "missing-node", new Inventory())));
         simulation.VehicleManufacturing.RegisterFactory(
             new VehicleManufacturingFactory("vehicle-factory", "vehicle-factory-node", stock));
 
@@ -32,10 +36,13 @@ public static class VehicleManufacturingAssertions
             new("cargo", new VehicleModuleDefinition("cargo-manipulator", VehicleModuleKind.CargoManipulator, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.CargoManipulator)),
             new("hand", new VehicleModuleDefinition("mechanical-hand", VehicleModuleKind.MechanicalHand, VehicleMountKind.Transactor, 5, transactor: VehicleTransactorKind.MechanicalHand))
         };
-        simulation.VehicleManufacturing.RegisterRecipe(new VehicleManufacturingRecipe(
+        var recipe = new VehicleManufacturingRecipe(
             "mine-hauler-v1", chassis, modules,
             new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 2, [ResourceKind.BridgeKit] = 1 },
-            WorkRequired: 3, BatteryCapacity: 30, Role: VehicleRole.Transfer));
+            WorkRequired: 3, BatteryCapacity: 30, Role: VehicleRole.Transfer);
+        Throws<ArgumentException>(() => simulation.VehicleManufacturing.RegisterRecipe(
+            recipe with { Role = (VehicleRole)999 }));
+        simulation.VehicleManufacturing.RegisterRecipe(recipe);
 
         var insufficient = new Inventory();
         insufficient.Add(ResourceKind.RawOre, 1);
