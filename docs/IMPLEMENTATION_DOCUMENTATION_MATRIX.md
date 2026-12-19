@@ -36,6 +36,7 @@ On each host-controlled simulation tick, the FSM state's update calls only `Cons
 
 **Remaining boundary:** this is a project/crew work coordinator, not per-unit pathfinding or a rendered agent. It is not yet invoked by the first-person player session or Browser host. The bot's movement is not animated, and this does not establish shipyard, naval combat, or air-versus-sea gameplay.
 
+---
 
 ## Factory-fed vehicle manufacturing — canonical architecture and registry encapsulation; exact-source verification pending
 
