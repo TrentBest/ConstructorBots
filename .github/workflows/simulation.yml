@@ -6,12 +6,16 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "site/**"
+      - ".github/workflows/pages-build.yml"
       - ".github/workflows/simulation.yml"
   pull_request:
     branches: [development]
     paths:
       - "src/**"
       - "tests/**"
+      - "site/**"
+      - ".github/workflows/pages-build.yml"
       - ".github/workflows/simulation.yml"
   workflow_dispatch:
 
