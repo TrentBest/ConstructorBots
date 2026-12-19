@@ -85,6 +85,18 @@ public static class VehicleManufacturingAssertions
             "drill, cargo, and hand-collection runtime tools derive from typed architecture transactors");
         Equal(3, simulation.VehicleManufacturing.Advance(order.Id, "work-3", 1).WorkCompleted,
             "completion operation replay returns original result");
+
+        var overflowOrder = simulation.VehicleManufacturing.CreateOrder(
+            "large-work-order", "vehicle-factory", "large-work-hauler", "mine-hauler-v1");
+        Equal(1, simulation.VehicleManufacturing.Advance(overflowOrder.Id, "small-work", 1).WorkCompleted,
+            "large-work regression begins from partial progress");
+        var largeGrant = simulation.VehicleManufacturing.Advance(overflowOrder.Id, "large-work", int.MaxValue);
+        Equal(3, largeGrant.WorkCompleted, "large valid work grant caps at required work without overflow");
+        Equal(VehicleManufacturingOrderState.Complete, largeGrant.State,
+            "large valid work grant completes the manufacturing order");
+        True(simulation.Vehicles.TryGetValue("large-work-hauler", out var largeWorkVehicle)
+            && largeWorkVehicle is not null && !largeWorkVehicle.IsCommissioned,
+            "overflow-safe manufacturing still requires commissioning");
     }
 
     private static void True(bool value, string message)
