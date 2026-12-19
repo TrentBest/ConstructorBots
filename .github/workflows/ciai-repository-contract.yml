@@ -12,6 +12,8 @@ on:
       - "dependencies/**"
       - "src/**"
       - "tests/**"
+      - "site/**"
+      - ".github/workflows/pages-build.yml"
   pull_request:
     branches: [development]
     paths:
@@ -23,6 +25,8 @@ on:
       - "dependencies/**"
       - "src/**"
       - "tests/**"
+      - "site/**"
+      - ".github/workflows/pages-build.yml"
   workflow_dispatch:
 
 permissions:
