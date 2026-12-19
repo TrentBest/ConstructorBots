@@ -11,7 +11,7 @@ The /navigation-probe route is an integration probe for the host-neutral FirstPe
 - Pointer-lock mouse deltas and touch drags on the look surface map independently to constructorbots.navigation.look.
 - The browser host constructs FSM_UserIO SemanticInteraction envelopes using the exact payload schemas accepted by FirstPersonPlayerSession.
 - The browser animation-frame callback owns cadence: it updates the shared ConstructorBots.Player FSM_API processing group once per frame, then advances the player session.
-- Window blur and document visibility loss clear held movement; pointer cancellation clears touch look and any captured movement control. Component disposal stops the animation loop, removes DOM listeners, releases pointer lock, and destroys the session handle.
+- Window blur and document visibility loss clear held movement; pointer cancellation and lost pointer capture clear touch look and captured movement controls. Component disposal cancels the scheduled animation frame, removes DOM listeners, releases pointer lock, and destroys the session handle. Failed .NET interop stops the adapter. Pointer-capture failures are non-fatal.
 - The page displays the host-owned planar pose as telemetry and explicitly identifies its limitations.
 
 ## Explicit non-claims
