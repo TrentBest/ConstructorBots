@@ -1,13 +1,14 @@
 # First-person navigation contract
 
-**Status:** implemented as a host-neutral navigation/session foundation on `development`; browser device acquisition, rendering, collision/grounding, and the playable scene handoff remain incomplete.
+**Status:** the host-neutral navigation/session foundation and a Browser keyboard/touch/pointer input probe are implemented on `development`; rendered scene presentation, collision/grounding, and the playable scene handoff remain incomplete.
 
 ## Source ownership
 
 - `src/ConstructorBots.Experience/FirstPersonPlayerSession.cs` owns the host-neutral player pose, semantic-input validation, movement/look application, inspection request, and player-session lifecycle.
 - `FSM_UserIO` owns the source-neutral interaction envelope types. Platform adapters translate keyboard, pointer, touch, controller, accessibility, and future VR inputs into these envelopes. A source label is descriptive metadata, not authenticated identity or permission.
 - `FSM_API` owns the player session's registered state-machine definition, handle, and lifecycle transitions. ConstructorBots owns the caller-provided context and player data.
-- The host owns input acquisition, station-range policy, update cadence, and serialization/thread affinity.
+- ConstructorBots.Browser owns its DOM/device adapter and translates keyboard, pointer-lock mouse, and touch directional controls into FSM_UserIO envelopes. The `/navigation-probe` route owns the browser callback bridge and per-frame session update.
+- The host owns station-range policy, update cadence, and serialization/thread affinity.
 - Simulation remains authoritative for construction, logistics, vehicles, and work completion. This navigation session does not fabricate Simulation outcomes.
 - Renderer/Visualize own presentation integration; Physics owns physical collision/contact/grounding outcomes. Neither is implemented by this navigation foundation.
 
@@ -51,9 +52,9 @@ This integration follows [FSM_APILLM.md](https://github.com/TrentBest/FSM_API/bl
 
 ## Current limitations and next integration steps
 
-This contract is a navigation/session foundation, not a rendered first-person game. A separate FSM_API-backed [ConstructionBotWorkAgent](CONSTRUCTION_BOT_WORK_AGENT.md) advances real ConstructionSystem projects and exposes assigned bot vehicle IDs, but this player session does not yet invoke it through a station interaction. Visualize development now provides a C# `VisualizerFrameSubmissionExporter`, an immutable `visualize.browser-submission.v1` browser decoder, and a Visualize-owned WebGPU backend for one indexed, non-instanced draw; its reported Chromium/SwiftShader pixel proof is recorded at Visualize source `6115fb538fe4a681d00831edcd5b063d8725b70d`. That provider proof is not yet consumed by ConstructorBots. It currently lacks depth attachment, multi-command composition, instancing, retained-image pixel resolution, and a reusable resize/device-loss recovery contract; the sample host owns device/canvas acquisition and configuration. ConstructorBots still has no browser keyboard/pointer/touch adapter, no controller or VR pose adapter, no camera/projection or world scene, no Physics collision/grounding, no water/vehicle physics, and no station operation wired to the Simulation. It is not yet an AnyApp, WebApp, or MyVR playable release.
+This contract is a navigation/session foundation, not a rendered first-person game. A separate FSM_API-backed [ConstructionBotWorkAgent](CONSTRUCTION_BOT_WORK_AGENT.md) advances real ConstructionSystem projects and exposes assigned bot vehicle IDs, but this player session does not yet invoke it through a station interaction. Visualize development now provides a C# `VisualizerFrameSubmissionExporter`, an immutable `visualize.browser-submission.v1` browser decoder, and a Visualize-owned WebGPU backend for one indexed, non-instanced draw; its reported Chromium/SwiftShader pixel proof is recorded at Visualize source `6115fb538fe4a681d00831edcd5b063d8725b70d`. That provider proof is not yet consumed by ConstructorBots. It currently lacks depth attachment, multi-command composition, instancing, retained-image pixel resolution, and a reusable resize/device-loss recovery contract; the sample host owns device/canvas acquisition and configuration. The Browser adapter is limited to keyboard/arrow movement, touch directional controls, pointer-lock look, focus/visibility release, and planar pose telemetry. The route has no camera/projection or world scene, no controller or VR pose adapter, no Physics collision/grounding, no water/vehicle physics, and no station operation wired to the Simulation. It is not yet an AnyApp, WebApp, or MyVR playable release.
 
-Next: implement the browser adapter and a small first-person Yard scene through the Workshop presentation contracts; connect Physics for authoritative contact/grounding; connect one station interaction to a real deterministic Simulation work loop; then port the same host-neutral session contract to AnyApp and MyVR with independent acceptance evidence.
+Next: replace the probe's telemetry-only output with a small first-person Yard scene through the Workshop presentation contracts; connect Physics for authoritative contact/grounding; connect one station interaction to a real deterministic Simulation work loop; then port the same host-neutral session contract to AnyApp and MyVR with independent acceptance evidence.
 
 ## Visual reference boundary
 
