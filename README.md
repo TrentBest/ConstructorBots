@@ -1,3 +1,15 @@
+## Factory-fed vehicle manufacturing — implementation added, verification pending
+
+A Simulation-domain manufacturing path now exists at `Simulation.VehicleManufacturing`. Explicit recipes bind a validated `VehicleChassisArchitecture` and mounted modules to finite resource costs, required work, battery capacity, and output role. Factory order creation preflights the complete material manifest and output identity before committing stock; deterministic work operations are idempotent on identical replay and reject conflicting reuse. Completion registers the exact vehicle identity at the factory node and derives supported runtime tools from the mounted architecture. The result remains uncommissioned and must pass the existing proving/commissioning lifecycle.
+
+The implementation, regression coverage, and current limitations are documented in [VEHICLE_MANUFACTURING.md](docs/VEHICLE_MANUFACTURING.md) and the [implementation matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md). Exact-source CI has not yet returned for this increment; it is not yet described as verified or deployed.
+
+This does **not** yet provide physical inbound supply, durable order/work persistence, factory-to-Garage delivery, or a player-facing manufacturing scene. The existing direct Garage assembly path remains intact.
+
+Implementation commits: `1e4e87071c5a4af2312a438d9b5db6868155193f`, `aa2d99a57777974a859288e57204a5cf0a746a02`, `285c4fc0d064f2088f35f2f9fc5fa6dcd7b31ed4`; tests `fc8049d7c914d1869c6dfcf26297825bc6e4db49`, `b438b406c9d81a5a917849fd2b32f27de784c641`.
+
+---
+
 ## Latest vehicle-bay Pages deployment — 2026-12-18
 
 The player-facing Ground Garage now includes a live vehicle-bay side elevation tied to the existing `PlayerMineDutySession` snapshot. It distinguishes a design preview from a registered architecture, shows selected mobility/powertrain modules, and advances the rig between Yard → Deposit → Mine Site markers only as the Simulation accepts ordered proving checkpoints. The drawing is a schematic projection, not a photorealistic vehicle or Physics result. The Garage's existing player loop remains configure → calculate/validate architecture → register exact vehicle → prove → consume route-bound commissioning receipt → assign production mine duty → deliver ore → recall.
