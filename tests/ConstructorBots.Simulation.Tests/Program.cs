@@ -885,6 +885,7 @@ PlayerGarageSessionAssertions.Run();
 PlayerMineDutySessionAssertions.Run();
 VehicleManufacturingAssertions.Run();
 LiftBridgeExperienceAssertions.Run();
+FirstPersonNavigationAssertions.Run();
 
 if (args.Length > 0)
 {
@@ -910,8 +911,6 @@ if (args.Length > 0)
     var corridorVisualFixture = CorridorVisualFixtureAssertions.CreateProjection();
     var roadCorridorBuildPlan = RoadCorridorBuildPlanAssertions.CreateProjection();
 
-
-    FirstPersonNavigationAssertions.Run();
 
     var report = new
     {
