@@ -45,6 +45,7 @@ public sealed class VehicleManufacturingSystem
     private readonly Simulation _simulation;
     private readonly SortedDictionary<string, VehicleManufacturingFactory> _factories = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, VehicleManufacturingRecipe> _recipes = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, VehicleArchitectureResultant> _recipeArchitectures = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, Order> _orders = new(StringComparer.Ordinal);
 
     public VehicleManufacturingSystem(Simulation simulation) =>
@@ -90,7 +91,7 @@ public sealed class VehicleManufacturingSystem
         };
         if (!_recipes.TryAdd(normalized.Id, normalized))
             throw new InvalidOperationException($"Vehicle recipe {normalized.Id} is already registered.");
-        _ = architecture;
+        _recipeArchitectures.Add(normalized.Id, architecture);
     }
 
     /// <summary>Preflights identity, recipe, factory and every material before committing stock.</summary>
@@ -109,7 +110,8 @@ public sealed class VehicleManufacturingSystem
             || _orders.Values.Any(order => StringComparer.Ordinal.Equals(order.VehicleId, vehicleId)))
             throw new InvalidOperationException($"Vehicle identity {vehicleId} is already reserved or registered.");
 
-        var architecture = VehicleArchitecture.Assemble(recipe.Chassis, recipe.Modules);
+        // Use the exact immutable resultant validated when this recipe was registered.
+        var architecture = _recipeArchitectures[recipeId];
         foreach (var (resource, quantity) in recipe.MaterialCost)
             factory.Stock.EnsureCanRemove(resource, quantity);
 
