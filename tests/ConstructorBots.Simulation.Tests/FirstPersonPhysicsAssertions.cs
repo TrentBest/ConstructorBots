@@ -32,6 +32,21 @@ public static class FirstPersonPhysicsAssertions
             && slide.SupportObservation.SupportingObstacleIds.SequenceEqual(["floor"]),
             "the adapter preserves a geometric top-face support observation without claiming dynamic grounding");
 
+        var secondaryObstacle = new StaticAabbObstacle(
+            "secondary-wall",
+            new AxisAlignedBounds(0.5d, 0d, 0.75d, 0.65d, 3d, 1.2d));
+        var secondaryImpact = FirstPersonPhysicsAdapter.Resolve(
+            visitor,
+            new Vector3d(2d, 0d, 1d),
+            [floor, wall, secondaryObstacle],
+            maximumSupportSeparationMetres: 0.05d);
+        Require(secondaryImpact.Movement.Status == SweptAabbTangentialSlideStatus.UnsupportedSecondaryImpact
+            && !secondaryImpact.IsMovementSupported,
+            "a second obstacle on the tangent leg remains explicitly unsupported");
+        Require(Near(secondaryImpact.Movement.AchievedDisplacement.X, 0.75d)
+            && Near(secondaryImpact.Movement.AchievedDisplacement.Z, 0.375d),
+            "the unsupported tangent leg reports only its safe first-contact segment");
+
         var clear = FirstPersonPhysicsAdapter.Resolve(
             visitor,
             new Vector3d(0d, 0d, -1d),
