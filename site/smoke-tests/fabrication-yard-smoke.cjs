@@ -22,13 +22,13 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
   const browserErrors = [];
   const lifecycleErrors = [];
   let intentionalShutdown = false;
-  page.on("crash", () => lifecycleErrors.push("page crashed"));
-  page.on("close", () => { if (!intentionalShutdown) lifecycleErrors.push("page closed before test cleanup"); });
-  browser.on("disconnected", () => { if (!intentionalShutdown) lifecycleErrors.push("browser disconnected before test cleanup"); });
-  page.on("pageerror", error => browserErrors.push(error.message));
+  page.on("crash", () => { lifecycleErrors.push("page crashed"); console.error("BROWSER LIFECYCLE: page crashed"); });
+  page.on("close", () => { if (!intentionalShutdown) { lifecycleErrors.push("page closed before test cleanup"); console.error("BROWSER LIFECYCLE: page closed before test cleanup"); } });
+  browser.on("disconnected", () => { if (!intentionalShutdown) { lifecycleErrors.push("browser disconnected before test cleanup"); console.error("BROWSER LIFECYCLE: browser disconnected before test cleanup"); } });
+  page.on("pageerror", error => { browserErrors.push(error.message); console.error("BROWSER PAGE ERROR:", error.message); });
   page.on("requestfailed", request => browserErrors.push(request.url() + ": " + request.failure()?.errorText));
   page.on("console", message => {
-    if (message.type() === "error") browserErrors.push(message.text());
+    if (message.type() === "error") { browserErrors.push(message.text()); console.error("BROWSER CONSOLE ERROR:", message.text()); }
   });
 
   try {
@@ -423,6 +423,8 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
 
 
   } finally {
+    if (lifecycleErrors.length) console.error("Unexpected browser lifecycle events:", JSON.stringify(lifecycleErrors));
+    if (browserErrors.length) console.error("Browser/runtime errors:", JSON.stringify(browserErrors));
     intentionalShutdown = true;
     await browser.close();
   }
