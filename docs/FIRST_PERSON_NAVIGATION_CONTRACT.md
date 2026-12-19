@@ -1,0 +1,60 @@
+# First-person navigation contract
+
+**Status:** implemented as a host-neutral navigation/session foundation on `development`; browser device acquisition, rendering, collision/grounding, and the playable scene handoff remain incomplete.
+
+## Source ownership
+
+- `src/ConstructorBots.Experience/FirstPersonPlayerSession.cs` owns the host-neutral player pose, semantic-input validation, movement/look application, inspection request, and player-session lifecycle.
+- `FSM_UserIO` owns the source-neutral interaction envelope types. Platform adapters translate keyboard, pointer, touch, controller, accessibility, and future VR inputs into these envelopes. A source label is descriptive metadata, not authenticated identity or permission.
+- `FSM_API` owns the player session's registered state-machine definition, handle, and lifecycle transitions. ConstructorBots owns the caller-provided context and player data.
+- The host owns input acquisition, station-range policy, update cadence, and serialization/thread affinity.
+- Simulation remains authoritative for construction, logistics, vehicles, and work completion. This navigation session does not fabricate Simulation outcomes.
+- Renderer/Visualize own presentation integration; Physics owns physical collision/contact/grounding outcomes. Neither is implemented by this navigation foundation.
+
+## Semantic input contract
+
+All payloads use `SemanticInteraction`, with a non-empty `InteractionContext.CorrelationId`. Observations and expressions preserve source evidence; they do not grant authority.
+
+| Intent | Payload media type | Schema | Data |
+|---|---|---|---|
+| `constructorbots.navigation.move` | `application/json` | `constructorbots.navigation.axes.v1` | `Forward`, `Strafe` doubles, each in [-1, 1] |
+| `constructorbots.navigation.look` | `application/json` | `constructorbots.navigation.look-delta.v1` | `YawDegrees` in [-360, 360], `PitchDegrees` in [-180, 180] |
+| `constructorbots.navigation.inspect` | `text/plain` | `constructorbots.station-reference.v1` | Station identifier, 1–128 UTF-8 bytes |
+
+Movement axes are held state: send the current axis values on key/touch/controller changes and send zero axes on key-up, touch cancellation, pointer/focus loss, or source loss. Keyboard and touch must converge on the same semantic movement intent. Look is a separate delta intent and must not move the player. Inspection is also separate; the host must supply its own proximity/range decision. A successful inspection response only records the accepted station reference—it does not execute a construction operation.
+
+The consumer rejects unknown intents/schemas, invalid media types, payloads larger than the declared bounds, non-finite values, and out-of-range axes/deltas. Diagonal movement is normalized so it is not faster than axial movement. Yaw wraps through 360 degrees; pitch is clamped to [-80, 80] degrees.
+
+## Host frame and FSM lifecycle
+
+The shared FSM_API processing group is `ConstructorBots.Player`; its definition is `ConstructorBots.PlayerSession`. Each player has a separate caller-owned context and retained `FSMHandle`. The FSM lifecycle states are:
+
+- `Active`: accepts movement, look, and host-gated inspection.
+- `Paused`: rejects input and clears held movement.
+- `Completed`: terminal; rejects further input.
+
+The host owns cadence. On each host frame it must:
+
+1. Call `FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup)` exactly once for the whole host process/group.
+2. Call `AdvanceFrame(elapsedSeconds)` for each live player session.
+3. Render the returned player/observer snapshot through the selected host's actual presentation pipeline.
+
+Do not call the FSM group update once per session; it updates all handles in the group. FSM_API runtime operations and synchronous handle destruction must remain serialized on the host thread. `FirstPersonPlayerSession.Dispose()` explicitly unregisters its handle; it does not transfer or dispose the caller-owned context through FSM_API.
+
+The current default movement speed is 5 world units/second. Frame deltas are accepted only when finite and between 0 and 0.25 seconds. The current pose is planar X/Z with yaw/pitch; the host has not yet connected a camera, vertical motion, collision, or grounding.
+
+## Dependency mode
+
+ConstructorBots pins FSM_API development source at `4f9dc2a1c25c42aad45ff02c3811a748df44ff08` and FSM_UserIO development source at `1e2f866e642fc5048eee1cc943afc1bed2e57a1f` as submodules under `dependencies/`. Experience uses ProjectReferences to those source projects, not stale NuGet snapshots. No NuGet package was published or modified. The current FSM_API 2.0 development API and expanded FSM_UserIO development contracts must not be described as present in the published FSM_API 1.x or FSM_UserIO Alpha 1 packages.
+
+This integration follows [FSM_APILLM.md](https://github.com/TrentBest/FSM_API/blob/development/FSM_APILLM.md), [FSM_API_LLM_USAGE.md](https://github.com/TrentBest/FSM_API/blob/development/FSM_API_LLM_USAGE.md), and the FSM_UserIO [FirstPersonInteractionHostSample](https://github.com/TrentBest/FSM_UserIO/tree/development/samples/FirstPersonInteractionHostSample).
+
+## Current limitations and next integration steps
+
+This contract is a navigation/session foundation, not a rendered first-person game. It currently has no browser keyboard/pointer/touch adapter, no controller or VR pose adapter, no camera/projection, no world geometry, no collision/grounding, no water/vehicle physics, no Renderer → Visualize → host frame-to-pixels integration, and no station operation wired to the Simulation. It is not yet an AnyApp, WebApp, or MyVR playable release.
+
+Next: implement the browser adapter and a small first-person Yard scene through the Workshop presentation contracts; connect Physics for authoritative contact/grounding; connect one station interaction to a real deterministic Simulation work loop; then port the same host-neutral session contract to AnyApp and MyVR with independent acceptance evidence.
+
+## Visual reference boundary
+
+SingularityBunnies is useful for the visitor experience—first-person entry, pointer-look, legible approach prompts, and visible agents—but its current Pages source uses Three.js 0.160.0 with WebGLRenderer. That renderer is not part of the ConstructorBots production path and must not be copied here. Borrow the experience lessons, not the rendering dependency. ConstructorBots must use the Workshop Renderer/Visualize path.
