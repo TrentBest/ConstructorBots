@@ -114,6 +114,17 @@ public sealed class VehicleManufacturingSystem
 
         // Use the exact immutable resultant validated when this recipe was registered.
         var architecture = _recipeArchitectures[recipeId];
+        var domain = VehicleArchitectureFingerprint.DomainOf(architecture);
+        var hasDomainNode = domain switch
+        {
+            VehicleDomain.Ground => _simulation.Tracks.ContainsNode(factory.NodeId),
+            VehicleDomain.Air => _simulation.AirRoutes.Waypoints.Any(item => StringComparer.Ordinal.Equals(item.Id, factory.NodeId)),
+            VehicleDomain.Water => _simulation.WaterRoutes.Waypoints.Any(item => StringComparer.Ordinal.Equals(item.Id, factory.NodeId)),
+            _ => false
+        };
+        if (!hasDomainNode)
+            throw new InvalidOperationException($"Factory {factory.Id} at {factory.NodeId} is not connected to the {domain} manufacturing domain.");
+
         foreach (var (resource, quantity) in recipe.MaterialCost)
             factory.Stock.EnsureCanRemove(resource, quantity);
 
@@ -166,7 +177,20 @@ public sealed class VehicleManufacturingSystem
         order.WorkCompleted = nextWork;
         if (output is not null)
         {
-            _simulation.RegisterManufacturedVehicle(output);
+            switch (VehicleArchitectureFingerprint.DomainOf(order.Architecture))
+            {
+                case VehicleDomain.Ground:
+                    _simulation.RegisterManufacturedVehicle(output);
+                    break;
+                case VehicleDomain.Air:
+                    _simulation.RegisterManufacturedAirVehicle(output);
+                    break;
+                case VehicleDomain.Water:
+                    _simulation.RegisterManufacturedWaterVehicle(output);
+                    break;
+                default:
+                    throw new InvalidOperationException("The manufactured architecture has no supported operational domain.");
+            }
             order.Complete = true;
             _simulation.RecordConstructionEvent($"vehicle.manufacturing.completed:{order.Id}:{output.Id}:{order.Recipe.Id}:commissioning-required");
         }
