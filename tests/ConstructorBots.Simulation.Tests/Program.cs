@@ -886,6 +886,7 @@ PlayerMineDutySessionAssertions.Run();
 VehicleManufacturingAssertions.Run();
 LiftBridgeExperienceAssertions.Run();
 FirstPersonNavigationAssertions.Run();
+ConstructionBotWorkAgentAssertions.Run();
 
 if (args.Length > 0)
 {
