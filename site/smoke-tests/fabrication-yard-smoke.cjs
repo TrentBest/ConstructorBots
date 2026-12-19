@@ -368,7 +368,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator(".junction-recovery-scene").screenshot({ path: "_site/fabrication-yard/smoke-junction-recovery-exhibit.png" });
     await page.locator(".mine-expansion-scene").screenshot({ path: "_site/fabrication-yard/smoke-mine-level-two-exhibit.png" });
     // Exercise the new browser semantic-input adapter independently of the existing Yard scenario.
-    await page.locator('a[href="navigation-probe"]').click();
+    await page.goto("http://127.0.0.1:4173/fabrication-yard/navigation-probe", { waitUntil: "networkidle" });
     await page.locator("h1").waitFor({ state: "visible", timeout: 30000 });
     assert.equal(await page.locator("h1").innerText(), "First-person navigation probe");
     assert((await page.locator(".status").innerText()).includes("UNDER DEVELOPMENT — THIS IS WHAT WE HAVE SO FAR"),
