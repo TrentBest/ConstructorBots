@@ -51,7 +51,7 @@ This integration follows [FSM_APILLM.md](https://github.com/TrentBest/FSM_API/bl
 
 ## Current limitations and next integration steps
 
-This contract is a navigation/session foundation, not a rendered first-person game. It currently has no browser keyboard/pointer/touch adapter, no controller or VR pose adapter, no camera/projection, no world geometry, no collision/grounding, no water/vehicle physics, no Renderer → Visualize → host frame-to-pixels integration, and no station operation wired to the Simulation. It is not yet an AnyApp, WebApp, or MyVR playable release.
+This contract is a navigation/session foundation, not a rendered first-person game. A separate FSM_API-backed [ConstructionBotWorkAgent](CONSTRUCTION_BOT_WORK_AGENT.md) now advances real ConstructionSystem projects and exposes assigned bot vehicle IDs, but this player session does not yet invoke it through a station interaction. It currently has no browser keyboard/pointer/touch adapter, no controller or VR pose adapter, no camera/projection, no world geometry, no collision/grounding, no water/vehicle physics, no Renderer → Visualize → host frame-to-pixels integration, and no station operation wired to the Simulation. It is not yet an AnyApp, WebApp, or MyVR playable release.
 
 Next: implement the browser adapter and a small first-person Yard scene through the Workshop presentation contracts; connect Physics for authoritative contact/grounding; connect one station interaction to a real deterministic Simulation work loop; then port the same host-neutral session contract to AnyApp and MyVR with independent acceptance evidence.
 
