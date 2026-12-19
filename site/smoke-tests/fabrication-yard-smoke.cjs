@@ -281,14 +281,14 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator("h1").waitFor({ state: "visible", timeout: 30000 });
     assert((await page.locator("h1").innerText()).includes("First-person navigation probe"),
       "the Yard must expose the browser navigation adapter probe");
-    const readPose = async index => Number((await page.locator(".telemetry dd").nth(index).textContent()).trim().split("/")[0]);
-    const startZ = await readPose(0);
+    const readPosition = async () => (await page.locator(".telemetry dd").nth(0).textContent()).trim().split("/").map(value => Number(value));
+    const startPosition = await readPosition();
     await page.keyboard.down("w");
     await page.waitForTimeout(250);
     await page.keyboard.up("w");
     await page.waitForTimeout(250);
-    const movedZ = await readPose(0);
-    assert(movedZ < startZ, "browser keyboard input must move the host-neutral player session");
+    const keyboardPosition = await readPosition();
+    assert(keyboardPosition[1] < startPosition[1], "browser keyboard input must move the host-neutral player session");
     const touchRight = page.locator('button[data-nav-key="d"]');
     const touchBounds = await touchRight.boundingBox();
     assert(touchBounds, "touch movement control must be visible");
@@ -297,12 +297,12 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.waitForTimeout(200);
     await page.mouse.up();
     await page.waitForTimeout(250);
-    const movedX = await readPose(0);
-    assert(movedX > 0, "pointer/touch movement controls must feed the same player session");
+    const touchPosition = await readPosition();
+    assert(touchPosition[0] > keyboardPosition[0], "pointer/touch movement controls must feed the same player session");
     await page.keyboard.down("w");
     await page.evaluate(() => window.dispatchEvent(new Event("blur")));
     await page.waitForTimeout(250);
-    assert.equal((await page.locator(".telemetry dd").nth(2).textContent()).trim(), "0.00 / 0.00",
+    assert.equal((await page.locator(".telemetry dd").nth(3).textContent()).trim(), "0.00 / 0.00",
       "browser focus loss must release held movement axes");
     assert.deepEqual(browserErrors, [], "navigation probe produced browser/runtime/network errors");
     console.log("PASS: Chromium exercised the host-neutral navigation session through browser keyboard, touch controls, and focus-loss release.");
