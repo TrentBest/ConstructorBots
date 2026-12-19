@@ -185,3 +185,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 .bridge-span.drainingtraffic .bridge-span-track i:last-child{animation-delay:.32s}
 @keyframes bridge-drain-pulse{0%,100%{opacity:.38}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.bridge-span-track,.bridge-span-track i{transition:none!important;animation:none!important}}
+
+
+/* Honest handoff status for the current bounded playable experience. */
+.development-notice{display:flex;align-items:center;gap:16px;margin:18px 0 0;padding:13px 16px;border:1px solid rgba(243,182,109,.32);border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(243,182,109,.11),rgba(12,27,36,.72));color:var(--text)}
+.development-notice strong{flex:0 0 auto;color:var(--amber);font:700 12px var(--display);letter-spacing:.08em}
+.development-notice span{color:#b5c5c1;font-size:11px;line-height:1.6}
+@media(max-width:760px){.development-notice{display:block;padding:12px}.development-notice strong{display:block;margin-bottom:5px}.development-notice span{display:block}}
