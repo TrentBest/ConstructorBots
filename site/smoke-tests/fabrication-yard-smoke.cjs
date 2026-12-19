@@ -353,12 +353,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.keyboard.up("w");
     await page.waitForTimeout(250);
     const positionText = await page.locator(".telemetry dd").nth(0).innerText();
-    const position = positionText.match(/(-?[0-9.]+)\\s*\\/\\s*(-?[0-9.]+)/);
-    assert(position && Number(position[2]) < -0.5,
+    const positionParts = positionText.split(" / ").map(Number);
+    assert(positionParts.length === 2 && positionParts[1] < -0.5,
       "W input must travel forward through the semantic adapter and advance the host-owned player session");
     const axesText = await page.locator(".telemetry dd").nth(3).innerText();
-    assert(/^0\\.00\\s*\\/\\s*0\\.00$/.test(axesText),
-      "key release must clear held movement axes");
+    assert.equal(axesText, "0.00 / 0.00", "key release must clear held movement axes");
 
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
