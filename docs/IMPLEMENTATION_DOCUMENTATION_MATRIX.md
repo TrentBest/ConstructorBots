@@ -1,3 +1,15 @@
+## Factory-fed vehicle manufacturing — implementation added; exact-source verification pending
+
+`src/ConstructorBots.Simulation/VehicleManufacturing.cs` adds a dedicated Simulation-domain factory path. Owner-authored recipes bind validated `VehicleArchitecture` chassis/modules to explicit finite resource costs, work, battery capacity, and output role. Order creation preflights factory, recipe, vehicle identity, and all stock before atomically committing materials. Stable work-operation IDs make identical retries idempotent and conflicting retries fail. Completion registers the exact vehicle at the factory node, derives supported Drill/CargoManipulator runtime tools from mounted transactors, and leaves the vehicle uncommissioned for the existing commissioning gate. `Simulation.VehicleManufacturing` exposes the service.
+
+`tests/ConstructorBots.Simulation.Tests/VehicleManufacturingAssertions.cs` adds coverage for shortage atomicity, stock commitment, partial work, idempotent/conflicting replay, exact output registration, derived tools, and uncommissioned output; the assertion is wired into the Simulation test runner. Full contract and current limits are documented in [VEHICLE_MANUFACTURING.md](VEHICLE_MANUFACTURING.md).
+
+Implementation commits: `1e4e87071c5a4af2312a438d9b5db6868155193f`, `aa2d99a57777974a859288e57204a5cf0a746a02`, `285c4fc0d064f2088f35f2f9fc5fa6dcd7b31ed4`; regression commits: `fc8049d7c914d1869c6dfcf26297825bc6e4db49`, `b438b406c9d81a5a917849fd2b32f27de784c641`. No Actions run has yet been returned for the current source, so this implementation is **not yet described as CI-verified or deployed**.
+
+**Remaining boundary:** the first slice reserves materials at order creation and runs in-memory work. It does not yet provide supplier/inbound delivery, staged reservations/cancellation policy, persistent restart recovery, physical factory-to-Garage delivery, player-facing factory controls, or the complete factory → delivery → proving → mine-duty journey. The existing direct Garage route remains unchanged. No Pages visual claim is made for this Simulation-only increment.
+
+---
+
 ## Player-facing vehicle bay visualization — exact-source browser acceptance and Pages deployed
 
 `src/ConstructorBots.Browser/Pages/Garage.razor` renders a live SVG side elevation of the selected Yard hauler, marks the difference between a design preview and a registered architecture, and moves the visual rig only when the browser session reports accepted Simulation proving checkpoints. `site/smoke-tests/fabrication-yard-smoke.cjs` asserts preview state, registered build state, and `0 / 2` → `1 / 2` → `2 / 2` accepted checkpoints, and captures built/commissioned screenshots in the Pages artifact. The visual is a schematic projection, not measured geometry or Physics output.
