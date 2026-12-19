@@ -177,6 +177,8 @@ public sealed class VehicleManufacturingSystem
             tools |= VehicleTool.MiningDrill;
         if (architecture.Transactors.Contains(VehicleTransactorKind.CargoManipulator))
             tools |= VehicleTool.CargoHandling;
+        if (architecture.Transactors.Contains(VehicleTransactorKind.MechanicalHand))
+            tools |= VehicleTool.HandCollection;
         return tools;
     }
 
