@@ -146,7 +146,9 @@ public sealed class VehicleManufacturingSystem
         if (order.Complete)
             throw new InvalidOperationException($"Vehicle manufacturing order {orderId} is already complete.");
 
-        var nextWork = Math.Min(order.Recipe.WorkRequired, checked(order.WorkCompleted + workUnits));
+        var remainingWork = order.Recipe.WorkRequired - order.WorkCompleted;
+        var grantedWork = Math.Min(workUnits, remainingWork);
+        var nextWork = checked(order.WorkCompleted + grantedWork);
         var completes = nextWork == order.Recipe.WorkRequired;
         Vehicle? output = null;
         if (completes)
