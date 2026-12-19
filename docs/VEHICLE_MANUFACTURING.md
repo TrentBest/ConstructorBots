@@ -24,6 +24,6 @@ The produced vehicle is deliberately **uncommissioned**. It enters the existing 
 
 ## Verification
 
-`VehicleManufacturingAssertions.Run` covers null-stock and unregistered-node factory rejection, undefined-role recipe rejection, shortage atomicity, finite material commitment, deterministic work progression, idempotent work replay, conflicting replay rejection, exact output registration, typed transactor-derived tools, rejection of ordinary movement before commissioning, and the uncommissioned output boundary.
+`VehicleManufacturingAssertions.Run` covers null-stock and unregistered-node factory rejection, undefined-role recipe rejection, shortage atomicity, finite material commitment, deterministic work progression, idempotent work replay, conflicting replay rejection, exact output registration, typed transactor-derived tools, rejection of both empty movement requests and valid road traversal before commissioning, and the uncommissioned output boundary.
 
 This is a Simulation-domain increment, not a claim that the full factory-to-Garage-to-proving-to-mine-duty loop is already playable.
