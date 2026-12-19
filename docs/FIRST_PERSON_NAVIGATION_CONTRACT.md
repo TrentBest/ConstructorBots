@@ -7,7 +7,7 @@
 - `src/ConstructorBots.Experience/FirstPersonPlayerSession.cs` owns the host-neutral player pose, semantic-input validation, movement/look application, inspection request, and player-session lifecycle.
 - `FSM_UserIO` owns the source-neutral interaction envelope types. Platform adapters translate keyboard, pointer, touch, controller, accessibility, and future VR inputs into these envelopes. A source label is descriptive metadata, not authenticated identity or permission.
 - `FSM_API` owns the player session's registered state-machine definition, handle, and lifecycle transitions. ConstructorBots owns the caller-provided context and player data.
-- ConstructorBots.Browser owns its DOM/device adapter and translates keyboard, pointer-lock mouse, and touch directional controls into FSM_UserIO envelopes. The `/navigation-probe` route owns the browser callback bridge and per-frame session update.
+- ConstructorBots.Browser owns its DOM/device adapter and translates keyboard, pointer-lock mouse, touch directional controls, and touch-drag look into FSM_UserIO envelopes. The `/navigation-probe` route owns the browser callback bridge and per-frame session update.
 - The host owns station-range policy, update cadence, and serialization/thread affinity.
 - Simulation remains authoritative for construction, logistics, vehicles, and work completion. This navigation session does not fabricate Simulation outcomes.
 - Renderer/Visualize own presentation integration; Physics owns physical collision/contact/grounding outcomes. Neither is implemented by this navigation foundation.
