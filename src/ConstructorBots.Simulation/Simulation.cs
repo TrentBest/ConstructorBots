@@ -1135,9 +1135,9 @@ public sealed partial class Simulation
 
 
     internal void RecordConstructionEvent(string value) => _events.Add(value);
-}
 
     private VehicleManufacturingSystem? _vehicleManufacturing;
 
     /// <summary>Factory-backed typed vehicle production, with output entering commissioning uncommissioned.</summary>
     public VehicleManufacturingSystem VehicleManufacturing => _vehicleManufacturing ??= new VehicleManufacturingSystem(this);
+}
