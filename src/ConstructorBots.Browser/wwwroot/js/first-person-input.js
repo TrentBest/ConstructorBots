@@ -89,7 +89,8 @@ export function start(surface, dotnet) {
         if (button) {
             event.preventDefault();
             source = "touch";
-            button.setPointerCapture?.(event.pointerId);
+            try { button.setPointerCapture?.(event.pointerId); }
+            catch { /* Pointer capture is optional for synthetic/unsupported pointer sources. */ }
             pointerHeld.set(event.pointerId, button.dataset.navKey);
             publishMove("touch");
             return;
@@ -98,7 +99,8 @@ export function start(surface, dotnet) {
             && event.target.closest("[data-look-surface]")) {
             event.preventDefault();
             touchLook = { id: event.pointerId, x: event.clientX, y: event.clientY };
-            surface.setPointerCapture?.(event.pointerId);
+            try { surface.setPointerCapture?.(event.pointerId); }
+            catch { /* Pointer capture is optional for synthetic/unsupported pointer sources. */ }
         }
     };
     const pointermove = event => {
