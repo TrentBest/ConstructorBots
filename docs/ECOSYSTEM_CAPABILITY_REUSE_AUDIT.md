@@ -193,3 +193,12 @@ The repositories already contain a substantial shared architecture. Do not repla
 - ConsoleApp #3 (optional local operations host).
 
 This inventory reflects the inspected development sources and current issue boundaries; it does not claim those cross-repository integrations have all passed end-to-end acceptance.
+
+
+### Canonical ConstructorBots Experience definition — already owned upstream
+
+Experiences #82 and its draft PR #83 already own the authored, manifestation-neutral ConstructorBots definition alongside SingularityBunnies. This is the correct destination; do not create a duplicate definition or manifest in ConstructorBots.
+
+The current PR explicitly treats the definitions as **preforge**, not runnable manifests. The schema requires an allocated canonical Experience ID and at least one immutable artifact root with exact SHA-256. Those values have not been fabricated. Candidate capability IDs are not treated as registered providers, and host/Physics/Renderer maturity is described as intent or a gap until independently proven.
+
+ConstructorBots' contribution is its source-backed domain truth and maturity evidence. StoryBuilder #47 remains narrative authority; Experiences #82/#83 owns the canonical Experience definition; the shared session/publication/portable artifact contracts remain in Experiences #11/#55/#74. Consume and validate those artifacts when they become available; do not mint a second ConstructorBots identity or hash a Git source revision as a substitute for a published artifact.
