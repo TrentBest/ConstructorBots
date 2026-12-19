@@ -17,12 +17,17 @@ export function start(surface, dotnet) {
         forward: Number(held.has("w")) - Number(held.has("s")),
         strafe: Number(held.has("d")) - Number(held.has("a"))
     });
+    const invoke = (method, ...args) => {
+        if (!active) return;
+        void dotnet.invokeMethodAsync(method, ...args).catch(() => stop());
+    };
+    const navButton = target => target instanceof Element ? target.closest("[data-nav-key]") : null;
     const publishMove = (reason = source) => {
         const value = axes();
         if (value.forward === lastForward && value.strafe === lastStrafe) return;
         lastForward = value.forward;
         lastStrafe = value.strafe;
-        void dotnet.invokeMethodAsync("OnMove", value.forward, value.strafe, reason);
+        invoke("OnMove", value.forward, value.strafe, reason);
     };
     const keydown = event => {
         const key = keyMap.get(event.key.toLowerCase());
@@ -58,10 +63,10 @@ export function start(surface, dotnet) {
         const yaw = Math.max(-360, Math.min(360, event.movementX * 0.12));
         const pitch = Math.max(-180, Math.min(180, -event.movementY * 0.12));
         if (yaw !== 0 || pitch !== 0)
-            void dotnet.invokeMethodAsync("OnLook", yaw, pitch, "pointer");
+            invoke("OnLook", yaw, pitch, "pointer");
     };
     const pointerdown = event => {
-        const button = event.target.closest("[data-nav-key]");
+        const button = navButton(event.target);
         if (!button) return;
         event.preventDefault();
         source = "touch";
@@ -93,7 +98,9 @@ export function start(surface, dotnet) {
     document.addEventListener("mousemove", mousemove);
     document.addEventListener("pointerdown", pointerdown, { passive: false });
     document.addEventListener("pointerup", pointerup, { passive: false });
-    frame = requestAnimationFrame(tick);
+    document.addEventListener("pointercancel", pointercancel, { passive: false });
+    document.addEventListener("lostpointercapture", lostpointercapture);
+    state.frame = requestAnimationFrame(tick);
 }
 
 export function stop() {
@@ -108,6 +115,8 @@ export function stop() {
     document.removeEventListener("mousemove", handlers.mousemove);
     document.removeEventListener("pointerdown", handlers.pointerdown);
     document.removeEventListener("pointerup", handlers.pointerup);
+    document.removeEventListener("pointercancel", handlers.pointercancel);
+    document.removeEventListener("lostpointercapture", handlers.lostpointercapture);
     if (document.pointerLockElement === surface) document.exitPointerLock?.();
     active = null;
 }
