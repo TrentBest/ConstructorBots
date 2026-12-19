@@ -352,14 +352,12 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.waitForTimeout(550);
     await page.keyboard.up("w");
     await page.waitForTimeout(250);
-    const poseText = await page.locator(".telemetry").innerText();
-    const positionLine = poseText.split("\\n").find(line => line.includes("Position X / Z"));
-    assert(positionLine, "navigation probe must expose host-owned player position telemetry");
-    const position = positionLine.match(/Position X \/ Z\\s+(-?[0-9.]+) \/ (-?[0-9.]+)/);
+    const positionText = await page.locator(".telemetry dd").nth(0).innerText();
+    const position = positionText.match(/(-?[0-9.]+)\\s*\\/\\s*(-?[0-9.]+)/);
     assert(position && Number(position[2]) < -0.5,
       "W input must travel forward through the semantic adapter and advance the host-owned player session");
-    const axesLine = poseText.split("\\n").find(line => line.includes("Movement axes"));
-    assert(axesLine && /0\\.00\\s*\/\\s*0\\.00/.test(axesLine),
+    const axesText = await page.locator(".telemetry dd").nth(3).innerText();
+    assert(/^0\\.00\\s*\\/\\s*0\\.00$/.test(axesText),
       "key release must clear held movement axes");
 
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
