@@ -34,7 +34,7 @@ The shared FSM_API processing group is `ConstructorBots.Player`; its definition 
 - `Paused`: rejects input and clears held movement.
 - `Completed`: terminal; rejects further input.
 
-The host owns cadence. On each host frame it must:
+The host owns cadence. The Browser adapter serializes its asynchronous `.NET OnFrame` interop callback: if a host frame is still in flight, the next browser animation interval is skipped rather than queued. This bounds callback backlog and prevents stale frame work from accumulating under a slow host. Input observations remain event-driven and separate from frame advancement. On each accepted host frame it must:
 
 1. Call `FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup)` exactly once for the whole host process/group.
 2. Call `AdvanceFrame(elapsedSeconds)` for each live player session.
