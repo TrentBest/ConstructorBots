@@ -36,6 +36,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     const heading = await page.locator("h1").innerText();
     console.log("Fabrication Yard heading:", heading);
     assert(heading.toLowerCase().includes("build the road"), "unexpected Fabrication Yard heading: " + heading);
+    const developmentNotice = await readText(page, '[data-testid="development-notice"]');
+    assert(developmentNotice.includes("UNDER DEVELOPMENT — THIS IS WHAT WE HAVE SO FAR"),
+      "the playable handoff must clearly identify the current experience as under development");
+    assert(developmentNotice.includes("bounded, local, in-memory simulation"),
+      "the playable handoff must disclose the current local/volatile experience boundary");
     await page.screenshot({ path: "_site/fabrication-yard/smoke-start.png", fullPage: true });
 
     await page.locator('[data-testid="corridor-via-x"]').fill("1");
