@@ -65,12 +65,25 @@ public static class FirstPersonNavigationAssertions
         Require(keyboard.ApplyInteraction(invalid).Kind == FeedbackKind.Rejected,
             "non-finite movement payloads fail closed");
 
-        var inspect = Inspect("foundry-crane-01", Id(8));
+        var missingCorrelation = Inspect("foundry-crane-01", Guid.Empty);
+        Require(keyboard.ApplyInteraction(missingCorrelation, stationWithinRange: true).Kind == FeedbackKind.Rejected,
+            "interactions without a correlation ID fail closed");
+
+        var malformedStationReference = new SemanticInteraction(
+            new SemanticIntent(FirstPersonPlayerSession.InspectIntent),
+            new InteractionContext(Id(8), ParticipantId: "test-player"),
+            new SemanticObservation("activate", DateTimeOffset.UnixEpoch, "pointer-or-keyboard", Confidence: 1d),
+            new SemanticExpression("station.inspect", DateTimeOffset.UnixEpoch, "pointer-or-keyboard"),
+            new SemanticPayload("text/plain", FirstPersonPlayerSession.StationPayloadSchema, new byte[] { 0xC3, 0x28 }));
+        Require(keyboard.ApplyInteraction(malformedStationReference, stationWithinRange: true).Kind == FeedbackKind.Rejected,
+            "malformed UTF-8 station references fail closed instead of being replacement-decoded");
+
+        var inspect = Inspect("foundry-crane-01", Id(9));
         Require(keyboard.ApplyInteraction(inspect, stationWithinRange: true).Kind == FeedbackKind.Accepted,
             "inspection is a distinct host-gated semantic intent");
         Require(keyboard.Snapshot().LastInspectedStationId == "foundry-crane-01",
             "accepted inspection records the station identity");
-        Require(keyboard.ApplyInteraction(Inspect("far-station", Id(9)), stationWithinRange: false).Kind == FeedbackKind.Rejected,
+        Require(keyboard.ApplyInteraction(Inspect("far-station", Id(10)), stationWithinRange: false).Kind == FeedbackKind.Rejected,
             "the host rejects inspection outside its authoritative interaction range");
 
         keyboard.Pause();
