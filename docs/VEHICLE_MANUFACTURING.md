@@ -1,0 +1,29 @@
+# Factory-fed vehicle manufacturing
+
+## Domain boundary
+
+Vehicle architecture remains authored and validated by `VehicleArchitecture`. A factory recipe binds one chassis and its mounted modules to finite material inputs, a work requirement, battery capacity, and output role. The manufacturing system does not invent module compatibility or treat a design preview as a build.
+
+## Lifecycle
+
+1. Register a `VehicleManufacturingFactory` at an existing Simulation network node with its finite `Inventory`.
+2. Register a `VehicleManufacturingRecipe`. Registration validates the complete mounted architecture through `VehicleArchitecture.Assemble` and copies the recipe's module and material collections.
+3. Create an order with stable order, factory, vehicle, and recipe identities. The system checks the factory, recipe, output identity, and every material quantity before committing any stock. A shortage leaves the entire inventory unchanged.
+4. Advance deterministic work using a stable operation ID. Replaying the same operation and work quantity returns the original snapshot without advancing again; reusing that ID with different work is rejected.
+5. On the final work operation, the Simulation registers the exact vehicle identity at the factory node. Runtime mining and cargo tools are derived from the architecture's Drill and CargoManipulator transactors.
+
+The produced vehicle is deliberately **uncommissioned**. It enters the existing Simulation-backed proving and commissioning lifecycle; manufacturing is not an operational admission shortcut.
+
+## Current implementation limits
+
+- Factory stock is finite and committed when the order is created. This first slice does not yet model supplier purchase orders, inbound physical deliveries, staged reservations, or cancellation/refund policy.
+- Work is deterministic and resumable within the live in-memory Simulation instance. It is not yet persisted across process/browser restart.
+- The factory currently creates the vehicle at its own network node. A separate physical delivery order from factory to Garage/Yard is still required before a player-facing handoff.
+- Recipe material costs are explicit owner-authored inputs; there is no automatic conversion from module mass or market price to resource quantities.
+- The existing direct Garage architecture assembly route remains available and is not re-described as factory manufacturing.
+
+## Verification
+
+`VehicleManufacturingAssertions.Run` covers shortage atomicity, finite material commitment, deterministic work progression, idempotent work replay, conflicting replay rejection, exact output registration, typed transactor-derived tools, and the uncommissioned output boundary.
+
+This is a Simulation-domain increment, not a claim that the full factory-to-Garage-to-proving-to-mine-duty loop is already playable.
