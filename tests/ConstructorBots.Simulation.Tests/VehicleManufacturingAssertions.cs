@@ -74,6 +74,7 @@ public static class VehicleManufacturingAssertions
         Equal(VehicleManufacturingOrderState.Complete, completed.State, "final work completes the order");
         True(simulation.Vehicles.TryGetValue("factory-built-hauler", out var vehicle), "completed order registers exact vehicle identity");
         True(vehicle is not null && !vehicle.IsCommissioned, "manufactured vehicle remains uncommissioned");
+        Throws<InvalidOperationException>(() => simulation.Move("factory-built-hauler", Array.Empty<string>()));
         True(vehicle is not null && (vehicle.Tools & (VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection))
             == (VehicleTool.MiningDrill | VehicleTool.CargoHandling | VehicleTool.HandCollection),
             "drill, cargo, and hand-collection runtime tools derive from typed architecture transactors");
