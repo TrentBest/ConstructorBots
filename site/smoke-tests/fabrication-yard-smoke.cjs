@@ -20,6 +20,11 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const browserErrors = [];
+  const lifecycleErrors = [];
+  let intentionalShutdown = false;
+  page.on("crash", () => lifecycleErrors.push("page crashed"));
+  page.on("close", () => { if (!intentionalShutdown) lifecycleErrors.push("page closed before test cleanup"); });
+  browser.on("disconnected", () => { if (!intentionalShutdown) lifecycleErrors.push("browser disconnected before test cleanup"); });
   page.on("pageerror", error => browserErrors.push(error.message));
   page.on("requestfailed", request => browserErrors.push(request.url() + ": " + request.failure()?.errorText));
   page.on("console", message => {
@@ -411,12 +416,14 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.waitForTimeout(250);
     const navigationTouchYaw = Number(await page.locator(".telemetry dd").nth(1).innerText().replace("°", ""));
     assert(navigationTouchYaw > 0, "touch dragging on the look surface must produce an independent look delta");
+    assert.deepEqual(lifecycleErrors, [], "browser lifecycle failed during touch-look acceptance");
 
     assert.deepEqual(browserErrors, [], "main scenario report produced browser/runtime/network errors");
     console.log("PASS: Chromium authored/revised a corridor, completed the live simulation, verified mobile layout/reset, and rendered the source-derived junction interruption/recovery timeline.");
 
 
   } finally {
+    intentionalShutdown = true;
     await browser.close();
   }
 })().catch(error => {
