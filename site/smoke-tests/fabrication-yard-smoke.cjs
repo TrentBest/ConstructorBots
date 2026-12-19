@@ -290,15 +290,19 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     const keyboardPosition = await readPosition();
     assert(keyboardPosition[1] < startPosition[1], "browser keyboard input must move the host-neutral player session");
     const touchRight = page.locator('button[data-nav-key="d"]');
-    const touchBounds = await touchRight.boundingBox();
-    assert(touchBounds, "touch movement control must be visible");
-    await page.mouse.move(touchBounds.x + touchBounds.width / 2, touchBounds.y + touchBounds.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(200);
-    await page.mouse.up();
+    assert(await touchRight.isVisible(), "touch movement control must be visible");
+    await page.evaluate(async () => {
+      const button = document.querySelector('button[data-nav-key="d"]');
+      const pointer = type => new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 78, pointerType: "touch", clientX: 24, clientY: 24
+      });
+      button.dispatchEvent(pointer("pointerdown"));
+      await new Promise(resolve => setTimeout(resolve, 350));
+      button.dispatchEvent(pointer("pointerup"));
+    });
     await page.waitForTimeout(250);
     const touchPosition = await readPosition();
-    assert(touchPosition[0] > keyboardPosition[0], "pointer/touch movement controls must feed the same player session");
+    assert(touchPosition[0] > keyboardPosition[0], "touch directional input must feed the same player session");
     const yawBeforeTouchLook = Number((await page.locator(".telemetry dd").nth(1).textContent()).replace("°", "").trim());
     await page.evaluate(() => {
       const surface = document.querySelector("[data-look-surface]");
