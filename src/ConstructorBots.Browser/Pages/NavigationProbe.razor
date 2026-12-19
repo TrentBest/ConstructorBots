@@ -1,0 +1,144 @@
+@page "/navigation-probe"
+@implements IAsyncDisposable
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using TheSingularityWorkshop.FSM_API
+@using TheSingularityWorkshop.FSM_UserIO
+@inject IJSRuntime JS
+
+<PageTitle>Navigation Input Probe | ConstructorBots</PageTitle>
+
+<main class="navigation-probe">
+    <header>
+        <p class="eyebrow">CONSTRUCTORBOTS / HOST ADAPTER LAB</p>
+        <h1>First-person navigation probe</h1>
+        <p>This is a real browser-input adapter feeding the host-neutral player session. It is an integration probe, not a rendered 3D worksite.</p>
+        <p class="status">UNDER DEVELOPMENT — THIS IS WHAT WE HAVE SO FAR</p>
+    </header>
+    <section class="probe-layout" aria-label="Navigation input test">
+        <div class="look-surface" @ref="_lookSurface">
+            <div class="crosshair" aria-hidden="true">+</div>
+            <p><strong>Look surface</strong></p>
+            <p>Click to capture the pointer, then move the mouse to look. Press Escape to release.</p>
+            <p class="hint">Keyboard: WASD / arrows · Touch: directional controls below</p>
+        </div>
+        <aside class="telemetry">
+            <h2>Host-owned player pose</h2>
+            <dl>
+                <dt>Position X / Z</dt><dd>@_snapshot.X.ToString("F2") / @_snapshot.Z.ToString("F2")</dd>
+                <dt>Yaw</dt><dd>@_snapshot.YawDegrees.ToString("F1")°</dd>
+                <dt>Pitch</dt><dd>@_snapshot.PitchDegrees.ToString("F1")°</dd>
+                <dt>Movement axes</dt><dd>@_snapshot.ForwardAxis.ToString("F2") / @_snapshot.StrafeAxis.ToString("F2")</dd>
+                <dt>Session</dt><dd>@_snapshot.State</dd>
+            </dl>
+            <p class="boundary">Movement is planar and collision-free in this probe. Physics grounding, camera rendering, station inspection, and Simulation work are not connected here.</p>
+        </aside>
+    </section>
+    <section class="touch-controls" aria-label="Touch movement controls">
+        <span>TOUCH MOVEMENT</span>
+        <div class="control-row"><button type="button" data-nav-key="w">Forward</button></div>
+        <div class="control-row">
+            <button type="button" data-nav-key="a">Left</button>
+            <button type="button" data-nav-key="s">Back</button>
+            <button type="button" data-nav-key="d">Right</button>
+        </div>
+    </section>
+</main>
+
+<style>
+    .navigation-probe{max-width:1100px;margin:0 auto;padding:2rem;color:#e8edf2;font-family:system-ui,sans-serif}
+    .navigation-probe header{max-width:760px;margin-bottom:2rem}
+    .navigation-probe h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.05;margin:.3rem 0 1rem}
+    .eyebrow,.status,.touch-controls>span{font-size:.75rem;letter-spacing:.16em;font-weight:800;color:#8bd4c4}
+    .status{display:inline-block;padding:.7rem 1rem;border:1px solid #8bd4c4;border-radius:4px;color:#fff;letter-spacing:.08em}
+    .probe-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:1rem}
+    .look-surface,.telemetry,.touch-controls{background:#14212b;border:1px solid #344957;border-radius:12px;padding:1.25rem}
+    .look-surface{min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:crosshair;background:radial-gradient(ellipse at center,#294454,#101a22 72%)}
+    .crosshair{font-size:2rem;color:#8bd4c4}
+    .hint{color:#a8bac4;font-size:.9rem}
+    .telemetry h2{margin-top:0}
+    dl{display:grid;grid-template-columns:1fr auto;gap:.7rem;margin:1.5rem 0}
+    dt{color:#a8bac4}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
+    .boundary{font-size:.85rem;line-height:1.5;color:#f3c987;border-top:1px solid #344957;padding-top:1rem}
+    .touch-controls{margin-top:1rem;display:grid;gap:.7rem;justify-items:center}
+    .control-row{display:flex;gap:.7rem}
+    .touch-controls button{min-width:88px;min-height:48px;border:1px solid #5b7788;border-radius:8px;background:#203744;color:#fff;font-weight:700;touch-action:none}
+    .touch-controls button:active{background:#376052}
+    @media(max-width:760px){.probe-layout{grid-template-columns:1fr}.look-surface{min-height:220px}}
+</style>
+
+@code {
+    private readonly FirstPersonPlayerSession _session = new();
+    private PlayerNavigationSnapshot _snapshot = new(0, 0, 0, 0, 0, 0, false, "Active", null);
+    private ElementReference _lookSurface;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<NavigationProbe>? _self;
+    private int _frameCount;
+    private bool _disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/first-person-input.js");
+        _self = DotNetObjectReference.Create(this);
+        await _module.InvokeVoidAsync("start", _lookSurface, _self);
+    }
+
+    [JSInvokable]
+    public Task OnMove(double forward, double strafe, string source)
+    {
+        if (_disposed) return Task.CompletedTask;
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new MovementAxes(forward, strafe));
+        _session.ApplyInteraction(CreateInteraction(FirstPersonPlayerSession.MoveIntent, "move.axis",
+            FirstPersonPlayerSession.MovePayloadSchema, "application/json", payload, source, "browser.move"));
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public Task OnLook(double yawDegrees, double pitchDegrees, string source)
+    {
+        if (_disposed) return Task.CompletedTask;
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new LookDelta(yawDegrees, pitchDegrees));
+        _session.ApplyInteraction(CreateInteraction(FirstPersonPlayerSession.LookIntent, "look.delta",
+            FirstPersonPlayerSession.LookPayloadSchema, "application/json", payload, source, "browser.look"));
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public Task OnFrame(double elapsedSeconds)
+    {
+        if (_disposed) return Task.CompletedTask;
+        FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup);
+        _snapshot = _session.AdvanceFrame(Math.Clamp(elapsedSeconds, 0d, 0.25d));
+        return ++_frameCount % 12 == 0 ? InvokeAsync(StateHasChanged) : Task.CompletedTask;
+    }
+
+    private static SemanticInteraction CreateInteraction(string intent, string expression, string schema,
+        string mediaType, byte[] data, string source, string observation)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new SemanticInteraction(
+            new SemanticIntent(intent),
+            new InteractionContext(Guid.NewGuid(), ParticipantId: "constructorbots-browser-visitor"),
+            new SemanticObservation(observation, now, source, Confidence: 1d),
+            new SemanticExpression(expression, now, source),
+            new SemanticPayload(mediaType, schema, data));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try { await _module.InvokeVoidAsync("stop"); }
+            catch (JSDisconnectedException) { }
+            await _module.DisposeAsync();
+        }
+        _self?.Dispose();
+        _session.Dispose();
+    }
+
+    private sealed record MovementAxes(double Forward, double Strafe);
+    private sealed record LookDelta(double YawDegrees, double PitchDegrees);
+}
