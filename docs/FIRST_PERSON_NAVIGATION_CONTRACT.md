@@ -13,7 +13,7 @@
 
 ## Semantic input contract
 
-All payloads use `SemanticInteraction`, with a non-empty `InteractionContext.CorrelationId`. Observations and expressions preserve source evidence; they do not grant authority.
+All payloads use `SemanticInteraction`, with a non-empty `InteractionContext.CorrelationId`. The consumer rejects `Guid.Empty` correlation IDs before applying any intent. Observations and expressions preserve source evidence; they do not grant authority.
 
 | Intent | Payload media type | Schema | Data |
 |---|---|---|---|
@@ -23,7 +23,7 @@ All payloads use `SemanticInteraction`, with a non-empty `InteractionContext.Cor
 
 Movement axes are held state: send the current axis values on key/touch/controller changes and send zero axes on key-up, touch cancellation, pointer/focus loss, or source loss. Keyboard and touch must converge on the same semantic movement intent. Look is a separate delta intent and must not move the player. Inspection is also separate; the host must supply its own proximity/range decision. A successful inspection response only records the accepted station reference—it does not execute a construction operation.
 
-The consumer rejects unknown intents/schemas, invalid media types, payloads larger than the declared bounds, non-finite values, and out-of-range axes/deltas. Diagonal movement is normalized so it is not faster than axial movement. Yaw wraps through 360 degrees; pitch is clamped to [-80, 80] degrees.
+The consumer rejects unknown intents/schemas, invalid media types, payloads larger than the declared bounds, malformed UTF-8 station references, missing correlation IDs, non-finite values, and out-of-range axes/deltas. Station identifiers are decoded with strict UTF-8 validation rather than replacement-character decoding. Diagonal movement is normalized so it is not faster than axial movement. Yaw wraps through 360 degrees; pitch is clamped to [-80, 80] degrees.
 
 ## Host frame and FSM lifecycle
 
@@ -41,7 +41,7 @@ The host owns cadence. On each host frame it must:
 
 Do not call the FSM group update once per session; it updates all handles in the group. FSM_API runtime operations and synchronous handle destruction must remain serialized on the host thread. `FirstPersonPlayerSession.Dispose()` explicitly unregisters its handle; it does not transfer or dispose the caller-owned context through FSM_API.
 
-The current default movement speed is 5 world units/second. Frame deltas are accepted only when finite and between 0 and 0.25 seconds. The current pose is planar X/Z with yaw/pitch; the host has not yet connected a camera, vertical motion, collision, or grounding.
+Regression coverage also verifies that an empty correlation ID and malformed UTF-8 station reference are rejected before state changes. The current default movement speed is 5 world units/second. Frame deltas are accepted only when finite and between 0 and 0.25 seconds. The current pose is planar X/Z with yaw/pitch; the host has not yet connected a camera, vertical motion, collision, or grounding.
 
 ## Dependency mode
 
