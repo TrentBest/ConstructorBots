@@ -276,6 +276,37 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       "reset must discard the second project and its second mine lane");
     assert.deepEqual(browserErrors, [], "browser reported runtime or console errors");
 
+    await page.goto("http://127.0.0.1:4173/fabrication-yard/", { waitUntil: "networkidle" });
+    await page.locator('a[href="navigation-probe"]').click();
+    await page.locator("h1").waitFor({ state: "visible", timeout: 30000 });
+    assert((await page.locator("h1").innerText()).includes("First-person navigation probe"),
+      "the Yard must expose the browser navigation adapter probe");
+    const readPose = async index => Number((await page.locator(".telemetry dd").nth(index).textContent()).trim().split("/")[0]);
+    const startZ = await readPose(0);
+    await page.keyboard.down("w");
+    await page.waitForTimeout(250);
+    await page.keyboard.up("w");
+    await page.waitForTimeout(250);
+    const movedZ = await readPose(0);
+    assert(movedZ < startZ, "browser keyboard input must move the host-neutral player session");
+    const touchRight = page.locator('button[data-nav-key="d"]');
+    const touchBounds = await touchRight.boundingBox();
+    assert(touchBounds, "touch movement control must be visible");
+    await page.mouse.move(touchBounds.x + touchBounds.width / 2, touchBounds.y + touchBounds.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    const movedX = await readPose(0);
+    assert(movedX > 0, "pointer/touch movement controls must feed the same player session");
+    await page.keyboard.down("w");
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.waitForTimeout(250);
+    assert.equal((await page.locator(".telemetry dd").nth(2).textContent()).trim(), "0.00 / 0.00",
+      "browser focus loss must release held movement axes");
+    assert.deepEqual(browserErrors, [], "navigation probe produced browser/runtime/network errors");
+    console.log("PASS: Chromium exercised the host-neutral navigation session through browser keyboard, touch controls, and focus-loss release.");
+
     const reportResponse = await page.goto("http://127.0.0.1:4173/", {
       waitUntil: "domcontentloaded",
       timeout: 30000
