@@ -67,16 +67,15 @@ public sealed class ResourceDeliveryOrder
     public string? BlockReason { get; internal set; }
     internal ResourceDeliveryOrderStatus ResumeStatus { get; set; }
     internal bool DeliveryRouteComplete { get; set; }
-    internal Dictionary<ResourceDeliveryLeg, int> RouteActionIndices { get; } = new();
-    internal string? PendingIntersectionId { get; set; }
-    internal string? PendingReservationId { get; set; }
+    internal ResourceDeliveryRouteExecutionState RouteExecution { get; } = new();
     public string? ConstructionProjectId { get; internal set; }
     internal ResourceDeliveryTripPlan Plan { get; }
 
     public ResourceDeliveryOrderSnapshot Snapshot() => new(
         OrderId, Status, VehicleId, SourceId, DestinationFacilityId, Resource,
         PlannedQuantity, AcquiredQuantity, ReturnNodeId, DeliveryReceiptId,
-        LastOperationId, BlockReason, PendingIntersectionId, PendingReservationId, ConstructionProjectId);
+        LastOperationId, BlockReason, RouteExecution.PendingIntersectionId,
+        RouteExecution.PendingReservationId, ConstructionProjectId);
 }
 
 public sealed partial class Simulation
@@ -170,74 +169,88 @@ public sealed partial class Simulation
             ? order.Snapshot()
             : throw new InvalidOperationException($"Unknown delivery order {orderId}.");
 
-    /// <summary>Executes one route action, or advances one tick of its pending intersection passage.</summary>
-    private bool AdvanceResourceDeliveryRoute(ResourceDeliveryOrder order, ResourceDeliveryLeg leg)
+    /// <summary>
+    /// Executes one action from a planned route through the shared movement and
+    /// controlled-intersection authorities. The state object is deliberately independent
+    /// of ResourceDeliveryOrder so typed bulk shipments can reuse this exact executor.
+    /// </summary>
+    internal bool AdvancePlannedDeliveryRoute(
+        string orderId,
+        string vehicleId,
+        ResourceDeliveryTripPlan plan,
+        ResourceDeliveryLeg leg,
+        ResourceDeliveryRouteExecutionState execution)
     {
-        var actions = order.Plan.RouteActions.Where(action => action.Leg == leg).ToArray();
-        var index = order.RouteActionIndices.GetValueOrDefault(leg);
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(execution);
+        var actions = plan.RouteActions.Where(action => action.Leg == leg).ToArray();
+        var index = execution.RouteActionIndices.GetValueOrDefault(leg);
         if (index >= actions.Length) return true;
 
         var action = actions[index];
         if (action.Kind == ResourceDeliveryRouteActionKind.Move)
         {
-            Move(order.VehicleId, action.SegmentIds);
-            order.RouteActionIndices[leg] = index + 1;
+            Move(vehicleId, action.SegmentIds);
+            execution.RouteActionIndices[leg] = index + 1;
             return index + 1 >= actions.Length;
         }
 
         if (action.Kind != ResourceDeliveryRouteActionKind.IntersectionPassage
             || action.IntersectionId is null || action.SegmentIds.Count != 2)
-            throw new InvalidOperationException($"Order {order.OrderId} has an unsupported route action.");
+            throw new InvalidOperationException($"Order {orderId} has an unsupported route action.");
 
-        if (order.PendingReservationId is null)
+        if (execution.PendingReservationId is null)
         {
-            var reservation = RequestIntersectionPassage(action.IntersectionId, order.VehicleId,
+            var reservation = RequestIntersectionPassage(action.IntersectionId, vehicleId,
                 action.SegmentIds[0], action.SegmentIds[1]);
-            order.PendingIntersectionId = action.IntersectionId;
-            order.PendingReservationId = reservation.Id;
+            execution.PendingIntersectionId = action.IntersectionId;
+            execution.PendingReservationId = reservation.Id;
             return false;
         }
 
-        if (order.PendingIntersectionId != action.IntersectionId)
-            throw new InvalidOperationException($"Order {order.OrderId} has a pending reservation for a different intersection.");
+        if (execution.PendingIntersectionId != action.IntersectionId)
+            throw new InvalidOperationException($"Order {orderId} has a pending reservation for a different intersection.");
 
-        var pendingIntersectionId = order.PendingIntersectionId
-            ?? throw new InvalidOperationException($"Order {order.OrderId} has a reservation without an intersection ID.");
-        var pendingReservationId = order.PendingReservationId;
+        var pendingIntersectionId = execution.PendingIntersectionId
+            ?? throw new InvalidOperationException($"Order {orderId} has a reservation without an intersection ID.");
+        var pendingReservationId = execution.PendingReservationId;
         var intersection = Intersections[pendingIntersectionId];
         var current = intersection.Reservations.SingleOrDefault(item => item.Id == pendingReservationId)
-            ?? throw new InvalidOperationException($"Order {order.OrderId} lost reservation {pendingReservationId}.");
+            ?? throw new InvalidOperationException($"Order {orderId} lost reservation {pendingReservationId}.");
 
         if (current.Status == IntersectionReservationStatus.Cancelled)
         {
-            order.PendingIntersectionId = null;
-            order.PendingReservationId = null;
+            execution.PendingIntersectionId = null;
+            execution.PendingReservationId = null;
             return false;
         }
 
         if (current.Status == IntersectionReservationStatus.Cleared)
         {
-            order.PendingIntersectionId = null;
-            order.PendingReservationId = null;
-            order.RouteActionIndices[leg] = index + 1;
+            execution.PendingIntersectionId = null;
+            execution.PendingReservationId = null;
+            execution.RouteActionIndices[leg] = index + 1;
             return index + 1 >= actions.Length;
         }
 
         if (current.Status is not (IntersectionReservationStatus.Requested
             or IntersectionReservationStatus.Granted or IntersectionReservationStatus.Occupied))
-            throw new InvalidOperationException($"Order {order.OrderId} cannot continue reservation {current.Id} in state {current.Status}.");
+            throw new InvalidOperationException($"Order {orderId} cannot continue reservation {current.Id} in state {current.Status}.");
 
         AdvanceTrafficTick();
         var advanced = intersection.Reservations.Single(item => item.Id == current.Id);
         if (advanced.Status == IntersectionReservationStatus.Cleared)
         {
-            order.PendingIntersectionId = null;
-            order.PendingReservationId = null;
-            order.RouteActionIndices[leg] = index + 1;
+            execution.PendingIntersectionId = null;
+            execution.PendingReservationId = null;
+            execution.RouteActionIndices[leg] = index + 1;
             return index + 1 >= actions.Length;
         }
         return false;
     }
+
+    private bool AdvanceResourceDeliveryRoute(ResourceDeliveryOrder order, ResourceDeliveryLeg leg) =>
+        AdvancePlannedDeliveryRoute(order.OrderId, order.VehicleId, order.Plan, leg, order.RouteExecution);
 
     /// <summary>
     /// Performs one deterministic order step. Replaying an operation ID with identical
