@@ -80,8 +80,10 @@ public sealed class SitePreparationPlan
     {
         RequireStage(SitePreparationStage.EarthworksComplete);
         Validate(evidence);
-        if (evidence.SupportingEvidenceIds is not { Count: > 0 })
-            throw new ArgumentException("Formation acceptance requires at least one supporting inspection or test evidence ID.", nameof(evidence));
+        if (evidence.SupportingEvidenceIds is not { Count: > 0 }
+            || evidence.SupportingEvidenceIds.Any(string.IsNullOrWhiteSpace)
+            || evidence.SupportingEvidenceIds.Distinct(StringComparer.Ordinal).Count() != evidence.SupportingEvidenceIds.Count)
+            throw new ArgumentException("Formation acceptance requires distinct, non-empty supporting inspection or test evidence IDs.", nameof(evidence));
         Record(SitePreparationStage.FormationAccepted, evidence);
     }
 
