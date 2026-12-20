@@ -52,6 +52,10 @@ internal static class ConstructionArchetypeAssertions
         construction.CommissionUnit(receipt);
 
         var project = construction.CreateProjectFromDesign("refinery-project", "planned-refinery", "archetype-site");
+        Check(project.SitePreparation.ProjectId == project.Id
+            && project.SitePreparation.DesignPlanRevision == project.DesignPlanRevision
+            && project.SitePreparation.Stage == SitePreparationStage.Natural,
+            "each construction project owns site preparation bound to its immutable design revision");
         Check(project.RequiredUnits[ConstructionUnitKind.Crane] == 1
             && project.RequiredMaterials[ResourceKind.RawOre] == 1
             && project.WorkRequired == 2
