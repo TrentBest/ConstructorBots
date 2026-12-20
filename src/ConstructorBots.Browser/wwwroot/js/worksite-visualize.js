@@ -83,7 +83,7 @@ export function updateSubmission(submissionJson) {
     if (!active || active.disposed) return;
     active.source = JSON.parse(submissionJson);
     if (active.latestPose) {
-        const position = [active.latestPose.x, 2.2, active.latestPose.z];
+        const position = [active.latestPose.x, 1.65, active.latestPose.z];
         const submission = parseVisualizerBrowserSubmission({
             ...active.source,
             view: {
