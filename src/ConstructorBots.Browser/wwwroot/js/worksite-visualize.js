@@ -55,7 +55,8 @@ export async function start(canvas, submissionJson, dotnet) {
             view: {
                 ...state.source.view,
                 observerPosition: position,
-                viewMatrix: createViewMatrix(position, pose.yawDegrees, pose.pitchDegrees)
+                viewMatrix: createViewMatrix(position, pose.yawDegrees, pose.pitchDegrees),
+                projectionMatrix: createProjectionMatrix(canvas.width / canvas.height)
             }
         });
         const result = backend.render(submission);
@@ -88,7 +89,8 @@ export function updateSubmission(submissionJson) {
             view: {
                 ...active.source.view,
                 observerPosition: position,
-                viewMatrix: createViewMatrix(position, active.latestPose.yawDegrees, active.latestPose.pitchDegrees)
+                viewMatrix: createViewMatrix(position, active.latestPose.yawDegrees, active.latestPose.pitchDegrees),
+                projectionMatrix: createProjectionMatrix(active.canvas.width / active.canvas.height)
             }
         });
         const result = active.backend.render(submission);
@@ -144,4 +146,18 @@ function normalize(value) {
     const length = Math.hypot(value[0], value[1], value[2]);
     if (length < 1e-8) throw new Error("The observer view basis became degenerate.");
     return [value[0] / length, value[1] / length, value[2] / length];
+}
+
+function createProjectionMatrix(aspectRatio) {
+    const near = 0.1;
+    const far = 100;
+    const yScale = 1 / Math.tan(65 * Math.PI / 360);
+    const xScale = yScale / Math.max(0.1, aspectRatio);
+    const depth = far / (near - far);
+    return [
+        xScale, 0, 0, 0,
+        0, yScale, 0, 0,
+        0, 0, depth, -1,
+        0, 0, near * depth, 0
+    ];
 }
