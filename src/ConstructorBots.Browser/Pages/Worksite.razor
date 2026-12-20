@@ -87,8 +87,8 @@
             {
                 <p>Operate the crane and mine-road workcell. Materials and work gates remain enforced by ConstructionSystem and MineRoadSystem.</p>
                 <div class="worksite-action-grid">
-                    <button type="button" @onclick="DispatchBotWorkcellRawOre" disabled="@(!Current.CanDispatchBotWorkcellRawOre)" data-testid="worksite-dispatch-bot-rawore">DISPATCH BOT WORKCELL RAWORE</button>
-                    <button type="button" @onclick="AdvanceBotWorkcellRawOre" disabled="@(!Current.CanAdvanceBotWorkcellRawOreOrder)" data-testid="worksite-advance-bot-rawore">ADVANCE BOT RAWORE / @OrderStatus(Current.BotWorkcellRawOreOrder)</button>
+                    <button type="button" @onclick="DispatchBotWorkcellRawOre" disabled="@(!CanDispatchBotWorkcellRawOre)" data-testid="worksite-dispatch-bot-rawore">DISPATCH BOT WORKCELL RAWORE</button>
+                    <button type="button" @onclick="AdvanceBotWorkcellRawOre" disabled="@(!CanAdvanceBotWorkcellRawOreOrder)" data-testid="worksite-advance-bot-rawore">ADVANCE BOT RAWORE / @OrderStatus(Current.BotWorkcellRawOreOrder)</button>
                     <span data-testid="worksite-bot-rawore-order-status">@OrderStatus(Current.BotWorkcellRawOreOrder)</span>
                     <button type="button" @onclick="DispatchConstructionBot" disabled="@(!CanDispatchConstructionBot)" data-testid="worksite-dispatch-constructor-bot">DISPATCH CONSTRUCTOR BOT</button>
                     <button type="button" @onclick="AdvanceConstruction" disabled="@(!Current.CanAdvanceConstruction)" data-testid="worksite-advance-construction">ADVANCE CRANE WORK</button>
@@ -176,6 +176,16 @@
     private string ConstructionBotOutputStatus => Current.BotOutputFacilityKind is { } kind
         ? $"REALIZED / {kind}"
         : "NOT REALIZED";
+    private bool CanDispatchBotWorkcellRawOre =>
+        Current.CanDispatchBotWorkcellRawOre
+        && _inspectedStationId == "construction-site"
+        && IsWithinStationRange("construction-site");
+
+    private bool CanAdvanceBotWorkcellRawOreOrder =>
+        Current.CanAdvanceBotWorkcellRawOreOrder
+        && _inspectedStationId == "construction-site"
+        && IsWithinStationRange("construction-site");
+
     private bool CanDispatchConstructionBot =>
         FabricationYardSession.DeclaresInteractionCapability(
             FabricationYardSession.ConstructionBotDispatchCapability,
@@ -387,6 +397,12 @@
 
     private async Task DispatchBotWorkcellRawOre()
     {
+        if (!CanDispatchBotWorkcellRawOre)
+        {
+            _actionMessage = "INSPECT THE BOT WORKCELL FROM WITHIN REACH BEFORE DISPATCHING ITS RAWORE ORDER.";
+            return;
+        }
+
         Session.DispatchBotWorkcellRawOre();
         _actionMessage = "RawOre delivery to the ConstructorBot workcell dispatched through the Simulation.";
         await RefreshSceneAsync();
@@ -395,6 +411,12 @@
 
     private async Task AdvanceBotWorkcellRawOre()
     {
+        if (!CanAdvanceBotWorkcellRawOreOrder)
+        {
+            _actionMessage = "RETURN TO THE BOT WORKCELL BEFORE ADVANCING ITS RAWORE ORDER.";
+            return;
+        }
+
         Session.AdvanceBotWorkcellRawOreOrder(NextOperationId("bot-rawore"));
         _actionMessage = "ConstructorBot workcell RawOre order advanced through the Simulation.";
         await RefreshSceneAsync();
