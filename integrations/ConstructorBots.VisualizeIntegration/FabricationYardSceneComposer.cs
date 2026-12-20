@@ -82,9 +82,16 @@ public static class FabricationYardSceneComposer
         AddEntity(entities, 9, "resource.rawore-stock", CubeGeometryId, OreMaterialId,
             ScaleTranslate(0.8f, 0.3f, 0.7f, -2.45f, 0.15f, -2.8f), 36);
 
-        var vehicleEntityId = 20UL;
-        foreach (var vehicle in yard.Vehicles.OrderBy(item => item.Id, StringComparer.Ordinal))
+        foreach (var vehicle in yard.Vehicles)
         {
+            var vehicleEntityId = vehicle.Id switch
+            {
+                "yard-bridgekit-hauler" => 20UL,
+                "yard-rawore-hauler" => 21UL,
+                "yard-service-hauler" => 22UL,
+                "yard-service-hauler-2" => 23UL,
+                _ => throw new InvalidOperationException($"No stable Renderer entity identity is assigned to Yard vehicle '{vehicle.Id}'.")
+            };
             var x = vehicle.NodeId switch
             {
                 "yard" => -0.7f,
@@ -99,8 +106,9 @@ public static class FabricationYardSceneComposer
                 "construction-site" => 1.4f,
                 _ => 2.4f
             };
-            AddEntity(entities, vehicleEntityId++, "vehicle." + vehicle.Id, CubeGeometryId, HaulerMaterialId,
-                ScaleTranslate(0.95f, 0.48f, 0.58f, x, 0.34f, z), 36);
+            var offset = (float)(vehicleEntityId - 20UL) * 0.52f;
+            AddEntity(entities, vehicleEntityId, "vehicle." + vehicle.Id, CubeGeometryId, HaulerMaterialId,
+                ScaleTranslate(0.95f, 0.48f, 0.58f, x + offset, 0.34f, z), 36);
         }
 
         if (yard.SecondLaneProjectCreated)
