@@ -5,19 +5,42 @@ namespace ConstructorBots.Simulation;
 /// provenance and a measured volume; it is never represented as ResourceKind inventory.
 /// Creation is only a shipment declaration backed by a completed stockpile withdrawal and
 /// exact-architecture bulk-volume commissioning. It does not claim that loading or transit
-/// has occurred.
+/// has occurred. The constructor is private so callers cannot bypass those checks.
 /// </summary>
-public sealed record EarthworkBulkCargoManifest(
-    string ManifestId,
-    string StockpileId,
-    string WithdrawalOperationId,
-    EarthworkMaterialIdentity Material,
-    double MeasuredVolumeCubicMetres,
-    string SourceTerrainRevision,
-    string EvidenceId,
-    string VehicleId,
-    string VehicleArchitectureFingerprint)
+public sealed class EarthworkBulkCargoManifest
 {
+    private EarthworkBulkCargoManifest(
+        string manifestId,
+        string stockpileId,
+        string withdrawalOperationId,
+        EarthworkMaterialIdentity material,
+        double measuredVolumeCubicMetres,
+        string sourceTerrainRevision,
+        string evidenceId,
+        string vehicleId,
+        string vehicleArchitectureFingerprint)
+    {
+        ManifestId = manifestId;
+        StockpileId = stockpileId;
+        WithdrawalOperationId = withdrawalOperationId;
+        Material = material;
+        MeasuredVolumeCubicMetres = measuredVolumeCubicMetres;
+        SourceTerrainRevision = sourceTerrainRevision;
+        EvidenceId = evidenceId;
+        VehicleId = vehicleId;
+        VehicleArchitectureFingerprint = vehicleArchitectureFingerprint;
+    }
+
+    public string ManifestId { get; }
+    public string StockpileId { get; }
+    public string WithdrawalOperationId { get; }
+    public EarthworkMaterialIdentity Material { get; }
+    public double MeasuredVolumeCubicMetres { get; }
+    public string SourceTerrainRevision { get; }
+    public string EvidenceId { get; }
+    public string VehicleId { get; }
+    public string VehicleArchitectureFingerprint { get; }
+
     public static EarthworkBulkCargoManifest Create(
         string manifestId,
         string vehicleId,
