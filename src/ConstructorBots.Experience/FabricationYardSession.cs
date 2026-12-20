@@ -692,6 +692,7 @@ public sealed class FabricationYardSession : IDisposable
             secondRawOreOrder,
             _secondServiceHaulerAssigned,
             lane.ActiveTrip is not null || secondLane?.ActiveTrip is not null,
+            _lastDualLaneDeliveries.Sum(item => item.Delivered),
             _lastDualLaneDeliveries)
         {
             ConstructionBotWork = botWork,
