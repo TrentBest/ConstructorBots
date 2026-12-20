@@ -56,6 +56,9 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       "the playable handoff must clearly identify the current experience as under development");
     assert(developmentNotice.includes("bounded, local, in-memory simulation"),
       "the playable handoff must disclose the current local/volatile experience boundary");
+    const botFleetState = await readText(page, '[data-testid="constructor-bot-fleet-state"]');
+    assert(botFleetState.includes("FSM Staged"),
+      "the yard fleet must identify its commissioned constructor bot and staged FSM_API work state");
     await page.screenshot({ path: "_site/fabrication-yard/smoke-start.png", fullPage: true });
 
     await page.locator('[data-testid="corridor-via-x"]').fill("1");
