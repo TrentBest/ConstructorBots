@@ -5,8 +5,9 @@ const keyMap = new Map([
     ["a", "a"], ["arrowleft", "a"], ["d", "d"], ["arrowright", "d"]
 ]);
 
-export function start(surface, dotnet) {
-    if (!surface || typeof dotnet?.invokeMethodAsync !== "function")
+export function start(surface, dotnet, frameObserver = null) {
+    if (!surface || typeof dotnet?.invokeMethodAsync !== "function"
+        || (frameObserver !== null && typeof frameObserver !== "function"))
         throw new TypeError("A look surface and .NET callback reference are required.");
 
     stop();
@@ -149,6 +150,11 @@ export function start(surface, dotnet) {
         if (!frameCallbackPending) {
             frameCallbackPending = true;
             void dotnet.invokeMethodAsync("OnFrame", elapsed)
+                .then(snapshot => {
+                    if (active === state && typeof frameObserver === "function")
+                        return frameObserver(snapshot);
+                    return undefined;
+                })
                 .catch(error => {
                     console.error("ConstructorBots OnFrame callback failed; stopping input adapter.", error);
                     if (active === state) stop();
