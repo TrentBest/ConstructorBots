@@ -270,22 +270,22 @@ public sealed class FirstPersonPlayerSession : IDisposable
             world.Obstacles,
             maximumSupportSeparationMetres: 0d);
 
-        var worldRevisionAccepted = resolution.IsMovementSupported
-            && resolution.HasGeometricSupportSurface;
-        if (worldRevisionAccepted)
+        const bool worldRevisionAccepted = true;
+        if (resolution.IsMovementSupported && resolution.HasGeometricSupportSurface)
         {
             _context.X = (resolution.ProposedBounds.Min.X + resolution.ProposedBounds.Max.X) / 2d;
             _context.Z = (resolution.ProposedBounds.Min.Z + resolution.ProposedBounds.Max.Z) / 2d;
-            _context.IsMoving = resolution.Movement.AchievedDisplacement.LengthSquared > 1e-12d;
-            _lastPhysicsWorldSnapshotId = world.WorldSnapshotId;
-            _lastPhysicsCoordinateFrameId = world.CoordinateFrameId;
-            _lastPhysicsWorldRevision = world.WorldRevision;
+            var achieved = resolution.Movement.AchievedDisplacement;
+            _context.IsMoving = Math.Abs(achieved.X) > 1e-9d || Math.Abs(achieved.Z) > 1e-9d;
         }
         else
         {
             _context.IsMoving = false;
         }
 
+        _lastPhysicsWorldSnapshotId = world.WorldSnapshotId;
+        _lastPhysicsCoordinateFrameId = world.CoordinateFrameId;
+        _lastPhysicsWorldRevision = world.WorldRevision;
         _lastPhysicsLogicalTick = world.LogicalTick;
         LastPhysicsObservation = CreatePhysicsObservation(
             world,
