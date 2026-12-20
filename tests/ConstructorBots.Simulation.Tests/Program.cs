@@ -182,6 +182,7 @@ ResourceDeliveryPlanningAssertions.Run();
 ConstructionArchetypeAssertions.Run();
 SitePreparationAssertions.Run();
 TerrainEarthworkEvidenceAssertions.Run();
+EarthworkMaterialDispositionAssertions.Run();
 InventoryStateAssertions.Run();
 FacilityStateAssertions.Run();
 VehicleStateAssertions.Run();
