@@ -316,7 +316,7 @@ internal static class FabricationYardSessionAssertions
 
         Projection = new
         {
-            fixture = "fabrication-yard-session-construction-bot-and-second-lane-expansion",
+            fixture = "fabrication-yard-session-second-lane-expansion",
             constructorBot = new
             {
                 vehicleId = FabricationYardSession.ConstructionBotVehicleId,
