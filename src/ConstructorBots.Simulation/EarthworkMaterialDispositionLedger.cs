@@ -194,6 +194,17 @@ public sealed class EarthworkMaterialDispositionLedger
         return receipt;
     }
 
+    internal bool OwnsStockpileWithdrawal(EarthworkStockpileTransfer transfer)
+    {
+        ArgumentNullException.ThrowIfNull(transfer);
+        return _stockpileOperations.TryGetValue(transfer.OperationId, out var stored)
+            && StringComparer.Ordinal.Equals(stored.Receipt.StockpileId, transfer.StockpileId)
+            && stored.Receipt.Material == transfer.Material
+            && StringComparer.Ordinal.Equals(stored.Receipt.DestinationId, transfer.DestinationId)
+            && stored.Receipt.Quantity.Equals(transfer.Quantity)
+            && StringComparer.Ordinal.Equals(stored.Receipt.Unit, transfer.Unit);
+    }
+
     public IReadOnlyList<EarthworkStockpileBalance> GetStockpileBalances() =>
         _stockpiles.OrderBy(item => item.Key.StockpileId, StringComparer.Ordinal)
             .ThenBy(item => item.Key.Material.MaterialId)
