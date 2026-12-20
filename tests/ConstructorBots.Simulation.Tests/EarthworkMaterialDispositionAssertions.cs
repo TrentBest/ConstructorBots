@@ -25,6 +25,16 @@ internal static class EarthworkMaterialDispositionAssertions
             "identical allocation retry is idempotent and does not double-allocate");
         ledger.Allocate("allocate-export", material,
             EarthworkMaterialDisposition.Exported, "export.destination", 0.4d, "m^3");
+        var stockpileBalance = ledger.GetStockpileBalances().Single();
+        Check(Math.Abs(stockpileBalance.Available - 0.6d) < 1e-12, "stockpile balance reflects allocated material");
+        var withdrawal = ledger.WithdrawStockpile("withdraw-01", "stockpile.north", material, "formation.pad", 0.5d, "m^3");
+        var withdrawalReplay = ledger.WithdrawStockpile("withdraw-01", "stockpile.north", material, "formation.pad", 0.5d, "m^3");
+        Check(!withdrawal.IsReplay && withdrawalReplay.IsReplay, "stockpile withdrawals are idempotent");
+        var placement = ledger.PlaceWithdrawnMaterial("place-01", "withdraw-01", "building.alpha", "formation.pad", "terrain-r3", 0.3d, "m^3");
+        var placementReplay = ledger.PlaceWithdrawnMaterial("place-01", "withdraw-01", "building.alpha", "formation.pad", "terrain-r3", 0.3d, "m^3");
+        Check(!placement.IsReplay && placementReplay.IsReplay && ledger.Placements.Count == 1, "placement receipts are replay-safe");
+        Throws<InvalidOperationException>(() => ledger.PlaceWithdrawnMaterial("place-overdraw", "withdraw-01", "building.alpha", "formation.pad", "terrain-r4", 0.3d, "m^3"), "placement cannot exceed a withdrawal's unplaced balance");
+        Throws<InvalidOperationException>(() => ledger.WithdrawStockpile("withdraw-overdraw", "stockpile.north", material, "formation.pad", 0.2d, "m^3"), "stockpile cannot issue more than its available balance");
         var balance = ledger.GetBalances().Single();
         Check(Math.Abs(balance.MeasuredRemoved - 1d) < 1e-12
             && Math.Abs(balance.Allocated - 1d) < 1e-12
