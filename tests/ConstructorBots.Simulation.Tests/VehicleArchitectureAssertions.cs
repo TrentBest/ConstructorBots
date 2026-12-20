@@ -691,16 +691,19 @@ internal static class VehicleArchitectureAssertions
             VehicleDomain.Ground, 2, build.Propulsion, 5);
         var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id,
             build, course, ["architecture-live-pass-leg-1", "architecture-live-pass-leg-2"]);
-        Check(traversal.AdvanceNextCheckpoint(),
-            "architecture proving accepts an in-envelope initial live load");
+        Check(traversal.AdvanceNextCheckpoint(2.5),
+            "architecture proving accepts an in-envelope initial live load and records 2.5 m³");
         vehicle.Cargo.Add(ResourceKind.RawOre, 2);
-        Check(traversal.AdvanceNextCheckpoint()
+        Check(traversal.AdvanceNextCheckpoint(4.0)
             && traversal.Status == VehicleTestDriveSessionStatus.Completed,
-            "architecture proving accepts a changed live load that remains inside the course envelope");
+            "architecture proving accepts a changed live load and records 4.0 m³ within the course envelope");
         var receipt = traversal.IssueReceipt();
         Check(receipt.MaximumObservedLoad == 4
+            && receipt.MaximumObservedBulkVolumeCubicMetres == 4.0
+            && receipt.BulkVolumeObservationCount == 2
+            && receipt.BulkVolumeCapacityProven
             && receipt.BuildFingerprint == VehicleArchitectureFingerprint.Compute(build),
-            "architecture receipt captures maximum live load and exact architecture fingerprint");
+            "architecture receipt captures maximum live load, measured bulk volume, complete checkpoint coverage, and exact build fingerprint");
         vehicle.Cargo.Add(ResourceKind.RawOre, 2);
         var eventsBeforeLiveLoadRejection = simulation.Events.Count;
         Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt),
