@@ -22,7 +22,8 @@ internal static class VehicleArchitectureAssertions
             new VehicleMountedModule("drive", new VehicleModuleDefinition("two-leg-walker", VehicleModuleKind.WalkingLegSet, VehicleMountKind.Locomotion, 60)),
             new VehicleMountedModule("power", new VehicleModuleDefinition("compact-reactor", VehicleModuleKind.Engine, VehicleMountKind.Powertrain, 45, propulsionContribution: 50)),
             new VehicleMountedModule("tool", new VehicleModuleDefinition("rotary-drill", VehicleModuleKind.Drill, VehicleMountKind.Transactor, 70, transactor: VehicleTransactorKind.Drill)),
-            new VehicleMountedModule("storage", new VehicleModuleDefinition("ore-bin", VehicleModuleKind.StorageBay, VehicleMountKind.Storage, 25, payloadContribution: 120)),
+            new VehicleMountedModule("storage", new VehicleModuleDefinition("ore-bin", VehicleModuleKind.StorageBay, VehicleMountKind.Storage, 25,
+                payloadContribution: 120, bulkVolumeContributionCubicMetres: 4.5)),
             new VehicleMountedModule("control", new VehicleModuleDefinition("pilot-core", VehicleModuleKind.Controller, VehicleMountKind.Control, 10))
         ]);
         Check(build.Locomotion.Mode == LocomotionMode.Bipedal
@@ -30,8 +31,15 @@ internal static class VehicleArchitectureAssertions
             && (build.Locomotion.Environments & TravelEnvironment.Road) != 0,
             "a chassis owns its bipedal locomotion and can declare road-compatible travel");
         Check(build.DryMass == 310 && build.PayloadCapacity == 200 && build.Propulsion == 50
+            && build.BulkVolumeCapacityCubicMetres == 4.5
             && build.Transactors.SequenceEqual([VehicleTransactorKind.Drill]),
-            "mounting a drill, storage, power, control, and locomotion computes a deterministic build resultant");
+            "mounting a drill, storage, power, control, and locomotion computes independent mass, payload, and cubic-metre envelopes");
+        Check(VehicleArchitectureFingerprint.Compute(build)
+                != VehicleArchitectureFingerprint.Compute(build with { BulkVolumeCapacityCubicMetres = 5.0 }),
+            "changing the manufactured bulk-volume envelope changes the commissioning build fingerprint");
+        ThrowsArgument(() => new VehicleModuleDefinition("invalid-volume-bin", VehicleModuleKind.StorageBay,
+            VehicleMountKind.Storage, 10, bulkVolumeContributionCubicMetres: double.NaN),
+            "a manufactured storage module rejects non-finite bulk-volume capacity");
 
         var invalidArchitectureCourseGround = new Simulation();
         invalidArchitectureCourseGround.Tracks.AddNode(new TrackNode("architecture-course-start", 0, 0));
