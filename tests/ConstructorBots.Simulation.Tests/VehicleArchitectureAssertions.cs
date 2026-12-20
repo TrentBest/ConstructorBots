@@ -715,6 +715,8 @@ internal static class VehicleArchitectureAssertions
             "rejected architecture live-load commissioning leaves receipt state, vehicle state, and events unchanged");
         vehicle.Cargo.Remove(ResourceKind.RawOre, 2);
         simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, receipt);
+        Check(simulation.IsArchitectureBulkVolumeCapacityProven(vehicle.Id, build),
+            "only a commissioned architecture receipt with complete positive bulk-volume observations enables bulk-material capability");
         simulation.Move(vehicle.Id, ["architecture-live-pass-leg-2"]);
         Check(vehicle.NodeId == "architecture-live-pass-middle"
             && simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
