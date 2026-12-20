@@ -21,7 +21,6 @@ internal static class FabricationYardSessionAssertions
     }
 
     private static SemanticInteraction CreateDispatchInteraction(
-        Guid? correlationId = null,
         string intent = FabricationYardSession.ConstructionBotDispatchIntent,
         string schema = FabricationYardSession.ConstructionBotDispatchPayloadSchema,
         string workcellId = FabricationYardSession.BotWorkcellFacilityId,
@@ -32,7 +31,7 @@ internal static class FabricationYardSessionAssertions
         var request = new ConstructionBotDispatchRequest(workcellId, vehicleId, projectId);
         return new SemanticInteraction(
             new SemanticIntent(intent),
-            new InteractionContext(correlationId ?? Guid.NewGuid(), ParticipantId: "simulation-assertion"),
+            new InteractionContext(Guid.NewGuid(), ParticipantId: "simulation-assertion"),
             new SemanticObservation("worksite.bot-workcell", now, "simulation.assertion", Confidence: 1d),
             new SemanticExpression("machine.dispatch", now, "simulation.assertion"),
             new SemanticPayload("application/json", schema, JsonSerializer.SerializeToUtf8Bytes(request)));
@@ -62,6 +61,10 @@ internal static class FabricationYardSessionAssertions
             && initial.Vehicles.Any(vehicle => vehicle.Id == FabricationYardSession.ConstructionBotVehicleId),
             "the Yard must expose a commissioned, staged Simulation ConstructionBot and a separately stocked workcell");
 
+        Throws<ArgumentException>(
+            () => _ = new InteractionContext(Guid.Empty, ParticipantId: "simulation-assertion"),
+            "FSM_UserIO rejects an empty correlation ID before a semantic interaction can be constructed");
+
         var deniedOutOfRange = session.ApplyInteraction(
             CreateDispatchInteraction(),
             stationAuthorizedByHost: false);
@@ -79,13 +82,9 @@ internal static class FabricationYardSessionAssertions
         var deniedTarget = session.ApplyInteraction(
             CreateDispatchInteraction(workcellId: "yard-other-workcell"),
             stationAuthorizedByHost: true);
-        var deniedCorrelation = session.ApplyInteraction(
-            CreateDispatchInteraction(correlationId: Guid.Empty),
-            stationAuthorizedByHost: true);
         Check(!deniedIntent.Accepted
             && !deniedSchema.Accepted
             && !deniedTarget.Accepted
-            && !deniedCorrelation.Accepted
             && session.Snapshot().ConstructionBotWork?.AgentState == "Staged",
             "the domain validates semantic intent, schema, target identity, and correlation before dispatch");
 
