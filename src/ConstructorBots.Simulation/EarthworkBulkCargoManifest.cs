@@ -82,6 +82,6 @@ public sealed class EarthworkBulkCargoManifest
             sourceLedger.TerrainRevision,
             sourceLedger.EvidenceId,
             vehicleId,
-            VehicleArchitectureFingerprint.Compute(vehicleBuild));
+            global::ConstructorBots.Simulation.VehicleArchitectureFingerprint.Compute(vehicleBuild));
     }
 }
