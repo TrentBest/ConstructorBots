@@ -49,7 +49,12 @@ async function advanceOrder(page, selector, statusSelector, label) {
     assert(Number(await canvas.getAttribute("data-draw-calls")) >= 10,
       "Visualize must submit the authored worksite geometry through WebGPU");
     assert.equal(await canvas.getAttribute("data-source-revision"), "1");
-    assert((await text(page, '[data-testid="worksite-boundary"]')).includes("not Physics terrain"));
+    assert((await text(page, '[data-testid="worksite-boundary"]')).includes("not surveyed Physics terrain"));
+    await page.waitForFunction(
+      () => document.querySelector("[data-testid='worksite-physics-status']")?.textContent?.includes("SUPPORT Supported"),
+      null,
+      { timeout: 15000 }
+    );
 
     const initialZ = Number(await canvas.getAttribute("data-observer-z"));
     await page.keyboard.down("w");
@@ -73,6 +78,22 @@ async function advanceOrder(page, selector, statusSelector, label) {
     await page.waitForTimeout(1900);
     await page.keyboard.up("d");
     await page.waitForTimeout(250);
+    const wallContactX = Number(await canvas.getAttribute("data-observer-x"));
+    assert(wallContactX > 6.3 && wallContactX < 6.8,
+      "Physics swept-AABB response must stop the visitor at the fabrication-site wall");
+    assert((await text(page, '[data-testid="worksite-physics-status"]')).includes("MOVE StoppedAtImpact"),
+      "the host must preserve Physics-owned first-contact evidence");
+
+    await page.keyboard.down("s");
+    await page.waitForTimeout(350);
+    await page.keyboard.up("s");
+    await page.waitForTimeout(150);
+    await page.keyboard.down("d");
+    await page.waitForTimeout(1100);
+    await page.keyboard.up("d");
+    await page.waitForTimeout(250);
+    assert(Number(await canvas.getAttribute("data-observer-x")) > 10.5,
+      "the visitor must navigate around the static obstacle rather than pass through it");
     const yawBeforeLook = Number(await canvas.getAttribute("data-yaw"));
     await page.evaluate(() => {
       const surface = document.querySelector("[data-look-surface]");
