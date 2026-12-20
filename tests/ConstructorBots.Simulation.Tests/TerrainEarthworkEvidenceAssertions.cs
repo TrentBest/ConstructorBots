@@ -71,7 +71,8 @@ internal static class TerrainEarthworkEvidenceAssertions
     private static GeologicalVoxelVolumeRevision3d CreateRevision(
         string revisionId,
         IReadOnlyList<(GridCoordinate3i Voxel, int MaterialId, string LayerId, string EventId)> samples,
-        GeologicalVoxelCoverage3d? coverage = null)
+        GeologicalVoxelCoverage3d? coverage = null,
+        bool includeCoverage = true)
     {
         var volume = new SparseMaterialVoxelVolume3d(new Vector3d(0d, 0d, 0d), 0.5d);
         foreach (var sample in samples) volume.SetMaterial(sample.Voxel, sample.MaterialId);
@@ -89,9 +90,11 @@ internal static class TerrainEarthworkEvidenceAssertions
         return new GeologicalVoxelVolumeRevision3d(
             envelope,
             provenance,
-            coverage ?? new GeologicalVoxelCoverage3d(
-                new GridCoordinate3i(-1, -1, -1),
-                new GridCoordinate3i(5, 1, 1)));
+            includeCoverage
+                ? coverage ?? new GeologicalVoxelCoverage3d(
+                    new GridCoordinate3i(-1, -1, -1),
+                    new GridCoordinate3i(5, 1, 1))
+                : null);
     }
 
     private static void Check(bool condition, string message)
