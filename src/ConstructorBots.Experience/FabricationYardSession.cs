@@ -78,6 +78,7 @@ public sealed record FabricationYardSnapshot(
 {
     public ConstructionBotWorkSnapshot? ConstructionBotWork { get; init; }
     public int BotWorkcellRawOre { get; init; }
+    public ResourceDeliveryOrderSnapshot? BotWorkcellRawOreOrder { get; init; }
     public string? BotOutputFacilityKind { get; init; }
 
     public bool CanAdvanceBridgeKitOrder =>
@@ -85,6 +86,14 @@ public sealed record FabricationYardSnapshot(
 
     public bool CanAdvanceRawOreOrder =>
         RawOreOrder is not null && RawOreOrder.Status != ResourceDeliveryOrderStatus.Completed;
+
+    public bool CanDispatchBotWorkcellRawOre =>
+        BotWorkcellRawOre == 0 && BotWorkcellRawOreOrder is null
+        && ConstructionBotWork?.AgentState == "Staged";
+
+    public bool CanAdvanceBotWorkcellRawOreOrder =>
+        BotWorkcellRawOreOrder is not null
+        && BotWorkcellRawOreOrder.Status != ResourceDeliveryOrderStatus.Completed;
 
     public bool CanAdvanceConstruction =>
         ProjectState != ConstructionProjectState.WorkComplete.ToString();
@@ -149,6 +158,7 @@ public sealed class FabricationYardSession : IDisposable
             string.Equals(capability.Name, name, StringComparison.Ordinal)
             && capability.Mode == mode);
     public const string BotWorkcellFacilityId = "yard-bot-workcell";
+    public const string BotWorkcellRawOreOrderId = "yard-bot-workcell-rawore-order";
     public const string BotOutputFacilityId = "yard-construction-bot-work-output";
     public const string BridgeKitOrderId = "yard-bridge-kit-order";
     public const string RawOreOrderId = "yard-raw-ore-order";
@@ -233,7 +243,6 @@ public sealed class FabricationYardSession : IDisposable
         var factoryStock = new Inventory();
         factoryStock.Add(ResourceKind.BridgeKit, 2);
         var botWorkcellStock = new Inventory();
-        botWorkcellStock.Add(ResourceKind.RawOre, 1);
         _simulation.AddFacility(site);
         _simulation.AddFacility(warehouse);
         _simulation.AddFacility(new Facility("yard-factory-stock", "construction-site", FacilityKind.Warehouse, factoryStock));
@@ -421,6 +430,23 @@ public sealed class FabricationYardSession : IDisposable
     {
         RequireOperationId(operationId);
         return _simulation.AdvanceResourceDeliveryOrder(RawOreOrderId, operationId);
+    }
+
+    public ResourceDeliveryOrderSnapshot DispatchBotWorkcellRawOre()
+    {
+        if (TryGetOrder(BotWorkcellRawOreOrderId) is not null)
+            throw new InvalidOperationException("The ConstructorBot workcell RawOre order has already been dispatched in this session.");
+        if (HasConstructionBotWorkAgent)
+            throw new InvalidOperationException("The ConstructorBot work agent has already been dispatched.");
+        return _simulation.CreateScenarioConstructionDeliveryOrder(
+            BotWorkcellRawOreOrderId, _rawOreHauler.Id, _rawOreSource.Profile.SourceId,
+            _construction, ConstructionBotProjectId, quantity: 1);
+    }
+
+    public ResourceDeliveryOrderSnapshot AdvanceBotWorkcellRawOreOrder(string operationId)
+    {
+        RequireOperationId(operationId);
+        return _simulation.AdvanceResourceDeliveryOrder(BotWorkcellRawOreOrderId, operationId);
     }
 
     /// <summary>
@@ -647,6 +673,9 @@ public sealed class FabricationYardSession : IDisposable
         if (project.State == ConstructionProjectState.WorkComplete)
             return new(false, "ConstructorBot dispatch rejected: the work project is already complete.", Snapshot().ConstructionBotWork);
 
+        if (_simulation.Facilities[BotWorkcellFacilityId].Stock[ResourceKind.RawOre] < 1)
+            return new(false, "ConstructorBot dispatch rejected: the workcell RawOre delivery is incomplete.", Snapshot().ConstructionBotWork);
+
         var botWork = StartConstructionBotWorkAgent();
         return new(true, "CONSTRUCTOR BOT / semantic machine-dispatch accepted by the Simulation session.", botWork);
     }
@@ -723,6 +752,7 @@ public sealed class FabricationYardSession : IDisposable
         var secondProject = _construction.Projects.TryGetValue(SecondLaneProjectId, out var project2) ? project2 : null;
         var secondBridgeKitOrder = TryGetOrder(SecondLaneBridgeKitOrderId);
         var secondRawOreOrder = TryGetOrder(SecondLaneRawOreOrderId);
+        var botWorkcellRawOreOrder = TryGetOrder(BotWorkcellRawOreOrderId);
         var vehicles = new List<FabricationYardVehicleSnapshot>(
             new[] { _bridgeKitHauler, _rawOreHauler, _serviceHauler, _secondServiceHauler }
                 .Select(vehicle => new FabricationYardVehicleSnapshot(
@@ -779,6 +809,7 @@ public sealed class FabricationYardSession : IDisposable
         {
             ConstructionBotWork = botWork,
             BotWorkcellRawOre = _simulation.Facilities[BotWorkcellFacilityId].Stock[ResourceKind.RawOre],
+            BotWorkcellRawOreOrder = botWorkcellRawOreOrder,
             BotOutputFacilityKind = botOutputKind
         };
     }

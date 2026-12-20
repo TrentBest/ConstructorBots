@@ -56,10 +56,11 @@ internal static class FabricationYardSessionAssertions
                 WorkCompleted: 0,
                 WorkRequired: 3
             }
-            && initial.BotWorkcellRawOre == 1
+            && initial.BotWorkcellRawOre == 0
+            && initial.BotWorkcellRawOreOrder is null
             && initial.BotOutputFacilityKind is null
             && initial.Vehicles.Any(vehicle => vehicle.Id == FabricationYardSession.ConstructionBotVehicleId),
-            "the Yard must expose a commissioned, staged Simulation ConstructionBot and a separately stocked workcell");
+            "the Yard must expose a commissioned, staged Simulation ConstructionBot and an initially empty, separately supplied workcell");
 
         Check(FabricationYardSession.DeclaredInteractionCapabilities.Contains(
                 new InteractionCapability(FabricationYardSession.ConstructionBotDispatchCapability, InteractionMode.Act))
@@ -76,7 +77,7 @@ internal static class FabricationYardSessionAssertions
             stationAuthorizedByHost: false);
         Check(!deniedOutOfRange.Accepted
             && deniedOutOfRange.ConstructionBotWork?.AgentState == "Staged"
-            && session.Snapshot().BotWorkcellRawOre == 1,
+            && session.Snapshot().BotWorkcellRawOre == 0,
             "the domain rejects a machine-dispatch semantic request when the host has not authorized the workcell interaction");
 
         var deniedIntent = session.ApplyInteraction(
@@ -93,6 +94,24 @@ internal static class FabricationYardSessionAssertions
             && !deniedTarget.Accepted
             && session.Snapshot().ConstructionBotWork?.AgentState == "Staged",
             "the domain validates semantic intent, schema, target identity, and correlation before dispatch");
+
+        var missingMaterialDispatch = session.ApplyInteraction(
+            CreateDispatchInteraction(),
+            stationAuthorizedByHost: true);
+        Check(!missingMaterialDispatch.Accepted
+            && !session.HasConstructionBotWorkAgent
+            && session.Snapshot().BotWorkcellRawOre == 0,
+            "the Experience rejects an otherwise valid machine-dispatch until the Simulation delivers the workcell material manifest");
+
+        var botRawOreOrder = session.DispatchBotWorkcellRawOre();
+        for (var operation = 1; operation <= 24 && botRawOreOrder.Status != ResourceDeliveryOrderStatus.Completed; operation++)
+            botRawOreOrder = session.AdvanceBotWorkcellRawOreOrder($"bot-raw-op-{operation}");
+        var stockedWorkcell = session.Snapshot();
+        Check(botRawOreOrder.Status == ResourceDeliveryOrderStatus.Completed
+            && botRawOreOrder.ConstructionProjectId == FabricationYardSession.ConstructionBotProjectId
+            && botRawOreOrder.DestinationFacilityId == FabricationYardSession.BotWorkcellFacilityId
+            && stockedWorkcell.BotWorkcellRawOre == 1,
+            "the shared Simulation delivery authority must carry the RawOre manifest into the dedicated ConstructorBot workcell");
 
         var botDispatch = session.ApplyInteraction(
             CreateDispatchInteraction(),
@@ -383,6 +402,7 @@ internal static class FabricationYardSessionAssertions
             constructorBot = new
             {
                 vehicleId = FabricationYardSession.ConstructionBotVehicleId,
+                workcellOrderStatus = botRealized.BotWorkcellRawOreOrder?.Status.ToString(),
                 agentState = botRealized.ConstructionBotWork?.AgentState,
                 projectState = botRealized.ConstructionBotWork?.ProjectState.ToString(),
                 workCompleted = botRealized.ConstructionBotWork?.WorkCompleted,

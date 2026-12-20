@@ -87,6 +87,9 @@
             {
                 <p>Operate the crane and mine-road workcell. Materials and work gates remain enforced by ConstructionSystem and MineRoadSystem.</p>
                 <div class="worksite-action-grid">
+                    <button type="button" @onclick="DispatchBotWorkcellRawOre" disabled="@(!Current.CanDispatchBotWorkcellRawOre)" data-testid="worksite-dispatch-bot-rawore">DISPATCH BOT WORKCELL RAWORE</button>
+                    <button type="button" @onclick="AdvanceBotWorkcellRawOre" disabled="@(!Current.CanAdvanceBotWorkcellRawOreOrder)" data-testid="worksite-advance-bot-rawore">ADVANCE BOT RAWORE / @OrderStatus(Current.BotWorkcellRawOreOrder)</button>
+                    <span data-testid="worksite-bot-rawore-order-status">@OrderStatus(Current.BotWorkcellRawOreOrder)</span>
                     <button type="button" @onclick="DispatchConstructionBot" disabled="@(!CanDispatchConstructionBot)" data-testid="worksite-dispatch-constructor-bot">DISPATCH CONSTRUCTOR BOT</button>
                     <button type="button" @onclick="AdvanceConstruction" disabled="@(!Current.CanAdvanceConstruction)" data-testid="worksite-advance-construction">ADVANCE CRANE WORK</button>
                     <button type="button" @onclick="AssignServiceHauler" disabled="@(!Current.CanAssignServiceHauler)" data-testid="worksite-assign-hauler">ASSIGN SERVICE HAULER</button>
@@ -178,6 +181,7 @@
             FabricationYardSession.ConstructionBotDispatchCapability,
             InteractionMode.Act)
         && _inspectedStationId == "construction-site"
+        && Current.BotWorkcellRawOre >= 1
         && Current.ConstructionBotWork?.AgentState == "Staged"
         && IsWithinStationRange("construction-site");
 
@@ -379,6 +383,22 @@
         Session.AdvanceRawOreOrder(NextOperationId("rawore"));
         _actionMessage = "RawOre order advanced through the Simulation.";
         await RefreshSceneAsync();
+    }
+
+    private async Task DispatchBotWorkcellRawOre()
+    {
+        Session.DispatchBotWorkcellRawOre();
+        _actionMessage = "RawOre delivery to the ConstructorBot workcell dispatched through the Simulation.";
+        await RefreshSceneAsync();
+        StateHasChanged();
+    }
+
+    private async Task AdvanceBotWorkcellRawOre()
+    {
+        Session.AdvanceBotWorkcellRawOreOrder(NextOperationId("bot-rawore"));
+        _actionMessage = "ConstructorBot workcell RawOre order advanced through the Simulation.";
+        await RefreshSceneAsync();
+        StateHasChanged();
     }
 
     private async Task AdvanceConstruction()

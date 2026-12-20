@@ -122,6 +122,12 @@ async function advanceOrder(page, selector, statusSelector, label) {
 
     const botStatus = '[data-testid="worksite-construction-bot-status"]';
     assert((await text(page, botStatus)).includes("Staged"), "the commissioned constructor bot must be visible before dispatch");
+    assert.equal(await text(page, '[data-testid="worksite-bot-stock"]'), "0",
+      "the bot workcell must start empty and require a real logistics delivery");
+    await page.locator('[data-testid="worksite-dispatch-bot-rawore"]').click();
+    await advanceOrder(page, '[data-testid="worksite-advance-bot-rawore]', '[data-testid="worksite-bot-rawore-order-status]', "ConstructorBot workcell RawOre");
+    assert.equal(await text(page, '[data-testid="worksite-bot-stock"]'), "1",
+      "the Simulation delivery must stock the dedicated ConstructorBot workcell before dispatch");
     await page.locator('[data-testid="worksite-dispatch-constructor-bot"]').click();
     await page.waitForFunction(
       selector => document.querySelector(selector)?.textContent?.includes("Working"),
