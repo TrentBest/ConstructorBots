@@ -10,7 +10,8 @@ namespace ConstructorBots.VisualizeIntegration;
 /// <summary>
 /// Projects the live Fabrication Yard simulation snapshot into the shared Renderer frame
 /// contract, then uses the existing Renderer → Visualize adapter and Visualize browser exporter.
-/// Geometry here is an authored scene-unit layout mapped from Simulation node identities; it is not Physics terrain or a collision mesh.
+/// Geometry is an authored metre-scale layout. The Physics consumer derives bounded static AABB
+/// proxies from the same layout; neither is surveyed terrain or a general mesh-collision world.
 /// </summary>
 public static class FabricationYardSceneComposer
 {
@@ -127,8 +128,8 @@ public static class FabricationYardSceneComposer
 
         if (yard.SecondLaneProjectCreated)
         {
-            AddEntity(entities, 30, "worksite.second-mine-road", CubeGeometryId, DirtMaterialId,
-                ScaleTranslate(10f, 0.10f, 1.1f, 4f, 0.02f, 3f), 36);
+            AddEntity(entities, 30, "worksite.second-mine-road", GroundGeometryId, DirtMaterialId,
+                ScaleTranslate(10f, 1f, 1.1f, 4f, 0f, 3f), 6);
         }
 
         var renderResources = new List<RenderSceneResource>
@@ -139,7 +140,7 @@ public static class FabricationYardSceneComposer
         foreach (var materialId in new[]
         {
             GroundMaterialId, DirtMaterialId, PavementMaterialId, StructureMaterialId,
-            SteelMaterialId, CraneMaterialId, MineMaterialId, HaulerMaterialId, OreMaterialId
+            SteelMaterialId, CraneMaterialId, MineMaterialId, HaulerMaterialId, OreMaterialId, StationMaterialId
         })
         {
             renderResources.Add(new RenderSceneResource(
@@ -151,7 +152,7 @@ public static class FabricationYardSceneComposer
         var scene = new RenderSceneSnapshot(
             "constructorbots.fabrication-yard.experience-projection",
             sceneRevision,
-            "constructorbots.fabrication-yard.presentation-y-up.v1",
+            WorksiteSceneLayout.CoordinateFrameId,
             WorksiteSceneLayout.LengthUnitId,
             entities,
             renderResources,
