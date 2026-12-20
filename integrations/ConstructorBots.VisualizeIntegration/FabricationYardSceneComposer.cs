@@ -10,7 +10,7 @@ namespace ConstructorBots.VisualizeIntegration;
 /// <summary>
 /// Projects the live Fabrication Yard simulation snapshot into the shared Renderer frame
 /// contract, then uses the existing Renderer → Visualize adapter and Visualize browser exporter.
-/// Geometry here is an authored first-scene layout; it is not Physics terrain or a collision mesh.
+/// Geometry here is an authored scene-unit layout mapped from Simulation node identities; it is not Physics terrain or a collision mesh.
 /// </summary>
 public static class FabricationYardSceneComposer
 {
@@ -137,8 +137,8 @@ public static class FabricationYardSceneComposer
         var scene = new RenderSceneSnapshot(
             "constructorbots.fabrication-yard.experience-projection",
             sceneRevision,
-            "constructorbots.fabrication-yard.y-up.v1",
-            "gameplay-grid-unit",
+            "constructorbots.fabrication-yard.presentation-y-up.v1",
+            "worksite-scene-unit",
             entities,
             renderResources,
             sourceRevisionId);
