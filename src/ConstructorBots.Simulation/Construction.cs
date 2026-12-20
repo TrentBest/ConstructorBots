@@ -37,6 +37,7 @@ public sealed class ConstructionProject
         DesignElementId = designElementId;
         DesignSnapshot = designSnapshot with { Ports = Array.AsReadOnly(designSnapshot.Ports.ToArray()) };
         DesignPlanRevision = designPlanRevision;
+        SitePreparation = new SitePreparationPlan(id, designElementId, designPlanRevision);
         SiteFacilityId = siteFacilityId;
         PlannedOutputKind = plannedOutputKind;
         RequiredUnits = new ReadOnlyDictionary<ConstructionUnitKind, int>(new SortedDictionary<ConstructionUnitKind, int>(requiredUnits.ToDictionary(item => item.Key, item => item.Value)));
@@ -50,6 +51,8 @@ public sealed class ConstructionProject
     public DesignElement DesignSnapshot { get; }
     /// <summary>The plan-wide edit revision observed at project creation; informational, not a per-element version.</summary>
     public long DesignPlanRevision { get; }
+    /// <summary>Evidence-led site preparation for this immutable design snapshot.</summary>
+    public SitePreparationPlan SitePreparation { get; }
     public string SiteFacilityId { get; }
     /// <summary>The explicitly mapped operational output, captured when this project is created.</summary>
     public FacilityKind? PlannedOutputKind { get; }
