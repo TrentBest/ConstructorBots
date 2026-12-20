@@ -229,19 +229,19 @@
         var world = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(checked(++_physicsLogicalTick));
         _snapshot = _player.AdvanceFrame(Math.Clamp(elapsedSeconds, 0d, 0.25d), world);
 
-        if (_session.HasConstructionBotWorkAgent)
+        if (Session.HasConstructionBotWorkAgent)
         {
             _botWorkAccumulator += Math.Clamp(elapsedSeconds, 0d, 0.25d);
             if (_botWorkAccumulator >= 1d)
             {
                 _botWorkAccumulator -= 1d;
                 FsmApi.Interaction.Update(ConstructionBotWorkAgent.ProcessingGroup);
-                var botSnapshot = _session.Snapshot();
+                var botSnapshot = Session.Snapshot();
                 if (botSnapshot.ConstructionBotWork?.ProjectState == ConstructionProjectState.WorkComplete
                     && botSnapshot.BotOutputFacilityKind is null)
                 {
-                    _session.RealizeConstructionBotOutput();
-                    botSnapshot = _session.Snapshot();
+                    Session.RealizeConstructionBotOutput();
+                    botSnapshot = Session.Snapshot();
                 }
 
                 var bot = botSnapshot.ConstructionBotWork;
@@ -290,7 +290,7 @@
 
         try
         {
-            var bot = _session.StartConstructionBotWorkAgent();
+            var bot = Session.StartConstructionBotWorkAgent();
             _botWorkAccumulator = 0d;
             _lastBotAgentState = bot.AgentState;
             _lastBotProjectState = bot.ProjectState.ToString();
