@@ -23,9 +23,8 @@ public sealed record EarthworkBulkCargoManifest(
         string vehicleId,
         VehicleArchitectureResultant vehicleBuild,
         Simulation simulation,
-        EarthworkStockpileTransfer completedWithdrawal,
-        string sourceTerrainRevision,
-        string evidenceId)
+        EarthworkMaterialDispositionLedger sourceLedger,
+        EarthworkStockpileTransfer completedWithdrawal)
     {
         if (string.IsNullOrWhiteSpace(manifestId))
             throw new ArgumentException("A bulk cargo manifest ID is required.", nameof(manifestId));
@@ -34,10 +33,9 @@ public sealed record EarthworkBulkCargoManifest(
         ArgumentNullException.ThrowIfNull(vehicleBuild);
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(completedWithdrawal);
-        if (string.IsNullOrWhiteSpace(sourceTerrainRevision))
-            throw new ArgumentException("The source terrain revision is required.", nameof(sourceTerrainRevision));
-        if (string.IsNullOrWhiteSpace(evidenceId))
-            throw new ArgumentException("The originating earthwork evidence ID is required.", nameof(evidenceId));
+        ArgumentNullException.ThrowIfNull(sourceLedger);
+        if (!sourceLedger.OwnsStockpileWithdrawal(completedWithdrawal))
+            throw new InvalidOperationException("Bulk cargo must originate from a withdrawal receipt issued by the supplied earthwork ledger.");
         if (!StringComparer.Ordinal.Equals(completedWithdrawal.Unit, "m^3"))
             throw new InvalidOperationException(
                 $"Bulk vehicle architecture capacity is measured in m^3; withdrawal unit {completedWithdrawal.Unit} requires an explicit conversion before shipment.");
@@ -58,8 +56,8 @@ public sealed record EarthworkBulkCargoManifest(
             completedWithdrawal.OperationId,
             completedWithdrawal.Material,
             completedWithdrawal.Quantity,
-            sourceTerrainRevision,
-            evidenceId,
+            sourceLedger.TerrainRevision,
+            sourceLedger.EvidenceId,
             vehicleId,
             VehicleArchitectureFingerprint.Compute(vehicleBuild));
     }
