@@ -32,6 +32,8 @@ public static class FabricationYardSceneComposer
     private const ulong BotWorkingMaterialId = 22;
     private const ulong BotCompleteMaterialId = 23;
     private const ulong BotFailedMaterialId = 24;
+    private const ulong BotAccentMaterialId = 25;
+    private const ulong BotVisorMaterialId = 26;
 
     /// <summary>Exports one immutable simulation-derived worksite frame as Visualize browser-submission v1 JSON.</summary>
     /// <param name="yard">The current authoritative Fabrication Yard simulation projection.</param>
@@ -66,6 +68,8 @@ public static class FabricationYardSceneComposer
         AddMaterial(resources, BotWorkingMaterialId, resourceRevision, new Vector4(0.96f, 0.52f, 0.12f, 1f));
         AddMaterial(resources, BotCompleteMaterialId, resourceRevision, new Vector4(0.18f, 0.72f, 0.38f, 1f));
         AddMaterial(resources, BotFailedMaterialId, resourceRevision, new Vector4(0.82f, 0.20f, 0.18f, 1f));
+        AddMaterial(resources, BotAccentMaterialId, resourceRevision, new Vector4(0.92f, 0.66f, 0.18f, 1f));
+        AddMaterial(resources, BotVisorMaterialId, resourceRevision, new Vector4(0.08f, 0.17f, 0.22f, 1f));
 
         var materialForRoad = string.Equals(yard.LaneSurface, "Pavement", StringComparison.Ordinal)
             ? PavementMaterialId
@@ -172,7 +176,8 @@ public static class FabricationYardSceneComposer
         {
             GroundMaterialId, DirtMaterialId, PavementMaterialId, StructureMaterialId,
             SteelMaterialId, CraneMaterialId, MineMaterialId, HaulerMaterialId, OreMaterialId, StationMaterialId,
-            BotIdleMaterialId, BotWorkingMaterialId, BotCompleteMaterialId, BotFailedMaterialId
+            BotIdleMaterialId, BotWorkingMaterialId, BotCompleteMaterialId, BotFailedMaterialId,
+            BotAccentMaterialId, BotVisorMaterialId
         })
         {
             renderResources.Add(new RenderSceneResource(
@@ -223,31 +228,70 @@ public static class FabricationYardSceneComposer
             "Failed" => BotFailedMaterialId,
             _ => BotIdleMaterialId
         };
-        var leftArmY = agentState == "Working" ? 1.2f : 0.95f;
-        var rightArmY = agentState switch
+
+        // The bot is deliberately assembled from shared cube geometry, but each limb is a
+        // separately transformed part. This keeps the state-driven pose legible without
+        // pretending that a skeletal animation runtime or dynamic Physics body exists.
+        var leftShoulderAngle = agentState switch
         {
-            "Working" => 1.2f,
-            "Completed" => 1.35f,
-            "Failed" => 0.8f,
-            _ => 0.95f
+            "Working" => -0.22f,
+            "Completed" => -0.58f,
+            "Failed" => 0.34f,
+            _ => 0f
         };
+        var rightShoulderAngle = agentState switch
+        {
+            "Working" => 0.72f,
+            "Completed" => 0.28f,
+            "Failed" => -0.35f,
+            _ => 0f
+        };
+        var leftElbowAngle = agentState == "Completed" ? 0.32f : -0.12f;
+        var rightElbowAngle = agentState == "Working" ? -0.82f : 0.18f;
 
         AddEntity(entities, 40, "agent.constructor-bot.torso", CubeGeometryId, materialId,
-            ScaleTranslate(0.44f, 0.7f, 0.32f, x, 0.95f, z), 36);
+            ScaleTranslate(0.46f, 0.68f, 0.34f, x, 0.98f, z), 36);
         AddEntity(entities, 41, "agent.constructor-bot.head", CubeGeometryId, materialId,
-            ScaleTranslate(0.3f, 0.3f, 0.3f, x, 1.5f, z), 36);
-        AddEntity(entities, 42, "agent.constructor-bot.left-arm", CubeGeometryId, materialId,
-            ScaleTranslate(0.14f, 0.55f, 0.14f, x - 0.3f, leftArmY, z), 36);
-        AddEntity(entities, 43, "agent.constructor-bot.right-arm", CubeGeometryId, materialId,
-            ScaleTranslate(0.14f, 0.55f, 0.14f, x + 0.3f, rightArmY, z), 36);
+            ScaleTranslate(0.34f, 0.32f, 0.32f, x, 1.53f, z), 36);
+        AddEntity(entities, 52, "agent.constructor-bot.visor", CubeGeometryId, BotVisorMaterialId,
+            ScaleTranslate(0.27f, 0.095f, 0.035f, x, 1.55f, z - 0.17f), 36);
+        AddEntity(entities, 53, "agent.constructor-bot.power-core", CubeGeometryId, BotAccentMaterialId,
+            ScaleTranslate(0.18f, 0.2f, 0.045f, x, 1.03f, z - 0.19f), 36);
+
+        AddEntity(entities, 48, "agent.constructor-bot.left-shoulder", CubeGeometryId, BotAccentMaterialId,
+            ScaleTranslate(0.2f, 0.2f, 0.2f, x - 0.29f, 1.22f, z), 36);
+        AddEntity(entities, 49, "agent.constructor-bot.right-shoulder", CubeGeometryId, BotAccentMaterialId,
+            ScaleTranslate(0.2f, 0.2f, 0.2f, x + 0.29f, 1.22f, z), 36);
+        AddEntity(entities, 42, "agent.constructor-bot.left-upper-arm", CubeGeometryId, materialId,
+            ScaleRotateTranslate(0.14f, 0.38f, 0.14f, leftShoulderAngle, x - 0.34f, 1.04f, z), 36);
+        AddEntity(entities, 43, "agent.constructor-bot.right-upper-arm", CubeGeometryId, materialId,
+            ScaleRotateTranslate(0.14f, 0.38f, 0.14f, rightShoulderAngle, x + 0.34f, 1.04f, z), 36);
+        AddEntity(entities, 50, "agent.constructor-bot.left-forearm", CubeGeometryId, materialId,
+            ScaleRotateTranslate(0.12f, 0.34f, 0.12f, leftElbowAngle, x - 0.4f, 0.78f, z), 36);
+        AddEntity(entities, 51, "agent.constructor-bot.right-forearm", CubeGeometryId, materialId,
+            ScaleRotateTranslate(0.12f, 0.34f, 0.12f, rightElbowAngle, x + 0.4f, 0.78f, z), 36);
+
         AddEntity(entities, 44, "agent.constructor-bot.left-leg", CubeGeometryId, materialId,
-            ScaleTranslate(0.16f, 0.6f, 0.18f, x - 0.12f, 0.3f, z), 36);
+            ScaleTranslate(0.17f, 0.52f, 0.18f, x - 0.13f, 0.32f, z), 36);
         AddEntity(entities, 45, "agent.constructor-bot.right-leg", CubeGeometryId, materialId,
-            ScaleTranslate(0.16f, 0.6f, 0.18f, x + 0.12f, 0.3f, z), 36);
+            ScaleTranslate(0.17f, 0.52f, 0.18f, x + 0.13f, 0.32f, z), 36);
+        AddEntity(entities, 54, "agent.constructor-bot.left-knee", CubeGeometryId, BotAccentMaterialId,
+            ScaleTranslate(0.19f, 0.13f, 0.2f, x - 0.13f, 0.36f, z - 0.02f), 36);
+        AddEntity(entities, 55, "agent.constructor-bot.right-knee", CubeGeometryId, BotAccentMaterialId,
+            ScaleTranslate(0.19f, 0.13f, 0.2f, x + 0.13f, 0.36f, z - 0.02f), 36);
+        AddEntity(entities, 56, "agent.constructor-bot.left-foot", CubeGeometryId, BotAccentMaterialId,
+            ScaleTranslate(0.23f, 0.12f, 0.34f, x - 0.13f, 0.08f, z - 0.06f), 36);
+        AddEntity(entities, 57, "agent.constructor-bot.right-foot", CubeGeometryId, BotAccentMaterialId,
+            ScaleTranslate(0.23f, 0.12f, 0.34f, x + 0.13f, 0.08f, z - 0.06f), 36);
+
         if (agentState == "Working")
         {
             AddEntity(entities, 46, "agent.constructor-bot.tool", CubeGeometryId, SteelMaterialId,
-                ScaleTranslate(0.1f, 0.35f, 0.1f, x + 0.38f, 1.15f, z), 36);
+                ScaleRotateTranslate(0.1f, 0.38f, 0.1f, -0.35f, x + 0.49f, 0.72f, z - 0.04f), 36);
+            AddEntity(entities, 58, "agent.constructor-bot.tool-jaw-left", CubeGeometryId, BotAccentMaterialId,
+                ScaleRotateTranslate(0.045f, 0.16f, 0.06f, -0.5f, x + 0.57f, 0.51f, z - 0.04f), 36);
+            AddEntity(entities, 59, "agent.constructor-bot.tool-jaw-right", CubeGeometryId, BotAccentMaterialId,
+                ScaleRotateTranslate(0.045f, 0.16f, 0.06f, 0.5f, x + 0.65f, 0.51f, z - 0.04f), 36);
         }
     }
 
@@ -279,6 +323,12 @@ public static class FabricationYardSceneComposer
 
     private static Matrix4x4 ScaleTranslate(float x, float y, float z, float tx, float ty, float tz) =>
         Matrix4x4.CreateScale(x, y, z) * Matrix4x4.CreateTranslation(tx, ty, tz);
+
+    private static Matrix4x4 ScaleRotateTranslate(
+        float x, float y, float z, float rotationZ, float tx, float ty, float tz) =>
+        Matrix4x4.CreateScale(x, y, z)
+        * Matrix4x4.CreateRotationZ(rotationZ)
+        * Matrix4x4.CreateTranslation(tx, ty, tz);
 
     private static VisualizerGeometry CreateCube(ulong revision)
     {
