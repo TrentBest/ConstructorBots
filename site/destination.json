@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard and ground modular garage. The nested app runs the authoritative C# Simulation locally in the browser: visitors dispatch finite BridgeKit/RawOre orders, observe manifest-gated crane construction, commission a paved mine lane, deliver ore, and operate a ground vehicle build/prove/commission/recall bay. A revisioned two-span CorridorAlignment design bench lets visitors author local-grid waypoints and declare road technology/lane count; it is design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. Current Pages validation is an artifact only; deployment is skipped on development.",
+  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard and ground modular garage. The nested app runs the authoritative C# Simulation locally in the browser: visitors dispatch finite BridgeKit/RawOre orders, observe manifest-gated crane construction, commission a paved mine lane, deliver ore, and operate a ground vehicle build/prove/commission/recall bay. A revisioned two-span CorridorAlignment design bench lets visitors author local-grid waypoints and declare road technology/lane count; it is design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. The exact-source development head f9d09aa815c62b164ebd99df08c522de1d23f7a0 passed .NET 10, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium Yard/Garage/navigation acceptance, the canonical two-branch and CiAi gates, and Pages deployment run #1174. Published destination: https://trentbest.github.io/ConstructorBots/.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, physical inventory, construction, game policy, the Economy adapter, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -42,7 +42,7 @@
       "id": "evidence",
       "title": "See what exists",
       "classification": "source-checked",
-      "purpose": "Expose repository, branch, headless simulation, exact .NET 10 build/test, and Pages artifact evidence boundaries."
+      "purpose": "Expose repository, branch, headless simulation, exact .NET 10 build/test, live browser acceptance, and public Pages deployment evidence."
     },
     {
       "id": "invitation",
@@ -276,6 +276,16 @@
       "claim": "At exact development source 5eb01d282fbb2d6a24e6be3b4e099d0ab0d9e31d, Pages run #49499580785 passed source-derived scenario validation, .NET 10 Blazor WebAssembly packaging, and live Chromium acceptance of the Fabrication Yard and nested ground garage route. Artifact 16858932966 uploaded (21,327,938 bytes; SHA-256 8f32ab20c245a6ccee0d28920b49800a7490c8f6721ff32862c210d399124c09). The canonical branch-pair gate and deploy job were skipped on development; this is a validated artifact, not a public deployment.",
       "classification": "verified",
       "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/49499580785"
+    },
+    {
+      "claim": "At exact development source f9d09aa815c62b164ebd99df08c522de1d23f7a0, Pages run #1174 passed the .NET 10 build, deterministic Simulation projection, WebAssembly publish, live Chromium Yard/Garage/navigation acceptance, canonical development/master branch gate, exact-source CiAi and Simulation gates, artifact upload, and public Pages deployment.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/50596767029"
+    },
+    {
+      "claim": "The browser acceptance retains an independent touch-look yaw assertion, passes keyboard and touch movement on the direct navigation-probe route, and verifies movement keys are not consumed by editable host controls.",
+      "classification": "verified",
+      "source": "site/smoke-tests/fabrication-yard-smoke.cjs at f9d09aa815c62b164ebd99df08c522de1d23f7a0"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -313,7 +323,7 @@
   "handoffs": [
     {
       "repository": "TrentBest/StoryBuilder",
-      "reason": "Shared narrative grammar, destination continuity, and Workshop return path. StoryBuilder owns visitor narrative and destination governance; ConstructorBots owns simulation mechanics, browser implementation, and technical evidence. Current Pages candidate is validated as an artifact but is not publicly deployed."
+      "reason": "Shared narrative grammar, destination continuity, and Workshop return path. StoryBuilder owns visitor narrative and destination governance; ConstructorBots owns simulation mechanics, browser implementation, and technical evidence. The exact-source Pages candidate is publicly deployed; the first-person scene remains a navigation probe, not a rendered 3D worksite."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
