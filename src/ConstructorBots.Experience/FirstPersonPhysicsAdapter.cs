@@ -182,4 +182,5 @@ public sealed record FirstPersonPhysicsObservation(
     bool HasGeometricSupportSurface,
     IReadOnlyList<string> ContactObstacleIds,
     IReadOnlyList<string> SupportingObstacleIds,
-    double? SupportGapMetres);
+    double? SupportGapMetres,
+    bool WorldRevisionAccepted);
