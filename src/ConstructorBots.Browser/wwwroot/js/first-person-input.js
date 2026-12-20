@@ -43,7 +43,11 @@ export function start(surface, dotnet) {
         invoke("OnMove", value.forward, value.strafe, reason);
     };
     const navButton = target => target instanceof Element ? target.closest("[data-nav-key]") : null;
+    const isEditableTarget = target => target instanceof Element
+        && target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"]') !== null;
     const keydown = event => {
+        // Navigation keys must not hijack text entry in host-owned forms or chat fields.
+        if (isEditableTarget(event.target)) return;
         const key = keyMap.get(event.key.toLowerCase());
         if (!key) return;
         event.preventDefault();
@@ -53,7 +57,7 @@ export function start(surface, dotnet) {
     };
     const keyup = event => {
         const key = keyMap.get(event.key.toLowerCase());
-        if (!key) return;
+        if (!key || !keyboardHeld.has(key)) return;
         event.preventDefault();
         source = "keyboard";
         keyboardHeld.delete(key);
