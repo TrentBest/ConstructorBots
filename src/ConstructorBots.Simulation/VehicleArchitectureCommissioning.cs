@@ -15,11 +15,13 @@ public static class VehicleArchitectureFingerprint
         var modules = build.Modules.OrderBy(item => item.MountPointId, StringComparer.Ordinal)
             .Select(item => string.Join(":", item.MountPointId, item.Module.Id, item.Module.Kind,
                 item.Module.MountKind, item.Module.Mass, item.Module.PayloadContribution,
-                item.Module.PropulsionContribution, item.Module.Transactor, item.Module.InterfaceId));
+                item.Module.PropulsionContribution, item.Module.BulkVolumeContributionCubicMetres,
+                item.Module.Transactor, item.Module.InterfaceId));
         var canonical = string.Join("|", build.ChassisId, build.Locomotion.Mode,
             build.Locomotion.ContactOrSupportCount, (int)build.Locomotion.Environments,
             string.Join(";", modules), build.DryMass, build.PayloadCapacity,
-            build.MaximumGrossMass, build.Propulsion, string.Join(",", build.Transactors.OrderBy(x => x)),
+            build.MaximumGrossMass, build.Propulsion, build.BulkVolumeCapacityCubicMetres,
+            string.Join(",", build.Transactors.OrderBy(x => x)),
             build.CombinationStandard, build.CombinationRole, build.DockingInterfaceId);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
