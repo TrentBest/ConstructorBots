@@ -423,7 +423,7 @@ public sealed partial class Simulation
                 || (receipt.BulkVolumeCapacityProven
                     && (receipt.BulkVolumeObservationCount != receipt.CompletedCheckpoints
                         || receipt.MaximumObservedBulkVolumeCubicMetres is not > 0
-                        || receipt.MaximumObservedBulkVolumeCubicMetres > build.BulkVolumeCapacityCubicMetres))
+                        || receipt.MaximumObservedBulkVolumeCubicMetres.GetValueOrDefault() > build.BulkVolumeCapacityCubicMetres))
                 || (!receipt.BulkVolumeCapacityProven && receipt.BulkVolumeObservationCount == receipt.CompletedCheckpoints
                     && receipt.MaximumObservedBulkVolumeCubicMetres is > 0)
                 || receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
