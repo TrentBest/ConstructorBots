@@ -61,11 +61,13 @@ public sealed record VehicleModuleDefinition
 {
     public VehicleModuleDefinition(string id, VehicleModuleKind kind, VehicleMountKind mountKind,
         int mass, int payloadContribution = 0, int propulsionContribution = 0,
-        VehicleTransactorKind? transactor = null, string? interfaceId = null)
+        VehicleTransactorKind? transactor = null, string? interfaceId = null,
+        double bulkVolumeContributionCubicMetres = 0)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A module ID is required.", nameof(id));
-        if (mass <= 0 || payloadContribution < 0 || propulsionContribution < 0)
-            throw new ArgumentOutOfRangeException(nameof(mass));
+        if (mass <= 0 || payloadContribution < 0 || propulsionContribution < 0
+            || !double.IsFinite(bulkVolumeContributionCubicMetres) || bulkVolumeContributionCubicMetres < 0)
+            throw new ArgumentOutOfRangeException(nameof(mass), "Mass and integer capacities must be non-negative/positive as applicable, and bulk volume must be finite and non-negative.");
         if ((kind is VehicleModuleKind.Drill or VehicleModuleKind.Backhoe or VehicleModuleKind.TractorBlade
             or VehicleModuleKind.MechanicalHand or VehicleModuleKind.CargoManipulator) != (transactor is not null))
             throw new ArgumentException("Work transactor modules must declare exactly one transactor capability.", nameof(transactor));
@@ -74,7 +76,9 @@ public sealed record VehicleModuleDefinition
         if (kind == VehicleModuleKind.CombinationCoupler && mountKind != VehicleMountKind.Combination)
             throw new ArgumentException("Combination couplers must use a combination mount.", nameof(mountKind));
         Id = id; Kind = kind; MountKind = mountKind; Mass = mass;
-        PayloadContribution = payloadContribution; PropulsionContribution = propulsionContribution; Transactor = transactor; InterfaceId = interfaceId;
+        PayloadContribution = payloadContribution; PropulsionContribution = propulsionContribution;
+        BulkVolumeContributionCubicMetres = bulkVolumeContributionCubicMetres;
+        Transactor = transactor; InterfaceId = interfaceId;
     }
     public string Id { get; }
     public VehicleModuleKind Kind { get; }
@@ -82,6 +86,8 @@ public sealed record VehicleModuleDefinition
     public int Mass { get; }
     public int PayloadContribution { get; }
     public int PropulsionContribution { get; }
+    /// <summary>Additional manufactured bulk volume capacity, expressed in cubic metres; independent of mass payload.</summary>
+    public double BulkVolumeContributionCubicMetres { get; }
     public VehicleTransactorKind? Transactor { get; }
     public string? InterfaceId { get; }
 }
@@ -91,11 +97,13 @@ public sealed record VehicleChassisArchitecture
     public VehicleChassisArchitecture(string id, int dryMass, int basePayloadCapacity,
         int maximumGrossMass, VehicleLocomotionProfile locomotion,
         IEnumerable<VehicleMountPoint> mountPoints, string? combinationStandard = null,
-        AncientCombinationRole? combinationRole = null)
+        AncientCombinationRole? combinationRole = null,
+        double baseBulkVolumeCapacityCubicMetres = 0)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("A chassis ID is required.", nameof(id));
-        if (dryMass <= 0 || basePayloadCapacity < 0 || maximumGrossMass < dryMass + basePayloadCapacity)
-            throw new ArgumentOutOfRangeException(nameof(dryMass));
+        if (dryMass <= 0 || basePayloadCapacity < 0 || maximumGrossMass < dryMass + basePayloadCapacity
+            || !double.IsFinite(baseBulkVolumeCapacityCubicMetres) || baseBulkVolumeCapacityCubicMetres < 0)
+            throw new ArgumentOutOfRangeException(nameof(dryMass), "Chassis mass/payload envelope and finite non-negative bulk-volume capacity are required.");
         ArgumentNullException.ThrowIfNull(locomotion);
         ArgumentNullException.ThrowIfNull(mountPoints);
         var mounts = mountPoints.OrderBy(x => x.Id, StringComparer.Ordinal).ToArray();
@@ -110,12 +118,15 @@ public sealed record VehicleChassisArchitecture
             throw new ArgumentException("A combination-role chassis requires a mandatory mount that accepts a combination coupler.", nameof(mountPoints));
         Id = id; DryMass = dryMass; BasePayloadCapacity = basePayloadCapacity;
         MaximumGrossMass = maximumGrossMass; Locomotion = locomotion;
+        BaseBulkVolumeCapacityCubicMetres = baseBulkVolumeCapacityCubicMetres;
         MountPoints = Array.AsReadOnly(mounts); CombinationStandard = combinationStandard; CombinationRole = combinationRole;
     }
     public string Id { get; }
     public int DryMass { get; }
     public int BasePayloadCapacity { get; }
     public int MaximumGrossMass { get; }
+    /// <summary>Chassis-provided bulk volume capacity in cubic metres, separate from mass payload.</summary>
+    public double BaseBulkVolumeCapacityCubicMetres { get; }
     public VehicleLocomotionProfile Locomotion { get; }
     public IReadOnlyList<VehicleMountPoint> MountPoints { get; }
     public string? CombinationStandard { get; }
@@ -126,7 +137,8 @@ public sealed record VehicleMountedModule(string MountPointId, VehicleModuleDefi
 public sealed record VehicleArchitectureResultant(string ChassisId, VehicleLocomotionProfile Locomotion,
     IReadOnlyList<VehicleMountedModule> Modules, int DryMass, int PayloadCapacity,
     int MaximumGrossMass, int Propulsion, IReadOnlyList<VehicleTransactorKind> Transactors,
-    string? CombinationStandard, AncientCombinationRole? CombinationRole, string? DockingInterfaceId);
+    string? CombinationStandard, AncientCombinationRole? CombinationRole, string? DockingInterfaceId,
+    double BulkVolumeCapacityCubicMetres = 0);
 
 /// <summary>Validates chassis-defined mounting mechanics and computes deterministic build accounting.</summary>
 public static class VehicleArchitecture
@@ -168,7 +180,8 @@ public static class VehicleArchitecture
             Array.AsReadOnly(modules), mass, payload, chassis.MaximumGrossMass, propulsion,
             Array.AsReadOnly(modules.Where(x => x.Module.Transactor is not null)
                 .Select(x => x.Module.Transactor!.Value).Distinct().OrderBy(x => x).ToArray()),
-            chassis.CombinationStandard, chassis.CombinationRole, couplers.SingleOrDefault()?.Module.InterfaceId);
+            chassis.CombinationStandard, chassis.CombinationRole, couplers.SingleOrDefault()?.Module.InterfaceId,
+            chassis.BaseBulkVolumeCapacityCubicMetres + modules.Sum(x => x.Module.BulkVolumeContributionCubicMetres));
     }
 }
 
