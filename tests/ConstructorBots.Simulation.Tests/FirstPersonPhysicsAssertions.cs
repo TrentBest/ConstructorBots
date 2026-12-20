@@ -77,11 +77,12 @@ public static class FirstPersonPhysicsAssertions
 
         var worksiteWorld = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(logicalTick: 1);
         Require(worksiteWorld.WorldSnapshotId == WorksiteSceneLayout.WorldSnapshotId
-            && worksiteWorld.WorldRevision == 1
+            && worksiteWorld.WorldRevision == 2
             && worksiteWorld.CoordinateFrameId == WorksiteSceneLayout.CoordinateFrameId
             && worksiteWorld.LengthUnitId == "metre",
             "the authored worksite layout must provide explicit revision, frame, and SI unit provenance");
         Require(worksiteWorld.Obstacles.Any(item => item.ObstacleId == "fabrication-site")
+            && worksiteWorld.Obstacles.Any(item => item.ObstacleId == "bot-workcell")
             && worksiteWorld.Obstacles.Any(item => item.ObstacleId == "worksite.floor"),
             "the same authored worksite layout must supply static obstacles and a floor support surface");
 
