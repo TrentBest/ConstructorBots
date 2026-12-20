@@ -130,7 +130,24 @@ public sealed class FabricationYardSession : IDisposable
     public const string ConstructionBotVehicleId = "yard-construction-bot-unit";
     public const string ConstructionBotProjectId = "yard-construction-bot-work";
     public const string ConstructionBotDispatchIntent = "workshop.construction.machine-dispatch";
+    public const string ConstructionBotDispatchCapability = "construction.machine-dispatch";
     public const string ConstructionBotDispatchPayloadSchema = "workshop.construction.machine-dispatch.v1";
+
+    /// <summary>
+    /// Declares the Experience action capability. This describes an available form of
+    /// interaction; the host must still authorize the inspected workcell and the Simulation
+    /// validates the requested workcell, vehicle, and project before dispatch.
+    /// </summary>
+    public static IReadOnlyList<InteractionCapability> DeclaredInteractionCapabilities { get; } =
+        Array.AsReadOnly(new[]
+        {
+            new InteractionCapability(ConstructionBotDispatchCapability, InteractionMode.Act)
+        });
+
+    public static bool DeclaresInteractionCapability(string name, InteractionMode mode) =>
+        DeclaredInteractionCapabilities.Any(capability =>
+            string.Equals(capability.Name, name, StringComparison.Ordinal)
+            && capability.Mode == mode);
     public const string BotWorkcellFacilityId = "yard-bot-workcell";
     public const string BotOutputFacilityId = "yard-construction-bot-work-output";
     public const string BridgeKitOrderId = "yard-bridge-kit-order";
@@ -607,8 +624,9 @@ public sealed class FabricationYardSession : IDisposable
         if (interaction.Context.CorrelationId == Guid.Empty)
             return new(false, "ConstructorBot dispatch rejected: a correlation ID is required.", Snapshot().ConstructionBotWork);
 
-        if (!string.Equals(interaction.Intent.Name, ConstructionBotDispatchIntent, StringComparison.Ordinal))
-            return new(false, "ConstructorBot dispatch rejected: the semantic intent is not recognized.", Snapshot().ConstructionBotWork);
+        if (!DeclaresInteractionCapability(ConstructionBotDispatchCapability, InteractionMode.Act)
+            || !string.Equals(interaction.Intent.Name, ConstructionBotDispatchIntent, StringComparison.Ordinal))
+            return new(false, "ConstructorBot dispatch rejected: the Experience does not declare this action capability.", Snapshot().ConstructionBotWork);
 
         if (!stationAuthorizedByHost)
             return new(false, "ConstructorBot dispatch rejected: the host has not authorized the inspected workcell interaction.", Snapshot().ConstructionBotWork);
