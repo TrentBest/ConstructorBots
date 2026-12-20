@@ -371,6 +371,16 @@
       "claim": "The Browser Worksite gates ConstructorBot workcell RawOre order dispatch and advancement on the inspected in-range station. The Experience-level delivery methods remain host-neutral Simulation adapters; the Browser owns the player proximity policy.",
       "classification": "source-checked",
       "source": "src/ConstructorBots.Browser/Pages/Worksite.razor, src/ConstructorBots.Experience/FabricationYardSession.cs"
+    },
+    {
+      "claim": "At exact development source 00d9db8c53a42e7b880ca7e34931d3bbeee7b06e, Pages run #1252 passed .NET 10 build, static experience validation, deterministic Simulation projection, WebAssembly publish, Simulation assertions on Ubuntu/Windows/macOS, exact-source CiAi gate, live Chromium Yard/Garage and Worksite acceptance including project-bound RawOre delivery into the initially empty bot workcell and station-range gating, canonical development/master branch gate, artifact upload, and public Pages deployment.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/50606077493"
+    },
+    {
+      "claim": "The ConstructorBot workcell uses the existing Simulation construction-delivery order and RawOre source/hauler. The workcell starts empty; machine dispatch remains unavailable until the project-bound delivery completes. The Browser host also requires the inspected in-range station for delivery-order dispatch and advancement.",
+      "classification": "verified",
+      "source": "src/ConstructorBots.Experience/FabricationYardSession.cs, src/ConstructorBots.Browser/Pages/Worksite.razor, src/ConstructorBots.Simulation/ConstructionDeliveryOrders.cs, site/smoke-tests/worksite-3d-smoke.cjs"
     }
   ],
   "interactionMode": "domain-specific-instrument",
