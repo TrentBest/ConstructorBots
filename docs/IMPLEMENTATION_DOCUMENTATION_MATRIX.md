@@ -733,10 +733,25 @@ The vertical slice is implemented as follows:
 - Station inspection uses the host-neutral `InspectIntent` and a bounded proximity check. Yard station commands dispatch/advance the real BridgeKit and RawOre orders; construction-site commands advance the real crane project, assign the service hauler, and deliver mine ore through the existing Simulation authorities.
 - Chromium verified the WebGPU scene submission, first-person movement and look, nearby station inspection, both material-order lifecycles, crane completion, hauler assignment, and mine delivery. The same run also passed the existing Yard/Garage and navigation-probe acceptance.
 
-**Boundaries that remain explicit:**
-- Scene geometry is an authored `worksite-scene-unit` layout mapped from Simulation node identities. It is not surveyed terrain, a Physics collision mesh, or a structural-feasibility result. The proximity anchors are presentation-space checks, not Physics colliders. Collision, grounding, and a production character controller remain unimplemented.
+**Boundaries at the original #1200 baseline (historical):**
+- At `fc53a06`, scene geometry was an authored `worksite-scene-unit` layout, and no Physics collision integration was wired. The follow-on Physics integration below supersedes that baseline; neither revision claims surveyed terrain, mesh collision, or structural feasibility.
 - The Renderer frame's source revision is the consumer projection's monotonic revision, not a claimed native Simulation tick. Camera pose is updated by the browser host between scene revisions; observer-driven Renderer detail/LOD selection is not yet connected.
 - This is a pinned, source-composed Pages integration proof, **not yet a manifest-loaded MicroBundle runtime**. The next integration must consume verified artifacts through the shared Experiences → MicroBundle → FSM_COS → FSM_Execution → host path; do not create a ConstructorBots-local manifest loader.
 - StoryBuilder still owns the narrative introduction and destination flow. The first-person worksite is now rendered, but the Foundry/garage/proving-ground/commissioning story sequence is not yet composed here.
 
 NuGet remains frozen. `master` remains immutable; the branch gate confirmed exactly `development` and `master`.
+
+
+### Physics-owned first-person contact integration — exact-source verified 2026-12-20
+
+At exact `development` source `c1e7067d5e1ea776626822935e5151d0daf7d137`, Pages [run #1221](https://github.com/TrentBest/ConstructorBots/actions/runs/50599206270) passed the .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium acceptance, exact-source CiAi and Simulation gates, canonical branch-pair gate, artifact upload, and public Pages deployment.
+
+The Physics integration is deliberately bounded:
+- `WorksiteSceneLayout` is the single authored metre-scale source for Renderer static entities, station anchors, and the static AABB obstacles supplied to Physics. Its explicit frame is `constructorbots.fabrication-yard.presentation-y-up.v1`; one scene unit is one metre.
+- Each host frame supplies an immutable `FirstPersonPhysicsWorldSnapshot` with stable world identity, revision, coordinate frame, SI unit, and monotonically increasing host logical tick.
+- `FirstPersonPlayerSession` uses the existing Physics-owned `SweptAabbTangentialSlideResponse` and `SweptAabbSupportQuery` through `FirstPersonPhysicsAdapter`. It commits the proposed actor bounds only when the movement result is supported and the exact geometric support observation is supported; a new world revision is checked against the current actor bounds before acceptance.
+- The player actor AABB is 0.6 m × 1.8 m × 0.6 m. Chromium verified the visitor stops at the fabrication-site wall, can navigate around the authored obstacle, retains floor-support evidence, and still completes the Simulation-backed worksite loop.
+
+**Remaining Physics boundaries:** support is geometric top-face evidence, not persistent `IsGrounded` state. Vertical velocity, gravity, jumping, dynamic hauler collision, mesh/terrain collision, depenetration, general multi-plane/corner response, and a production character controller remain unimplemented. The Physics-owned instantaneous grounding contract in issue [#73](https://github.com/TrentBest/TheSingularityWorkshop.Physics/issues/73) remains the gate before introducing dynamic grounding or jump eligibility. The authored AABB layout is not surveyed terrain or a structural-feasibility result.
+
+The Pages build still composes pinned Renderer, Visualize, FSM_API, ProtocolAi, and MicroBundleDomain sources. It remains a source-composed integration proof, **not yet a manifest-loaded MicroBundle runtime**. StoryBuilder still owns the narrative introduction and canonical Foundry/garage/proving-ground/commissioning sequence. NuGet remains frozen; `master` remains immutable.
