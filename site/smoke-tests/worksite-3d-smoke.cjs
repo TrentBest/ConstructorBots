@@ -51,7 +51,10 @@ async function advanceOrder(page, selector, statusSelector, label) {
     assert.equal(await canvas.getAttribute("data-source-revision"), "1");
     assert((await text(page, '[data-testid="worksite-boundary"]')).includes("not surveyed Physics terrain"));
     await page.waitForFunction(
-      () => document.querySelector("[data-testid='worksite-physics-status']")?.textContent?.includes("SUPPORT Supported"),
+      () => {
+        const status = document.querySelector("[data-testid='worksite-physics-status']")?.textContent ?? "";
+        return status.includes("SUPPORT Supported") && status.includes("WORLD REV 2");
+      },
       null,
       { timeout: 15000 }
     );
@@ -114,8 +117,28 @@ async function advanceOrder(page, selector, statusSelector, label) {
       { timeout: 15000 }
     );
     await page.locator('[data-testid="inspect-nearest"]').click();
-    assert((await text(page, '[data-testid="worksite-inspection"]')).includes("INSPECTED / Crane / mine workcell"),
+    assert((await text(page, '[data-testid="worksite-inspection"]')).includes("INSPECTED / Crane / mine / bot workcell"),
       "the player must reach and inspect the construction-site station in the 3D worksite");
+
+    const botStatus = '[data-testid="worksite-construction-bot-status"]';
+    assert((await text(page, botStatus)).includes("Staged"), "the commissioned constructor bot must be visible before dispatch");
+    await page.locator('[data-testid="worksite-dispatch-constructor-bot"]').click();
+    await page.waitForFunction(
+      selector => document.querySelector(selector)?.textContent?.includes("Working"),
+      botStatus,
+      { timeout: 7000 }
+    );
+    await page.waitForFunction(
+      selector => document.querySelector(selector)?.textContent?.includes("Completed"),
+      botStatus,
+      { timeout: 7000 }
+    );
+    assert((await text(page, botStatus)).includes("3/3"),
+      "the FSM_API constructor bot must complete all Simulation work units");
+    assert.equal(await text(page, '[data-testid="worksite-bot-stock"]'), "0",
+      "the constructor bot must consume its RawOre workcell manifest");
+    assert((await text(page, '[data-testid="worksite-bot-output"]')).includes("REALIZED / Refinery"),
+      "completed bot work must explicitly realize its Simulation refinery output");
 
     const construction = page.locator('[data-testid="worksite-advance-construction"]');
     for (let unit = 0; unit < 8 && await text(page, '[data-testid="worksite-project-state"]') !== "WorkComplete"; unit++) {
