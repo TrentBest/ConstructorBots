@@ -15,6 +15,7 @@ on:
       - "site/**"
       - "src/**"
       - "tests/**"
+      - "integrations/**"
       - ".github/workflows/pages-build.yml"
   workflow_dispatch:
     inputs:
