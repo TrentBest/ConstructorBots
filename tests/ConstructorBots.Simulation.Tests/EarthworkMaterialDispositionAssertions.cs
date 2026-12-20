@@ -12,7 +12,11 @@ internal static class EarthworkMaterialDispositionAssertions
             8, 0, 0, 1d, 0d,
             [new TerrainEarthworkMaterialQuantity(7, "layer.substrate", "formation.original", 8, 1d)],
             Array.Empty<TerrainEarthworkMaterialQuantity>());
-        var ledger = new EarthworkMaterialDispositionLedger(evidence);
+        var ledger = new EarthworkMaterialDispositionLedger(
+            evidence.EvidenceId, evidence.ResultTerrainRevision, evidence.VolumeUnit,
+            evidence.RemovedMaterials.Select(line => new EarthworkMeasuredMaterial(
+                new EarthworkMaterialIdentity(line.MaterialId, line.LayerId, line.FormationEventId),
+                line.VoxelCount, line.Volume)));
         var stockpile = ledger.Allocate("allocate-stockpile", material,
             EarthworkMaterialDisposition.Stockpiled, "stockpile.north", 0.6d, "m^3");
         var replay = ledger.Allocate("allocate-stockpile", material,
