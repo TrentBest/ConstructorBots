@@ -24,7 +24,7 @@
     </header>
 
     <section class="worksite-boundary" data-testid="worksite-boundary">
-        First 3D scene slice: the frame is projected from the live Fabrication Yard simulation through Workshop Renderer and Visualize. The scene geometry is an authored gameplay-grid layout, not Physics terrain; collision, grounding, and structural certification are not claimed.
+        First-person worksite: Renderer and Visualize project the live Fabrication Yard. Physics-owned swept-AABB collision/one-plane slide and exact top-face support observations use a revisioned static world in metres, derived from the same authored layout. Support is geometric evidence, not dynamic grounded state; gravity, jumping, dynamic-hauler collision, mesh terrain, and structural certification are not claimed.
     </section>
 
     <section class="worksite-stage" aria-label="First-person construction worksite">
@@ -37,6 +37,7 @@
             <p data-testid="worksite-inspection">@_inspectionMessage</p>
             <p class="worksite-hud-readout">POSE / X @_snapshot.X.ToString("F1") · Z @_snapshot.Z.ToString("F1") · YAW @_snapshot.YawDegrees.ToString("F0")°</p>
             <p class="worksite-hud-readout">SCENE REVISION / @_sceneRevision</p>
+            <p class="worksite-hud-readout" data-testid="worksite-physics-status">@PhysicsStatus</p>
         </div>
         <div class="worksite-touch" aria-label="Touch movement">
             <button type="button" data-nav-key="w" aria-label="Move forward">▲</button>
@@ -136,14 +137,6 @@
 </style>
 
 @code {
-    // Proximity anchors share the presentation scene's unit system; they are not Physics colliders.
-    private static readonly Station[] Stations =
-    [
-        new("yard", "Yard dispatch", 0d, -2d),
-        new("deposit", "Finite resource deposit", 4d, 0d),
-        new("construction-site", "Crane / mine workcell", 8d, -2d)
-    ];
-
     private readonly FirstPersonPlayerSession _player = new(movementSpeed: 4.5d);
     private PlayerNavigationSnapshot _snapshot = new(0, 0, 0, 0, 0, 0, false, "Active", null);
     private ElementReference _surface;
@@ -155,11 +148,15 @@
     private string _renderStatus = "INITIALIZING WEBGPU";
     private long _sceneRevision = 1;
     private long _operationSequence;
+    private long _physicsLogicalTick;
     private int _frameCount;
     private bool _disposed;
 
     private FabricationYardSnapshot Current => Session.Snapshot();
-    private string InspectedStationTitle => Stations.FirstOrDefault(item => item.Id == _inspectedStationId)?.Name ?? "No station inspected";
+    private string InspectedStationTitle => WorksiteSceneLayout.Stations.FirstOrDefault(item => item.Id == _inspectedStationId)?.Name ?? "No station inspected";
+    private string PhysicsStatus => _player.LastPhysicsObservation is { } observation
+        ? $"MOVE {observation.MovementStatus} / SUPPORT {observation.SupportStatus} / WORLD REV {observation.WorldRevision} / TICK {observation.LogicalTick} / {(observation.WorldRevisionAccepted ? "REVISION ACCEPTED" : "REVISION REJECTED")}"
+        : "AWAITING PHYSICS SNAPSHOT";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -209,7 +206,8 @@
     {
         if (_disposed) return Task.FromResult(_snapshot);
         FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup);
-        _snapshot = _player.AdvanceFrame(Math.Clamp(elapsedSeconds, 0d, 0.25d));
+        var world = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(checked(++_physicsLogicalTick));
+        _snapshot = _player.AdvanceFrame(Math.Clamp(elapsedSeconds, 0d, 0.25d), world);
         if (++_frameCount % 12 == 0) _ = InvokeAsync(StateHasChanged);
         return Task.FromResult(_snapshot);
     }
@@ -217,7 +215,7 @@
     private void InspectNearestStation()
     {
         var pose = _player.Snapshot();
-        var station = Stations.OrderBy(item => DistanceSquared(pose.X, pose.Z, item.X, item.Z)).First();
+        var station = WorksiteSceneLayout.Stations.OrderBy(item => DistanceSquared(pose.X, pose.Z, item.X, item.Z)).First();
         var distance = Math.Sqrt(DistanceSquared(pose.X, pose.Z, station.X, station.Z));
         var withinRange = distance <= 2.5d;
         var interaction = CreateInteraction(
@@ -348,7 +346,6 @@
         _player.Dispose();
     }
 
-    private sealed record Station(string Id, string Name, double X, double Z);
     private sealed record MovementAxes(double Forward, double Strafe);
     private sealed record LookDelta(double YawDegrees, double PitchDegrees);
 }
