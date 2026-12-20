@@ -57,7 +57,7 @@ public sealed class SitePreparationPlan
     public void RecordClearing(SitePreparationEvidence evidence)
     {
         RequireStage(SitePreparationStage.Surveyed);
-        Validate(evidence);
+        ValidateQuantity(evidence, "Clearing");
         Record(SitePreparationStage.Cleared, evidence);
     }
 
@@ -117,8 +117,8 @@ public sealed class SitePreparationPlan
     private static void ValidateQuantity(SitePreparationEvidence evidence, string operation)
     {
         Validate(evidence);
-        if (evidence.Quantity is not double quantity || !double.IsFinite(quantity) || quantity < 0
+        if (evidence.Quantity is not double quantity || !double.IsFinite(quantity) || quantity <= 0
             || string.IsNullOrWhiteSpace(evidence.QuantityUnit))
-            throw new ArgumentException($"{operation} evidence must declare a non-negative measured quantity and its unit.", nameof(evidence));
+            throw new ArgumentException($"{operation} evidence must declare a positive measured quantity and its unit.", nameof(evidence));
     }
 }
