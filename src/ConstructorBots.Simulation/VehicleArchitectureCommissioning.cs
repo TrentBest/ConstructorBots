@@ -119,12 +119,16 @@ public sealed class VehicleArchitectureCommissioningReceipt
 {
     internal VehicleArchitectureCommissioningReceipt(Simulation simulation, string receiptId, string vehicleId,
         string buildFingerprint, string chassisId, string courseId, VehicleDomain domain,
-        int completedCheckpoints, int maximumObservedLoad,
+        int completedCheckpoints, int maximumObservedLoad, double? maximumObservedBulkVolumeCubicMetres,
+        int bulkVolumeObservationCount, bool bulkVolumeCapacityProven,
         VehicleCommissioningRouteEvidence routeEvidence)
     {
         Simulation = simulation; ReceiptId = receiptId; VehicleId = vehicleId; BuildFingerprint = buildFingerprint;
         ChassisId = chassisId; CourseId = courseId; Domain = domain;
         CompletedCheckpoints = completedCheckpoints; MaximumObservedLoad = maximumObservedLoad;
+        MaximumObservedBulkVolumeCubicMetres = maximumObservedBulkVolumeCubicMetres;
+        BulkVolumeObservationCount = bulkVolumeObservationCount;
+        BulkVolumeCapacityProven = bulkVolumeCapacityProven;
         RouteEvidence = routeEvidence ?? throw new ArgumentNullException(nameof(routeEvidence));
     }
 
@@ -137,12 +141,21 @@ public sealed class VehicleArchitectureCommissioningReceipt
     public VehicleDomain Domain { get; }
     public int CompletedCheckpoints { get; }
     public int MaximumObservedLoad { get; }
+    /// <summary>Maximum explicitly measured bulk volume across every sampled checkpoint, in m³.</summary>
+    public double? MaximumObservedBulkVolumeCubicMetres { get; }
+    /// <summary>Number of checkpoints with an explicit bulk-volume measurement.</summary>
+    public int BulkVolumeObservationCount { get; }
+    /// <summary>True only when every checkpoint was measured and a positive bulk load was demonstrated.</summary>
+    public bool BulkVolumeCapacityProven { get; }
     internal VehicleCommissioningRouteEvidence RouteEvidence { get; }
 
     internal static string ComputeId(string vehicleId, string fingerprint, string courseId,
-        int checkpoints, int maximumLoad, string routeFingerprint) =>
+        int checkpoints, int maximumLoad, double? maximumBulkVolume, int bulkObservationCount,
+        bool bulkVolumeCapacityProven, string routeFingerprint) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            string.Join("|", vehicleId, fingerprint, courseId, checkpoints, maximumLoad, routeFingerprint))));
+            string.Join("|", vehicleId, fingerprint, courseId, checkpoints, maximumLoad,
+                maximumBulkVolume?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "unobserved",
+                bulkObservationCount, bulkVolumeCapacityProven, routeFingerprint))));
 }
 
 /// <summary>
@@ -161,6 +174,8 @@ public sealed class VehicleArchitectureCommissioningTraversal
     private readonly VehicleCommissioningRouteEvidence _routeEvidence;
     private int _completed;
     private int _maximumLoad;
+    private double? _maximumObservedBulkVolumeCubicMetres;
+    private int _bulkVolumeObservationCount;
     private bool _receiptIssued;
     private VehicleTestDriveSessionStatus _status;
 
@@ -236,7 +251,22 @@ public sealed class VehicleArchitectureCommissioningTraversal
     public int RequiredCheckpoints => _course.RequiredCheckpoints;
     public string BuildFingerprint => VehicleArchitectureFingerprint.Compute(_build);
 
-    public bool AdvanceNextCheckpoint()
+    public bool AdvanceNextCheckpoint() => AdvanceNextCheckpointCore(null);
+
+    /// <summary>
+    /// Advances one checkpoint while recording an explicit measured bulk load in cubic metres.
+    /// This is simulation acceptance evidence supplied by the proving fixture/operator; it is
+    /// not a physical sensor or engineering certification.
+    /// </summary>
+    public bool AdvanceNextCheckpoint(double observedBulkVolumeCubicMetres)
+    {
+        if (!double.IsFinite(observedBulkVolumeCubicMetres) || observedBulkVolumeCubicMetres < 0)
+            throw new ArgumentOutOfRangeException(nameof(observedBulkVolumeCubicMetres),
+                "Observed bulk volume must be finite and non-negative cubic metres.");
+        return AdvanceNextCheckpointCore(observedBulkVolumeCubicMetres);
+    }
+
+    private bool AdvanceNextCheckpointCore(double? observedBulkVolumeCubicMetres)
     {
         if (_status != VehicleTestDriveSessionStatus.Active)
             throw new InvalidOperationException($"Architecture proving traversal is {_status}.");
@@ -277,8 +307,16 @@ public sealed class VehicleArchitectureCommissioningTraversal
             return false;
         }
         _maximumLoad = Math.Max(_maximumLoad, load);
+        if (observedBulkVolumeCubicMetres.HasValue)
+        {
+            _bulkVolumeObservationCount++;
+            _maximumObservedBulkVolumeCubicMetres = Math.Max(
+                _maximumObservedBulkVolumeCubicMetres ?? 0, observedBulkVolumeCubicMetres.Value);
+        }
+        var bulkVolumeSafe = !observedBulkVolumeCubicMetres.HasValue
+            || observedBulkVolumeCubicMetres.Value <= _build.BulkVolumeCapacityCubicMetres;
         var safe = load <= _course.MaximumTestLoad && load <= _build.PayloadCapacity
-            && checked(_build.DryMass + load) <= _build.MaximumGrossMass;
+            && checked(_build.DryMass + load) <= _build.MaximumGrossMass && bulkVolumeSafe;
         _completed++;
         if (!safe)
         {
@@ -298,10 +336,16 @@ public sealed class VehicleArchitectureCommissioningTraversal
             throw new InvalidOperationException("This architecture proving traversal has already issued its receipt.");
         _receiptIssued = true;
         var fingerprint = BuildFingerprint;
+        var bulkVolumeProven = _bulkVolumeObservationCount == _completed
+            && _maximumObservedBulkVolumeCubicMetres is > 0;
         var id = VehicleArchitectureCommissioningReceipt.ComputeId(
-            _vehicle.Id, fingerprint, _course.Id, _completed, _maximumLoad, _routeEvidence.Fingerprint);
+            _vehicle.Id, fingerprint, _course.Id, _completed, _maximumLoad,
+            _maximumObservedBulkVolumeCubicMetres, _bulkVolumeObservationCount,
+            bulkVolumeProven, _routeEvidence.Fingerprint);
         var receipt = new VehicleArchitectureCommissioningReceipt(_simulation, id, _vehicle.Id, fingerprint,
-            _build.ChassisId, _course.Id, _course.Domain, _completed, _maximumLoad, _routeEvidence);
+            _build.ChassisId, _course.Id, _course.Domain, _completed, _maximumLoad,
+            _maximumObservedBulkVolumeCubicMetres, _bulkVolumeObservationCount, bulkVolumeProven,
+            _routeEvidence);
         _simulation.RegisterArchitectureCommissioningReceipt(receipt);
         return receipt;
     }
@@ -355,7 +399,17 @@ public sealed partial class Simulation
                 || !StringComparer.Ordinal.Equals(enrolledBuild, $"architecture:{fingerprint}")
                 || !_issuedArchitectureCommissioningReceipts.Contains(receipt.ReceiptId)
                 || receipt.ReceiptId != VehicleArchitectureCommissioningReceipt.ComputeId(
-                    vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad, receipt.RouteEvidence.Fingerprint)
+                    vehicleId, fingerprint, receipt.CourseId, receipt.CompletedCheckpoints, receipt.MaximumObservedLoad,
+                    receipt.MaximumObservedBulkVolumeCubicMetres, receipt.BulkVolumeObservationCount,
+                    receipt.BulkVolumeCapacityProven, receipt.RouteEvidence.Fingerprint)
+                || receipt.BulkVolumeObservationCount < 0
+                || receipt.BulkVolumeObservationCount > receipt.CompletedCheckpoints
+                || (receipt.BulkVolumeCapacityProven
+                    && (receipt.BulkVolumeObservationCount != receipt.CompletedCheckpoints
+                        || receipt.MaximumObservedBulkVolumeCubicMetres is not > 0
+                        || receipt.MaximumObservedBulkVolumeCubicMetres > build.BulkVolumeCapacityCubicMetres))
+                || (!receipt.BulkVolumeCapacityProven && receipt.BulkVolumeObservationCount == receipt.CompletedCheckpoints
+                    && receipt.MaximumObservedBulkVolumeCubicMetres is > 0)
                 || receipt.VehicleId != vehicleId || receipt.BuildFingerprint != fingerprint
                 || receipt.ChassisId != build.ChassisId
                 || receipt.Domain != VehicleArchitectureFingerprint.DomainOf(build)
