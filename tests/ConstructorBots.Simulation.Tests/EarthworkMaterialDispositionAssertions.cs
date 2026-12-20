@@ -5,6 +5,8 @@ internal static class EarthworkMaterialDispositionAssertions
 {
     public static void Run()
     {
+        Check(typeof(EarthworkBulkCargoManifest).GetConstructors(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Length == 0,
+            "bulk cargo manifests cannot bypass the provenance and commissioning factory");
         var material = new EarthworkMaterialIdentity(7, "layer.substrate", "formation.original");
         var evidence = new TerrainEarthworkRevisionEvidence(
             "cut-01", "survey", "dataset.site", "terrain-r1", "terrain-r2",
