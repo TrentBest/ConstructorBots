@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using ConstructorBots.PhysicsIntegration;
-
 namespace ConstructorBots.Simulation;
 
 /// <summary>
@@ -17,6 +15,11 @@ public enum EarthworkMaterialDisposition
 
 /// <summary>Stable Physics identity; no guessed mapping to a game resource enum.</summary>
 public sealed record EarthworkMaterialIdentity(int MaterialId, string LayerId, string FormationEventId);
+
+public sealed record EarthworkMeasuredMaterial(
+    EarthworkMaterialIdentity Material,
+    int VoxelCount,
+    double Volume);
 
 public sealed record EarthworkMaterialAllocation(
     string OperationId,
@@ -46,29 +49,32 @@ public sealed class EarthworkMaterialDispositionLedger
     private readonly Dictionary<string, (string Fingerprint, EarthworkMaterialAllocation Receipt)> _operations =
         new(StringComparer.Ordinal);
 
-    public EarthworkMaterialDispositionLedger(TerrainEarthworkRevisionEvidence evidence)
+    public EarthworkMaterialDispositionLedger(
+        string evidenceId,
+        string terrainRevision,
+        string unit,
+        IEnumerable<EarthworkMeasuredMaterial> removedMaterials)
     {
-        ArgumentNullException.ThrowIfNull(evidence);
-        if (string.IsNullOrWhiteSpace(evidence.EvidenceId)
-            || string.IsNullOrWhiteSpace(evidence.ResultTerrainRevision)
-            || string.IsNullOrWhiteSpace(evidence.VolumeUnit))
-            throw new ArgumentException("Earthwork evidence needs an ID, result revision, and volume unit.", nameof(evidence));
-        if (evidence.RemovedMaterials is null || evidence.RemovedMaterials.Count == 0)
-            throw new ArgumentException("A disposition ledger requires measured removed-material provenance.", nameof(evidence));
+        if (string.IsNullOrWhiteSpace(evidenceId)) throw new ArgumentException("Earthwork evidence ID is required.", nameof(evidenceId));
+        if (string.IsNullOrWhiteSpace(terrainRevision)) throw new ArgumentException("A result terrain revision is required.", nameof(terrainRevision));
+        if (string.IsNullOrWhiteSpace(unit)) throw new ArgumentException("A measured volume unit is required.", nameof(unit));
+        ArgumentNullException.ThrowIfNull(removedMaterials);
+        var lines = removedMaterials.ToArray();
+        if (lines.Length == 0) throw new ArgumentException("A disposition ledger requires measured removed-material provenance.", nameof(removedMaterials));
 
-        EvidenceId = evidence.EvidenceId;
-        TerrainRevision = evidence.ResultTerrainRevision;
-        Unit = evidence.VolumeUnit;
+        EvidenceId = evidenceId;
+        TerrainRevision = terrainRevision;
+        Unit = unit;
         _measured = new SortedDictionary<EarthworkMaterialIdentity, double>(MaterialIdentityComparer.Instance);
-        foreach (var line in evidence.RemovedMaterials)
+        foreach (var line in lines)
         {
-            if (line.MaterialId < 0 || string.IsNullOrWhiteSpace(line.LayerId)
-                || string.IsNullOrWhiteSpace(line.FormationEventId)
+            if (line is null || line.Material is null || line.Material.MaterialId < 0
+                || string.IsNullOrWhiteSpace(line.Material.LayerId)
+                || string.IsNullOrWhiteSpace(line.Material.FormationEventId)
                 || line.VoxelCount <= 0 || !double.IsFinite(line.Volume) || line.Volume <= 0)
-                throw new ArgumentException("Removed material lines must have valid Physics provenance and positive finite measured volume.", nameof(evidence));
-            var key = new EarthworkMaterialIdentity(line.MaterialId, line.LayerId, line.FormationEventId);
-            if (!_measured.TryAdd(key, line.Volume))
-                throw new ArgumentException("Removed material evidence contains duplicate provenance lines.", nameof(evidence));
+                throw new ArgumentException("Removed material lines must have valid Physics provenance and positive finite measured volume.", nameof(removedMaterials));
+            if (!_measured.TryAdd(line.Material, line.Volume))
+                throw new ArgumentException("Removed material evidence contains duplicate provenance lines.", nameof(removedMaterials));
         }
     }
 
