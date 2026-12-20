@@ -48,14 +48,15 @@ internal static class FabricationYardSessionAssertions
             "dispatch creates a per-agent FSM_API handle without bypassing the equipment gate");
         FsmApi.Interaction.Update(ConstructionBotWorkAgent.ProcessingGroup);
         var botFirstWork = session.Snapshot();
-        Check(botFirstWork.ConstructionBotWork is
+        var botFirstWorkState = botFirstWork.ConstructionBotWork;
+        Check(botFirstWorkState is
             {
                 AgentState: "Working",
                 ProjectState: ConstructionProjectState.InProgress,
                 WorkCompleted: 1,
                 WorkRequired: 3
             }
-            && botFirstWork.ConstructionBotWork.ConstructionBotVehicleIds.Contains(
+            && botFirstWorkState.ConstructionBotVehicleIds.Contains(
                 FabricationYardSession.ConstructionBotVehicleId, StringComparer.Ordinal)
             && botFirstWork.BotWorkcellRawOre == 0,
             "the commissioned bot consumes the workcell RawOre manifest and advances one authoritative work unit");
