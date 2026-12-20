@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard and ground modular garage. The nested app runs the authoritative C# Simulation locally in the browser: visitors dispatch finite BridgeKit/RawOre orders, observe manifest-gated crane construction, commission a paved mine lane, deliver ore, and operate a ground vehicle build/prove/commission/recall bay. A revisioned two-span CorridorAlignment design bench lets visitors author local-grid waypoints and declare road technology/lane count; it is design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. The exact-source development head f9d09aa815c62b164ebd99df08c522de1d23f7a0 passed .NET 10, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium Yard/Garage/navigation acceptance, the canonical two-branch and CiAi gates, and Pages deployment run #1174. Published destination: https://trentbest.github.io/ConstructorBots/.",
+  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard, modular garage, and first-person WebGPU worksite. The worksite consumes revisioned Renderer frames through the provider-owned Visualize WebGPU backend; the host-neutral player session drives movement/look and proximity-gated station inspection, while real C# Simulation commands operate finite material orders, crane construction, service-hauler assignment, and mine delivery. A revisioned two-span CorridorAlignment design bench remains design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. The current development experience is deployed at https://trentbest.github.io/ConstructorBots/; the worksite is at https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/. The first-person worksite is a pinned source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, physical inventory, construction, game policy, the Economy adapter, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -30,7 +30,7 @@
       "id": "workcells",
       "title": "Inspect the material flow",
       "classification": "conceptual",
-      "purpose": "Explore three finite-source acquisition work loops feeding one typed inventory, the conceptual material chain, and treasury/project-finance boundary, backed by separate source-derived physical and financial evidence. A route-feasibility instrument compares a ready vehicle with low-energy, wrong-tool, and full-cargo cases."
+      "purpose": "Explore finite-source acquisition and logistics, then enter the first-person WebGPU worksite to inspect Yard/deposit/crane stations and operate the real Simulation-backed material, construction, and mine-delivery loop. Preserve the separate physical and financial authority boundaries."
     },
     {
       "id": "storage",
@@ -42,7 +42,7 @@
       "id": "evidence",
       "title": "See what exists",
       "classification": "source-checked",
-      "purpose": "Expose repository, branch, headless simulation, exact .NET 10 build/test, live browser acceptance, and public Pages deployment evidence."
+      "purpose": "Expose repository, canonical branches, headless simulation, exact .NET 10 build/test, pinned Renderer/Visualize source dependencies, live WebGPU and Simulation browser acceptance, and public Pages deployment evidence."
     },
     {
       "id": "invitation",
@@ -286,6 +286,26 @@
       "claim": "The browser acceptance retains an independent touch-look yaw assertion, passes keyboard and touch movement on the direct navigation-probe route, and verifies movement keys are not consumed by editable host controls.",
       "classification": "verified",
       "source": "site/smoke-tests/fabrication-yard-smoke.cjs at f9d09aa815c62b164ebd99df08c522de1d23f7a0"
+    },
+    {
+      "claim": "At exact development source fc53a06abd936e182f524d63a660a8a8db784be2, Pages run #1200 passed the .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, pinned Renderer/Visualize/FSM_API/ProtocolAi/MicroBundleDomain integration, live Chromium WebGPU worksite acceptance, canonical development/master branch gate, exact-source CiAi and Simulation gates, artifact upload, and public Pages deployment.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/50597916871"
+    },
+    {
+      "claim": "The first-person worksite renders a live FabricationYardSnapshot through RenderSceneSnapshot, RendererFrameAdapter, VisualizerFrameSubmissionExporter, and the provider-owned Visualize WebGPU browser backend. Chromium completed movement/look, nearby station inspection, BridgeKit and RawOre delivery orders, crane construction, service-hauler assignment, and mine delivery.",
+      "classification": "verified",
+      "source": "src/ConstructorBots.Browser/Pages/Worksite.razor, integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs, site/smoke-tests/worksite-3d-smoke.cjs"
+    },
+    {
+      "claim": "The worksite geometry uses an authored worksite-scene-unit presentation layout mapped from Simulation node identities. It is not surveyed terrain, a Physics collision mesh, or a structural-feasibility result; station proximity is a presentation-space range check, and collision/grounding are not implemented.",
+      "classification": "implemented",
+      "source": "integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs and src/ConstructorBots.Browser/Pages/Worksite.razor"
+    },
+    {
+      "claim": "The Pages build pins exact Renderer, Visualize, FSM_API, ProtocolAi, and MicroBundleDomain source revisions and records them in build.json. This is a source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
+      "classification": "verified",
+      "source": ".github/workflows/pages-build.yml and generated build.json"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -309,7 +329,12 @@
     "Retry a blocked delivery order with a new operation ID and inspect the recorded blocker reason",
     "Inspect the source-derived controlled-junction interruption/recovery timeline, including safe cancellation before grant and non-cancellable occupied traversal",
     "Authorize the fixed second-lane construction project, deliver its separate material manifest, staff the second hauler, reach mine level two, and advance both lane deliveries through the shared tick",
-    "Open the player-operated ground modular garage and complete the two-checkpoint build/prove/commission/recall loop"
+    "Open the player-operated ground modular garage and complete the two-checkpoint build/prove/commission/recall loop",
+    "Enter the first-person Renderer → Visualize WebGPU worksite at /fabrication-yard/worksite/",
+    "Navigate the worksite with WASD/arrows, mouse drag or pointer lock, and touch look/d-pad controls",
+    "Inspect the nearest Yard, deposit, or crane/mine station through the host-neutral Inspect intent and presentation-space proximity gate",
+    "Dispatch and advance finite BridgeKit/RawOre orders from the Yard station",
+    "Advance crane work, assign the service hauler, and deliver mine ore from the construction-site station"
   ],
   "accessibility": {
     "skip": true,
@@ -323,7 +348,7 @@
   "handoffs": [
     {
       "repository": "TrentBest/StoryBuilder",
-      "reason": "Shared narrative grammar, destination continuity, and Workshop return path. StoryBuilder owns visitor narrative and destination governance; ConstructorBots owns simulation mechanics, browser implementation, and technical evidence. The exact-source Pages candidate is publicly deployed; the first-person scene remains a navigation probe, not a rendered 3D worksite."
+      "reason": "Shared narrative grammar, destination continuity, and Workshop return path. StoryBuilder owns visitor narrative and destination governance; ConstructorBots owns simulation mechanics, browser implementation, and technical evidence. The first-person worksite now renders through Renderer → Visualize and operates the live Simulation; the Foundry/garage/proving-ground/commissioning narrative sequence remains to be composed."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
@@ -340,6 +365,14 @@
     {
       "repository": "TrentBest/TheSingularityWorkshop.Economy",
       "reason": "Reusable fictional currency, treasury ledger, operation receipts/idempotency, and project-finance primitives; ConstructorBots owns game policy and physical fulfilment."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Renderer",
+      "reason": "ConstructorBots consumes the revisioned RenderSceneSnapshot/RenderFrame contract through the shared RendererFrameAdapter; the Pages build pins the exact Renderer source revision. Renderer remains sibling-owned."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Visualize",
+      "reason": "ConstructorBots consumes the provider-owned browser-submission parser and WebGPU backend at a pinned source revision. The Pages integration is source-composed for proof; the eventual runtime must use the shared verified MicroBundle/Experience manifest path."
     }
   ]
 }
