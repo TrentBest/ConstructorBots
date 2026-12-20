@@ -25,7 +25,11 @@ internal static class SitePreparationAssertions
 
         plan.RecordSurvey(new SitePreparationEvidence("survey-01", "terrain-r1", "survey-control",
             SurveyCoveragePercent: 100));
-        plan.RecordClearing(new SitePreparationEvidence("clear-01", "terrain-r1", "clearing-work-package"));
+        Throws<ArgumentException>(() => plan.RecordClearing(
+            new SitePreparationEvidence("clear-unmeasured", "terrain-r1", "clearing-work-package")),
+            "clearing must report its measured area");
+        plan.RecordClearing(new SitePreparationEvidence("clear-01", "terrain-r1", "clearing-work-package",
+            Quantity: 240, QuantityUnit: "m2"));
         plan.RecordTopsoilStrip(new SitePreparationEvidence("strip-01", "terrain-r1", "topsoil-work-package",
             Quantity: 120, QuantityUnit: "m3"));
         plan.RecordEarthworks(new SitePreparationEvidence("earthworks-01", "terrain-r2", "cut-fill-work-package",
@@ -45,6 +49,9 @@ internal static class SitePreparationAssertions
         Check(plan.ProjectId == "project-01" && plan.DesignElementId == "industrial-facility"
             && plan.DesignPlanRevision == 7,
             "site preparation remains bound to the approved project design identity and revision");
+        Throws<ArgumentException>(() => plan.RecordEarthworks(
+            new SitePreparationEvidence("earthworks-zero", "terrain-r2", "work-package", Quantity: 0, QuantityUnit: "m3")),
+            "zero-volume earthworks are not accepted as completed work");
         Throws<InvalidOperationException>(() => plan.RecordEarthworks(
             new SitePreparationEvidence("late-earthworks", "terrain-r2", "work-package", Quantity: 1, QuantityUnit: "m3")),
             "accepted formation cannot be silently regressed or rewritten");
