@@ -2,13 +2,16 @@ using System.Text;
 using System.Text.Json;
 using TheSingularityWorkshop.FSM_API;
 using TheSingularityWorkshop.FSM_UserIO;
+using TheSingularityWorkshop.Physics.Collision;
+using TheSingularityWorkshop.Physics.Spatial;
 
 namespace ConstructorBots.Experience;
 
 /// <summary>
 /// A host-neutral first-person navigation session. Device adapters create semantic
 /// interactions; this session validates them and owns the authoritative player pose.
-/// Collision, grounding, and physical response remain Physics/host integration work.
+/// Optional revisioned Physics snapshots can provide bounded static-AABB movement and
+/// geometric support evidence; dynamic grounding remains Physics-owned integration work.
 /// </summary>
 public sealed class FirstPersonPlayerSession : IDisposable
 {
@@ -35,6 +38,10 @@ public sealed class FirstPersonPlayerSession : IDisposable
     private double _pendingYawDelta;
     private double _pendingPitchDelta;
     private bool _disposed;
+    private string? _lastPhysicsWorldSnapshotId;
+    private string? _lastPhysicsCoordinateFrameId;
+    private long _lastPhysicsWorldRevision;
+    private long _lastPhysicsLogicalTick;
 
     public FirstPersonPlayerSession(string playerName = "ConstructorBots Player", double movementSpeed = 5d)
     {
@@ -59,6 +66,9 @@ public sealed class FirstPersonPlayerSession : IDisposable
 
     public string CurrentState => _handle.CurrentState;
     public bool IsDisposed => _disposed;
+
+    /// <summary>Gets the latest host-committed Physics evidence; support remains geometric, not grounded state.</summary>
+    public FirstPersonPhysicsObservation? LastPhysicsObservation { get; private set; }
 
     /// <summary>
     /// Converts a validated source-neutral UserIO interaction into player input or a
@@ -158,7 +168,9 @@ public sealed class FirstPersonPlayerSession : IDisposable
     /// Advances this player's pose after the host has updated the shared FSM processing
     /// group once for the frame. This method does not tick FSM_API or own a scheduler.
     /// </summary>
-    public PlayerNavigationSnapshot AdvanceFrame(double elapsedSeconds)
+    public PlayerNavigationSnapshot AdvanceFrame(
+        double elapsedSeconds,
+        FirstPersonPhysicsWorldSnapshot? physicsWorld = null)
     {
         ThrowIfDisposed();
         if (!double.IsFinite(elapsedSeconds) || elapsedSeconds < 0d || elapsedSeconds > MaximumFrameSeconds)
@@ -190,12 +202,132 @@ public sealed class FirstPersonPlayerSession : IDisposable
         var rightX = Math.Cos(radians);
         var rightZ = Math.Sin(radians);
         var distance = _movementSpeed * elapsedSeconds;
+        var requestedDisplacement = new Vector3d(
+            ((forwardX * forward) + (rightX * strafe)) * distance,
+            0d,
+            ((forwardZ * forward) + (rightZ * strafe)) * distance);
 
-        _context.X += ((forwardX * forward) + (rightX * strafe)) * distance;
-        _context.Z += ((forwardZ * forward) + (rightZ * strafe)) * distance;
-        _context.IsMoving = Math.Abs(forward) > MinimumAxisMagnitude || Math.Abs(strafe) > MinimumAxisMagnitude;
+        if (physicsWorld is null)
+        {
+            _context.X += requestedDisplacement.X;
+            _context.Z += requestedDisplacement.Z;
+            _context.IsMoving = Math.Abs(forward) > MinimumAxisMagnitude || Math.Abs(strafe) > MinimumAxisMagnitude;
+            LastPhysicsObservation = null;
+            return Snapshot();
+        }
 
+        AdvanceWithPhysics(physicsWorld, requestedDisplacement);
         return Snapshot();
+    }
+
+    private void AdvanceWithPhysics(
+        FirstPersonPhysicsWorldSnapshot world,
+        Vector3d requestedDisplacement)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (_lastPhysicsWorldSnapshotId is not null
+            && !string.Equals(_lastPhysicsWorldSnapshotId, world.WorldSnapshotId, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The player session cannot silently switch Physics world snapshot identities.");
+        }
+        if (_lastPhysicsCoordinateFrameId is not null
+            && !string.Equals(_lastPhysicsCoordinateFrameId, world.CoordinateFrameId, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The player session cannot silently switch Physics coordinate frames.");
+        }
+        if (world.WorldRevision < _lastPhysicsWorldRevision)
+            throw new InvalidOperationException("A stale Physics world revision cannot be applied to the player session.");
+        if (world.LogicalTick <= _lastPhysicsLogicalTick)
+            throw new InvalidOperationException("Physics logical ticks must increase monotonically for each player observation.");
+
+        var currentBounds = CreatePlayerBounds(_context.X, _context.Z);
+        var isNewWorldRevision = _lastPhysicsWorldSnapshotId is null
+            || world.WorldRevision > _lastPhysicsWorldRevision;
+
+        if (isNewWorldRevision && _lastPhysicsWorldSnapshotId is not null)
+        {
+            var currentSupport = FirstPersonPhysicsAdapter.Resolve(
+                currentBounds,
+                Vector3d.Zero,
+                world.Obstacles,
+                maximumSupportSeparationMetres: 0d);
+            if (!currentSupport.IsMovementSupported || !currentSupport.HasGeometricSupportSurface)
+            {
+                LastPhysicsObservation = CreatePhysicsObservation(
+                    world,
+                    currentSupport,
+                    requestedDisplacement,
+                    worldRevisionAccepted: false);
+                _lastPhysicsLogicalTick = world.LogicalTick;
+                _context.IsMoving = false;
+                return;
+            }
+        }
+
+        var resolution = FirstPersonPhysicsAdapter.Resolve(
+            currentBounds,
+            requestedDisplacement,
+            world.Obstacles,
+            maximumSupportSeparationMetres: 0d);
+
+        var worldRevisionAccepted = resolution.IsMovementSupported
+            && resolution.HasGeometricSupportSurface;
+        if (worldRevisionAccepted)
+        {
+            _context.X = (resolution.ProposedBounds.Min.X + resolution.ProposedBounds.Max.X) / 2d;
+            _context.Z = (resolution.ProposedBounds.Min.Z + resolution.ProposedBounds.Max.Z) / 2d;
+            _context.IsMoving = resolution.Movement.AchievedDisplacement.LengthSquared > 1e-12d;
+            _lastPhysicsWorldSnapshotId = world.WorldSnapshotId;
+            _lastPhysicsCoordinateFrameId = world.CoordinateFrameId;
+            _lastPhysicsWorldRevision = world.WorldRevision;
+        }
+        else
+        {
+            _context.IsMoving = false;
+        }
+
+        _lastPhysicsLogicalTick = world.LogicalTick;
+        LastPhysicsObservation = CreatePhysicsObservation(
+            world,
+            resolution,
+            requestedDisplacement,
+            worldRevisionAccepted);
+    }
+
+    private static AxisAlignedBounds CreatePlayerBounds(double x, double z) =>
+        new(x - 0.3d, 0d, z - 0.3d, x + 0.3d, 1.8d, z + 0.3d);
+
+    private static FirstPersonPhysicsObservation CreatePhysicsObservation(
+        FirstPersonPhysicsWorldSnapshot world,
+        FirstPersonPhysicsResolution resolution,
+        Vector3d requestedDisplacement,
+        bool worldRevisionAccepted)
+    {
+        var movement = resolution.Movement;
+        var contacts = movement.InitialCollisionEvidence.InitialOverlapObstacleIds
+            .Concat(movement.InitialCollisionEvidence.Impacts.Select(impact => impact.ObstacleId))
+            .Concat(movement.TangentialCollisionEvidence?.InitialOverlapObstacleIds ?? [])
+            .Concat(movement.TangentialCollisionEvidence?.Impacts.Select(impact => impact.ObstacleId) ?? [])
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToArray();
+
+        return new FirstPersonPhysicsObservation(
+            world.WorldSnapshotId,
+            world.WorldRevision,
+            world.LogicalTick,
+            world.CoordinateFrameId,
+            world.LengthUnitId,
+            movement.Status,
+            resolution.IsMovementSupported,
+            requestedDisplacement,
+            movement.AchievedDisplacement,
+            resolution.SupportObservation.Status,
+            resolution.HasGeometricSupportSurface,
+            Array.AsReadOnly(contacts),
+            resolution.SupportObservation.SupportingObstacleIds,
+            resolution.SupportObservation.VerticalGapMetres,
+            worldRevisionAccepted);
     }
 
     public PlayerNavigationSnapshot Snapshot()
