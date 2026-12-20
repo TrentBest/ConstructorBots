@@ -689,12 +689,12 @@ jobs:
           import re
           from pathlib import Path
           source = Path("_site/fabrication-yard/index.html").read_text(encoding="utf-8")
-          match = re.search(r'<base\\s+href="([^"]+)"\\s*/?>', source)
+          match = re.search(r'<base\s+href="([^"]+)"\s*/?>', source)
           if match is None:
               raise SystemExit("Expected a Blazor base href was not found.")
           if match.group(1) not in ("./", "/"):
               raise SystemExit(f"Unexpected Blazor base href: {match.group(1)!r}")
-          route = re.sub(r'<base\\s+href="[^"]+"\\s*/?>', '<base href="../" />', source, count=1)
+          route = re.sub(r'<base\s+href="[^"]+"\s*/?>', '<base href="../" />', source, count=1)
           Path("_site/fabrication-yard/garage/index.html").write_text(route, encoding="utf-8")
           Path("_site/fabrication-yard/navigation-probe").mkdir(parents=True, exist_ok=True)
           Path("_site/fabrication-yard/navigation-probe/index.html").write_text(route, encoding="utf-8")
