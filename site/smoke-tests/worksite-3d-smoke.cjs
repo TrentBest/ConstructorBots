@@ -124,10 +124,14 @@ async function advanceOrder(page, selector, statusSelector, label) {
     assert((await text(page, botStatus)).includes("Staged"), "the commissioned constructor bot must be visible before dispatch");
     assert.equal(await text(page, '[data-testid="worksite-bot-stock"]'), "0",
       "the bot workcell must start empty and require a real logistics delivery");
+    assert.equal(await page.locator('[data-testid="worksite-dispatch-constructor-bot"]').isDisabled(), true,
+      "the host must not offer machine dispatch until the workcell material manifest is delivered");
     await page.locator('[data-testid="worksite-dispatch-bot-rawore"]').click();
-    await advanceOrder(page, '[data-testid="worksite-advance-bot-rawore]', '[data-testid="worksite-bot-rawore-order-status]', "ConstructorBot workcell RawOre");
+    await advanceOrder(page, '[data-testid="worksite-advance-bot-rawore"]', '[data-testid="worksite-bot-rawore-order-status"]', "ConstructorBot workcell RawOre");
     assert.equal(await text(page, '[data-testid="worksite-bot-stock"]'), "1",
       "the Simulation delivery must stock the dedicated ConstructorBot workcell before dispatch");
+    assert.equal(await page.locator('[data-testid="worksite-dispatch-constructor-bot"]').isDisabled(), false,
+      "the host may offer machine dispatch only after the workcell stock is available");
     await page.locator('[data-testid="worksite-dispatch-constructor-bot"]').click();
     await page.waitForFunction(
       selector => document.querySelector(selector)?.textContent?.includes("Working"),
