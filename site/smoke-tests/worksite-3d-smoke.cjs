@@ -1,0 +1,121 @@
+const assert = require("node:assert/strict");
+const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || "playwright");
+
+async function text(page, selector) {
+  return (await page.locator(selector).textContent()).trim();
+}
+
+async function advanceOrder(page, selector, label) {
+  const button = page.locator(selector);
+  for (let operation = 0; operation < 24; operation++) {
+    if (await button.isDisabled()) break;
+    await button.click();
+    await page.waitForTimeout(40);
+  }
+  assert.equal(await button.isDisabled(), true, label + " order did not reach its terminal state");
+  assert.equal(await text(page, selector.replace("advance-", "") + "-status"), "Completed",
+    label + " order must be completed by the authoritative Simulation");
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    args: [
+      "--enable-unsafe-webgpu",
+      "--enable-unsafe-swiftshader",
+      "--enable-features=Vulkan",
+      "--enable-gpu",
+      "--use-angle=swiftshader",
+      "--use-vulkan=swiftshader",
+      "--use-webgpu-adapter=swiftshader"
+    ]
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("requestfailed", request => errors.push(request.url() + ": " + request.failure()?.errorText));
+
+  try {
+    const response = await page.goto("http://127.0.0.1:4173/fabrication-yard/worksite/", {
+      waitUntil: "networkidle",
+      timeout: 120000
+    });
+    assert(response && response.ok(), "3D worksite route must return HTTP success");
+    const canvas = page.locator('[data-testid="worksite-canvas"]');
+    await page.waitForFunction(() => document.querySelector("[data-testid='worksite-canvas']")?.dataset.ready === "true",
+      null, { timeout: 60000 });
+    assert.equal(await canvas.getAttribute("data-host"), "constructorbots-worksite");
+    assert(Number(await canvas.getAttribute("data-draw-calls")) >= 10,
+      "Visualize must submit the authored worksite geometry through WebGPU");
+    assert.equal(await canvas.getAttribute("data-source-revision"), "1");
+    assert((await text(page, '[data-testid="worksite-boundary"]')).includes("not Physics terrain"));
+
+    const initialZ = Number(await canvas.getAttribute("data-observer-z"));
+    await page.keyboard.down("w");
+    await page.waitForTimeout(400);
+    await page.keyboard.up("w");
+    await page.waitForFunction(
+      initial => Number(document.querySelector("[data-testid='worksite-canvas']").dataset.observerZ) < initial - 0.5,
+      initialZ,
+      { timeout: 15000 }
+    );
+
+    await page.locator('[data-testid="inspect-nearest"]').click();
+    assert((await text(page, '[data-testid="worksite-inspection"]')).includes("INSPECTED / Yard dispatch"),
+      "the host-neutral Inspect intent must accept a nearby Yard station");
+    await page.locator('[data-testid="worksite-dispatch-bridgekit"]').click();
+    await page.locator('[data-testid="worksite-dispatch-rawore"]').click();
+    await advanceOrder(page, '[data-testid="worksite-advance-bridgekit"]', "BridgeKit");
+    await advanceOrder(page, '[data-testid="worksite-advance-rawore"]', "RawOre");
+
+    await page.keyboard.down("d");
+    await page.waitForTimeout(1900);
+    await page.keyboard.up("d");
+    await page.waitForTimeout(250);
+    const yawBeforeLook = Number(await canvas.getAttribute("data-yaw"));
+    await page.evaluate(() => {
+      const surface = document.querySelector("[data-look-surface]");
+      const bounds = surface.getBoundingClientRect();
+      const x = bounds.left + bounds.width / 2;
+      const y = bounds.top + bounds.height / 2;
+      const pointer = (type, px) => new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 119, pointerType: "touch", clientX: px, clientY: y
+      });
+      surface.dispatchEvent(pointer("pointerdown", x));
+      document.dispatchEvent(pointer("pointermove", x + 40));
+      document.dispatchEvent(pointer("pointerup", x + 40));
+    });
+    await page.waitForFunction(
+      yaw => Number(document.querySelector("[data-testid='worksite-canvas']").dataset.yaw) !== yaw,
+      yawBeforeLook,
+      { timeout: 15000 }
+    );
+    await page.locator('[data-testid="inspect-nearest"]').click();
+    assert((await text(page, '[data-testid="worksite-inspection"]')).includes("INSPECTED / Crane / mine workcell"),
+      "the player must reach and inspect the construction-site station in the 3D worksite");
+
+    const construction = page.locator('[data-testid="worksite-advance-construction"]');
+    for (let unit = 0; unit < 8 && await text(page, '[data-testid="worksite-project-state"]') !== "WorkComplete"; unit++) {
+      assert.equal(await construction.isDisabled(), false, "crane work must remain available until completion");
+      await construction.click();
+    }
+    assert.equal(await text(page, '[data-testid="worksite-project-state"]'), "WorkComplete");
+    assert.equal(await text(page, '[data-testid="worksite-lane"]'), "Pavement");
+    await page.locator('[data-testid="worksite-assign-hauler"]').click();
+    await page.locator('[data-testid="worksite-deliver-ore"]').click();
+    assert(Number(await text(page, '[data-testid="worksite-yard-rawore"]')) > 0,
+      "the inspected worksite must complete a Simulation-backed mine delivery");
+    assert(Number(await canvas.getAttribute("data-source-revision")) > 1,
+      "Simulation commands must advance the source revision and refresh the Visualize frame");
+
+    await page.screenshot({ path: "_site/fabrication-yard/worksite-3d-smoke.png", fullPage: true });
+    assert.deepEqual(errors, [], "the 3D worksite produced browser, WebGPU, or network errors");
+    console.log("PASS: Renderer → Visualize WebGPU worksite rendered; host-neutral movement/look/inspection and live Simulation-backed material, crane, and mine operations completed.");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
