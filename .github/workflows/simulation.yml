@@ -5,6 +5,7 @@ on:
     branches: [development]
     paths:
       - "src/**"
+      - "integrations/**"
       - "tests/**"
       - "site/**"
       - ".github/workflows/pages-build.yml"
