@@ -93,3 +93,93 @@ public static class FirstPersonPhysicsAdapter
             bounds.Max.Y + displacement.Y,
             bounds.Max.Z + displacement.Z);
 }
+
+
+/// <summary>
+/// Immutable, revisioned static world supplied by a first-person host for one physics step.
+/// </summary>
+/// <remarks>
+/// Obstacles are world-frame AABBs in metres. Logical tick is supplied by the host and is
+/// independent of render-frame timing. The snapshot carries identity and provenance because
+/// the Physics adapter intentionally does not own or mutate the host's world.
+/// </remarks>
+public sealed class FirstPersonPhysicsWorldSnapshot
+{
+    /// <summary>Gets the stable identity of the authored world snapshot.</summary>
+    public string WorldSnapshotId { get; }
+
+    /// <summary>Gets the monotonically increasing revision of the obstacle world.</summary>
+    public long WorldRevision { get; }
+
+    /// <summary>Gets the explicit world coordinate-frame identity.</summary>
+    public string CoordinateFrameId { get; }
+
+    /// <summary>Gets the world length unit; first-person Physics inputs require metres.</summary>
+    public string LengthUnitId { get; }
+
+    /// <summary>Gets the host-owned logical tick for this observation.</summary>
+    public long LogicalTick { get; }
+
+    /// <summary>Gets the immutable, ordinally ordered static obstacle snapshot.</summary>
+    public IReadOnlyList<StaticAabbObstacle> Obstacles { get; }
+
+    public FirstPersonPhysicsWorldSnapshot(
+        string worldSnapshotId,
+        long worldRevision,
+        string coordinateFrameId,
+        string lengthUnitId,
+        long logicalTick,
+        IEnumerable<StaticAabbObstacle> obstacles)
+    {
+        if (string.IsNullOrWhiteSpace(worldSnapshotId))
+            throw new ArgumentException("A stable world snapshot identity is required.", nameof(worldSnapshotId));
+        if (worldRevision <= 0)
+            throw new ArgumentOutOfRangeException(nameof(worldRevision), "World revisions must be positive.");
+        if (string.IsNullOrWhiteSpace(coordinateFrameId))
+            throw new ArgumentException("An explicit coordinate-frame identity is required.", nameof(coordinateFrameId));
+        if (!string.Equals(lengthUnitId, "metre", StringComparison.Ordinal))
+            throw new ArgumentException("First-person Physics world snapshots must use SI metres.", nameof(lengthUnitId));
+        if (logicalTick < 0)
+            throw new ArgumentOutOfRangeException(nameof(logicalTick));
+        ArgumentNullException.ThrowIfNull(obstacles);
+
+        var snapshot = obstacles
+            .OrderBy(obstacle => obstacle?.ObstacleId, StringComparer.Ordinal)
+            .ToArray();
+        if (snapshot.Length == 0)
+            throw new ArgumentException("A static world snapshot must include at least one obstacle or support surface.", nameof(obstacles));
+        if (snapshot.Any(obstacle => obstacle is null))
+            throw new ArgumentException("Static world snapshots cannot contain null obstacles.", nameof(obstacles));
+        if (snapshot.Select(obstacle => obstacle.ObstacleId).Distinct(StringComparer.Ordinal).Count() != snapshot.Length)
+            throw new ArgumentException("Static obstacle identities must be unique within a world revision.", nameof(obstacles));
+
+        WorldSnapshotId = worldSnapshotId;
+        WorldRevision = worldRevision;
+        CoordinateFrameId = coordinateFrameId;
+        LengthUnitId = lengthUnitId;
+        LogicalTick = logicalTick;
+        Obstacles = Array.AsReadOnly(snapshot);
+    }
+}
+
+/// <summary>
+/// One host-committed first-person Physics observation, retaining world and logical-time provenance.
+/// </summary>
+/// <remarks>
+/// Support is geometric top-face evidence only; it is deliberately not named or exposed as grounded state.
+/// </remarks>
+public sealed record FirstPersonPhysicsObservation(
+    string WorldSnapshotId,
+    long WorldRevision,
+    long LogicalTick,
+    string CoordinateFrameId,
+    string LengthUnitId,
+    SweptAabbTangentialSlideStatus MovementStatus,
+    bool MovementSupported,
+    Vector3d RequestedDisplacement,
+    Vector3d AchievedDisplacement,
+    SweptAabbSupportStatus SupportStatus,
+    bool HasGeometricSupportSurface,
+    IReadOnlyList<string> ContactObstacleIds,
+    IReadOnlyList<string> SupportingObstacleIds,
+    double? SupportGapMetres);
