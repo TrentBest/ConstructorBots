@@ -37,6 +37,10 @@ public sealed record EarthworkMaterialBalance(
     double Unallocated,
     string Unit);
 
+public sealed record EarthworkStockpileBalance(string StockpileId, EarthworkMaterialIdentity Material, double Available, string Unit);
+public sealed record EarthworkStockpileTransfer(string OperationId, string StockpileId, EarthworkMaterialIdentity Material, string DestinationId, double Quantity, string Unit, bool IsReplay = false);
+public sealed record EarthworkPlacementReceipt(string OperationId, string WithdrawalOperationId, EarthworkMaterialIdentity Material, string DesignElementId, string FormationId, string TerrainRevision, double Quantity, string Unit, bool IsReplay = false);
+
 /// <summary>
 /// Append-only, operation-ID guarded allocation of measured Physics cut quantities.
 /// It prevents over-allocation and preserves provenance without asserting that a
@@ -48,6 +52,11 @@ public sealed class EarthworkMaterialDispositionLedger
     private readonly List<EarthworkMaterialAllocation> _allocations = new();
     private readonly Dictionary<string, (string Fingerprint, EarthworkMaterialAllocation Receipt)> _operations =
         new(StringComparer.Ordinal);
+    private readonly Dictionary<(string StockpileId, EarthworkMaterialIdentity Material), double> _stockpiles = new();
+    private readonly Dictionary<string, (string Fingerprint, EarthworkStockpileTransfer Receipt)> _stockpileOperations = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Fingerprint, EarthworkPlacementReceipt Receipt)> _placementOperations = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, double> _placedByWithdrawal = new(StringComparer.Ordinal);
+    private readonly List<EarthworkPlacementReceipt> _placements = new();
 
     public EarthworkMaterialDispositionLedger(
         string evidenceId,
@@ -82,6 +91,7 @@ public sealed class EarthworkMaterialDispositionLedger
     public string TerrainRevision { get; }
     public string Unit { get; }
     public IReadOnlyList<EarthworkMaterialAllocation> Allocations => _allocations.AsReadOnly();
+    public IReadOnlyList<EarthworkPlacementReceipt> Placements => _placements.AsReadOnly();
 
     public EarthworkMaterialAllocation Allocate(
         string operationId,
@@ -116,8 +126,79 @@ public sealed class EarthworkMaterialDispositionLedger
         var receipt = new EarthworkMaterialAllocation(operationId, material, disposition, destinationId, quantity, unit);
         _allocations.Add(receipt);
         _operations.Add(operationId, (fingerprint, receipt));
+        if (disposition == EarthworkMaterialDisposition.Stockpiled)
+        {
+            var key = (destinationId, material);
+            _stockpiles[key] = _stockpiles.GetValueOrDefault(key) + quantity;
+        }
         return receipt;
     }
+
+    public EarthworkStockpileTransfer WithdrawStockpile(
+        string operationId, string stockpileId, EarthworkMaterialIdentity material,
+        string destinationId, double quantity, string unit)
+    {
+        if (string.IsNullOrWhiteSpace(operationId) || string.IsNullOrWhiteSpace(stockpileId)
+            || string.IsNullOrWhiteSpace(destinationId))
+            throw new ArgumentException("Stockpile operation, stockpile, and destination IDs are required.");
+        ArgumentNullException.ThrowIfNull(material);
+        if (!double.IsFinite(quantity) || quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
+        if (!StringComparer.Ordinal.Equals(Unit, unit)) throw new InvalidOperationException("Stockpile transfer unit does not match the measured volume unit.");
+        var key = (stockpileId, material);
+        var fingerprint = $"{stockpileId}|{material.MaterialId}|{material.LayerId}|{material.FormationEventId}|{destinationId}|{quantity:R}|{unit}";
+        if (_stockpileOperations.TryGetValue(operationId, out var prior))
+        {
+            if (!StringComparer.Ordinal.Equals(prior.Fingerprint, fingerprint))
+                throw new InvalidOperationException($"Stockpile operation {operationId} was replayed with a different request.");
+            return prior.Receipt with { IsReplay = true };
+        }
+        var available = _stockpiles.GetValueOrDefault(key);
+        if (quantity > available + Math.Max(1d, available) * 1e-12)
+            throw new InvalidOperationException("Stockpile withdrawal exceeds the available material balance.");
+        _stockpiles[key] = Math.Max(0d, available - quantity);
+        var receipt = new EarthworkStockpileTransfer(operationId, stockpileId, material, destinationId, quantity, unit);
+        _stockpileOperations.Add(operationId, (fingerprint, receipt));
+        return receipt;
+    }
+
+    public EarthworkPlacementReceipt PlaceWithdrawnMaterial(
+        string operationId, string withdrawalOperationId, string designElementId,
+        string formationId, string terrainRevision, double quantity, string unit)
+    {
+        if (string.IsNullOrWhiteSpace(operationId)) throw new ArgumentException("A placement operation ID is required.", nameof(operationId));
+        if (!_stockpileOperations.TryGetValue(withdrawalOperationId, out var withdrawal))
+            throw new InvalidOperationException("Placement requires a known stockpile withdrawal.");
+        if (string.IsNullOrWhiteSpace(designElementId) || string.IsNullOrWhiteSpace(formationId)
+            || string.IsNullOrWhiteSpace(terrainRevision))
+            throw new ArgumentException("Placement must identify its design element, formation, and resulting terrain revision.");
+        if (!double.IsFinite(quantity) || quantity <= 0 || !StringComparer.Ordinal.Equals(Unit, unit))
+            throw new InvalidOperationException("Placement quantity must be positive, finite, and use the measured volume unit.");
+        var transfer = withdrawal.Receipt;
+        if (!StringComparer.Ordinal.Equals(transfer.DestinationId, formationId))
+            throw new InvalidOperationException("Placement formation must match the withdrawal destination.");
+        var fingerprint = $"{withdrawalOperationId}|{designElementId}|{formationId}|{terrainRevision}|{quantity:R}|{unit}";
+        if (_placementOperations.TryGetValue(operationId, out var prior))
+        {
+            if (!StringComparer.Ordinal.Equals(prior.Fingerprint, fingerprint))
+                throw new InvalidOperationException($"Placement operation {operationId} was replayed with a different request.");
+            return prior.Receipt with { IsReplay = true };
+        }
+        var alreadyPlaced = _placedByWithdrawal.GetValueOrDefault(withdrawalOperationId);
+        if (quantity > transfer.Quantity - alreadyPlaced + Math.Max(1d, transfer.Quantity) * 1e-12)
+            throw new InvalidOperationException("Placement exceeds the unplaced quantity in its withdrawal.");
+        var receipt = new EarthworkPlacementReceipt(operationId, withdrawalOperationId, transfer.Material,
+            designElementId, formationId, terrainRevision, quantity, unit);
+        _placements.Add(receipt);
+        _placementOperations.Add(operationId, (fingerprint, receipt));
+        _placedByWithdrawal[withdrawalOperationId] = alreadyPlaced + quantity;
+        return receipt;
+    }
+
+    public IReadOnlyList<EarthworkStockpileBalance> GetStockpileBalances() =>
+        _stockpiles.OrderBy(item => item.Key.StockpileId, StringComparer.Ordinal)
+            .ThenBy(item => item.Key.Material.MaterialId)
+            .Select(item => new EarthworkStockpileBalance(item.Key.StockpileId, item.Key.Material, item.Value, Unit))
+            .ToArray();
 
     public IReadOnlyList<EarthworkMaterialBalance> GetBalances() =>
         _measured.Select(item =>
