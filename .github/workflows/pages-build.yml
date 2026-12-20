@@ -67,7 +67,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
         with:
           repository: TrentBest/FSM_API
-          ref: cee81bdc095edd940334d6e229f01e145a63d905
+          ref: 4f9dc2a1c25c42aad45ff02c3811a748df44ff08
           path: FSM_API
           persist-credentials: false
 
@@ -106,7 +106,7 @@ jobs:
           WORKFLOW: ${{ github.workflow }}
           RENDERER_SOURCE_SHA: 6efd8fad567a66ab5c6da433ae81c436578e4113
           VISUALIZE_SOURCE_SHA: a181db5d05aac3ddc062b80eaa77147fd1831b14
-          FSM_API_SOURCE_SHA: cee81bdc095edd940334d6e229f01e145a63d905
+          FSM_API_SOURCE_SHA: 4f9dc2a1c25c42aad45ff02c3811a748df44ff08
           PROTOCOL_AI_SOURCE_SHA: 611a35c877643ba26ea57b2dd4c95117495ac12f
           MICROBUNDLE_DOMAIN_SOURCE_SHA: fdd45a1ba460b246b673c18d43534aa5aa4dabb3
         run: |
