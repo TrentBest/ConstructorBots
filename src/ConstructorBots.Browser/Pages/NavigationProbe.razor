@@ -8,7 +8,7 @@
 
 <PageTitle>Navigation Input Probe | ConstructorBots</PageTitle>
 
-<main class="navigation-probe">
+<main class="navigation-probe" data-input-ready="@(_inputReady ? "true" : "false")">
     <header>
         <p class="eyebrow">CONSTRUCTORBOTS / HOST ADAPTER LAB</p>
         <h1>First-person navigation probe</h1>
@@ -25,10 +25,10 @@
         <aside class="telemetry">
             <h2>Host-owned player pose</h2>
             <dl>
-                <dt>Position X / Z</dt><dd>@_snapshot.X.ToString("F2") / @_snapshot.Z.ToString("F2")</dd>
+                <dt>Position X / Z</dt><dd data-testid="navigation-position">@_snapshot.X.ToString("F2") / @_snapshot.Z.ToString("F2")</dd>
                 <dt>Yaw</dt><dd>@_snapshot.YawDegrees.ToString("F1")°</dd>
                 <dt>Pitch</dt><dd>@_snapshot.PitchDegrees.ToString("F1")°</dd>
-                <dt>Movement axes</dt><dd>@_snapshot.ForwardAxis.ToString("F2") / @_snapshot.StrafeAxis.ToString("F2")</dd>
+                <dt>Movement axes</dt><dd data-testid="navigation-axes">@_snapshot.ForwardAxis.ToString("F2") / @_snapshot.StrafeAxis.ToString("F2")</dd>
                 <dt>Session</dt><dd>@_snapshot.State</dd>
             </dl>
             <p class="boundary">Movement is planar and collision-free in this probe. Physics grounding, camera rendering, station inspection, and Simulation work are not connected here.</p>
@@ -75,6 +75,7 @@
     private DotNetObjectReference<NavigationProbe>? _self;
     private int _frameCount;
     private bool _disposed;
+    private bool _inputReady;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -82,6 +83,8 @@
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/first-person-input.js");
         _self = DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("start", _lookSurface, _self);
+        _inputReady = true;
+        await InvokeAsync(StateHasChanged);
     }
 
     [JSInvokable]
