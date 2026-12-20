@@ -44,7 +44,7 @@ internal static class TerrainEarthworkEvidenceAssertions
             "Physics evidence projects into the existing project-bound site-preparation contract");
 
         Throws<InvalidOperationException>(() => TerrainEarthworkEvidenceAdapter.Create(
-            "no-coverage", "unclassified", CreateRevision("unknown-r1", [(new GridCoordinate3i(0, 0, 0), 1, "layer", "event")], coverage: null),
+            "no-coverage", "unclassified", CreateRevision("unknown-r1", [(new GridCoordinate3i(0, 0, 0), 1, "layer", "event")], includeCoverage: false),
             CreateRevision("unknown-r2", [(new GridCoordinate3i(1, 0, 0), 1, "layer", "event")], coverage: null)),
             "unknown terrain outside a declared coverage region cannot be counted as cut/fill");
 
