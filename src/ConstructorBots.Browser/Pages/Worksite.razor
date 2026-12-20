@@ -174,7 +174,10 @@
         ? $"REALIZED / {kind}"
         : "NOT REALIZED";
     private bool CanDispatchConstructionBot =>
-        _inspectedStationId == "construction-site"
+        FabricationYardSession.DeclaresInteractionCapability(
+            FabricationYardSession.ConstructionBotDispatchCapability,
+            InteractionMode.Act)
+        && _inspectedStationId == "construction-site"
         && Current.ConstructionBotWork?.AgentState == "Staged"
         && IsWithinStationRange("construction-site");
 
