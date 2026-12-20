@@ -27,7 +27,7 @@ At exact source `00d9db8c53a42e7b880ca7e34931d3bbeee7b06e`, Pages [run #1252](ht
 - Experiences [#74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74) still owns canonical immutable published Experience identity. No numeric Experience ID or immutable artifact root/SHA-256 is assigned to ConstructorBots.
 - Experiences #11, MicroBundleDomain #28, MicroBundleRepository #24, FSM_COS #51/#57, FSM_Execution #23, AnyApp #65/#70, and CiAi #140 are the shared contracts to consume. ConstructorBots must not add a local manifest parser, artifact resolver, RuntimeAssembly builder, or second runner.
 - Browser Pages/WebAssembly is the independently verified host. AnyApp, WebApp, MyVR, ServerApp, and ConsoleApp require their own source-backed compatibility declarations and acceptance evidence.
-- The bot workcell RawOre is pre-stocked rather than logistics-delivered. The bot uses state-driven block-part poses, not a full articulated rig, and has no dynamic Physics body.
+- The bot uses state-driven block-part poses, not a full articulated rig, and has no dynamic Physics body. The logistics increment reuses the existing Simulation resource-delivery order and hauler; it is not yet a generalized bot supply planner.
 
 The current navigation, semantic dispatch, Physics, presentation, dependency, and host boundaries are recorded in [FIRST_PERSON_NAVIGATION_CONTRACT.md](docs/FIRST_PERSON_NAVIGATION_CONTRACT.md), [CONSTRUCTION_BOT_WORK_AGENT.md](docs/CONSTRUCTION_BOT_WORK_AGENT.md), and the [implementation/documentation matrix](docs/IMPLEMENTATION_DOCUMENTATION_MATRIX.md).
 
