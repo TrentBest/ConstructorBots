@@ -27,6 +27,10 @@ public static class FabricationYardSceneComposer
     private const ulong HaulerMaterialId = 18;
     private const ulong OreMaterialId = 19;
     private const ulong StationMaterialId = 20;
+    private const ulong BotIdleMaterialId = 21;
+    private const ulong BotWorkingMaterialId = 22;
+    private const ulong BotCompleteMaterialId = 23;
+    private const ulong BotFailedMaterialId = 24;
 
     /// <summary>Exports one immutable simulation-derived worksite frame as Visualize browser-submission v1 JSON.</summary>
     /// <param name="yard">The current authoritative Fabrication Yard simulation projection.</param>
@@ -57,6 +61,10 @@ public static class FabricationYardSceneComposer
         AddMaterial(resources, HaulerMaterialId, resourceRevision, new Vector4(0.18f, 0.67f, 0.75f, 1f));
         AddMaterial(resources, OreMaterialId, resourceRevision, new Vector4(0.67f, 0.35f, 0.20f, 1f));
         AddMaterial(resources, StationMaterialId, resourceRevision, new Vector4(0.10f, 0.72f, 0.66f, 1f));
+        AddMaterial(resources, BotIdleMaterialId, resourceRevision, new Vector4(0.20f, 0.48f, 0.82f, 1f));
+        AddMaterial(resources, BotWorkingMaterialId, resourceRevision, new Vector4(0.96f, 0.52f, 0.12f, 1f));
+        AddMaterial(resources, BotCompleteMaterialId, resourceRevision, new Vector4(0.18f, 0.72f, 0.38f, 1f));
+        AddMaterial(resources, BotFailedMaterialId, resourceRevision, new Vector4(0.82f, 0.20f, 0.18f, 1f));
 
         var materialForRoad = string.Equals(yard.LaneSurface, "Pavement", StringComparison.Ordinal)
             ? PavementMaterialId
@@ -99,6 +107,16 @@ public static class FabricationYardSceneComposer
         // positions are deliberately independent of Simulation grid coordinates.
         foreach (var vehicle in yard.Vehicles)
         {
+            if (vehicle.Id == FabricationYardSession.ConstructionBotVehicleId)
+            {
+                AddConstructorBotEntities(
+                    entities,
+                    yard.ConstructionBotWork?.AgentState ?? "Staged",
+                    9.55f,
+                    -1.8f);
+                continue;
+            }
+
             var vehicleEntityId = vehicle.Id switch
             {
                 "yard-bridgekit-hauler" => 20UL,
@@ -126,6 +144,18 @@ public static class FabricationYardSceneComposer
                 ScaleTranslate(0.95f, 0.48f, 0.58f, x + offset, 0.34f, z), 36);
         }
 
+        if (yard.BotOutputFacilityKind == FacilityKind.Refinery.ToString())
+        {
+            AddEntity(
+                entities,
+                47,
+                "worksite.bot-output.refinery",
+                CubeGeometryId,
+                SteelMaterialId,
+                ScaleTranslate(0.5f, 0.5f, 0.45f, 10.45f, 0.95f, -1.8f),
+                36);
+        }
+
         if (yard.SecondLaneProjectCreated)
         {
             AddEntity(entities, 30, "worksite.second-mine-road", GroundGeometryId, DirtMaterialId,
@@ -140,7 +170,8 @@ public static class FabricationYardSceneComposer
         foreach (var materialId in new[]
         {
             GroundMaterialId, DirtMaterialId, PavementMaterialId, StructureMaterialId,
-            SteelMaterialId, CraneMaterialId, MineMaterialId, HaulerMaterialId, OreMaterialId, StationMaterialId
+            SteelMaterialId, CraneMaterialId, MineMaterialId, HaulerMaterialId, OreMaterialId, StationMaterialId,
+            BotIdleMaterialId, BotWorkingMaterialId, BotCompleteMaterialId, BotFailedMaterialId
         })
         {
             renderResources.Add(new RenderSceneResource(
@@ -176,6 +207,47 @@ public static class FabricationYardSceneComposer
             adapted.Frame,
             resources,
             new VisualizerFrameProvenance(adapted.SourceId, adapted.SourceRevision, adapted.SourceRevisionId));
+    }
+
+    private static void AddConstructorBotEntities(
+        List<RenderSceneEntity> entities,
+        string agentState,
+        float x,
+        float z)
+    {
+        var materialId = agentState switch
+        {
+            "Working" => BotWorkingMaterialId,
+            "Completed" => BotCompleteMaterialId,
+            "Failed" => BotFailedMaterialId,
+            _ => BotIdleMaterialId
+        };
+        var leftArmY = agentState == "Working" ? 1.2f : 0.95f;
+        var rightArmY = agentState switch
+        {
+            "Working" => 1.2f,
+            "Completed" => 1.35f,
+            "Failed" => 0.8f,
+            _ => 0.95f
+        };
+
+        AddEntity(entities, 40, "agent.constructor-bot.torso", CubeGeometryId, materialId,
+            ScaleTranslate(0.44f, 0.7f, 0.32f, x, 0.95f, z), 36);
+        AddEntity(entities, 41, "agent.constructor-bot.head", CubeGeometryId, materialId,
+            ScaleTranslate(0.3f, 0.3f, 0.3f, x, 1.5f, z), 36);
+        AddEntity(entities, 42, "agent.constructor-bot.left-arm", CubeGeometryId, materialId,
+            ScaleTranslate(0.14f, 0.55f, 0.14f, x - 0.3f, leftArmY, z), 36);
+        AddEntity(entities, 43, "agent.constructor-bot.right-arm", CubeGeometryId, materialId,
+            ScaleTranslate(0.14f, 0.55f, 0.14f, x + 0.3f, rightArmY, z), 36);
+        AddEntity(entities, 44, "agent.constructor-bot.left-leg", CubeGeometryId, materialId,
+            ScaleTranslate(0.16f, 0.6f, 0.18f, x - 0.12f, 0.3f, z), 36);
+        AddEntity(entities, 45, "agent.constructor-bot.right-leg", CubeGeometryId, materialId,
+            ScaleTranslate(0.16f, 0.6f, 0.18f, x + 0.12f, 0.3f, z), 36);
+        if (agentState == "Working")
+        {
+            AddEntity(entities, 46, "agent.constructor-bot.tool", CubeGeometryId, SteelMaterialId,
+                ScaleTranslate(0.1f, 0.35f, 0.1f, x + 0.38f, 1.15f, z), 36);
+        }
     }
 
     private static void AddMaterial(
