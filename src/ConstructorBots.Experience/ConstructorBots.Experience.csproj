@@ -10,10 +10,10 @@
     <ProjectReference Include="../../dependencies/FSM_UserIO/TheSingularityWorkshop.FSM_UserIO.csproj" />
     <ProjectReference Include="../../dependencies/TheSingularityWorkshop.Physics/TheSingularityWorkshop.Physics.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../../FSM_API/FSM_API/FSM_API.csproj')">
-    <ProjectReference Include="../../../FSM_API/FSM_API/FSM_API.csproj" />
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../FSM_API/FSM_API/FSM_API.csproj')">
+    <ProjectReference Include="../../FSM_API/FSM_API/FSM_API.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="!Exists('$(MSBuildThisFileDirectory)../../../FSM_API/FSM_API/FSM_API.csproj')">
+  <ItemGroup Condition="!Exists('$(MSBuildThisFileDirectory)../../FSM_API/FSM_API/FSM_API.csproj')">
     <ProjectReference Include="../../dependencies/FSM_API/FSM_API/FSM_API.csproj" />
   </ItemGroup>
 </Project>
