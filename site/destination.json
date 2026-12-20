@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard, modular garage, and first-person WebGPU worksite. The worksite consumes revisioned Renderer frames through the provider-owned Visualize WebGPU backend; the host-neutral player session drives movement/look and proximity-gated station inspection, while real C# Simulation commands operate finite material orders, crane construction, service-hauler assignment, and mine delivery. A revisioned two-span CorridorAlignment design bench remains design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. The current development experience is deployed at https://trentbest.github.io/ConstructorBots/; the worksite is at https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/. The first-person worksite is a pinned source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
+  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard, modular garage, and first-person WebGPU worksite. The worksite consumes revisioned Renderer frames through the provider-owned Visualize WebGPU backend; the host-neutral player session drives movement/look and proximity-gated station inspection, while real C# Simulation commands operate finite material orders, crane construction, service-hauler assignment, and mine delivery. The authored metre-scale WorksiteSceneLayout supplies the same static objects to Renderer composition, station anchors, and a revisioned Physics AABB world. The existing Physics-owned swept-AABB/one-plane-slide response and exact top-face support query constrain player movement; support is geometric evidence, not dynamic grounded state. Gravity, jumping, dynamic-hauler collision, mesh terrain collision, and structural feasibility are not claimed. A revisioned two-span CorridorAlignment design bench remains design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. The current development experience is deployed at https://trentbest.github.io/ConstructorBots/; the worksite is at https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/. The first-person worksite is a pinned source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, physical inventory, construction, game policy, the Economy adapter, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -298,14 +298,29 @@
       "source": "src/ConstructorBots.Browser/Pages/Worksite.razor, integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs, site/smoke-tests/worksite-3d-smoke.cjs"
     },
     {
-      "claim": "The worksite geometry uses an authored worksite-scene-unit presentation layout mapped from Simulation node identities. It is not surveyed terrain, a Physics collision mesh, or a structural-feasibility result; station proximity is a presentation-space range check, and collision/grounding are not implemented.",
-      "classification": "implemented",
-      "source": "integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs and src/ConstructorBots.Browser/Pages/Worksite.razor"
+      "claim": "The authored metre-scale WorksiteSceneLayout is the single source for Renderer static entities, station anchors, and Physics static AABB obstacles. The authored geometry is not surveyed terrain, mesh collision, or a structural-feasibility result.",
+      "classification": "verified",
+      "source": "src/ConstructorBots.Experience/WorksiteSceneLayout.cs and integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs"
     },
     {
       "claim": "The Pages build pins exact Renderer, Visualize, FSM_API, ProtocolAi, and MicroBundleDomain source revisions and records them in build.json. This is a source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
       "classification": "verified",
       "source": ".github/workflows/pages-build.yml and generated build.json"
+    },
+    {
+      "claim": "At exact development source c1e7067d5e1ea776626822935e5151d0daf7d137, Pages run #1221 passed .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium acceptance, exact-source CiAi and Simulation gates, canonical development/master branch gate, artifact upload, and public Pages deployment.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/50599206270"
+    },
+    {
+      "claim": "The first-person Worksite supplies a revisioned metre-scale Physics world snapshot with stable identity, revision, coordinate frame, and host logical tick. FirstPersonPlayerSession commits movement only when the Physics-owned swept-AABB/one-plane-slide result and exact geometric support observation are supported; Chromium verified collision at the fabrication-site wall and navigation around it.",
+      "classification": "verified",
+      "source": "src/ConstructorBots.Experience/FirstPersonPhysicsAdapter.cs, src/ConstructorBots.Experience/FirstPersonPlayerSession.cs, src/ConstructorBots.Experience/WorksiteSceneLayout.cs, site/smoke-tests/worksite-3d-smoke.cjs"
+    },
+    {
+      "claim": "The Physics support result is geometric top-face evidence only, not persistent IsGrounded state. Vertical velocity, gravity, jumping, dynamic vehicle collision, mesh terrain collision, depenetration, general multi-plane response, and a production character controller remain unimplemented.",
+      "classification": "implemented",
+      "source": "src/ConstructorBots.Experience/FirstPersonPlayerSession.cs and src/ConstructorBots.Browser/Pages/Worksite.razor"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -334,7 +349,9 @@
     "Navigate the worksite with WASD/arrows, mouse drag or pointer lock, and touch look/d-pad controls",
     "Inspect the nearest Yard, deposit, or crane/mine station through the host-neutral Inspect intent and presentation-space proximity gate",
     "Dispatch and advance finite BridgeKit/RawOre orders from the Yard station",
-    "Advance crane work, assign the service hauler, and deliver mine ore from the construction-site station"
+    "Advance crane work, assign the service hauler, and deliver mine ore from the construction-site station",
+    "Navigate around authored worksite structures using Physics-owned static AABB collision and one-plane slide",
+    "Observe revisioned geometric floor-support evidence; this is not dynamic grounded state"
   ],
   "accessibility": {
     "skip": true,
@@ -373,6 +390,10 @@
     {
       "repository": "TrentBest/TheSingularityWorkshop.Visualize",
       "reason": "ConstructorBots consumes the provider-owned browser-submission parser and WebGPU backend at a pinned source revision. The Pages integration is source-composed for proof; the eventual runtime must use the shared verified MicroBundle/Experience manifest path."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Physics",
+      "reason": "ConstructorBots consumes the Physics-owned swept-AABB/one-plane-slide and static top-face support providers through FirstPersonPhysicsAdapter. Worksite supplies the revisioned metre-scale AABB snapshot and consumer commit policy; dynamic grounding, gravity, and jump eligibility remain gated by Physics issue #73."
     }
   ]
 }
