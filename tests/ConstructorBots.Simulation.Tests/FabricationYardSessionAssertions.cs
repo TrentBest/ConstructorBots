@@ -1,5 +1,6 @@
 using ConstructorBots.Experience;
 using ConstructorBots.Simulation;
+using TheSingularityWorkshop.FSM_API;
 
 internal static class FabricationYardSessionAssertions
 {
@@ -19,7 +20,7 @@ internal static class FabricationYardSessionAssertions
 
     public static void Run()
     {
-        var session = new FabricationYardSession();
+        using var session = new FabricationYardSession();
         var initial = session.Snapshot();
         Check(initial.ProjectState == ConstructionProjectState.WaitingForEquipment.ToString()
             && initial.LaneSurface == RoadSurface.Dirt.ToString()
@@ -29,6 +30,52 @@ internal static class FabricationYardSessionAssertions
             && initial.LiveTrackNodeCount == 3
             && initial.LiveTrackSegmentCount == 2,
             "a fresh Fabrication Yard session starts with an approved project, dirt lane, and no dispatched orders");
+        Check(initial.ConstructionBotWork is
+            {
+                AgentState: "Staged",
+                ProjectState: ConstructionProjectState.WaitingForEquipment,
+                WorkCompleted: 0,
+                WorkRequired: 3
+            }
+            && initial.BotWorkcellRawOre == 1
+            && initial.BotOutputFacilityKind is null
+            && initial.Vehicles.Any(vehicle => vehicle.Id == FabricationYardSession.ConstructionBotVehicleId),
+            "the Yard must expose a commissioned, staged Simulation ConstructionBot and a separately stocked workcell");
+
+        var botAgent = session.StartConstructionBotWorkAgent();
+        Check(botAgent.AgentState == "WaitingForWork"
+            && botAgent.ProjectState == ConstructionProjectState.WaitingForEquipment,
+            "dispatch creates a per-agent FSM_API handle without bypassing the equipment gate");
+        FsmApi.Interaction.Update(ConstructionBotWorkAgent.ProcessingGroup);
+        var botFirstWork = session.Snapshot();
+        Check(botFirstWork.ConstructionBotWork is
+            {
+                AgentState: "Working",
+                ProjectState: ConstructionProjectState.InProgress,
+                WorkCompleted: 1,
+                WorkRequired: 3
+            }
+            && botFirstWork.ConstructionBotWork.ConstructionBotVehicleIds.Contains(
+                FabricationYardSession.ConstructionBotVehicleId, StringComparer.Ordinal)
+            && botFirstWork.BotWorkcellRawOre == 0,
+            "the commissioned bot consumes the workcell RawOre manifest and advances one authoritative work unit");
+        FsmApi.Interaction.Update(ConstructionBotWorkAgent.ProcessingGroup);
+        FsmApi.Interaction.Update(ConstructionBotWorkAgent.ProcessingGroup);
+        var botCompleted = session.Snapshot();
+        Check(botCompleted.ConstructionBotWork is
+            {
+                AgentState: "Completed",
+                ProjectState: ConstructionProjectState.WorkComplete,
+                WorkCompleted: 3,
+                WorkRequired: 3
+            }
+            && botCompleted.BotOutputFacilityKind is null,
+            "the FSM agent reaches Completed only when ConstructionSystem reports WorkComplete, without silently realizing output");
+        var botOutput = session.RealizeConstructionBotOutput();
+        var botRealized = session.Snapshot();
+        Check(botOutput.Kind == FacilityKind.Refinery
+            && botRealized.BotOutputFacilityKind == FacilityKind.Refinery.ToString(),
+            "the completed bot project must explicitly realize its typed Simulation facility output");
 
         var blockedBridgeOrder = new ResourceDeliveryOrderSnapshot(
             "blocked-bridgekit", ResourceDeliveryOrderStatus.Blocked, "bridgekit-hauler",
@@ -268,7 +315,17 @@ internal static class FabricationYardSessionAssertions
 
         Projection = new
         {
-            fixture = "fabrication-yard-session-second-lane-expansion",
+            fixture = "fabrication-yard-session-construction-bot-and-second-lane-expansion",
+            constructorBot = new
+            {
+                vehicleId = FabricationYardSession.ConstructionBotVehicleId,
+                agentState = botRealized.ConstructionBotWork?.AgentState,
+                projectState = botRealized.ConstructionBotWork?.ProjectState.ToString(),
+                workCompleted = botRealized.ConstructionBotWork?.WorkCompleted,
+                workRequired = botRealized.ConstructionBotWork?.WorkRequired,
+                workcellRawOreRemaining = botRealized.BotWorkcellRawOre,
+                outputFacilityKind = botRealized.BotOutputFacilityKind
+            },
             secondLaneProject = new
             {
                 id = FabricationYardSession.SecondLaneProjectId,
