@@ -1,0 +1,56 @@
+using ConstructorBots.PhysicsIntegration;
+using ConstructorBots.Simulation;
+
+internal static class EarthworkMaterialDispositionAssertions
+{
+    public static void Run()
+    {
+        var material = new EarthworkMaterialIdentity(7, "layer.substrate", "formation.original");
+        var evidence = new TerrainEarthworkRevisionEvidence(
+            "cut-01", "survey", "dataset.site", "terrain-r1", "terrain-r2",
+            "frame.site", "m", "site-datum", 0.5d, 0.125d,
+            8, 0, 0, 1d, 0d,
+            [new TerrainEarthworkMaterialQuantity(7, "layer.substrate", "formation.original", 8, 1d)],
+            Array.Empty<TerrainEarthworkMaterialQuantity>());
+        var ledger = new EarthworkMaterialDispositionLedger(evidence);
+        var stockpile = ledger.Allocate("allocate-stockpile", material,
+            EarthworkMaterialDisposition.Stockpiled, "stockpile.north", 0.6d, "m^3");
+        var replay = ledger.Allocate("allocate-stockpile", material,
+            EarthworkMaterialDisposition.Stockpiled, "stockpile.north", 0.6d, "m^3");
+        Check(!stockpile.IsReplay && replay.IsReplay && ledger.Allocations.Count == 1,
+            "identical allocation retry is idempotent and does not double-allocate");
+        ledger.Allocate("allocate-export", material,
+            EarthworkMaterialDisposition.Exported, "export.destination", 0.4d, "m^3");
+        var balance = ledger.GetBalances().Single();
+        Check(Math.Abs(balance.MeasuredRemoved - 1d) < 1e-12
+            && Math.Abs(balance.Allocated - 1d) < 1e-12
+            && Math.Abs(balance.Unallocated) < 1e-12,
+            "separate stockpile and export dispositions reconcile exactly to measured cut");
+        Throws<InvalidOperationException>(() => ledger.Allocate("overdraw",
+            material, EarthworkMaterialDisposition.Disposed, "disposal.site", 0.01d, "m^3"),
+            "dispositions cannot allocate more than the measured provenance stream");
+        Throws<InvalidOperationException>(() => ledger.Allocate("wrong-unit",
+            material, EarthworkMaterialDisposition.Stockpiled, "stockpile.north", 0.1d, "m"),
+            "linear and volume units cannot be mixed");
+        Throws<InvalidOperationException>(() => ledger.Allocate("changed-replay",
+            material, EarthworkMaterialDisposition.Stockpiled, "stockpile.south", 0.6d, "m^3"),
+            "an operation ID cannot be reused with a changed payload");
+        Throws<InvalidOperationException>(() => ledger.Allocate("unknown-material",
+            new EarthworkMaterialIdentity(8, "layer.unknown", "formation.unknown"),
+            EarthworkMaterialDisposition.Stockpiled, "stockpile.north", 0.1d, "m^3"),
+            "unknown geological material identities cannot be invented by the disposition ledger");
+        Console.WriteLine("PASS: accountable earthwork material dispositions");
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void Throws<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+}
