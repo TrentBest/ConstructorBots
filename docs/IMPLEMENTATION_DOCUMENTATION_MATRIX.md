@@ -713,3 +713,30 @@ The later direct-route probe's second synthetic touch-look gesture was removed a
 Published destination: [ConstructorBots Execution on GitHub Pages](https://trentbest.github.io/ConstructorBots/).
 
 **Remaining boundary:** the navigation probe is still planar and collision-free. It is not a rendered 3D worksite, does not yet connect the first-person session to a Simulation-backed station inspection, and does not claim Physics grounding or a production character controller. The next vertical slice should consume the existing Renderer → Visualize browser frame-submission path rather than add a local renderer or SVG stand-in. NuGet and `master` remain frozen.
+
+
+## Renderer → Visualize first-person worksite — exact-source verified 2026-12-20
+
+At exact development source `fc53a06abd936e182f524d63a660a8a8db784be2`, Pages [run #1200](https://github.com/TrentBest/ConstructorBots/actions/runs/50597916871) passed the .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium acceptance, canonical `development` + `master` branch gate, exact-source CiAi and Simulation gates, artifact upload, and public Pages deployment. Published entry point: [ConstructorBots Worksite](https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/).
+
+The Pages build composes these exact sibling source revisions (also recorded in generated `build.json` under `sourceDependencies`):
+- Renderer: `6efd8fad567a66ab5c6da433ae81c436578e4113`
+- Visualize: `a181db5d05aac3ddc062b80eaa77147fd1831b14`
+- FSM_API: `4f9dc2a1c25c42aad45ff02c3811a748df44ff08` (the same revision pinned by ConstructorBots' FSM_API submodule)
+- ProtocolAi: `611a35c877643ba26ea57b2dd4c95117495ac12f`
+- MicroBundleDomain: `fdd45a1ba460b246b673c18d43534aa5aa4dabb3`
+
+The vertical slice is implemented as follows:
+- `ConstructorBots.VisualizeIntegration` projects the current `FabricationYardSnapshot` into a revisioned Renderer `RenderSceneSnapshot`, with stable entity/resource IDs and an explicitly named presentation coordinate frame.
+- `RendererFrameAdapter` and `VisualizerFrameSubmissionExporter` convert that frame into the provider-owned Visualize browser-submission format. The Pages build copies the exact pinned Visualize `browser-submission.mjs` and `browser-webgpu-backend.mjs`; no Three.js, local renderer, SVG substitute, or NuGet release was introduced.
+- The browser host reuses the existing `first-person-input.js` adapter. The .NET `FirstPersonPlayerSession` remains authoritative for movement/look intents and per-frame pose; the host presents that pose through Visualize/WebGPU.
+- Station inspection uses the host-neutral `InspectIntent` and a bounded proximity check. Yard station commands dispatch/advance the real BridgeKit and RawOre orders; construction-site commands advance the real crane project, assign the service hauler, and deliver mine ore through the existing Simulation authorities.
+- Chromium verified the WebGPU scene submission, first-person movement and look, nearby station inspection, both material-order lifecycles, crane completion, hauler assignment, and mine delivery. The same run also passed the existing Yard/Garage and navigation-probe acceptance.
+
+**Boundaries that remain explicit:**
+- Scene geometry is an authored `worksite-scene-unit` layout mapped from Simulation node identities. It is not surveyed terrain, a Physics collision mesh, or a structural-feasibility result. The proximity anchors are presentation-space checks, not Physics colliders. Collision, grounding, and a production character controller remain unimplemented.
+- The Renderer frame's source revision is the consumer projection's monotonic revision, not a claimed native Simulation tick. Camera pose is updated by the browser host between scene revisions; observer-driven Renderer detail/LOD selection is not yet connected.
+- This is a pinned, source-composed Pages integration proof, **not yet a manifest-loaded MicroBundle runtime**. The next integration must consume verified artifacts through the shared Experiences → MicroBundle → FSM_COS → FSM_Execution → host path; do not create a ConstructorBots-local manifest loader.
+- StoryBuilder still owns the narrative introduction and destination flow. The first-person worksite is now rendered, but the Foundry/garage/proving-ground/commissioning story sequence is not yet composed here.
+
+NuGet remains frozen. `master` remains immutable; the branch gate confirmed exactly `development` and `master`.
