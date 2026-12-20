@@ -129,7 +129,7 @@ public static class FabricationYardSceneComposer
         if (yard.SecondLaneProjectCreated)
         {
             AddEntity(entities, 30, "worksite.second-mine-road", GroundGeometryId, DirtMaterialId,
-                ScaleTranslate(10f, 1f, 1.1f, 4f, 0f, 3f), 6);
+                ScaleTranslate(10f, 1f, 1.1f, 4f, 0.005f, 3f), 6);
         }
 
         var renderResources = new List<RenderSceneResource>
