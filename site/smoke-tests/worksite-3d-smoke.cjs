@@ -76,12 +76,13 @@ async function advanceOrder(page, selector, statusSelector, label) {
 
     await page.keyboard.down("d");
     await page.waitForTimeout(1900);
+    const wallContactX = Number(await canvas.getAttribute("data-observer-x"));
+    const wallPhysicsStatus = await text(page, '[data-testid="worksite-physics-status"]');
     await page.keyboard.up("d");
     await page.waitForTimeout(250);
-    const wallContactX = Number(await canvas.getAttribute("data-observer-x"));
     assert(wallContactX > 6.3 && wallContactX < 6.8,
       "Physics swept-AABB response must stop the visitor at the fabrication-site wall");
-    assert((await text(page, '[data-testid="worksite-physics-status"]')).includes("MOVE StoppedAtImpact"),
+    assert(wallPhysicsStatus.includes("MOVE StoppedAtImpact"),
       "the host must preserve Physics-owned first-contact evidence");
 
     await page.keyboard.down("s");
