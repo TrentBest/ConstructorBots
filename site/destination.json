@@ -351,6 +351,11 @@
       "claim": "The Experience declares InteractionCapability construction.machine-dispatch in Act mode. This describes capability availability, not permission. Worksite authorization still requires the inspected in-range station; the Simulation validates the semantic intent/schema/target and duplicate dispatch. No portable MicroBundle provider/artifact or ExperienceManifest v1 binding exists yet.",
       "classification": "source-checked",
       "source": "src/ConstructorBots.Experience/FabricationYardSession.cs, src/ConstructorBots.Browser/Pages/Worksite.razor, tests/ConstructorBots.Simulation.Tests/FabricationYardSessionAssertions.cs, Experiences #74"
+    },
+    {
+      "claim": "The intended five-host role map reuses existing owner contracts: WebApp/WebPage browser manifestation and session selection in Experiences #11; AnyApp desktop admission in #70; MyVR Quest 2 execution in #42; ServerApp FSM_COS/FSM_Execution host adapter and Pages/runtime separation in #4/#29; ConsoleApp optional local-operations companion in FSM_API.ConsoleApp #3. ConstructorBots acceptance remains browser Pages/WebAssembly only; compatibility with the other hosts is not claimed.",
+      "classification": "source-checked",
+      "source": "Experiences #11; AnyApp #70; MyVR #42; ServerApp #4 and #29; FSM_API.ConsoleApp #3; CiAi #140; ConstructorBots #40"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -446,6 +451,18 @@
     {
       "repository": "TrentBest/TheSingularityWorkshop.CiAi",
       "reason": "Reuse CiAi issue #140 for source-backed capability/manifest relationships, provenance, and explicit compatibility declarations for AnyApp, WebApp, MyVR, ServerApp, and ConsoleApp. Host compatibility must be declared and tested, never inferred from a host name."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.MyVR",
+      "reason": "Reuse MyVR issue #42 for the Quest 2 immersive execution pipeline. MyVR owns frame-critical rendering, pose response, and device input locally; AnyApp is a separate optional desktop companion, not a process inside MyVR. ConstructorBots has no MyVR acceptance evidence yet."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.ServerApp",
+      "reason": "Reuse ServerApp issue #4 for the FSM_COS/FSM_Execution host adapter and issue #29 for the manifest-driven Pages/ServerApp boundary. ServerApp is a separate server/headless host; a static GitHub Pages artifact is not a running ServerApp process. ConstructorBots has no ServerApp acceptance evidence yet."
+    },
+    {
+      "repository": "TrentBest/FSM_API.ConsoleApp",
+      "reason": "Reuse ConsoleApp issue #3 for the optional local-operations companion exploration. ConsoleApp is not a second Experience runtime or mandatory bootstrap dependency. ConstructorBots has no ConsoleApp acceptance evidence yet."
     }
   ]
 }
