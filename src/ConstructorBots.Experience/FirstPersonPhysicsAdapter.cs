@@ -143,13 +143,14 @@ public sealed class FirstPersonPhysicsWorldSnapshot
             throw new ArgumentOutOfRangeException(nameof(logicalTick));
         ArgumentNullException.ThrowIfNull(obstacles);
 
-        var snapshot = obstacles
-            .OrderBy(obstacle => obstacle?.ObstacleId, StringComparer.Ordinal)
-            .ToArray();
-        if (snapshot.Length == 0)
+        var supplied = obstacles.ToArray();
+        if (supplied.Length == 0)
             throw new ArgumentException("A static world snapshot must include at least one obstacle or support surface.", nameof(obstacles));
-        if (snapshot.Any(obstacle => obstacle is null))
+        if (supplied.Any(obstacle => obstacle is null))
             throw new ArgumentException("Static world snapshots cannot contain null obstacles.", nameof(obstacles));
+        var snapshot = supplied
+            .OrderBy(obstacle => obstacle.ObstacleId, StringComparer.Ordinal)
+            .ToArray();
         if (snapshot.Select(obstacle => obstacle.ObstacleId).Distinct(StringComparer.Ordinal).Count() != snapshot.Length)
             throw new ArgumentException("Static obstacle identities must be unique within a world revision.", nameof(obstacles));
 
