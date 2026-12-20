@@ -304,10 +304,16 @@ public sealed class FirstPersonPlayerSession : IDisposable
         bool worldRevisionAccepted)
     {
         var movement = resolution.Movement;
+        var tangentialOverlaps = movement.TangentialCollisionEvidence is { } tangent
+            ? tangent.InitialOverlapObstacleIds
+            : Enumerable.Empty<string>();
+        var tangentialImpacts = movement.TangentialCollisionEvidence is { } tangentEvidence
+            ? tangentEvidence.Impacts.Select(impact => impact.ObstacleId)
+            : Enumerable.Empty<string>();
         var contacts = movement.InitialCollisionEvidence.InitialOverlapObstacleIds
             .Concat(movement.InitialCollisionEvidence.Impacts.Select(impact => impact.ObstacleId))
-            .Concat(movement.TangentialCollisionEvidence?.InitialOverlapObstacleIds ?? [])
-            .Concat(movement.TangentialCollisionEvidence?.Impacts.Select(impact => impact.ObstacleId) ?? [])
+            .Concat(tangentialOverlaps)
+            .Concat(tangentialImpacts)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToArray();
