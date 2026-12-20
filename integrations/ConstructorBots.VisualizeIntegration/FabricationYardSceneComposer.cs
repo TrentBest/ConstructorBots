@@ -1,5 +1,6 @@
 using System.Numerics;
 using ConstructorBots.Experience;
+using ConstructorBots.Simulation;
 using TheSingularityWorkshop.Renderer;
 using TheSingularityWorkshop.Renderer.VisualizeAdapter;
 using TheSingularityWorkshop.Visualize;
