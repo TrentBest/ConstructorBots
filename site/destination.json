@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard, modular garage, and first-person WebGPU worksite. The worksite consumes revisioned Renderer frames through the provider-owned Visualize WebGPU backend; the host-neutral player session drives movement/look and proximity-gated station inspection, while real C# Simulation commands operate finite material orders, crane construction, service-hauler assignment, and mine delivery. The authored metre-scale WorksiteSceneLayout supplies the same static objects to Renderer composition, station anchors, and a revisioned Physics AABB world; revision 2 includes a collision-backed bot workcell. The existing Physics-owned swept-AABB/one-plane-slide response and exact top-face support query constrain player movement; support is geometric evidence, not dynamic grounded state. Gravity, jumping, dynamic-vehicle collision, mesh terrain collision, and structural feasibility are not claimed. A revisioned two-span CorridorAlignment design bench remains design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. A commissioned ConstructorBot is player-dispatched through the existing FSM_API ConstructionBotWorkAgent, consumes a dedicated pre-stocked RawOre workcell manifest across three Simulation work units, and explicitly realizes a Refinery output only after WorkComplete; Renderer → Visualize renders its stateful block-part pose and realized module. The current development experience is deployed at https://trentbest.github.io/ConstructorBots/; the worksite is at https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/. The first-person worksite is a pinned source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
+  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard, modular garage, and first-person WebGPU worksite. The worksite consumes revisioned Renderer frames through the provider-owned Visualize WebGPU backend; the host-neutral player session drives movement/look and proximity-gated station inspection, while real C# Simulation commands operate finite material orders, crane construction, service-hauler assignment, and mine delivery. The authored metre-scale WorksiteSceneLayout supplies the same static objects to Renderer composition, station anchors, and a revisioned Physics AABB world; revision 2 includes a collision-backed bot workcell. The existing Physics-owned swept-AABB/one-plane-slide response and exact top-face support query constrain player movement; support is geometric evidence, not dynamic grounded state. Gravity, jumping, dynamic-vehicle collision, mesh terrain collision, and structural feasibility are not claimed. A revisioned two-span CorridorAlignment design bench remains design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. A commissioned ConstructorBot is player-dispatched through the existing FSM_API ConstructionBotWorkAgent, consumes a dedicated pre-stocked RawOre workcell manifest across three Simulation work units, and explicitly realizes a Refinery output only after WorkComplete; Renderer → Visualize renders its stateful block-part pose and realized module. The current development experience is deployed at https://trentbest.github.io/ConstructorBots/; the worksite is at https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/. The first-person worksite is a pinned source-composed integration proof, not yet a manifest-loaded MicroBundle runtime. The current executable proof is the browser Pages/WebAssembly host; the manifest-loaded five-host path is intentionally delegated to the shared Experiences → verified MicroBundle artifacts → FSM_COS RuntimeAssembly → FSM_Execution → host-adapter contracts, and no AnyApp, WebApp, MyVR, ServerApp, or ConsoleApp compatibility is claimed yet.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, physical inventory, construction, game policy, the Economy adapter, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -336,6 +336,11 @@
       "claim": "The bot workcell bench is a static AABB obstacle in Physics world revision 2; the bot actor itself has no dynamic collision. Its RawOre stock is preloaded rather than logistics-delivered, and the renderer uses state-driven block parts rather than a full articulated rig. The Worksite remains source-composed, not yet a manifest-loaded MicroBundle runtime.",
       "classification": "implemented",
       "source": "src/ConstructorBots.Experience/WorksiteSceneLayout.cs, src/ConstructorBots.Experience/FirstPersonPhysicsAdapter.cs, integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs, site/destination.json"
+    },
+    {
+      "claim": "The manifest-loaded five-host runtime is not implemented by ConstructorBots. The current executable proof is browser Pages/WebAssembly only. Shared owner contracts already exist for the session manifest, portable MicroBundle identities and immutable artifact delivery, FSM_COS composition, FSM_Execution RuntimeAssembly execution, AnyApp host admission, and CiAi capability/manifest provenance; ConstructorBots will consume these rather than fork them.",
+      "classification": "source-checked",
+      "source": "Experiences #11; MicroBundleDomain #28; MicroBundleRepository #24; FSM_COS #51 and #57; FSM_Execution #23; AnyApp #65 and #70; CiAi #140; ConstructorBots #40"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -389,15 +394,15 @@
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
-      "reason": "Potential immutable MicroBundle and Experience artifact delivery; no consumer integration is established."
+      "reason": "Reuse MicroBundleRepository issue #24 for immutable artifact retrieval/materialization. Repository-private storage handles stay private; ConstructorBots must consume verified immutable artifacts by portable identity and must not implement a local artifact store or resolver."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.FSM_COS",
-      "reason": "Composition of declared MicroBundle capabilities remains a separate responsibility."
+      "reason": "Reuse FSM_COS issue #51 for portable ontology/version/digest resolution, dependency closure, atomic staging, and slot-to-Domain-ID reconciliation; issue #57 preserves FSM_COS as the composition boundary and hands RuntimeAssembly to FSM_Execution. ConstructorBots must not build a local MicroBundle loader or composition engine."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.FSM_Execution",
-      "reason": "General workflow execution authority remains a separate responsibility where delegated execution is required."
+      "reason": "Reuse FSM_Execution issue #23 for the typed RuntimeAssembly execution contract and lifecycle. ConstructorBots' current FSM_API ConstructionBotWorkAgent is a bounded gameplay agent, not a substitute for the shared FSM_Execution runtime or its scheduling/lifecycle authority."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.Economy",
@@ -414,6 +419,22 @@
     {
       "repository": "TrentBest/TheSingularityWorkshop.Physics",
       "reason": "ConstructorBots consumes the Physics-owned swept-AABB/one-plane-slide and static top-face support providers through FirstPersonPhysicsAdapter. Worksite supplies the revisioned metre-scale AABB snapshot and consumer commit policy; revision 2 includes the static bot-workcell bench collider. The ConstructorBot actor itself is not dynamically collidable; dynamic grounding, gravity, jump eligibility, and dynamic bot collision remain gated by Physics issue #73."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.Experiences",
+      "reason": "Reuse Experiences issue #11 for the canonical host-neutral session manifest and startup sequence. ConstructorBots should publish an Experience declaration and content/configuration, not a local session manifest; the current issue scope names WebPage, WebApp, and AnyApp, so the five-host target must be reconciled explicitly."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.MicroBundleDomain",
+      "reason": "Reuse MicroBundleDomain issue #28 for portable ontology identity + exact version (+ SHA-256 where required), kept separate from repository storage handles and platform-local FSM_COS runtime slots. No local numeric IDs or repository handles belong in a portable ConstructorBots Experience manifest."
+    },
+    {
+      "repository": "TrentBest/AnyApp",
+      "reason": "Reuse AnyApp issues #65 and #70 for portable repository-backed composition, manifest admission, compatibility evaluation, consent, and native launch. AnyApp owns its host boundary; ConstructorBots supplies experience content and does not implement host admission."
+    },
+    {
+      "repository": "TrentBest/TheSingularityWorkshop.CiAi",
+      "reason": "Reuse CiAi issue #140 for source-backed capability/manifest relationships, provenance, and explicit compatibility declarations for AnyApp, WebApp, MyVR, ServerApp, and ConsoleApp. Host compatibility must be declared and tested, never inferred from a host name."
     }
   ]
 }
