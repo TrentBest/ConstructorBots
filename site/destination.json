@@ -2,7 +2,7 @@
   "schema": "workshop.pages-destination.v1",
   "destinationId": "constructorbots-execution",
   "repository": "TrentBest/ConstructorBots",
-  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard, modular garage, and first-person WebGPU worksite. The worksite consumes revisioned Renderer frames through the provider-owned Visualize WebGPU backend; the host-neutral player session drives movement/look and proximity-gated station inspection, while real C# Simulation commands operate finite material orders, crane construction, service-hauler assignment, and mine delivery. The authored metre-scale WorksiteSceneLayout supplies the same static objects to Renderer composition, station anchors, and a revisioned Physics AABB world. The existing Physics-owned swept-AABB/one-plane-slide response and exact top-face support query constrain player movement; support is geometric evidence, not dynamic grounded state. Gravity, jumping, dynamic-hauler collision, mesh terrain collision, and structural feasibility are not claimed. A revisioned two-span CorridorAlignment design bench remains design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. The current development experience is deployed at https://trentbest.github.io/ConstructorBots/; the worksite is at https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/. The first-person worksite is a pinned source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
+  "purpose": "A six-screen, full-viewport orientation and domain-discovery experience for an owner-established RTS construction-and-logistics simulation, paired with a nested player-operated .NET 10 Blazor WebAssembly Fabrication Yard, modular garage, and first-person WebGPU worksite. The worksite consumes revisioned Renderer frames through the provider-owned Visualize WebGPU backend; the host-neutral player session drives movement/look and proximity-gated station inspection, while real C# Simulation commands operate finite material orders, crane construction, service-hauler assignment, and mine delivery. The authored metre-scale WorksiteSceneLayout supplies the same static objects to Renderer composition, station anchors, and a revisioned Physics AABB world; revision 2 includes a collision-backed bot workcell. The existing Physics-owned swept-AABB/one-plane-slide response and exact top-face support query constrain player movement; support is geometric evidence, not dynamic grounded state. Gravity, jumping, dynamic-vehicle collision, mesh terrain collision, and structural feasibility are not claimed. A revisioned two-span CorridorAlignment design bench remains design intent only and does not alter the live TrackNetwork or claim Physics feasibility. Air/Water movement and commissioning remain headless Simulation capabilities, not player-operated visitor stations. A commissioned ConstructorBot is player-dispatched through the existing FSM_API ConstructionBotWorkAgent, consumes a dedicated pre-stocked RawOre workcell manifest across three Simulation work units, and explicitly realizes a Refinery output only after WorkComplete; Renderer → Visualize renders its stateful block-part pose and realized module. The current development experience is deployed at https://trentbest.github.io/ConstructorBots/; the worksite is at https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/. The first-person worksite is a pinned source-composed integration proof, not yet a manifest-loaded MicroBundle runtime.",
   "ownership": {
     "repository": "Construction/logistics domain discovery, vehicle and track contracts, simulation, physical inventory, construction, game policy, the Economy adapter, tests, and this repository's visitor experience.",
     "notOwned": [
@@ -30,7 +30,7 @@
       "id": "workcells",
       "title": "Inspect the material flow",
       "classification": "conceptual",
-      "purpose": "Explore finite-source acquisition and logistics, then enter the first-person WebGPU worksite to inspect Yard/deposit/crane stations and operate the real Simulation-backed material, construction, and mine-delivery loop. Preserve the separate physical and financial authority boundaries."
+      "purpose": "Explore finite-source acquisition and logistics, then enter the first-person WebGPU worksite to inspect Yard/deposit/crane stations and operate the real Simulation-backed material, construction, and mine-delivery loop, then dispatch the FSM_API-backed ConstructorBot at its dedicated workcell and watch it realize a Refinery output. Preserve the separate physical and financial authority boundaries."
     },
     {
       "id": "storage",
@@ -321,6 +321,21 @@
       "claim": "The Physics support result is geometric top-face evidence only, not persistent IsGrounded state. Vertical velocity, gravity, jumping, dynamic vehicle collision, mesh terrain collision, depenetration, general multi-plane response, and a production character controller remain unimplemented.",
       "classification": "implemented",
       "source": "src/ConstructorBots.Experience/FirstPersonPlayerSession.cs and src/ConstructorBots.Browser/Pages/Worksite.razor"
+    },
+    {
+      "claim": "The player-operated Worksite now exposes the existing FSM_API ConstructionBotWorkAgent as a Simulation-backed task: a commissioned ConstructorBot is dispatched at a dedicated RawOre workcell, consumes its pre-stocked material manifest, completes three work units, and explicitly realizes a Refinery facility only after ConstructionSystem reports WorkComplete. Renderer → Visualize renders state-driven bot poses and the realized output module.",
+      "classification": "verified",
+      "source": "src/ConstructorBots.Experience/FabricationYardSession.cs, src/ConstructorBots.Experience/ConstructionBotWorkAgent.cs, integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs, src/ConstructorBots.Browser/Pages/Worksite.razor, tests/ConstructorBots.Simulation.Tests/FabricationYardSessionAssertions.cs, site/smoke-tests/worksite-3d-smoke.cjs"
+    },
+    {
+      "claim": "At exact development source 264eae0b4ba4185b539597d1ed0829b4d4fd8234, Pages run #1234 passed .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, Yard/Garage and Worksite Chromium acceptance including constructor-bot dispatch and output realization, canonical development/master branch gate, exact-source CiAi and Simulation gates, artifact upload, and public Pages deployment.",
+      "classification": "verified",
+      "source": "https://github.com/TrentBest/ConstructorBots/actions/runs/50601440768"
+    },
+    {
+      "claim": "The bot workcell bench is a static AABB obstacle in Physics world revision 2; the bot actor itself has no dynamic collision. Its RawOre stock is preloaded rather than logistics-delivered, and the renderer uses state-driven block parts rather than a full articulated rig. The Worksite remains source-composed, not yet a manifest-loaded MicroBundle runtime.",
+      "classification": "implemented",
+      "source": "src/ConstructorBots.Experience/WorksiteSceneLayout.cs, src/ConstructorBots.Experience/FirstPersonPhysicsAdapter.cs, integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs, site/destination.json"
     }
   ],
   "interactionMode": "domain-specific-instrument",
@@ -351,7 +366,12 @@
     "Dispatch and advance finite BridgeKit/RawOre orders from the Yard station",
     "Advance crane work, assign the service hauler, and deliver mine ore from the construction-site station",
     "Navigate around authored worksite structures using Physics-owned static AABB collision and one-plane slide",
-    "Observe revisioned geometric floor-support evidence; this is not dynamic grounded state"
+    "Observe revisioned geometric floor-support evidence; this is not dynamic grounded state",
+    "Inspect the commissioned Constructor Bot in the Yard fleet and its staged FSM_API work state",
+    "Inspect the bot workcell and dispatch the existing FSM_API ConstructionBotWorkAgent",
+    "Observe the constructor bot consume its dedicated RawOre workcell stock and complete a three-unit Simulation construction project",
+    "Observe explicit Refinery output realization only after ConstructionSystem reports WorkComplete",
+    "Observe staged, working, and completed constructor-bot poses and the realized module through Renderer → Visualize"
   ],
   "accessibility": {
     "skip": true,
@@ -365,7 +385,7 @@
   "handoffs": [
     {
       "repository": "TrentBest/StoryBuilder",
-      "reason": "Shared narrative grammar, destination continuity, and Workshop return path. StoryBuilder owns visitor narrative and destination governance; ConstructorBots owns simulation mechanics, browser implementation, and technical evidence. The first-person worksite now renders through Renderer → Visualize and operates the live Simulation; the Foundry/garage/proving-ground/commissioning narrative sequence remains to be composed."
+      "reason": "Shared narrative grammar, destination continuity, and Workshop return path. StoryBuilder owns visitor narrative and destination governance; ConstructorBots owns simulation mechanics, browser implementation, and technical evidence. The first-person worksite now renders through Renderer → Visualize and operates the live Simulation; the Foundry/garage/proving-ground/commissioning narrative sequence remains to be composed, including a staged bot-workcell dispatch and completed-output reveal."
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.MicroBundleRepository",
@@ -393,7 +413,7 @@
     },
     {
       "repository": "TrentBest/TheSingularityWorkshop.Physics",
-      "reason": "ConstructorBots consumes the Physics-owned swept-AABB/one-plane-slide and static top-face support providers through FirstPersonPhysicsAdapter. Worksite supplies the revisioned metre-scale AABB snapshot and consumer commit policy; dynamic grounding, gravity, and jump eligibility remain gated by Physics issue #73."
+      "reason": "ConstructorBots consumes the Physics-owned swept-AABB/one-plane-slide and static top-face support providers through FirstPersonPhysicsAdapter. Worksite supplies the revisioned metre-scale AABB snapshot and consumer commit policy; revision 2 includes the static bot-workcell bench collider. The ConstructorBot actor itself is not dynamically collidable; dynamic grounding, gravity, jump eligibility, and dynamic bot collision remain gated by Physics issue #73."
     }
   ]
 }
