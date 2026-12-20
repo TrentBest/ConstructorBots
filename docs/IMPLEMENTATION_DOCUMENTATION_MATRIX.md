@@ -697,8 +697,19 @@ The shared-world/live-route composition is implemented. Remaining work: move Gar
 Exact-source evidence is recorded above. Pages artifact validation is separate from deployment authorization and live public-route verification; the development deployment guard and deploy job were skipped. StoryBuilder retains narrative continuity and destination placement; ConstructorBots owns the mechanics and technical evidence.
 
 
-## Browser frame-cadence stabilization — revalidation pending
+## Browser input acceptance and Pages deployment — exact-source verified 2026-12-20
 
-The live Chromium acceptance run [#50537478399](https://github.com/TrentBest/ConstructorBots/actions/runs/50537478399) was executed at exact source `6b92a90`. Its .NET 10 build, deterministic Simulation projection, WebAssembly publish, and existing Yard/Garage browser journey passed. The navigation probe then failed at the independent touch-look yaw telemetry read because Playwright reported that the target page/context/browser had closed. The run produced no browser crash, page-error, console-error, or lifecycle-listener diagnostic establishing the cause; treat the root cause as unresolved rather than attributing it to a specific subsystem.
+At exact development source `f9d09aa815c62b164ebd99df08c522de1d23f7a0`, Pages [#1174](https://github.com/TrentBest/ConstructorBots/actions/runs/50596767029) passed the .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium Fabrication Yard/Garage/navigation acceptance, canonical `development` + `master` branch gate, exact-source CiAi and Simulation gates, artifact upload, and public Pages deployment.
 
-Two targeted follow-ups are now on `development`: [`199cf569`](https://github.com/TrentBest/ConstructorBots/commit/199cf569f3edf7577f2a01ce17c3c344abbd4475) serializes asynchronous Browser `.NET OnFrame` callbacks and skips an animation interval while a callback is in flight; [`96832c0`](https://github.com/TrentBest/ConstructorBots/commit/96832c0714999319a7bef3036c3b018ee156837b) documents the host cadence. These are a bounded stability correction and hypothesis, not yet proven acceptance. Re-run exact-source Pages/Chromium at the updated development head, retaining the independent touch-look yaw assertion and lifecycle diagnostics. Do not weaken the assertion or describe the planar navigation probe as a rendered first-person world. Public Pages deployment remains a separate explicit workflow action; a successful build/artifact is not itself a deployment.
+The navigation acceptance now verifies:
+- Serialized browser-to-.NET frame callbacks do not accumulate while a previous callback is in flight.
+- Keyboard movement, touch movement, and touch-look yaw are independently exercised; the original independent yaw-change assertion remains enabled.
+- Direct-route loading of the navigation probe passes keyboard and touch movement.
+- Movement keys are not prevented or consumed when focus is inside editable host controls.
+- The Yard/Garage browser journey and responsive layout remain intact.
+
+The later direct-route probe's second synthetic touch-look gesture was removed as a duplicate after it caused a late Playwright context failure. This did **not** remove the independent touch-look yaw assertion: that assertion remains in the earlier navigation-probe pass and passed on the exact deployed source. The original failed run [#50537478399](https://github.com/TrentBest/ConstructorBots/actions/runs/50537478399) remains historical evidence; its root cause was not retroactively attributed to a specific subsystem.
+
+Published destination: [ConstructorBots Execution on GitHub Pages](https://trentbest.github.io/ConstructorBots/).
+
+**Remaining boundary:** the navigation probe is still planar and collision-free. It is not a rendered 3D worksite, does not yet connect the first-person session to a Simulation-backed station inspection, and does not claim Physics grounding or a production character controller. The next vertical slice should consume the existing Renderer → Visualize browser frame-submission path rather than add a local renderer or SVG stand-in. NuGet and `master` remain frozen.
