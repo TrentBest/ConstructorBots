@@ -231,11 +231,11 @@ internal static class VehicleArchitectureAssertions
         var receipt = traversal.IssueReceipt();
         var forgedRouteEvidence = receipt.RouteEvidence;
         var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
-            string.Empty, traversal.BuildFingerprint, course.Id, course.RequiredCheckpoints, 1,
+            string.Empty, traversal.BuildFingerprint, course.Id, course.RequiredCheckpoints, 1, null, 0, false,
             forgedRouteEvidence.Fingerprint);
         var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation, forgedReceiptId,
             vehicleId, traversal.BuildFingerprint, build.ChassisId, course.Id, course.Domain,
-            course.RequiredCheckpoints, 1, forgedRouteEvidence);
+            course.RequiredCheckpoints, 1, null, 0, false, forgedRouteEvidence);
         Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicleId, build, forgedReceipt),
             "a constructed architecture receipt cannot substitute for traversal-issued receipt registration");
         var crossVehicleId = $"{fixtureId}-cross-vehicle";
@@ -554,10 +554,10 @@ internal static class VehicleArchitectureAssertions
             ["architecture-ground-interrupted-bridge"],
             ["architecture-ground-interrupted-start", "architecture-ground-interrupted-blocked"]);
         var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
-            vehicle.Id, failedFingerprint, failedCourseId, 1, 2, failedRouteEvidence.Fingerprint);
+            vehicle.Id, failedFingerprint, failedCourseId, 1, 2, null, 0, false, failedRouteEvidence.Fingerprint);
         var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation,
             forgedReceiptId, vehicle.Id, failedFingerprint, build.ChassisId, failedCourseId,
-            VehicleArchitectureFingerprint.DomainOf(build), 1, 2, failedRouteEvidence);
+            VehicleArchitectureFingerprint.DomainOf(build), 1, 2, null, 0, false, failedRouteEvidence);
         Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, forgedReceipt),
             "the architecture receipt registry rejects a matching-looking receipt not issued by a completed traversal");
         Check(!vehicle.IsCommissioned
@@ -882,10 +882,10 @@ internal static class VehicleArchitectureAssertions
         var failedRouteEvidence = new VehicleCommissioningRouteEvidence(domain, start, finish,
             [firstLeg, secondLeg], [start, middle, finish]);
         var forgedReceiptId = VehicleArchitectureCommissioningReceipt.ComputeId(
-            vehicle.Id, failedFingerprint, failedCourseId, 2, 6, failedRouteEvidence.Fingerprint);
+            vehicle.Id, failedFingerprint, failedCourseId, 2, 6, null, 0, false, failedRouteEvidence.Fingerprint);
         var forgedReceipt = new VehicleArchitectureCommissioningReceipt(simulation,
             forgedReceiptId, vehicle.Id, failedFingerprint, build.ChassisId, failedCourseId,
-            domain, 2, 6, failedRouteEvidence);
+            domain, 2, 6, null, 0, false, failedRouteEvidence);
         var eventsAfterFailure = simulation.Events.Count;
         Throws(() => simulation.CommissionExistingArchitectureVehicle(vehicle.Id, build, forgedReceipt),
             $"failed {domain} architecture receipt registry rejects matching-looking unissued evidence");
