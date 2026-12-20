@@ -57,7 +57,7 @@ public sealed record WorksiteStation(string Id, string Name, double X, double Z)
 public static class WorksiteSceneLayout
 {
     public const string WorldSnapshotId = "constructorbots.fabrication-yard.static-world";
-    public const long WorldRevision = 1;
+    public const long WorldRevision = 2;
     public const string CoordinateFrameId = "constructorbots.fabrication-yard.presentation-y-up.v1";
     public const string LengthUnitId = "metre";
 
@@ -86,14 +86,16 @@ public static class WorksiteSceneLayout
         new(11, "deposit-station-terminal", "worksite.station.deposit", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Station,
             5.8d, 0.55d, 0d, 0.3d, 1.1d, 0.3d, false),
         new(12, "construction-station-terminal", "worksite.station.construction", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Station,
-            11d, 0.55d, -0.5d, 0.3d, 1.1d, 0.3d, false)
+            11d, 0.55d, -0.5d, 0.3d, 1.1d, 0.3d, false),
+        new(13, "bot-workcell", "worksite.bot-workcell", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Station,
+            10.45d, 0.35d, -1.8d, 0.8d, 0.7d, 0.6d, true)
     ];
 
     private static readonly WorksiteStation[] StationAnchors =
     [
         new("yard", "Yard dispatch", 0d, -2d),
         new("deposit", "Resource deposit", 5.8d, 0d),
-        new("construction-site", "Crane / mine workcell", 11d, -0.5d)
+        new("construction-site", "Crane / mine / bot workcell", 11d, -0.5d)
     ];
 
     public static IReadOnlyList<WorksiteSceneObject> Objects { get; } = Array.AsReadOnly(SceneObjects);
