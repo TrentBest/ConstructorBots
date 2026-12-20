@@ -10,7 +10,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
   </ItemGroup>
   <PropertyGroup>
-    <WorkshopVisualizeAvailable Condition="Exists('$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj') and Exists('$(MSBuildThisFileDirectory)../../../TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj')">true</WorkshopVisualizeAvailable>
+    <WorkshopVisualizeAvailable Condition="Exists('$(MSBuildThisFileDirectory)../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj') and Exists('$(MSBuildThisFileDirectory)../../TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj')">true</WorkshopVisualizeAvailable>
     <DefineConstants Condition="'$(WorkshopVisualizeAvailable)' == 'true'">$(DefineConstants);WORKSHOP_VISUALIZE_SOURCE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
