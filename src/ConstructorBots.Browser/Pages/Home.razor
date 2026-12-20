@@ -353,7 +353,15 @@
                 @foreach (var vehicle in State.Vehicles)
                 {
                     <div class="fleet-row">
-                        <div><strong>@FriendlyVehicle(vehicle.Id)</strong><span>@FriendlyNode(vehicle.NodeId)</span></div>
+                        <div>
+                            <strong>@FriendlyVehicle(vehicle.Id)</strong>
+                            <span>@FriendlyNode(vehicle.NodeId)
+                                @if (vehicle.Id == FabricationYardSession.ConstructionBotVehicleId)
+                                {
+                                    <span data-testid="constructor-bot-fleet-state"> / FSM @State.ConstructionBotWork?.AgentState</span>
+                                }
+                            </span>
+                        </div>
                         <div class="fleet-meter"><span>BATTERY</span><b>@vehicle.Energy / @vehicle.BatteryCapacity</b></div>
                         <div class="fleet-meter"><span>CARGO</span><b>@vehicle.CargoCount</b></div>
                     </div>
@@ -535,6 +543,7 @@
         "yard-bridgekit-hauler" => 178,
         "yard-rawore-hauler" => 195,
         "yard-service-hauler" => 212,
+        "yard-construction-bot-unit" => 248,
         _ => 230
     };
 
@@ -543,6 +552,7 @@
         "yard-bridgekit-hauler" => "BridgeKit Hauler",
         "yard-rawore-hauler" => "RawOre Hauler",
         "yard-service-hauler-2" => "Mine Service Hauler 02",
+        "yard-construction-bot-unit" => "Constructor Bot",
         _ => "Mine Service Hauler 01"
     };
 
@@ -550,7 +560,7 @@
     {
         "yard" => "Yard Warehouse",
         "deposit" => "Finite Deposit",
-        "construction-site" => "Fabrication Site / Mine",
+        "construction-site" => "Fabrication Site / Mine / Bot Workcell",
         _ => nodeId
     };
 
@@ -559,6 +569,7 @@
         "yard-bridgekit-hauler" => "BRIDGEKIT",
         "yard-rawore-hauler" => "RAW ORE",
         "yard-service-hauler-2" => "SERVICE 02",
+        "yard-construction-bot-unit" => "BOT-01",
         _ => "SERVICE 01"
     };
 
