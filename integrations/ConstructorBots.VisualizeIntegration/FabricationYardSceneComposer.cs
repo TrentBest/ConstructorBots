@@ -82,6 +82,8 @@ public static class FabricationYardSceneComposer
         AddEntity(entities, 9, "resource.rawore-stock", CubeGeometryId, OreMaterialId,
             ScaleTranslate(0.8f, 0.3f, 0.7f, -2.45f, 0.15f, -2.8f), 36);
 
+        // Simulation node IDs are mapped to stable presentation anchors (yard 0, deposit 4,
+        // construction-site 8). These scene units are intentionally not Simulation grid coordinates.
         foreach (var vehicle in yard.Vehicles)
         {
             var vehicleEntityId = vehicle.Id switch
