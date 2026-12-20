@@ -66,7 +66,7 @@ public static class WorksiteSceneLayout
         new(1, "ground", "worksite.ground", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Ground,
             4d, 0d, 0d, 28d, 1d, 18d, false),
         new(2, "mine-road", "worksite.mine-road", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
-            4d, 0d, 0d, 10d, 1d, 1.55d, false),
+            4d, 0.005d, 0d, 10d, 1d, 1.55d, false),
         new(3, "yard-warehouse", "worksite.yard-warehouse", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
             0d, 0.85d, -4d, 2.2d, 1.7d, 2d, true),
         new(4, "fabrication-site", "worksite.fabrication-site", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
