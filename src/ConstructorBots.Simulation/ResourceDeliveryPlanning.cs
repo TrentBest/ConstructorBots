@@ -245,3 +245,15 @@ public sealed partial class Simulation
         };
     }
 }
+
+/// <summary>
+/// Per-order cursor and pending reservation for the shared planned-route executor.
+/// It contains no cargo or delivery policy, so distinct typed shipment workflows can
+/// share movement and intersection scheduling without duplicating those authorities.
+/// </summary>
+internal sealed class ResourceDeliveryRouteExecutionState
+{
+    internal Dictionary<ResourceDeliveryLeg, int> RouteActionIndices { get; } = new();
+    internal string? PendingIntersectionId { get; set; }
+    internal string? PendingReservationId { get; set; }
+}
