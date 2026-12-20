@@ -1,0 +1,349 @@
+@page "/worksite"
+@implements IAsyncDisposable
+@using System.Text
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using ConstructorBots.Experience
+@using ConstructorBots.VisualizeIntegration
+@using TheSingularityWorkshop.FSM_API
+@using TheSingularityWorkshop.FSM_UserIO
+@inject IJSRuntime JS
+@inject FabricationYardSession Session
+
+<PageTitle>First-person Worksite | ConstructorBots</PageTitle>
+
+<main class="worksite-shell">
+    <header class="worksite-header">
+        <a href="./" aria-label="Return to Fabrication Yard">← FABRICATION YARD</a>
+        <div>
+            <p class="worksite-eyebrow">CONSTRUCTORBOTS / LIVE WORKSITE</p>
+            <h1>Enter the construction frontier.</h1>
+        </div>
+        <span class="worksite-runtime">RENDERER → VISUALIZE / WEBGPU</span>
+    </header>
+
+    <section class="worksite-boundary" data-testid="worksite-boundary">
+        First 3D scene slice: the frame is projected from the live Fabrication Yard simulation through Workshop Renderer and Visualize. The scene geometry is an authored gameplay-grid layout, not Physics terrain; collision, grounding, and structural certification are not claimed.
+    </section>
+
+    <section class="worksite-stage" aria-label="First-person construction worksite">
+        <canvas @ref="_surface" data-look-surface data-testid="worksite-canvas" aria-label="Interactive three-dimensional Fabrication Yard"></canvas>
+        <div class="worksite-crosshair" aria-hidden="true">+</div>
+        <div class="worksite-hud">
+            <span class="worksite-hud-label">FIELD CONTROLS</span>
+            <span>WASD / arrows · Mouse drag or click-to-lock · Touch look + d-pad</span>
+            <button type="button" @onclick="InspectNearestStation" data-testid="inspect-nearest">INSPECT NEAREST STATION</button>
+            <p data-testid="worksite-inspection">@_inspectionMessage</p>
+            <p class="worksite-hud-readout">POSE / X @_snapshot.X.ToString("F1") · Z @_snapshot.Z.ToString("F1") · YAW @_snapshot.YawDegrees.ToString("F0")°</p>
+            <p class="worksite-hud-readout">SCENE REVISION / @_sceneRevision</p>
+        </div>
+        <div class="worksite-touch" aria-label="Touch movement">
+            <button type="button" data-nav-key="w" aria-label="Move forward">▲</button>
+            <div>
+                <button type="button" data-nav-key="a" aria-label="Move left">◀</button>
+                <button type="button" data-nav-key="s" aria-label="Move backward">▼</button>
+                <button type="button" data-nav-key="d" aria-label="Move right">▶</button>
+            </div>
+        </div>
+        <div class="worksite-render-status" data-testid="worksite-render-status">@_renderStatus</div>
+    </section>
+
+    <section class="worksite-console">
+        <article class="worksite-card">
+            <p class="worksite-eyebrow">LIVE SIMULATION / SOURCE STATE</p>
+            <h2>Yard status</h2>
+            <dl>
+                <dt>Construction</dt><dd data-testid="worksite-project-state">@Current.ProjectState</dd>
+                <dt>Work</dt><dd data-testid="worksite-work">@Current.WorkCompleted / @Current.WorkRequired</dd>
+                <dt>Mine road</dt><dd data-testid="worksite-lane">@Current.LaneSurface</dd>
+                <dt>Mine level / stock</dt><dd data-testid="worksite-mine">@Current.MineLevel / @Current.MineStock</dd>
+                <dt>BridgeKit source</dt><dd>@Current.BridgeKitSourceRemaining</dd>
+                <dt>RawOre source</dt><dd>@Current.RawOreSourceRemaining</dd>
+            </dl>
+        </article>
+
+        <article class="worksite-card worksite-actions">
+            <p class="worksite-eyebrow">STATION AUTHORITY / HOST-GATED</p>
+            <h2>@InspectedStationTitle</h2>
+            @if (_inspectedStationId == "yard")
+            {
+                <p>Dispatch finite material manifests from the Yard. The Simulation owns source stock, route progress, and delivery receipts.</p>
+                <div class="worksite-action-grid">
+                    <button type="button" @onclick="DispatchBridgeKit" disabled="@(Current.BridgeKitOrder is not null)" data-testid="worksite-dispatch-bridgekit">DISPATCH BRIDGEKIT</button>
+                    <button type="button" @onclick="AdvanceBridgeKit" disabled="@(!Current.CanAdvanceBridgeKitOrder)" data-testid="worksite-advance-bridgekit">ADVANCE BRIDGEKIT / @OrderStatus(Current.BridgeKitOrder)</button>
+                    <button type="button" @onclick="DispatchRawOre" disabled="@(Current.RawOreOrder is not null)" data-testid="worksite-dispatch-rawore">DISPATCH RAWORE</button>
+                    <button type="button" @onclick="AdvanceRawOre" disabled="@(!Current.CanAdvanceRawOreOrder)" data-testid="worksite-advance-rawore">ADVANCE RAWORE / @OrderStatus(Current.RawOreOrder)</button>
+                </div>
+            }
+            else if (_inspectedStationId == "construction-site")
+            {
+                <p>Operate the crane and mine-road workcell. Materials and work gates remain enforced by ConstructionSystem and MineRoadSystem.</p>
+                <div class="worksite-action-grid">
+                    <button type="button" @onclick="AdvanceConstruction" disabled="@(!Current.CanAdvanceConstruction)" data-testid="worksite-advance-construction">ADVANCE CRANE WORK</button>
+                    <button type="button" @onclick="AssignServiceHauler" disabled="@(!Current.CanAssignServiceHauler)" data-testid="worksite-assign-hauler">ASSIGN SERVICE HAULER</button>
+                    <button type="button" @onclick="DeliverMineOre" disabled="@(!Current.CanDeliverMineOre)" data-testid="worksite-deliver-ore">DELIVER MINE ORE</button>
+                </div>
+            }
+            else if (_inspectedStationId == "deposit")
+            {
+                <p>The deposit is the finite resource source used by the Yard's material orders.</p>
+                <p>Remaining stock / BridgeKit @Current.BridgeKitSourceRemaining · RawOre @Current.RawOreSourceRemaining</p>
+            }
+            else
+            {
+                <p>Walk within reach of the Yard, deposit, or construction-site station, then inspect it to unlock its Simulation-backed controls.</p>
+            }
+            <p class="worksite-feedback" data-testid="worksite-action-feedback">@_actionMessage</p>
+        </article>
+    </section>
+</main>
+
+<style>
+    .worksite-shell{max-width:1500px;margin:0 auto;padding:1.5rem;color:#e8edf2;font-family:system-ui,sans-serif}
+    .worksite-header{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin-bottom:1rem}
+    .worksite-header>a{color:#9bd7c8;text-decoration:none;font-size:.8rem;font-weight:800;letter-spacing:.1em}
+    .worksite-header h1{font-size:clamp(1.7rem,4vw,3rem);line-height:1.05;margin:.2rem 0}
+    .worksite-eyebrow{font-size:.7rem;letter-spacing:.17em;font-weight:850;color:#8bd4c4;margin:0 0 .4rem}
+    .worksite-runtime{font-size:.72rem;letter-spacing:.12em;color:#b7c5cc;border:1px solid #405662;border-radius:999px;padding:.65rem .9rem;white-space:nowrap}
+    .worksite-boundary{padding:.8rem 1rem;margin:1rem 0;border-left:3px solid #d6a45c;background:#17252d;color:#c8d2d8;font-size:.86rem;line-height:1.5}
+    .worksite-stage{position:relative;overflow:hidden;border:1px solid #405662;border-radius:14px;background:#08121a;min-height:420px}
+    .worksite-stage canvas{display:block;width:100%;aspect-ratio:16/9;max-height:74vh;min-height:420px;touch-action:none;outline:none}
+    .worksite-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#c5e8dc;font-size:1.5rem;text-shadow:0 0 8px #000;pointer-events:none}
+    .worksite-hud{position:absolute;left:1rem;top:1rem;max-width:min(440px,calc(100% - 2rem));padding:.85rem 1rem;background:#0b1721dd;border:1px solid #607887;border-radius:10px;backdrop-filter:blur(8px);font-size:.8rem;display:grid;gap:.4rem}
+    .worksite-hud-label{font-size:.68rem;letter-spacing:.15em;font-weight:900;color:#8bd4c4}
+    .worksite-hud button,.worksite-action-grid button{border:1px solid #648678;border-radius:6px;background:#21463d;color:#f4fff9;padding:.7rem .85rem;font-weight:850;letter-spacing:.06em;cursor:pointer}
+    .worksite-hud button:disabled,.worksite-action-grid button:disabled{opacity:.42;cursor:not-allowed}
+    .worksite-hud p{margin:.2rem 0}
+    .worksite-hud-readout{font-size:.7rem;color:#b4c5cc;font-variant-numeric:tabular-nums}
+    .worksite-touch{position:absolute;right:1rem;bottom:1rem;display:grid;justify-items:center;gap:.35rem}
+    .worksite-touch>button,.worksite-touch div button{width:48px;height:44px;border:1px solid #8299a5;border-radius:8px;background:#102632dd;color:#fff;font-size:1.1rem;touch-action:none}
+    .worksite-touch div{display:flex;gap:.35rem}
+    .worksite-render-status{position:absolute;right:1rem;top:1rem;background:#0b1721dd;border:1px solid #405662;border-radius:8px;padding:.5rem .7rem;color:#9bd7c8;font-size:.7rem;letter-spacing:.08em}
+    .worksite-console{display:grid;grid-template-columns:minmax(260px,1fr) minmax(320px,1.4fr);gap:1rem;margin-top:1rem}
+    .worksite-card{background:#14212b;border:1px solid #344957;border-radius:12px;padding:1.2rem}
+    .worksite-card h2{margin:.2rem 0 1rem}
+    .worksite-card dl{display:grid;grid-template-columns:1fr auto;gap:.6rem;margin:0}
+    .worksite-card dt{color:#a8bac4}.worksite-card dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+    .worksite-actions p{color:#bdcbd2;font-size:.88rem;line-height:1.5}
+    .worksite-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-top:1rem}
+    .worksite-action-grid button{font-size:.72rem;min-height:48px}
+    .worksite-feedback{border-top:1px solid #344957;padding-top:.7rem}
+    @media(max-width:800px){.worksite-shell{padding:.75rem}.worksite-header{align-items:flex-start;flex-wrap:wrap}.worksite-runtime{display:none}.worksite-stage canvas{min-height:280px}.worksite-console{grid-template-columns:1fr}.worksite-hud{font-size:.7rem}.worksite-action-grid{grid-template-columns:1fr}}
+</style>
+
+@code {
+    private static readonly Station[] Stations =
+    [
+        new("yard", "Yard dispatch", 0d, -2d),
+        new("deposit", "Finite resource deposit", 4d, 0d),
+        new("construction-site", "Crane / mine workcell", 8d, -2d)
+    ];
+
+    private readonly FirstPersonPlayerSession _player = new(movementSpeed: 4.5d);
+    private PlayerNavigationSnapshot _snapshot = new(0, 0, 0, 0, 0, 0, false, "Active", null);
+    private ElementReference _surface;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Worksite>? _self;
+    private string? _inspectedStationId;
+    private string _inspectionMessage = "You are at the Yard. Inspect the nearest station to begin.";
+    private string _actionMessage = "Simulation commands are locked until a station is inspected.";
+    private string _renderStatus = "INITIALIZING WEBGPU";
+    private long _sceneRevision = 1;
+    private long _operationSequence;
+    private int _frameCount;
+    private bool _disposed;
+
+    private FabricationYardSnapshot Current => Session.Snapshot();
+    private string InspectedStationTitle => Stations.FirstOrDefault(item => item.Id == _inspectedStationId)?.Name ?? "No station inspected";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+#if WORKSHOP_VISUALIZE_SOURCE
+        try
+        {
+            _snapshot = _player.Snapshot();
+            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/worksite-visualize.js");
+            _self = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("start", _surface, submission, _self);
+            _renderStatus = "VISUALIZE WEBGPU / READY";
+        }
+        catch (Exception exception)
+        {
+            _renderStatus = "WEBGPU HOST FAILED / " + exception.Message;
+        }
+#else
+        _renderStatus = "RENDERER → VISUALIZE SOURCE CHECKOUT REQUIRED";
+#endif
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task OnMove(double forward, double strafe, string source)
+    {
+        if (_disposed) return Task.CompletedTask;
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new MovementAxes(forward, strafe));
+        _player.ApplyInteraction(CreateInteraction(FirstPersonPlayerSession.MoveIntent, "move.axis",
+            FirstPersonPlayerSession.MovePayloadSchema, "application/json", payload, source, "browser.worksite.move"));
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public Task OnLook(double yawDegrees, double pitchDegrees, string source)
+    {
+        if (_disposed) return Task.CompletedTask;
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new LookDelta(yawDegrees, pitchDegrees));
+        _player.ApplyInteraction(CreateInteraction(FirstPersonPlayerSession.LookIntent, "look.delta",
+            FirstPersonPlayerSession.LookPayloadSchema, "application/json", payload, source, "browser.worksite.look"));
+        return Task.CompletedTask;
+    }
+
+    [JSInvokable]
+    public Task<PlayerNavigationSnapshot> OnFrame(double elapsedSeconds)
+    {
+        if (_disposed) return Task.FromResult(_snapshot);
+        FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup);
+        _snapshot = _player.AdvanceFrame(Math.Clamp(elapsedSeconds, 0d, 0.25d));
+        if (++_frameCount % 12 == 0) _ = InvokeAsync(StateHasChanged);
+        return Task.FromResult(_snapshot);
+    }
+
+    private void InspectNearestStation()
+    {
+        var pose = _player.Snapshot();
+        var station = Stations.OrderBy(item => DistanceSquared(pose.X, pose.Z, item.X, item.Z)).First();
+        var distance = Math.Sqrt(DistanceSquared(pose.X, pose.Z, station.X, station.Z));
+        var withinRange = distance <= 2.5d;
+        var interaction = CreateInteraction(
+            FirstPersonPlayerSession.InspectIntent,
+            "station.inspect",
+            FirstPersonPlayerSession.StationPayloadSchema,
+            "text/plain",
+            Encoding.UTF8.GetBytes(station.Id),
+            "browser.worksite",
+            "browser.worksite.station-inspect");
+        var feedback = _player.ApplyInteraction(interaction, stationWithinRange: withinRange);
+        if (feedback.Kind == FeedbackKind.Accepted)
+        {
+            _inspectedStationId = station.Id;
+            _inspectionMessage = "INSPECTED / " + station.Name;
+        }
+        else
+        {
+            _inspectedStationId = null;
+            _inspectionMessage = "OUT OF RANGE / " + station.Name + " / " + distance.ToString("F1") + " GRID UNITS";
+        }
+    }
+
+    private async Task DispatchBridgeKit()
+    {
+        Session.DispatchBridgeKit();
+        _actionMessage = "BridgeKit manifest dispatched from the live Simulation.";
+        await RefreshSceneAsync();
+    }
+
+    private async Task AdvanceBridgeKit()
+    {
+        Session.AdvanceBridgeKitOrder(NextOperationId("bridgekit"));
+        _actionMessage = "BridgeKit order advanced through the Simulation.";
+        await RefreshSceneAsync();
+    }
+
+    private async Task DispatchRawOre()
+    {
+        Session.DispatchRawOre();
+        _actionMessage = "RawOre manifest dispatched from the live Simulation.";
+        await RefreshSceneAsync();
+    }
+
+    private async Task AdvanceRawOre()
+    {
+        Session.AdvanceRawOreOrder(NextOperationId("rawore"));
+        _actionMessage = "RawOre order advanced through the Simulation.";
+        await RefreshSceneAsync();
+    }
+
+    private async Task AdvanceConstruction()
+    {
+        Session.AdvanceConstruction();
+        _actionMessage = "Crane work request submitted to ConstructionSystem.";
+        await RefreshSceneAsync();
+    }
+
+    private async Task AssignServiceHauler()
+    {
+        Session.AssignServiceHauler();
+        _actionMessage = "Service hauler admitted by MineRoadSystem.";
+        await RefreshSceneAsync();
+    }
+
+    private async Task DeliverMineOre()
+    {
+        var result = Session.DeliverMineOre();
+        _actionMessage = "Mine delivery complete / " + result.Delivered + " RAWORE";
+        await RefreshSceneAsync();
+    }
+
+    private async Task RefreshSceneAsync()
+    {
+        _sceneRevision++;
+        _snapshot = _player.Snapshot();
+#if WORKSHOP_VISUALIZE_SOURCE
+        if (_module is not null)
+        {
+            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot);
+            await _module.InvokeVoidAsync("updateSubmission", submission);
+        }
+#endif
+    }
+
+    private static string OrderStatus(ResourceDeliveryOrderSnapshot? order) =>
+        order?.Status.ToString() ?? "NOT DISPATCHED";
+
+    private string NextOperationId(string operation) =>
+        "worksite-" + operation + "-" + (++_operationSequence).ToString("D6");
+
+    private static double DistanceSquared(double x1, double z1, double x2, double z2)
+    {
+        var dx = x1 - x2;
+        var dz = z1 - z2;
+        return (dx * dx) + (dz * dz);
+    }
+
+    private static SemanticInteraction CreateInteraction(
+        string intent,
+        string expression,
+        string schema,
+        string mediaType,
+        byte[] data,
+        string source,
+        string observation)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new SemanticInteraction(
+            new SemanticIntent(intent),
+            new InteractionContext(Guid.NewGuid(), ParticipantId: "constructorbots-browser-visitor"),
+            new SemanticObservation(observation, now, source, Confidence: 1d),
+            new SemanticExpression(expression, now, source),
+            new SemanticPayload(mediaType, schema, data));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        if (_module is not null)
+        {
+            try { await _module.InvokeVoidAsync("stop"); }
+            catch (JSDisconnectedException) { }
+            await _module.DisposeAsync();
+        }
+        _self?.Dispose();
+        _player.Dispose();
+    }
+
+    private sealed record Station(string Id, string Name, double X, double Z);
+    private sealed record MovementAxes(double Forward, double Strafe);
+    private sealed record LookDelta(double YawDegrees, double PitchDegrees);
+}
