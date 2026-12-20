@@ -40,6 +40,14 @@ internal static class SitePreparationAssertions
         Throws<ArgumentException>(() => plan.AcceptFormation(
             new SitePreparationEvidence("formation-no-test", "terrain-r2", "site-inspection")),
             "formation cannot be accepted without supporting inspection/test evidence");
+        Throws<ArgumentException>(() => plan.AcceptFormation(
+            new SitePreparationEvidence("formation-blank-ref", "terrain-r2", "site-inspection",
+                SupportingEvidenceIds: new[] { "density-test-01", " " })),
+            "formation evidence references cannot be blank");
+        Throws<ArgumentException>(() => plan.AcceptFormation(
+            new SitePreparationEvidence("formation-duplicate-ref", "terrain-r2", "site-inspection",
+                SupportingEvidenceIds: new[] { "density-test-01", "density-test-01" })),
+            "formation evidence references must be distinct");
         var supporting = new List<string> { "density-test-01", "formation-inspection-01" };
         plan.AcceptFormation(new SitePreparationEvidence("formation-01", "terrain-r2", "site-quality",
             SupportingEvidenceIds: supporting));
