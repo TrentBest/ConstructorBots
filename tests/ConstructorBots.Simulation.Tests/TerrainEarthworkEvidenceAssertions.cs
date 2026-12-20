@@ -45,7 +45,7 @@ internal static class TerrainEarthworkEvidenceAssertions
 
         Throws<InvalidOperationException>(() => TerrainEarthworkEvidenceAdapter.Create(
             "no-coverage", "unclassified", CreateRevision("unknown-r1", [(new GridCoordinate3i(0, 0, 0), 1, "layer", "event")], includeCoverage: false),
-            CreateRevision("unknown-r2", [(new GridCoordinate3i(1, 0, 0), 1, "layer", "event")], coverage: null)),
+            CreateRevision("unknown-r2", [(new GridCoordinate3i(1, 0, 0), 1, "layer", "event")], includeCoverage: false)),
             "unknown terrain outside a declared coverage region cannot be counted as cut/fill");
 
         var expandedCoverage = CreateRevision("expanded-r2",
