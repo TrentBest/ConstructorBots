@@ -296,6 +296,22 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator("h1").waitFor({ state: "visible", timeout: 30000 });
     assert((await page.locator("h1").innerText()).includes("First-person navigation probe"),
       "the Yard must expose the browser navigation adapter probe");
+    const textEntry = await page.evaluate(() => {
+      const input = document.createElement("input");
+      input.setAttribute("aria-label", "Host text-entry regression probe");
+      document.body.append(input);
+      input.focus();
+      const down = new KeyboardEvent("keydown", { key: "w", bubbles: true, cancelable: true });
+      input.dispatchEvent(down);
+      const up = new KeyboardEvent("keyup", { key: "w", bubbles: true, cancelable: true });
+      input.dispatchEvent(up);
+      input.remove();
+      return { keydownPrevented: down.defaultPrevented, keyupPrevented: up.defaultPrevented };
+    });
+    assert.equal(textEntry.keydownPrevented, false,
+      "WASD navigation must not prevent text entry in a focused input");
+    assert.equal(textEntry.keyupPrevented, false,
+      "keyup in a text field must not be consumed by the navigation adapter");
     const readPosition = async () => (await page.locator(".telemetry dd").nth(0).textContent()).trim().split("/").map(value => Number(value));
     const startPosition = await readPosition();
     await page.keyboard.down("w");
