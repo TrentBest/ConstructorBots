@@ -4,7 +4,7 @@ The first-person Worksite is now a real, playable Browser/WebAssembly experience
 
 **Live entry points:** [ConstructorBots Pages](https://trentbest.github.io/ConstructorBots/) · [First-person Worksite](https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/) · [cross-host playable slice #40](https://github.com/TrentBest/ConstructorBots/issues/40)
 
-At exact source `17016b9842225b936f3ca6a57d309bb8e7df31a0`, Pages [run #1245](https://github.com/TrentBest/ConstructorBots/actions/runs/50604202486) passed the .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium Yard/Garage and Worksite acceptance, exact-source CiAi and Simulation gates, canonical `development` + `master` branch gate, artifact upload, and public Pages deployment. Simulation passed on Ubuntu 24.04, Windows 2025, and macOS 15.
+At exact source `00d9db8c53a42e7b880ca7e34931d3bbeee7b06e`, Pages [run #1252](https://github.com/TrentBest/ConstructorBots/actions/runs/50606077493) passed the .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium Yard/Garage and Worksite acceptance, exact-source CiAi and Simulation gates, canonical `development` + `master` branch gate, artifact upload, and public Pages deployment. Simulation passed on Ubuntu 24.04, Windows 2025, and macOS 15. Earlier semantic-dispatch proof is recorded in Pages [run #1245](https://github.com/TrentBest/ConstructorBots/actions/runs/50604202486).
 
 **What is playable now**
 - First-person movement, unrestricted yaw, look, and station inspection through the host-neutral `FirstPersonPlayerSession` and FSM_UserIO semantic interactions.
@@ -13,7 +13,8 @@ At exact source `17016b9842225b936f3ca6a57d309bb8e7df31a0`, Pages [run #1245](ht
 - Real C# Simulation operations for BridgeKit/RawOre delivery, crane construction, service-hauler assignment, and mine delivery.
 - A commissioned ConstructorBot visible as `BOT-01`, dispatched at its own workcell through the FSM_UserIO semantic intent `workshop.construction.machine-dispatch`.
 - The Experience declares `InteractionCapability("construction.machine-dispatch", InteractionMode.Act)`. That describes an available action; it is not permission. The host still requires the inspected in-range workcell, and the Simulation validates the payload, target identities, and duplicate/terminal state.
-- The existing FSM_API-backed `ConstructionBotWorkAgent` advances a real three-unit `ConstructionSystem` project, consumes its workcell RawOre, and only realizes the Refinery output after `WorkComplete`. Chromium acceptance observes staged → working → completed and the realized output.
+- The workcell starts empty. The player dispatches a project-bound RawOre delivery through the existing Simulation resource-delivery order and hauler; the host keeps bot dispatch disabled until the material arrives. Both logistics controls and bot dispatch require the inspected in-range workcell.
+- The existing FSM_API-backed `ConstructionBotWorkAgent` advances a real three-unit `ConstructionSystem` project, consumes the delivered RawOre, and only realizes the Refinery output after `WorkComplete`. Chromium acceptance observes the delivery, staged → working → completed, and the realized output.
 
 **Ownership and integration boundaries**
 - ConstructorBots owns the construction/logistics Simulation, worksite scene composition, player session, and consumer-side capability declaration.
