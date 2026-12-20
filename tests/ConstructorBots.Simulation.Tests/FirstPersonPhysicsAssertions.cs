@@ -1,4 +1,7 @@
+using System.Text.Json;
 using ConstructorBots.Experience;
+using TheSingularityWorkshop.FSM_API;
+using TheSingularityWorkshop.FSM_UserIO;
 using TheSingularityWorkshop.Physics.Collision;
 using TheSingularityWorkshop.Physics.Spatial;
 
@@ -71,6 +74,89 @@ public static class FirstPersonPhysicsAssertions
             "initial overlap remains an explicit unsupported movement result");
         Require(overlap.SupportObservation.Status == SweptAabbSupportStatus.UnsupportedInitialOverlap,
             "initial overlap cannot be hidden by a nearby floor support observation");
+
+        var worksiteWorld = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(logicalTick: 1);
+        Require(worksiteWorld.WorldSnapshotId == WorksiteSceneLayout.WorldSnapshotId
+            && worksiteWorld.WorldRevision == 1
+            && worksiteWorld.CoordinateFrameId == WorksiteSceneLayout.CoordinateFrameId
+            && worksiteWorld.LengthUnitId == "metre",
+            "the authored worksite layout must provide explicit revision, frame, and SI unit provenance");
+        Require(worksiteWorld.Obstacles.Any(item => item.ObstacleId == "fabrication-site")
+            && worksiteWorld.Obstacles.Any(item => item.ObstacleId == "worksite.floor"),
+            "the same authored worksite layout must supply static obstacles and a floor support surface");
+
+        using var player = new FirstPersonPlayerSession("Physics acceptance visitor", movementSpeed: 5d);
+        var movement = new SemanticInteraction(
+            new SemanticIntent(FirstPersonPlayerSession.MoveIntent),
+            new InteractionContext(Guid.NewGuid(), ParticipantId: "physics-acceptance"),
+            new SemanticObservation("physics-acceptance.move", DateTimeOffset.UtcNow, "test", Confidence: 1d),
+            new SemanticExpression("move.axis", DateTimeOffset.UtcNow, "test"),
+            new SemanticPayload(
+                "application/json",
+                FirstPersonPlayerSession.MovePayloadSchema,
+                JsonSerializer.SerializeToUtf8Bytes(new { Forward = 0d, Strafe = 1d })));
+        Require(player.ApplyInteraction(movement).Kind == FeedbackKind.Accepted,
+            "the player session must accept semantic movement before Physics resolution");
+
+        var testWorld = new FirstPersonPhysicsWorldSnapshot(
+            "first-person-physics-acceptance",
+            1,
+            "test.y-up.v1",
+            "metre",
+            1,
+            [
+                floor,
+                new StaticAabbObstacle("wall", new AxisAlignedBounds(1d, 0d, -2d, 1.5d, 3d, 2d))
+            ]);
+        FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup);
+        var contactPose = player.AdvanceFrame(0.25d, testWorld);
+        Require(contactPose.X > 0.69d && contactPose.X < 0.71d,
+            "the player session must commit only the Physics-reported first-contact displacement");
+        Require(player.LastPhysicsObservation is
+            {
+                MovementStatus: SweptAabbTangentialSlideStatus.StoppedAtImpact,
+                SupportStatus: SweptAabbSupportStatus.Supported,
+                WorldRevisionAccepted: true
+            } observation
+            && observation.ContactObstacleIds.Contains("wall", StringComparer.Ordinal)
+            && observation.SupportingObstacleIds.Contains("floor", StringComparer.Ordinal),
+            "the committed pose must retain contact, support, world revision, and logical tick evidence");
+
+        FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup);
+        var blockedPose = player.AdvanceFrame(0.25d,
+            new FirstPersonPhysicsWorldSnapshot(
+                "first-person-physics-acceptance", 1, "test.y-up.v1", "metre", 2, [floor, testWorld.Obstacles[1]]));
+        Require(Near(blockedPose.X, contactPose.X),
+            "continued input into a wall must not move the player through the obstacle");
+
+        var overlappingRevision = new FirstPersonPhysicsWorldSnapshot(
+            "first-person-physics-acceptance",
+            2,
+            "test.y-up.v1",
+            "metre",
+            3,
+            [
+                floor,
+                new StaticAabbObstacle("new-overlap", new AxisAlignedBounds(0.5d, 0d, -1d, 1.1d, 2d, 1d))
+            ]);
+        FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup);
+        var rejectedRevisionPose = player.AdvanceFrame(0d, overlappingRevision);
+        Require(Near(rejectedRevisionPose.X, contactPose.X)
+            && player.LastPhysicsObservation is { WorldRevisionAccepted: false },
+            "a new world revision that overlaps the current actor must be rejected without committing movement");
+
+        var staleTickRejected = false;
+        try
+        {
+            _ = player.AdvanceFrame(0d,
+                new FirstPersonPhysicsWorldSnapshot(
+                    "first-person-physics-acceptance", 1, "test.y-up.v1", "metre", 3, [floor, testWorld.Obstacles[1]]));
+        }
+        catch (InvalidOperationException)
+        {
+            staleTickRejected = true;
+        }
+        Require(staleTickRejected, "a repeated logical tick must be rejected as stale Physics evidence");
     }
 
     private static bool Near(double left, double right) => Math.Abs(left - right) <= 1e-9d;
