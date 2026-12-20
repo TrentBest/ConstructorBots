@@ -49,7 +49,7 @@ export async function start(canvas, submissionJson, dotnet) {
         if (active !== state || state.disposed) return;
         resize();
         state.latestPose = pose;
-        const position = [pose.x, 2.2, pose.z];
+        const position = [pose.x, 1.65, pose.z];
         const submission = parseVisualizerBrowserSubmission({
             ...state.source,
             view: {
