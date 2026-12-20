@@ -58,6 +58,7 @@
                 <dt>Work</dt><dd data-testid="worksite-work">@Current.WorkCompleted / @Current.WorkRequired</dd>
                 <dt>Mine road</dt><dd data-testid="worksite-lane">@Current.LaneSurface</dd>
                 <dt>Mine level / stock</dt><dd data-testid="worksite-mine">@Current.MineLevel / @Current.MineStock</dd>
+                <dt>Yard RawOre</dt><dd data-testid="worksite-yard-rawore">@Current.YardRawOre</dd>
                 <dt>BridgeKit source</dt><dd>@Current.BridgeKitSourceRemaining</dd>
                 <dt>RawOre source</dt><dd>@Current.RawOreSourceRemaining</dd>
             </dl>
@@ -72,8 +73,10 @@
                 <div class="worksite-action-grid">
                     <button type="button" @onclick="DispatchBridgeKit" disabled="@(Current.BridgeKitOrder is not null)" data-testid="worksite-dispatch-bridgekit">DISPATCH BRIDGEKIT</button>
                     <button type="button" @onclick="AdvanceBridgeKit" disabled="@(!Current.CanAdvanceBridgeKitOrder)" data-testid="worksite-advance-bridgekit">ADVANCE BRIDGEKIT / @OrderStatus(Current.BridgeKitOrder)</button>
+                    <span data-testid="worksite-bridgekit-status">@OrderStatus(Current.BridgeKitOrder)</span>
                     <button type="button" @onclick="DispatchRawOre" disabled="@(Current.RawOreOrder is not null)" data-testid="worksite-dispatch-rawore">DISPATCH RAWORE</button>
                     <button type="button" @onclick="AdvanceRawOre" disabled="@(!Current.CanAdvanceRawOreOrder)" data-testid="worksite-advance-rawore">ADVANCE RAWORE / @OrderStatus(Current.RawOreOrder)</button>
+                    <span data-testid="worksite-rawore-status">@OrderStatus(Current.RawOreOrder)</span>
                 </div>
             }
             else if (_inspectedStationId == "construction-site")
@@ -107,8 +110,8 @@
     .worksite-eyebrow{font-size:.7rem;letter-spacing:.17em;font-weight:850;color:#8bd4c4;margin:0 0 .4rem}
     .worksite-runtime{font-size:.72rem;letter-spacing:.12em;color:#b7c5cc;border:1px solid #405662;border-radius:999px;padding:.65rem .9rem;white-space:nowrap}
     .worksite-boundary{padding:.8rem 1rem;margin:1rem 0;border-left:3px solid #d6a45c;background:#17252d;color:#c8d2d8;font-size:.86rem;line-height:1.5}
-    .worksite-stage{position:relative;overflow:hidden;border:1px solid #405662;border-radius:14px;background:#08121a;min-height:420px}
-    .worksite-stage canvas{display:block;width:100%;aspect-ratio:16/9;max-height:74vh;min-height:420px;touch-action:none;outline:none}
+    .worksite-stage{position:relative;overflow:hidden;border:1px solid #405662;border-radius:14px;background:#08121a;min-height:0}
+    .worksite-stage canvas{display:block;width:100%;aspect-ratio:16/9;height:auto;max-height:74vh;touch-action:none;outline:none}
     .worksite-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#c5e8dc;font-size:1.5rem;text-shadow:0 0 8px #000;pointer-events:none}
     .worksite-hud{position:absolute;left:1rem;top:1rem;max-width:min(440px,calc(100% - 2rem));padding:.85rem 1rem;background:#0b1721dd;border:1px solid #607887;border-radius:10px;backdrop-filter:blur(8px);font-size:.8rem;display:grid;gap:.4rem}
     .worksite-hud-label{font-size:.68rem;letter-spacing:.15em;font-weight:900;color:#8bd4c4}
@@ -129,7 +132,7 @@
     .worksite-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-top:1rem}
     .worksite-action-grid button{font-size:.72rem;min-height:48px}
     .worksite-feedback{border-top:1px solid #344957;padding-top:.7rem}
-    @@media(max-width:800px){.worksite-shell{padding:.75rem}.worksite-header{align-items:flex-start;flex-wrap:wrap}.worksite-runtime{display:none}.worksite-stage canvas{min-height:280px}.worksite-console{grid-template-columns:1fr}.worksite-hud{font-size:.7rem}.worksite-action-grid{grid-template-columns:1fr}}
+    @@media(max-width:800px){.worksite-shell{padding:.75rem}.worksite-header{align-items:flex-start;flex-wrap:wrap}.worksite-runtime{display:none}.worksite-stage canvas{max-height:none}.worksite-console{grid-template-columns:1fr}.worksite-hud{font-size:.7rem}.worksite-action-grid{grid-template-columns:1fr}}
 </style>
 
 @code {
