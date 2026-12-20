@@ -249,8 +249,9 @@ internal static class VehicleArchitectureAssertions
         Throws(() => foreignWorld.CommissionExistingArchitectureVehicle(vehicleId, build, receipt),
             "an architecture commissioning receipt cannot be replayed in another Simulation world");
         simulation.CommissionExistingArchitectureVehicle(vehicleId, build, receipt);
-        Check(simulation.IsArchitectureBuildCommissioned(vehicleId, build),
-            "the exact relic architecture fingerprint is retained against its commissioned vehicle");
+        Check(simulation.IsArchitectureBuildCommissioned(vehicleId, build)
+            && !simulation.IsArchitectureBulkVolumeCapacityProven(vehicleId, build),
+            "legacy commissioning remains valid but cannot claim bulk-volume capability without checkpoint measurements");
         var alteredBuild = VehicleArchitecture.Assemble(chassis,
         [
             new VehicleMountedModule("power", new VehicleModuleDefinition("relic-engine", VehicleModuleKind.Engine,
