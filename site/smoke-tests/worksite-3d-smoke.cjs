@@ -5,7 +5,7 @@ async function text(page, selector) {
   return (await page.locator(selector).textContent()).trim();
 }
 
-async function advanceOrder(page, selector, label) {
+async function advanceOrder(page, selector, statusSelector, label) {
   const button = page.locator(selector);
   for (let operation = 0; operation < 24; operation++) {
     if (await button.isDisabled()) break;
@@ -13,7 +13,7 @@ async function advanceOrder(page, selector, label) {
     await page.waitForTimeout(40);
   }
   assert.equal(await button.isDisabled(), true, label + " order did not reach its terminal state");
-  assert.equal(await text(page, selector.replace("advance-", "") + "-status"), "Completed",
+  assert.equal(await text(page, statusSelector), "Completed",
     label + " order must be completed by the authoritative Simulation");
 }
 
@@ -66,8 +66,8 @@ async function advanceOrder(page, selector, label) {
       "the host-neutral Inspect intent must accept a nearby Yard station");
     await page.locator('[data-testid="worksite-dispatch-bridgekit"]').click();
     await page.locator('[data-testid="worksite-dispatch-rawore"]').click();
-    await advanceOrder(page, '[data-testid="worksite-advance-bridgekit"]', "BridgeKit");
-    await advanceOrder(page, '[data-testid="worksite-advance-rawore"]', "RawOre");
+    await advanceOrder(page, '[data-testid="worksite-advance-bridgekit"]', '[data-testid="worksite-bridgekit-status"]', "BridgeKit");
+    await advanceOrder(page, '[data-testid="worksite-advance-rawore"]', '[data-testid="worksite-rawore-status"]', "RawOre");
 
     await page.keyboard.down("d");
     await page.waitForTimeout(1900);
