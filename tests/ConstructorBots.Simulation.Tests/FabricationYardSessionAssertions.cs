@@ -61,6 +61,12 @@ internal static class FabricationYardSessionAssertions
             && initial.Vehicles.Any(vehicle => vehicle.Id == FabricationYardSession.ConstructionBotVehicleId),
             "the Yard must expose a commissioned, staged Simulation ConstructionBot and a separately stocked workcell");
 
+        Check(FabricationYardSession.DeclaredInteractionCapabilities.Contains(
+                new InteractionCapability(FabricationYardSession.ConstructionBotDispatchCapability, InteractionMode.Act))
+            && !FabricationYardSession.DeclaresInteractionCapability(
+                FabricationYardSession.ConstructionBotDispatchCapability, InteractionMode.Observe),
+            "the Experience declares machine dispatch as an Act capability without conflating it with observation");
+
         Throws<ArgumentException>(
             () => _ = new InteractionContext(Guid.Empty, ParticipantId: "simulation-assertion"),
             "FSM_UserIO rejects an empty correlation ID before a semantic interaction can be constructed");
