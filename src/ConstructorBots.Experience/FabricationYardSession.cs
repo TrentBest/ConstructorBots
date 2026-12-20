@@ -67,6 +67,10 @@ public sealed record FabricationYardSnapshot(
     int DualLaneDeliveredQuantity,
     IReadOnlyList<MineDeliveryResult> LastDualLaneDeliveries)
 {
+    public ConstructionBotWorkSnapshot? ConstructionBotWork { get; init; }
+    public int BotWorkcellRawOre { get; init; }
+    public string? BotOutputFacilityKind { get; init; }
+
     public bool CanAdvanceBridgeKitOrder =>
         BridgeKitOrder is not null && BridgeKitOrder.Status != ResourceDeliveryOrderStatus.Completed;
 
@@ -111,9 +115,13 @@ public sealed record FabricationYardSnapshot(
 /// It translates visitor commands into existing Simulation, ConstructionSystem, and
 /// MineRoadSystem operations; it does not duplicate logistics or construction rules.
 /// </summary>
-public sealed class FabricationYardSession
+public sealed class FabricationYardSession : IDisposable
 {
     public const string ProjectId = "yard-road-paving";
+    public const string ConstructionBotVehicleId = "yard-construction-bot-unit";
+    public const string ConstructionBotProjectId = "yard-construction-bot-work";
+    public const string BotWorkcellFacilityId = "yard-bot-workcell";
+    public const string BotOutputFacilityId = "yard-construction-bot-work-output";
     public const string BridgeKitOrderId = "yard-bridge-kit-order";
     public const string RawOreOrderId = "yard-raw-ore-order";
     public const string SecondLaneProjectId = "yard-second-lane-paving";
@@ -138,6 +146,8 @@ public sealed class FabricationYardSession
     private RoadTechnology _corridorTechnology;
     private int _corridorLaneCount;
     private RoadSegmentInstructionSet? _corridorInstructions;
+    private ConstructionBotWorkAgent? _constructionBotWorkAgent;
+    private bool _disposed;
 
     /// <summary>Shared authoritative world used by scoped experience adapters.</summary>
     internal SimulationWorld World => _simulation;
@@ -193,10 +203,13 @@ public sealed class FabricationYardSession
         var site = new Facility("fabrication-site", "construction-site", FacilityKind.Warehouse, new Inventory());
         var warehouse = new Facility("yard-warehouse", "yard", FacilityKind.Warehouse, new Inventory());
         var factoryStock = new Inventory();
-        factoryStock.Add(ResourceKind.BridgeKit, 1);
+        factoryStock.Add(ResourceKind.BridgeKit, 2);
+        var botWorkcellStock = new Inventory();
+        botWorkcellStock.Add(ResourceKind.RawOre, 1);
         _simulation.AddFacility(site);
         _simulation.AddFacility(warehouse);
         _simulation.AddFacility(new Facility("yard-factory-stock", "construction-site", FacilityKind.Warehouse, factoryStock));
+        _simulation.AddFacility(new Facility(BotWorkcellFacilityId, "construction-site", FacilityKind.Warehouse, botWorkcellStock));
 
         _simulation.Design.Place(new DesignElement(
             "yard-pavement-plan", "infrastructure.road.pavement", 3, 0, 2, 1, ["road-in", "road-out"]));
@@ -209,6 +222,25 @@ public sealed class FabricationYardSession
         var craneCommissioningReceipt = _construction.BeginUnitCommissioning("yard-crane-unit",
             ["deposit-site", "deposit-site"]).Complete();
         _construction.CommissionUnit(craneCommissioningReceipt);
+
+        _construction.ManufactureUnit("yard-roadworks", ConstructionBotVehicleId, ConstructionUnitKind.ConstructionBot,
+            batteryCapacity: 10, cargoCapacity: 1,
+            new Dictionary<ResourceKind, int> { [ResourceKind.BridgeKit] = 1 });
+        var botCommissioningReceipt = _construction.BeginUnitCommissioning(ConstructionBotVehicleId,
+            ["deposit-site", "deposit-site"]).Complete();
+        _construction.CommissionUnit(botCommissioningReceipt);
+
+        _simulation.Design.Place(new DesignElement(
+            "yard-constructor-bot-plan", "constructorbots.worksite.v1", 0, 0, 3, 2, ["material-in", "power-out"]));
+        var botProject = _construction.CreateProject(
+            ConstructionBotProjectId,
+            "yard-constructor-bot-plan",
+            BotWorkcellFacilityId,
+            new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.ConstructionBot] = 1 },
+            new Dictionary<ResourceKind, int> { [ResourceKind.RawOre] = 1 },
+            workRequired: 3,
+            plannedOutputKind: FacilityKind.Refinery);
+        _construction.ApproveProject(botProject.Id);
 
         var project = _construction.CreateProject(ProjectId, "yard-pavement-plan", site.Id,
             new Dictionary<ConstructionUnitKind, int> { [ConstructionUnitKind.Crane] = 1 },
@@ -551,6 +583,51 @@ public sealed class FabricationYardSession
         return _lastDualLaneDeliveries;
     }
 
+    public bool HasConstructionBotWorkAgent => _constructionBotWorkAgent is not null;
+
+    /// <summary>Starts the shared FSM_API work agent for the approved, bot-required Simulation project.</summary>
+    public ConstructionBotWorkSnapshot StartConstructionBotWorkAgent()
+    {
+        ThrowIfDisposed();
+        if (_constructionBotWorkAgent is not null)
+            return _constructionBotWorkAgent.Snapshot();
+
+        var project = _construction.Projects[ConstructionBotProjectId];
+        if (project.State == ConstructionProjectState.WorkComplete)
+            throw new InvalidOperationException("The constructor-bot work project is already complete.");
+
+        _constructionBotWorkAgent = new ConstructionBotWorkAgent(
+            _construction,
+            ConstructionBotProjectId,
+            workUnitsPerTick: 1);
+        return _constructionBotWorkAgent.Snapshot();
+    }
+
+    /// <summary>Explicitly realizes the designed refinery output, but only after Simulation work completion.</summary>
+    public Facility RealizeConstructionBotOutput()
+    {
+        ThrowIfDisposed();
+        return _construction.RealizeDesignedFacility(
+            ConstructionBotProjectId,
+            BotOutputFacilityId);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _constructionBotWorkAgent?.Dispose();
+        _constructionBotWorkAgent = null;
+        _disposed = true;
+    }
+
+    private void ThrowIfDisposed()
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(FabricationYardSession));
+    }
+
     public FabricationYardSnapshot Snapshot()
     {
         var project = _construction.Projects[ProjectId];
@@ -564,11 +641,31 @@ public sealed class FabricationYardSession
         var secondProject = _construction.Projects.TryGetValue(SecondLaneProjectId, out var project2) ? project2 : null;
         var secondBridgeKitOrder = TryGetOrder(SecondLaneBridgeKitOrderId);
         var secondRawOreOrder = TryGetOrder(SecondLaneRawOreOrderId);
-        var vehicles = new[] { _bridgeKitHauler, _rawOreHauler, _serviceHauler, _secondServiceHauler }
-            .Select(vehicle => new FabricationYardVehicleSnapshot(
-                vehicle.Id, vehicle.NodeId, vehicle.Energy, vehicle.BatteryCapacity,
-                vehicle.CargoCount, new SortedDictionary<ResourceKind, int>(vehicle.Cargo.Items.ToDictionary(item => item.Key, item => item.Value))))
-            .ToArray();
+        var vehicles = new List<FabricationYardVehicleSnapshot>(
+            new[] { _bridgeKitHauler, _rawOreHauler, _serviceHauler, _secondServiceHauler }
+                .Select(vehicle => new FabricationYardVehicleSnapshot(
+                    vehicle.Id, vehicle.NodeId, vehicle.Energy, vehicle.BatteryCapacity,
+                    vehicle.CargoCount, new SortedDictionary<ResourceKind, int>(vehicle.Cargo.Items.ToDictionary(item => item.Key, item => item.Value)))));
+        if (_simulation.Vehicles.TryGetValue(ConstructionBotVehicleId, out var constructionBot))
+        {
+            vehicles.Add(new FabricationYardVehicleSnapshot(
+                constructionBot.Id, constructionBot.NodeId, constructionBot.Energy, constructionBot.BatteryCapacity,
+                constructionBot.CargoCount, new SortedDictionary<ResourceKind, int>(
+                    constructionBot.Cargo.Items.ToDictionary(item => item.Key, item => item.Value))));
+        }
+
+        var botProject = _construction.Projects[ConstructionBotProjectId];
+        var botWork = _constructionBotWorkAgent?.Snapshot() ?? new ConstructionBotWorkSnapshot(
+            "Staged",
+            botProject.State,
+            botProject.WorkCompleted,
+            botProject.WorkRequired,
+            botProject.AssignedUnitIds.ToArray(),
+            Array.Empty<string>(),
+            null);
+        var botOutputKind = _simulation.Facilities.TryGetValue(BotOutputFacilityId, out var botOutput)
+            ? botOutput.Kind.ToString()
+            : null;
 
         return new FabricationYardSnapshot(
             project.Id, project.State.ToString(), project.WorkCompleted, project.WorkRequired,
@@ -595,8 +692,12 @@ public sealed class FabricationYardSession
             secondRawOreOrder,
             _secondServiceHaulerAssigned,
             lane.ActiveTrip is not null || secondLane?.ActiveTrip is not null,
-            _lastDualLaneDeliveries.Sum(item => item.Delivered),
-            _lastDualLaneDeliveries);
+            _lastDualLaneDeliveries)
+        {
+            ConstructionBotWork = botWork,
+            BotWorkcellRawOre = _simulation.Facilities[BotWorkcellFacilityId].Stock[ResourceKind.RawOre],
+            BotOutputFacilityKind = botOutputKind
+        };
     }
 
     private ResourceDeliveryOrderSnapshot? TryGetOrder(string orderId)
