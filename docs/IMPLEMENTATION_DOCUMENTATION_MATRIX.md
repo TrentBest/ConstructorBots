@@ -766,3 +766,16 @@ At exact development source `264eae0b4ba4185b539597d1ed0829b4d4fd8234`, Pages [r
 - `WorksiteSceneLayout` adds the bot workcell bench as a static AABB obstacle and increments the Physics world revision to 2. The browser test dispatches the bot, observes Working and Completed, verifies RawOre reaches zero, and verifies the Refinery output is realized.
 
 **Boundaries:** the workcell RawOre is pre-stocked, not delivered by a logistics trip. The bot's block-part poses are a state-driven visual assembly, not a full skeletal rig. The bench is statically collidable; the bot actor itself is not dynamically collidable. The Worksite remains a pinned source-composed integration proof, **not yet a manifest-loaded MicroBundle runtime**. StoryBuilder still owns the Foundry/garage/proving-ground/commissioning narrative sequence. NuGet remains frozen; `master` remains immutable.
+
+
+### Semantic ConstructorBot dispatch capability — exact-source verified 2026-12-20
+
+At exact development source `d16dcf657a351c0eaebcb6cd919a2b36f757129a`, Pages [run #1245](https://github.com/TrentBest/ConstructorBots/actions/runs/50604202486) passed the .NET 10 build, static experience validation, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium Yard/Garage and Worksite acceptance, artifact upload, canonical branch-pair gate, exact-source CiAi gate, exact-source Simulation matrix, and public Pages deployment. The Simulation matrix passed on Ubuntu 24.04, Windows 2025, and macOS 15.
+
+- The Experience declares `InteractionCapability("construction.machine-dispatch", InteractionMode.Act)` using the pinned FSM_UserIO development contract. This is a capability description, not authorization.
+- The Browser Worksite emits the application-owned `workshop.construction.machine-dispatch` semantic intent with the versioned `workshop.construction.machine-dispatch.v1` JSON payload naming the workcell, commissioned bot vehicle, and Simulation project.
+- The host gates the control on the declared Act capability, inspected station, player proximity, and staged bot state. The Experience independently validates the intent, schema/media type, bounded JSON payload, exact target identities, host authorization, and duplicate/terminal dispatch.
+- Simulation assertions cover the declared Act mode versus Observe, host denial without stock consumption, malformed/unknown intent/schema/target rejection, valid dispatch, duplicate rejection, FSM_API progression, RawOre consumption, WorkComplete, and explicit Refinery realization. Chromium repeats the actual player-operated path.
+- CiAi exact-source repository contract [#278](https://github.com/TrentBest/ConstructorBots/actions/runs/50604202479) and Simulation matrix [#916](https://github.com/TrentBest/ConstructorBots/actions/runs/50604202279) passed at this exact source.
+
+**Boundary:** this is a consumer-side semantic envelope and declared capability proof. The browser button remains a host event adapter; the capability is not yet published in a canonical immutable Experience manifest or resolved by a shared manifest-loaded capability registry. The Worksite is not yet an Experiences → MicroBundleRepository → FSM_COS → FSM_Execution runtime. NuGet remains frozen; `master` remains immutable.
