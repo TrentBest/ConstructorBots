@@ -24,7 +24,7 @@
     </header>
 
     <section class="worksite-boundary" data-testid="worksite-boundary">
-        First-person worksite: Renderer and Visualize project the live Fabrication Yard. Physics-owned swept-AABB collision/one-plane slide and exact top-face support observations use a revisioned static world in metres, derived from the same authored layout, not surveyed Physics terrain. Support is geometric evidence, not dynamic grounded state; gravity, jumping, dynamic-hauler collision, mesh terrain, and structural certification are not claimed.
+        First-person worksite: Renderer and Visualize project the live Fabrication Yard. Physics-owned swept-AABB collision/one-plane slide and exact top-face support observations use a revisioned static world in metres, derived from the same authored layout, not surveyed Physics terrain. Support is geometric evidence, not dynamic grounded state; gravity, jumping, dynamic-vehicle collision, mesh terrain, and structural certification are not claimed.
     </section>
 
     <section class="worksite-stage" aria-label="First-person construction worksite">
@@ -62,6 +62,9 @@
                 <dt>Yard RawOre</dt><dd data-testid="worksite-yard-rawore">@Current.YardRawOre</dd>
                 <dt>BridgeKit source</dt><dd>@Current.BridgeKitSourceRemaining</dd>
                 <dt>RawOre source</dt><dd>@Current.RawOreSourceRemaining</dd>
+                <dt>Constructor bot</dt><dd data-testid="worksite-construction-bot-status">@ConstructionBotStatus</dd>
+                <dt>Bot workcell RawOre</dt><dd data-testid="worksite-bot-stock">@Current.BotWorkcellRawOre</dd>
+                <dt>Bot output</dt><dd data-testid="worksite-bot-output">@ConstructionBotOutputStatus</dd>
             </dl>
         </article>
 
@@ -84,6 +87,7 @@
             {
                 <p>Operate the crane and mine-road workcell. Materials and work gates remain enforced by ConstructionSystem and MineRoadSystem.</p>
                 <div class="worksite-action-grid">
+                    <button type="button" @onclick="DispatchConstructionBot" disabled="@(!CanDispatchConstructionBot)" data-testid="worksite-dispatch-constructor-bot">DISPATCH CONSTRUCTOR BOT</button>
                     <button type="button" @onclick="AdvanceConstruction" disabled="@(!Current.CanAdvanceConstruction)" data-testid="worksite-advance-construction">ADVANCE CRANE WORK</button>
                     <button type="button" @onclick="AssignServiceHauler" disabled="@(!Current.CanAssignServiceHauler)" data-testid="worksite-assign-hauler">ASSIGN SERVICE HAULER</button>
                     <button type="button" @onclick="DeliverMineOre" disabled="@(!Current.CanDeliverMineOre)" data-testid="worksite-deliver-ore">DELIVER MINE ORE</button>
@@ -149,6 +153,11 @@
     private long _sceneRevision = 1;
     private long _operationSequence;
     private long _physicsLogicalTick;
+    private double _botWorkAccumulator;
+    private string? _lastBotAgentState;
+    private string? _lastBotProjectState;
+    private string? _lastBotOutputFacilityKind;
+    private int _lastBotWorkCompleted = -1;
     private int _frameCount;
     private bool _disposed;
 
@@ -157,6 +166,17 @@
     private string PhysicsStatus => _player.LastPhysicsObservation is { } observation
         ? $"MOVE {observation.MovementStatus} / SUPPORT {observation.SupportStatus} / WORLD REV {observation.WorldRevision} / TICK {observation.LogicalTick} / {(observation.WorldRevisionAccepted ? "REVISION ACCEPTED" : "REVISION REJECTED")}"
         : "AWAITING PHYSICS SNAPSHOT";
+    private string ConstructionBotStatus => Current.ConstructionBotWork is { } bot
+        ? $"{bot.AgentState} / {bot.ProjectState} / {bot.WorkCompleted}/{bot.WorkRequired}"
+            + (bot.FailureMessage is null ? string.Empty : $" / {bot.FailureMessage}")
+        : "NO CONSTRUCTION BOT PROJECT";
+    private string ConstructionBotOutputStatus => Current.BotOutputFacilityKind is { } kind
+        ? $"REALIZED / {kind}"
+        : "NOT REALIZED";
+    private bool CanDispatchConstructionBot =>
+        _inspectedStationId == "construction-site"
+        && Current.ConstructionBotWork?.AgentState == "Staged"
+        && IsWithinStationRange("construction-site");
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -202,14 +222,88 @@
     }
 
     [JSInvokable]
-    public Task<PlayerNavigationSnapshot> OnFrame(double elapsedSeconds)
+    public async Task<PlayerNavigationSnapshot> OnFrame(double elapsedSeconds)
     {
-        if (_disposed) return Task.FromResult(_snapshot);
+        if (_disposed) return _snapshot;
         FsmApi.Interaction.Update(FirstPersonPlayerSession.ProcessingGroup);
         var world = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(checked(++_physicsLogicalTick));
         _snapshot = _player.AdvanceFrame(Math.Clamp(elapsedSeconds, 0d, 0.25d), world);
-        if (++_frameCount % 12 == 0) _ = InvokeAsync(StateHasChanged);
-        return Task.FromResult(_snapshot);
+
+        if (_session.HasConstructionBotWorkAgent)
+        {
+            _botWorkAccumulator += Math.Clamp(elapsedSeconds, 0d, 0.25d);
+            if (_botWorkAccumulator >= 1d)
+            {
+                _botWorkAccumulator -= 1d;
+                FsmApi.Interaction.Update(ConstructionBotWorkAgent.ProcessingGroup);
+                var botSnapshot = _session.Snapshot();
+                if (botSnapshot.ConstructionBotWork?.ProjectState == ConstructionProjectState.WorkComplete
+                    && botSnapshot.BotOutputFacilityKind is null)
+                {
+                    _session.RealizeConstructionBotOutput();
+                    botSnapshot = _session.Snapshot();
+                }
+
+                var bot = botSnapshot.ConstructionBotWork;
+                if (bot is not null
+                    && (bot.AgentState != _lastBotAgentState
+                        || bot.ProjectState.ToString() != _lastBotProjectState
+                        || bot.WorkCompleted != _lastBotWorkCompleted
+                        || botSnapshot.BotOutputFacilityKind != _lastBotOutputFacilityKind))
+                {
+                    _lastBotAgentState = bot.AgentState;
+                    _lastBotProjectState = bot.ProjectState.ToString();
+                    _lastBotWorkCompleted = bot.WorkCompleted;
+                    _lastBotOutputFacilityKind = botSnapshot.BotOutputFacilityKind;
+                    try
+                    {
+                        await RefreshSceneAsync();
+                    }
+                    catch (Exception exception)
+                    {
+                        _renderStatus = "BOT FRAME UPDATE FAILED / " + exception.Message;
+                    }
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+
+        if (++_frameCount % 12 == 0) await InvokeAsync(StateHasChanged);
+        return _snapshot;
+    }
+
+    private bool IsWithinStationRange(string stationId)
+    {
+        var station = WorksiteSceneLayout.Stations.FirstOrDefault(item => item.Id == stationId);
+        if (station is null) return false;
+        var pose = _player.Snapshot();
+        return DistanceSquared(pose.X, pose.Z, station.X, station.Z) <= 2.5d * 2.5d;
+    }
+
+    private async Task DispatchConstructionBot()
+    {
+        if (!CanDispatchConstructionBot)
+        {
+            _actionMessage = "INSPECT THE BOT WORKCELL FROM WITHIN REACH BEFORE DISPATCH.";
+            return;
+        }
+
+        try
+        {
+            var bot = _session.StartConstructionBotWorkAgent();
+            _botWorkAccumulator = 0d;
+            _lastBotAgentState = bot.AgentState;
+            _lastBotProjectState = bot.ProjectState.ToString();
+            _lastBotWorkCompleted = bot.WorkCompleted;
+            _lastBotOutputFacilityKind = Current.BotOutputFacilityKind;
+            _actionMessage = "CONSTRUCTOR BOT DISPATCHED / FSM_API CREW HANDLE ACTIVE.";
+            await RefreshSceneAsync();
+            StateHasChanged();
+        }
+        catch (Exception exception)
+        {
+            _actionMessage = exception.Message;
+        }
     }
 
     private void InspectNearestStation()
