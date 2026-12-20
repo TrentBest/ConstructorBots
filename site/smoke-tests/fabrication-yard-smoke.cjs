@@ -299,6 +299,7 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
     await page.locator("h1").waitFor({ state: "visible", timeout: 30000 });
     assert((await page.locator("h1").innerText()).includes("First-person navigation probe"),
       "the Yard must expose the browser navigation adapter probe");
+    await page.locator('.navigation-probe[data-input-ready="true"]').waitFor({ state: "visible", timeout: 30000 });
     const textEntry = await page.evaluate(() => {
       const input = document.createElement("input");
       input.setAttribute("aria-label", "Host text-entry regression probe");
@@ -315,12 +316,26 @@ async function advanceUntilComplete(page, statusSelector, buttonSelector, label)
       "WASD navigation must not prevent text entry in a focused input");
     assert.equal(textEntry.keyupPrevented, false,
       "keyup in a text field must not be consumed by the navigation adapter");
-    const readPosition = async () => (await page.locator(".telemetry dd").nth(0).textContent()).trim().split("/").map(value => Number(value));
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
+    const readPosition = async () => (await page.locator('[data-testid="navigation-position"]').textContent()).trim().split("/").map(value => Number(value));
     const startPosition = await readPosition();
     await page.keyboard.down("w");
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => {
+      const axes = document.querySelector('[data-testid="navigation-axes"]')?.textContent ?? "";
+      return Number(axes.split("/")[0]) > 0.9;
+    }, null, { timeout: 5000 });
+    await page.waitForFunction(startZ => {
+      const position = document.querySelector('[data-testid="navigation-position"]')?.textContent ?? "";
+      const z = Number(position.split("/")[1]);
+      return Number.isFinite(z) && z < startZ;
+    }, startPosition[1], { timeout: 5000 });
     await page.keyboard.up("w");
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => {
+      const axes = document.querySelector('[data-testid="navigation-axes"]')?.textContent ?? "";
+      return Math.abs(Number(axes.split("/")[0])) < 0.01;
+    }, null, { timeout: 5000 });
     const keyboardPosition = await readPosition();
     assert(keyboardPosition[1] < startPosition[1], "browser keyboard input must move the host-neutral player session");
     const touchRight = page.locator('button[data-nav-key="d"]');
