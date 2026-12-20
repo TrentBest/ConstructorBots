@@ -39,7 +39,9 @@ Each accepted Worksite frame:
 3. Advances the player session using that world snapshot and commits only accepted Physics movement/support results.
 4. Exports the source-derived scene submission through Renderer → Visualize.
 
-After an authorized machine-dispatch, the host advances the `ConstructionBotWorkAgent` processing group at one logical work tick per second. The agent advances the existing Simulation project. The host calls `RealizeConstructionBotOutput` only after the project reports `WorkComplete`; the resulting Refinery is not fabricated at dispatch time.
+Before machine dispatch, the player uses the existing Simulation construction-delivery order to move one RawOre from the finite deposit source through the existing hauler into the approved bot project's dedicated workcell. The workcell starts empty; the host keeps dispatch unavailable until the order completes and stock is present. Both delivery-order controls require the inspected in-range workcell.
+
+After an authorized machine-dispatch, the host advances the `ConstructionBotWorkAgent` processing group at one logical work tick per second. The agent advances the existing Simulation project and consumes the delivered material manifest. The host calls `RealizeConstructionBotOutput` only after the project reports `WorkComplete`; the resulting Refinery is not fabricated at dispatch time.
 
 FSM_API runtime operations and handle destruction remain serialized on the host thread. Each agent owns a distinct caller context/handle while sharing the named definition and processing group.
 
@@ -49,7 +51,7 @@ The authored metre-scale `WorksiteSceneLayout` supplies the same static objects 
 
 This is not persistent dynamic grounded state. Gravity, jumping, dynamic vehicle/bot collision, mesh/terrain collision, depenetration, general multi-plane/corner response, and a production character controller remain unimplemented. The bot actor itself is not a dynamic Physics body.
 
-Renderer → Visualize submits the authored Worksite and state-driven ConstructorBot/output representations through the browser WebGPU path. The bot currently uses state-driven block-part poses, not a full skeletal/articulated rig. The workcell RawOre is pre-stocked rather than logistics-delivered.
+Renderer → Visualize submits the authored Worksite and state-driven ConstructorBot/output representations through the browser WebGPU path. The bot currently uses state-driven block-part poses, not a full skeletal/articulated rig. The workcell starts empty and receives its RawOre through the existing Simulation resource-delivery order; this does not yet establish a generalized bot supply/logistics planner.
 
 ## Dependency mode and package truth
 
@@ -60,10 +62,12 @@ ConstructorBots pins FSM_API development source at `4f9dc2a1c25c42aad45ff02c3811
 - The Worksite is still pinned source composition, not a manifest-loaded MicroBundle runtime.
 - Experiences #74 still owns the missing immutable published Experience identity. MicroBundleDomain #28 / #17, Repository #24, FSM_COS #51 / #57, and FSM_Execution #23 own the portable identity, verified artifact, composition, and RuntimeAssembly execution contracts. Do not invent an Experience ID, artifact root/hash, local loader, or second runner while those contracts remain open.
 - The independently verified host is the Browser Pages/WebAssembly experience. AnyApp, MyVR, ServerApp, and ConsoleApp compatibility and execution are not claimed from this Browser result.
-- RawOre delivery into the bot workcell, a full articulated bot rig, dynamic bot collision, and additional bot behaviors remain future work.
+- The bot currently uses state-driven block-part poses rather than a full articulated rig and has no dynamic Physics body. Additional bot roles and behaviors remain future work.
 - StoryBuilder owns the canonical Foundry introduction and visitor narrative sequence; the Worksite provides the real technical gameplay beat, not the completed cinematic journey.
 
-Next: connect the bot workcell's material stock to a real Simulation logistics delivery, then deepen the bot's articulated presentation while preserving Simulation authority. In parallel, consume the shared Experience identity/manifest → verified MicroBundle closure → FSM_COS → FSM_Execution path only when the upstream contracts provide a valid published identity and typed execution handoff. Verify each host independently.
+At exact source `00d9db8c53a42e7b880ca7e34931d3bbeee7b06e`, Pages [run #1252](https://github.com/TrentBest/ConstructorBots/actions/runs/50606077493) passed the .NET 10 build, deterministic Simulation projection, WebAssembly publish, Simulation assertions on Ubuntu/Windows/macOS, exact-source CiAi gate, live Chromium delivery/dispatch/work/output journey, canonical branch gate, artifact upload, and deployment.
+
+Next: deepen the bot's articulated presentation and add further bot roles while preserving Simulation authority. In parallel, consume the shared Experience identity/manifest → verified MicroBundle closure → FSM_COS → FSM_Execution path only when the upstream contracts provide a valid published identity and typed execution handoff. In parallel, consume the shared Experience identity/manifest → verified MicroBundle closure → FSM_COS → FSM_Execution path only when the upstream contracts provide a valid published identity and typed execution handoff. Verify each host independently.
 
 ## Visual reference boundary
 
