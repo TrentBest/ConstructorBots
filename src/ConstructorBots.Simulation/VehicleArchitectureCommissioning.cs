@@ -356,6 +356,7 @@ public sealed partial class Simulation
     private readonly HashSet<string> _consumedArchitectureCommissioningReceipts = new(StringComparer.Ordinal);
     private readonly HashSet<string> _issuedArchitectureCommissioningReceipts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _architectureCommissionedBuildFingerprints = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _architectureBulkVolumeProvenVehicles = new(StringComparer.Ordinal);
 
     internal void RegisterArchitectureCommissioningReceipt(VehicleArchitectureCommissioningReceipt receipt)
     {
@@ -380,6 +381,21 @@ public sealed partial class Simulation
                 && vehicle.IsCommissioned
                 && _architectureCommissionedBuildFingerprints.TryGetValue(vehicleId, out var fingerprint)
                 && StringComparer.Ordinal.Equals(fingerprint, VehicleArchitectureFingerprint.Compute(build));
+        }
+    }
+
+    /// <summary>
+    /// Returns true only when the exact commissioned architecture build also completed an
+    /// explicit positive bulk-volume observation at every commissioning checkpoint.
+    /// A declared capacity without that evidence is not eligible for bulk-material shipment.
+    /// </summary>
+    public bool IsArchitectureBulkVolumeCapacityProven(string vehicleId, VehicleArchitectureResultant build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        lock (_vehicleCommissioningSync)
+        {
+            return IsArchitectureBuildCommissioned(vehicleId, build)
+                && _architectureBulkVolumeProvenVehicles.Contains(vehicleId);
         }
     }
 
@@ -430,6 +446,8 @@ public sealed partial class Simulation
                 throw new InvalidOperationException("Architecture commissioning receipt has already been consumed.");
             _consumedArchitectureCommissioningReceipts.Add(receipt.ReceiptId);
             _architectureCommissionedBuildFingerprints[vehicle.Id] = fingerprint;
+            if (receipt.BulkVolumeCapacityProven)
+                _architectureBulkVolumeProvenVehicles.Add(vehicle.Id);
             vehicle.IsCommissioned = true;
             _events.Add($"vehicle.architecture-commissioned:{vehicle.Id}:{receipt.ReceiptId}:{receipt.BuildFingerprint}");
         }
