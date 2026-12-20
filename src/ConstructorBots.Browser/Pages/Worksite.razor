@@ -147,8 +147,8 @@
     private readonly FirstPersonPlayerSession _player = new(movementSpeed: 4.5d);
     private PlayerNavigationSnapshot _snapshot = new(0, 0, 0, 0, 0, 0, false, "Active", null);
     private ElementReference _surface;
-    private IJSObjectReference? _module;
-    private DotNetObjectReference<Worksite>? _self;
+    private IJSObjectReference? _module = null;
+    private DotNetObjectReference<Worksite>? _self = null;
     private string? _inspectedStationId;
     private string _inspectionMessage = "You are at the Yard. Inspect the nearest station to begin.";
     private string _actionMessage = "Simulation commands are locked until a station is inspected.";
