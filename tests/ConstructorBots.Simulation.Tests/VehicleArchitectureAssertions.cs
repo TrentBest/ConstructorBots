@@ -90,6 +90,7 @@ internal static class VehicleArchitectureAssertions
         VerifyArchitectureGroundStaleRouteRejection(build);
         VerifyArchitectureLiveLoadFailure(build);
         VerifyArchitectureLiveLoadSuccess(build);
+        VerifyArchitectureBulkVolumeFailures(build);
         VerifyArchitectureIndependentEnvelopeFailures(build);
 
         var multiLeg = new VehicleLocomotionProfile(LocomotionMode.Quadrupedal, 4,
@@ -718,6 +719,34 @@ internal static class VehicleArchitectureAssertions
         Check(vehicle.NodeId == "architecture-live-pass-middle"
             && simulation.IsArchitectureBuildCommissioned(vehicle.Id, build),
             "a passing live-load architecture receipt admits only its exact build to operational movement");
+    }
+
+    private static void VerifyArchitectureBulkVolumeFailures(VehicleArchitectureResultant build)
+    {
+        var simulation = new Simulation();
+        simulation.Tracks.AddNode(new TrackNode("architecture-volume-start", 0, 0));
+        simulation.Tracks.AddNode(new TrackNode("architecture-volume-finish", 1, 0));
+        simulation.Tracks.Add(new TrackSegment("architecture-volume-leg",
+            "architecture-volume-start", "architecture-volume-finish", 1));
+        var vehicle = new Vehicle("architecture-volume-hauler", VehicleRole.General,
+            "architecture-volume-start", 10, 10);
+        simulation.AddVehicle(vehicle);
+        var traversal = new VehicleArchitectureCommissioningTraversal(simulation, vehicle.Id, build,
+            new VehicleTestDriveCourse("architecture-volume-course", VehicleDomain.Ground, 1,
+                build.Propulsion, 5), ["architecture-volume-leg"]);
+        ThrowsArgument(() => traversal.AdvanceNextCheckpoint(double.NaN),
+            "bulk-volume proving rejects NaN before moving the vehicle");
+        ThrowsArgument(() => traversal.AdvanceNextCheckpoint(-0.01),
+            "bulk-volume proving rejects negative measurements before moving the vehicle");
+        Check(vehicle.NodeId == "architecture-volume-start"
+            && traversal.Status == VehicleTestDriveSessionStatus.Active,
+            "invalid bulk-volume measurements leave the proving traversal unchanged");
+        Check(!traversal.AdvanceNextCheckpoint(build.BulkVolumeCapacityCubicMetres + 0.01)
+            && traversal.Status == VehicleTestDriveSessionStatus.Failed
+            && vehicle.NodeId == "architecture-volume-finish",
+            "bulk-volume proving fails when a measured checkpoint exceeds the manufactured capacity");
+        Throws(() => traversal.IssueReceipt(),
+            "an over-capacity bulk-volume traversal cannot issue a commissioning receipt");
     }
 
     private static void VerifyArchitectureAirWaterCommissioning()
