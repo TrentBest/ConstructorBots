@@ -1,4 +1,6 @@
+using System.Text.Json;
 using ConstructorBots.Simulation;
+using TheSingularityWorkshop.FSM_UserIO;
 using SimulationWorld = ConstructorBots.Simulation.Simulation;
 
 namespace ConstructorBots.Experience;
@@ -10,6 +12,13 @@ public sealed record FabricationYardVehicleSnapshot(
     int BatteryCapacity,
     int CargoCount,
     IReadOnlyDictionary<ResourceKind, int> Cargo);
+
+public sealed record ConstructionBotDispatchRequest(string WorkcellId, string VehicleId, string ProjectId);
+
+public sealed record FabricationYardInteractionFeedback(
+    bool Accepted,
+    string Message,
+    ConstructionBotWorkSnapshot? ConstructionBotWork);
 
 public sealed record FabricationYardCorridorSnapshot(
     string CorridorId,
@@ -120,6 +129,8 @@ public sealed class FabricationYardSession : IDisposable
     public const string ProjectId = "yard-road-paving";
     public const string ConstructionBotVehicleId = "yard-construction-bot-unit";
     public const string ConstructionBotProjectId = "yard-construction-bot-work";
+    public const string ConstructionBotDispatchIntent = "workshop.construction.machine-dispatch";
+    public const string ConstructionBotDispatchPayloadSchema = "workshop.construction.machine-dispatch.v1";
     public const string BotWorkcellFacilityId = "yard-bot-workcell";
     public const string BotOutputFacilityId = "yard-construction-bot-work-output";
     public const string BridgeKitOrderId = "yard-bridge-kit-order";
@@ -586,16 +597,45 @@ public sealed class FabricationYardSession : IDisposable
     public bool HasConstructionBotWorkAgent => _constructionBotWorkAgent is not null;
 
     /// <summary>Starts the shared FSM_API work agent for the approved, bot-required Simulation project.</summary>
-    public ConstructionBotWorkSnapshot StartConstructionBotWorkAgent()
+    public FabricationYardInteractionFeedback ApplyInteraction(
+        SemanticInteraction interaction,
+        bool stationAuthorizedByHost)
     {
+        ArgumentNullException.ThrowIfNull(interaction);
         ThrowIfDisposed();
+
+        if (interaction.Context.CorrelationId == Guid.Empty)
+            return new(false, "ConstructorBot dispatch rejected: a correlation ID is required.", Snapshot().ConstructionBotWork);
+
+        if (!string.Equals(interaction.Intent.Name, ConstructionBotDispatchIntent, StringComparison.Ordinal))
+            return new(false, "ConstructorBot dispatch rejected: the semantic intent is not recognized.", Snapshot().ConstructionBotWork);
+
+        if (!stationAuthorizedByHost)
+            return new(false, "ConstructorBot dispatch rejected: the host has not authorized the inspected workcell interaction.", Snapshot().ConstructionBotWork);
+
+        if (!TryReadJson(interaction, ConstructionBotDispatchPayloadSchema, out ConstructionBotDispatchRequest? request)
+            || request is null)
+            return new(false, "ConstructorBot dispatch rejected: the payload schema or JSON body is invalid.", Snapshot().ConstructionBotWork);
+
+        if (!string.Equals(request.WorkcellId, BotWorkcellFacilityId, StringComparison.Ordinal)
+            || !string.Equals(request.VehicleId, ConstructionBotVehicleId, StringComparison.Ordinal)
+            || !string.Equals(request.ProjectId, ConstructionBotProjectId, StringComparison.Ordinal))
+            return new(false, "ConstructorBot dispatch rejected: the requested workcell, vehicle, or project does not match this Yard session.", Snapshot().ConstructionBotWork);
+
         if (_constructionBotWorkAgent is not null)
-            return _constructionBotWorkAgent.Snapshot();
+            return new(false, "ConstructorBot dispatch rejected: this work agent has already been started.", _constructionBotWorkAgent.Snapshot());
 
         var project = _construction.Projects[ConstructionBotProjectId];
         if (project.State == ConstructionProjectState.WorkComplete)
-            throw new InvalidOperationException("The constructor-bot work project is already complete.");
+            return new(false, "ConstructorBot dispatch rejected: the work project is already complete.", Snapshot().ConstructionBotWork);
 
+        var botWork = StartConstructionBotWorkAgent();
+        return new(true, "CONSTRUCTOR BOT / semantic machine-dispatch accepted by the Simulation session.", botWork);
+    }
+
+    private ConstructionBotWorkSnapshot StartConstructionBotWorkAgent()
+    {
+        ThrowIfDisposed();
         _constructionBotWorkAgent = new ConstructionBotWorkAgent(
             _construction,
             ConstructionBotProjectId,
@@ -620,6 +660,30 @@ public sealed class FabricationYardSession : IDisposable
         _constructionBotWorkAgent?.Dispose();
         _constructionBotWorkAgent = null;
         _disposed = true;
+    }
+
+    private static bool TryReadJson<T>(SemanticInteraction interaction, string schema, out T? value)
+        where T : class
+    {
+        value = null;
+        var payload = interaction.Payload;
+        if (payload is null
+            || payload.MediaType != "application/json"
+            || payload.Schema != schema
+            || payload.Data.Length is 0 or > 256)
+        {
+            return false;
+        }
+
+        try
+        {
+            value = JsonSerializer.Deserialize<T>(payload.Data.Span);
+            return value is not null;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private void ThrowIfDisposed()

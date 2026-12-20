@@ -1,4 +1,6 @@
+using System.Text.Json;
 using ConstructorBots.Experience;
+using TheSingularityWorkshop.FSM_UserIO;
 using ConstructorBots.Simulation;
 using TheSingularityWorkshop.FSM_API;
 
@@ -16,6 +18,24 @@ internal static class FabricationYardSessionAssertions
         try { action(); }
         catch (T) { return; }
         throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+
+    private static SemanticInteraction CreateDispatchInteraction(
+        Guid? correlationId = null,
+        string intent = FabricationYardSession.ConstructionBotDispatchIntent,
+        string schema = FabricationYardSession.ConstructionBotDispatchPayloadSchema,
+        string workcellId = FabricationYardSession.BotWorkcellFacilityId,
+        string vehicleId = FabricationYardSession.ConstructionBotVehicleId,
+        string projectId = FabricationYardSession.ConstructionBotProjectId)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var request = new ConstructionBotDispatchRequest(workcellId, vehicleId, projectId);
+        return new SemanticInteraction(
+            new SemanticIntent(intent),
+            new InteractionContext(correlationId ?? Guid.NewGuid(), ParticipantId: "simulation-assertion"),
+            new SemanticObservation("worksite.bot-workcell", now, "simulation.assertion", Confidence: 1d),
+            new SemanticExpression("machine.dispatch", now, "simulation.assertion"),
+            new SemanticPayload("application/json", schema, JsonSerializer.SerializeToUtf8Bytes(request)));
     }
 
     public static void Run()
@@ -42,10 +62,48 @@ internal static class FabricationYardSessionAssertions
             && initial.Vehicles.Any(vehicle => vehicle.Id == FabricationYardSession.ConstructionBotVehicleId),
             "the Yard must expose a commissioned, staged Simulation ConstructionBot and a separately stocked workcell");
 
-        var botAgent = session.StartConstructionBotWorkAgent();
-        Check(botAgent.AgentState == "WaitingForWork"
+        var deniedOutOfRange = session.ApplyInteraction(
+            CreateDispatchInteraction(),
+            stationAuthorizedByHost: false);
+        Check(!deniedOutOfRange.Accepted
+            && deniedOutOfRange.ConstructionBotWork?.AgentState == "Staged"
+            && session.Snapshot().BotWorkcellRawOre == 1,
+            "the domain rejects a machine-dispatch semantic request when the host has not authorized the workcell interaction");
+
+        var deniedIntent = session.ApplyInteraction(
+            CreateDispatchInteraction(intent: "workshop.construction.unknown"),
+            stationAuthorizedByHost: true);
+        var deniedSchema = session.ApplyInteraction(
+            CreateDispatchInteraction(schema: "workshop.construction.machine-dispatch.invalid"),
+            stationAuthorizedByHost: true);
+        var deniedTarget = session.ApplyInteraction(
+            CreateDispatchInteraction(workcellId: "yard-other-workcell"),
+            stationAuthorizedByHost: true);
+        var deniedCorrelation = session.ApplyInteraction(
+            CreateDispatchInteraction(correlationId: Guid.Empty),
+            stationAuthorizedByHost: true);
+        Check(!deniedIntent.Accepted
+            && !deniedSchema.Accepted
+            && !deniedTarget.Accepted
+            && !deniedCorrelation.Accepted
+            && session.Snapshot().ConstructionBotWork?.AgentState == "Staged",
+            "the domain validates semantic intent, schema, target identity, and correlation before dispatch");
+
+        var botDispatch = session.ApplyInteraction(
+            CreateDispatchInteraction(),
+            stationAuthorizedByHost: true);
+        var botAgent = botDispatch.ConstructionBotWork!;
+        Check(botDispatch.Accepted
+            && botAgent.AgentState == "WaitingForWork"
             && botAgent.ProjectState == ConstructionProjectState.WaitingForEquipment,
-            "dispatch creates a per-agent FSM_API handle without bypassing the equipment gate");
+            "a valid host-authorized semantic machine-dispatch creates a per-agent FSM_API handle without bypassing the equipment gate");
+
+        var duplicateDispatch = session.ApplyInteraction(
+            CreateDispatchInteraction(),
+            stationAuthorizedByHost: true);
+        Check(!duplicateDispatch.Accepted
+            && duplicateDispatch.ConstructionBotWork?.AgentState == "WaitingForWork",
+            "the domain rejects duplicate machine-dispatch requests rather than creating a second work agent");
         FsmApi.Interaction.Update(ConstructionBotWorkAgent.ProcessingGroup);
         var botFirstWork = session.Snapshot();
         var botFirstWorkState = botFirstWork.ConstructionBotWork;

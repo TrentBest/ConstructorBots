@@ -290,13 +290,30 @@
 
         try
         {
-            var bot = Session.StartConstructionBotWorkAgent();
+            var request = new ConstructionBotDispatchRequest(
+                FabricationYardSession.BotWorkcellFacilityId,
+                FabricationYardSession.ConstructionBotVehicleId,
+                FabricationYardSession.ConstructionBotProjectId);
+            var interaction = CreateInteraction(
+                FabricationYardSession.ConstructionBotDispatchIntent,
+                "machine.dispatch",
+                FabricationYardSession.ConstructionBotDispatchPayloadSchema,
+                "application/json",
+                JsonSerializer.SerializeToUtf8Bytes(request),
+                "browser.worksite",
+                "worksite.bot-workcell.dispatch");
+            var feedback = Session.ApplyInteraction(
+                interaction,
+                stationAuthorizedByHost: CanDispatchConstructionBot);
+            _actionMessage = feedback.Message;
+            if (!feedback.Accepted) return;
+
+            var bot = feedback.ConstructionBotWork!;
             _botWorkAccumulator = 0d;
             _lastBotAgentState = bot.AgentState;
             _lastBotProjectState = bot.ProjectState.ToString();
             _lastBotWorkCompleted = bot.WorkCompleted;
             _lastBotOutputFacilityKind = Current.BotOutputFacilityKind;
-            _actionMessage = "CONSTRUCTOR BOT DISPATCHED / FSM_API CREW HANDLE ACTIVE.";
             await RefreshSceneAsync();
             StateHasChanged();
         }
