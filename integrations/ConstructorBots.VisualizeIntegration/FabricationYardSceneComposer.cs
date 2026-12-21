@@ -18,6 +18,8 @@ public static class FabricationYardSceneComposer
 {
     private const ulong CubeGeometryId = 1;
     private const ulong GroundGeometryId = 2;
+    private const ulong CraneMastGeometryId = 3;
+    private const ulong CraneBoomGeometryId = 4;
     private const ulong GroundMaterialId = 11;
     private const ulong DirtMaterialId = 12;
     private const ulong PavementMaterialId = 13;
@@ -52,6 +54,10 @@ public static class FabricationYardSceneComposer
         var resources = new VisualizerResourceCatalog();
         resources.SetGeometry(new VisualizerResourceId(CubeGeometryId), CreateCube(resourceRevision));
         resources.SetGeometry(new VisualizerResourceId(GroundGeometryId), CreateGround(resourceRevision));
+        var craneMast = WorksiteTrussGeometry.CreateTowerCraneMast(resourceRevision);
+        var craneBoom = WorksiteTrussGeometry.CreateTowerCraneBoom(resourceRevision);
+        resources.SetGeometry(new VisualizerResourceId(CraneMastGeometryId), craneMast.Geometry);
+        resources.SetGeometry(new VisualizerResourceId(CraneBoomGeometryId), craneBoom.Geometry);
 
         AddMaterial(resources, GroundMaterialId, resourceRevision, new Vector4(0.16f, 0.22f, 0.19f, 1f));
         AddMaterial(resources, DirtMaterialId, resourceRevision, new Vector4(0.36f, 0.25f, 0.16f, 1f));
@@ -81,9 +87,17 @@ public static class FabricationYardSceneComposer
         var entities = new List<RenderSceneEntity>();
         foreach (var item in WorksiteSceneLayout.Objects)
         {
-            var geometryId = item.GeometryKind == WorksiteSceneGeometryKind.GroundPlane
-                ? GroundGeometryId
-                : CubeGeometryId;
+            // The mast and jib retain their authored scene identities and Physics AABB
+            // proxies, but their visual manifestation is an open truss mesh rather than a
+            // solid rectangular block.
+            var geometryId = item.Id switch
+            {
+                "campus-tower-crane-mast" => CraneMastGeometryId,
+                "campus-tower-crane-boom" => CraneBoomGeometryId,
+                _ => item.GeometryKind == WorksiteSceneGeometryKind.GroundPlane
+                    ? GroundGeometryId
+                    : CubeGeometryId
+            };
             var materialId = item.MaterialRole switch
             {
                 WorksiteSceneMaterialRole.Ground => GroundMaterialId,
@@ -96,16 +110,21 @@ public static class FabricationYardSceneComposer
                 WorksiteSceneMaterialRole.Station => StationMaterialId,
                 _ => throw new ArgumentOutOfRangeException(nameof(item.MaterialRole))
             };
-            AddEntity(
-                entities,
-                item.EntityId,
-                item.SemanticRole,
-                geometryId,
-                materialId,
-                ScaleTranslate(
+            var transform = item.Id switch
+            {
+                "campus-tower-crane-mast" => ScaleTranslate(1f, 1f, 1f, 38f, 0f, -30f),
+                "campus-tower-crane-boom" => ScaleTranslate(1f, 1f, 1f, 38f, 30f, -30f),
+                _ => ScaleTranslate(
                     (float)item.SizeX, (float)item.SizeY, (float)item.SizeZ,
-                    (float)item.CenterX, (float)item.CenterY, (float)item.CenterZ),
-                item.GeometryKind == WorksiteSceneGeometryKind.GroundPlane ? 6 : 36);
+                    (float)item.CenterX, (float)item.CenterY, (float)item.CenterZ)
+            };
+            var indexCount = item.Id switch
+            {
+                "campus-tower-crane-mast" => craneMast.IndexCount,
+                "campus-tower-crane-boom" => craneBoom.IndexCount,
+                _ => item.GeometryKind == WorksiteSceneGeometryKind.GroundPlane ? 6 : 36
+            };
+            AddEntity(entities, item.EntityId, item.SemanticRole, geometryId, materialId, transform, indexCount);
         }
 
         // Simulation node IDs are mapped to stable presentation anchors in metres; these
@@ -170,7 +189,9 @@ public static class FabricationYardSceneComposer
         var renderResources = new List<RenderSceneResource>
         {
             new(new RenderResourceId(CubeGeometryId), RenderSceneResourceKind.Geometry, sceneRevision),
-            new(new RenderResourceId(GroundGeometryId), RenderSceneResourceKind.Geometry, sceneRevision)
+            new(new RenderResourceId(GroundGeometryId), RenderSceneResourceKind.Geometry, sceneRevision),
+            new(new RenderResourceId(CraneMastGeometryId), RenderSceneResourceKind.Geometry, sceneRevision),
+            new(new RenderResourceId(CraneBoomGeometryId), RenderSceneResourceKind.Geometry, sceneRevision)
         };
         foreach (var materialId in new[]
         {
