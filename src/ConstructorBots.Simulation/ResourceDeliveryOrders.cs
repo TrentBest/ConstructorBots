@@ -177,13 +177,13 @@ public sealed partial class Simulation
     internal bool AdvancePlannedDeliveryRoute(
         string orderId,
         string vehicleId,
-        ResourceDeliveryTripPlan plan,
+        IReadOnlyList<ResourceDeliveryRouteAction> routeActions,
         ResourceDeliveryLeg leg,
         ResourceDeliveryRouteExecutionState execution)
     {
-        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(routeActions);
         ArgumentNullException.ThrowIfNull(execution);
-        var actions = plan.RouteActions.Where(action => action.Leg == leg).ToArray();
+        var actions = routeActions.Where(action => action.Leg == leg).ToArray();
         var index = execution.RouteActionIndices.GetValueOrDefault(leg);
         if (index >= actions.Length) return true;
 
@@ -250,7 +250,7 @@ public sealed partial class Simulation
     }
 
     private bool AdvanceResourceDeliveryRoute(ResourceDeliveryOrder order, ResourceDeliveryLeg leg) =>
-        AdvancePlannedDeliveryRoute(order.OrderId, order.VehicleId, order.Plan, leg, order.RouteExecution);
+        AdvancePlannedDeliveryRoute(order.OrderId, order.VehicleId, order.Plan.RouteActions, leg, order.RouteExecution);
 
     /// <summary>
     /// Performs one deterministic order step. Replaying an operation ID with identical
