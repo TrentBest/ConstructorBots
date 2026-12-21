@@ -240,6 +240,7 @@ public sealed partial class Simulation
                         if (receipt.IsReplay)
                             throw new InvalidOperationException("The receiver ledger returned a replay marker for a new physical handoff operation.");
                         order.ImportReceiptOperationId = receipt.OperationId;
+                        order.IsLoaded = false;
                         order.Status = EarthworkBulkDeliveryOrderStatus.Returning;
                         _events.Add($"earthwork.bulk.imported:{order.OrderId}:{receipt.OperationId}:{receipt.Quantity:R}m3");
                     }
