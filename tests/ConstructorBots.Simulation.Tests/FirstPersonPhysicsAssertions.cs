@@ -77,7 +77,7 @@ public static class FirstPersonPhysicsAssertions
 
         var worksiteWorld = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(logicalTick: 1);
         Require(worksiteWorld.WorldSnapshotId == WorksiteSceneLayout.WorldSnapshotId
-            && worksiteWorld.WorldRevision == 3
+            && worksiteWorld.WorldRevision == 4
             && worksiteWorld.CoordinateFrameId == WorksiteSceneLayout.CoordinateFrameId
             && worksiteWorld.LengthUnitId == "metre",
             "the authored worksite layout must provide explicit revision, frame, and SI unit provenance");
@@ -93,6 +93,35 @@ public static class FirstPersonPhysicsAssertions
         Require(sceneEntityIds.Distinct().Count() == sceneEntityIds.Length
             && !sceneEntityIds.Any(reservedProjectionEntityIds.Contains),
             "authored campus fixtures must have unique Renderer entity IDs outside the live vehicle, second-lane, bot, and output projection ranges");
+
+        var tunnelObjects = WorksiteSceneLayout.Objects
+            .Where(item => item.Id.StartsWith("tunnel-interior-", StringComparison.Ordinal))
+            .ToDictionary(item => item.Id, StringComparer.Ordinal);
+        Require(tunnelObjects.Count == 4
+            && tunnelObjects["tunnel-interior-west-wall"].BlocksMovement
+            && tunnelObjects["tunnel-interior-east-wall"].BlocksMovement
+            && !tunnelObjects["tunnel-interior-roof"].BlocksMovement
+            && tunnelObjects["tunnel-interior-end-wall"].BlocksMovement,
+            "the tunnel must have Physics-blocking side/end walls and a render-only roof");
+        var tunnelVisitor = new AxisAlignedBounds(-42.3d, 0d, -20.3d, -41.7d, 1.8d, -19.7d);
+        var tunnelWalk = FirstPersonPhysicsAdapter.Resolve(
+            tunnelVisitor,
+            new Vector3d(0d, 0d, -35d),
+            worksiteWorld.Obstacles,
+            maximumSupportSeparationMetres: 0.05d);
+        Require(tunnelWalk.Movement.Status == SweptAabbTangentialSlideStatus.Completed
+            && Near(tunnelWalk.Movement.AchievedDisplacement.Z, -35d)
+            && tunnelWalk.IsMovementSupported,
+            "a visitor must be able to walk from outside the portal through the full tunnel corridor without roof collision");
+        var tunnelSideContact = FirstPersonPhysicsAdapter.Resolve(
+            tunnelVisitor,
+            new Vector3d(-10d, 0d, 0d),
+            worksiteWorld.Obstacles,
+            maximumSupportSeparationMetres: 0.05d);
+        Require(tunnelSideContact.Movement.Status == SweptAabbTangentialSlideStatus.StoppedAtImpact
+            && tunnelSideContact.Movement.AchievedDisplacement.X > -10d
+            && tunnelSideContact.Movement.ContactObstacleIds.Contains("tunnel-interior-west-wall", StringComparer.Ordinal),
+            "the tunnel sidewall must prevent a visitor from leaving the corridor laterally");
 
         using var player = new FirstPersonPlayerSession("Physics acceptance visitor", movementSpeed: 5d);
         var movement = new SemanticInteraction(
