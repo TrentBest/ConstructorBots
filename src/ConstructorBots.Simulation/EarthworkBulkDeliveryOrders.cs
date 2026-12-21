@@ -56,7 +56,6 @@ public sealed class EarthworkBulkDeliveryOrder
         ResultTerrainRevision = resultTerrainRevision;
         ReceiverLedger = receiverLedger;
         Route = route;
-        ReturnNodeId = route is null ? string.Empty : string.Empty;
         Status = EarthworkBulkDeliveryOrderStatus.Accepted;
     }
 
@@ -122,8 +121,6 @@ public sealed partial class Simulation
             || string.IsNullOrWhiteSpace(receiverId) || string.IsNullOrWhiteSpace(receivingFormationId)
             || string.IsNullOrWhiteSpace(resultTerrainRevision))
             throw new ArgumentException("Bulk shipment source, receiver, formation, and resulting terrain revision are required.");
-        if (!StringComparer.Ordinal.Equals(manifest.VehicleId, vehicleBuild.VehicleId))
-            throw new InvalidOperationException("The bulk manifest vehicle does not match the supplied architecture.");
         if (!StringComparer.Ordinal.Equals(manifest.VehicleArchitectureFingerprint,
             global::ConstructorBots.Simulation.VehicleArchitectureFingerprint.Compute(vehicleBuild)))
             throw new InvalidOperationException("The bulk manifest architecture fingerprint does not match the supplied vehicle build.");
