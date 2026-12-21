@@ -22,6 +22,7 @@ public static class FabricationYardSceneComposer
     private const ulong CraneBoomGeometryId = 4;
     private const ulong IndustrialColumnGeometryId = 5;
     private const ulong IndustrialRoofTrussGeometryId = 6;
+    private const ulong AssemblyHallGableTrussGeometryId = 7;
     private const ulong GroundMaterialId = 11;
     private const ulong DirtMaterialId = 12;
     private const ulong PavementMaterialId = 13;
@@ -64,6 +65,8 @@ public static class FabricationYardSceneComposer
         var industrialRoofTruss = WorksiteTrussGeometry.CreateIndustrialRoofTruss(resourceRevision);
         resources.SetGeometry(new VisualizerResourceId(IndustrialColumnGeometryId), industrialColumn.Geometry);
         resources.SetGeometry(new VisualizerResourceId(IndustrialRoofTrussGeometryId), industrialRoofTruss.Geometry);
+        var assemblyHallGableTruss = WorksiteTrussGeometry.CreateAssemblyHallGableTruss(resourceRevision);
+        resources.SetGeometry(new VisualizerResourceId(AssemblyHallGableTrussGeometryId), assemblyHallGableTruss.Geometry);
 
         AddMaterial(resources, GroundMaterialId, resourceRevision, new Vector4(0.16f, 0.22f, 0.19f, 1f));
         AddMaterial(resources, DirtMaterialId, resourceRevision, new Vector4(0.36f, 0.25f, 0.16f, 1f));
@@ -103,6 +106,8 @@ public static class FabricationYardSceneComposer
                 "industrial-frame-west-column" or "industrial-frame-east-column"
                     or "industrial-frame-north-column" or "industrial-frame-south-column" => IndustrialColumnGeometryId,
                 "industrial-frame-roof-beam" => IndustrialRoofTrussGeometryId,
+                var id when id.StartsWith("assembly-hall-frame-", StringComparison.Ordinal) && id.EndsWith("-roof-truss", StringComparison.Ordinal) => AssemblyHallGableTrussGeometryId,
+                var id when id.StartsWith("assembly-hall-frame-", StringComparison.Ordinal) && id.EndsWith("-column", StringComparison.Ordinal) => IndustrialColumnGeometryId,
                 _ => item.GeometryKind == WorksiteSceneGeometryKind.GroundPlane
                     ? GroundGeometryId
                     : CubeGeometryId
@@ -128,6 +133,8 @@ public static class FabricationYardSceneComposer
                 "industrial-frame-north-column" => ScaleTranslate(1f, 1f, 1f, 44f, 0f, -28f),
                 "industrial-frame-south-column" => ScaleTranslate(1f, 1f, 1f, 64f, 0f, -28f),
                 "industrial-frame-roof-beam" => ScaleTranslate(1f, 1f, 1f, 43.5f, 12f, -34f),
+                var id when id.StartsWith("assembly-hall-frame-", StringComparison.Ordinal) && id.EndsWith("-column", StringComparison.Ordinal) => ScaleTranslate(0.78f, 0.54f, 0.78f, (float)item.CenterX, 0f, (float)item.CenterZ),
+                var id when id.StartsWith("assembly-hall-frame-", StringComparison.Ordinal) && id.EndsWith("-roof-truss", StringComparison.Ordinal) => Matrix4x4.CreateRotationY(-MathF.PI / 2f) * Matrix4x4.CreateTranslation((float)item.CenterX, (float)item.CenterY, -51f),
                 _ => ScaleTranslate(
                     (float)item.SizeX, (float)item.SizeY, (float)item.SizeZ,
                     (float)item.CenterX, (float)item.CenterY, (float)item.CenterZ)
@@ -139,6 +146,8 @@ public static class FabricationYardSceneComposer
                 "industrial-frame-west-column" or "industrial-frame-east-column"
                     or "industrial-frame-north-column" or "industrial-frame-south-column" => industrialColumn.IndexCount,
                 "industrial-frame-roof-beam" => industrialRoofTruss.IndexCount,
+                var id when id.StartsWith("assembly-hall-frame-", StringComparison.Ordinal) && id.EndsWith("-roof-truss", StringComparison.Ordinal) => assemblyHallGableTruss.IndexCount,
+                var id when id.StartsWith("assembly-hall-frame-", StringComparison.Ordinal) && id.EndsWith("-column", StringComparison.Ordinal) => industrialColumn.IndexCount,
                 _ => item.GeometryKind == WorksiteSceneGeometryKind.GroundPlane ? 6 : 36
             };
             AddEntity(entities, item.EntityId, item.SemanticRole, geometryId, materialId, transform, indexCount);
@@ -210,7 +219,8 @@ public static class FabricationYardSceneComposer
             new(new RenderResourceId(CraneMastGeometryId), RenderSceneResourceKind.Geometry, sceneRevision),
             new(new RenderResourceId(CraneBoomGeometryId), RenderSceneResourceKind.Geometry, sceneRevision),
             new(new RenderResourceId(IndustrialColumnGeometryId), RenderSceneResourceKind.Geometry, sceneRevision),
-            new(new RenderResourceId(IndustrialRoofTrussGeometryId), RenderSceneResourceKind.Geometry, sceneRevision)
+            new(new RenderResourceId(IndustrialRoofTrussGeometryId), RenderSceneResourceKind.Geometry, sceneRevision),
+            new(new RenderResourceId(AssemblyHallGableTrussGeometryId), RenderSceneResourceKind.Geometry, sceneRevision)
         };
         foreach (var materialId in new[]
         {
