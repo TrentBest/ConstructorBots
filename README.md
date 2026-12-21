@@ -2,6 +2,13 @@
 
 The first-person Worksite is now a real, playable Browser/WebAssembly experience—not just the earlier navigation probe. The Yard and modular Garage routes remain available alongside it.
 
+
+## Walkable construction campus expansion — candidate on development
+
+The next world-scale increment expands the authored Worksite from its compact yard into a continuous construction campus: a distant industrial frame and tower crane, an east haul/earthworks front, a west tunnel-portal frame, a southern service road, and a remote assembly-hall landmark. Renderer and Physics static-AABB inputs continue to derive from the same revisioned `WorksiteSceneLayout`; the C# and browser WebGPU camera far planes have been extended together.
+
+This is an in-progress spatial-scale candidate tracked by [issue #44](https://github.com/TrentBest/ConstructorBots/issues/44), not yet a verified deployment. The new project forms are authored box/ground fixtures, not surveyed terrain, complete tunnel geometry, certified structural designs, dynamic equipment physics, or a streamed world. Do not claim the campus is browser-accepted or publicly deployed until exact-source Simulation, CiAi, Chromium, artifact, and Pages gates pass.
+
 **Live entry points:** [ConstructorBots Pages](https://trentbest.github.io/ConstructorBots/) · [First-person Worksite](https://trentbest.github.io/ConstructorBots/fabrication-yard/worksite/) · [cross-host playable slice #40](https://github.com/TrentBest/ConstructorBots/issues/40)
 
 At exact source `00d9db8c53a42e7b880ca7e34931d3bbeee7b06e`, Pages [run #1252](https://github.com/TrentBest/ConstructorBots/actions/runs/50606077493) passed the .NET 10 build, deterministic Simulation projection, Blazor WebAssembly publish, live Chromium Yard/Garage and Worksite acceptance, exact-source CiAi and Simulation gates, canonical `development` + `master` branch gate, artifact upload, and public Pages deployment. Simulation passed on Ubuntu 24.04, Windows 2025, and macOS 15. Earlier semantic-dispatch proof is recorded in Pages [run #1245](https://github.com/TrentBest/ConstructorBots/actions/runs/50604202486).
