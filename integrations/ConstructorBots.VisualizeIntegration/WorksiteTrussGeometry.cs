@@ -1,4 +1,5 @@
 using System.Numerics;
+using TheSingularityWorkshop.Visualize;
 using TheSingularityWorkshop.Visualize.GPU;
 
 namespace ConstructorBots.VisualizeIntegration;
