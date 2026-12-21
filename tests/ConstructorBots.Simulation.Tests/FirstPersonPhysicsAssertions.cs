@@ -113,8 +113,9 @@ public static class FirstPersonPhysicsAssertions
             && Near(tunnelWalk.Movement.AchievedDisplacement.Z, -35d)
             && tunnelWalk.IsMovementSupported,
             "a visitor must be able to walk from outside the portal through the full tunnel corridor without roof collision");
+        var tunnelSideVisitor = new AxisAlignedBounds(-42.3d, 0d, -40.3d, -41.7d, 1.8d, -39.7d);
         var tunnelSideContact = FirstPersonPhysicsAdapter.Resolve(
-            tunnelVisitor,
+            tunnelSideVisitor,
             new Vector3d(-10d, 0d, 0d),
             worksiteWorld.Obstacles,
             maximumSupportSeparationMetres: 0.05d);
