@@ -68,6 +68,7 @@ internal static class EarthworkBulkDeliveryAssertions
             "the loading step records the typed manifest as onboard without creating a receiver receipt");
         var delivered = simulation.AdvanceEarthworkBulkDeliveryOrder("bulk-test-order", "bulk-step-3");
         Check(delivered.Status == EarthworkBulkDeliveryOrderStatus.Returning
+            && !delivered.IsLoaded
             && delivered.ImportReceiptOperationId == "bulk-test-order:receiver-handoff"
             && receiverLedger.Imports.Count == 1
             && receiverLedger.Imports[0].ManifestId == manifest.ManifestId
