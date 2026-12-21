@@ -42,6 +42,35 @@ public sealed record EarthworkStockpileTransfer(string OperationId, string Stock
 public sealed record EarthworkPlacementReceipt(string OperationId, string WithdrawalOperationId, EarthworkMaterialIdentity Material, string DesignElementId, string FormationId, string TerrainRevision, double Quantity, string Unit, bool IsReplay = false);
 
 /// <summary>
+/// Internal proof emitted only after a typed bulk shipment reaches and is physically
+/// handed over at its receiver. It is deliberately not constructible by external callers.
+/// </summary>
+internal sealed record EarthworkBulkPhysicalHandoff(
+    string OperationId,
+    string ManifestId,
+    string SourceEvidenceId,
+    string SourceTerrainRevision,
+    EarthworkMaterialIdentity Material,
+    string ReceiverId,
+    string ReceivingFormationId,
+    string ResultTerrainRevision,
+    double Quantity,
+    string Unit);
+
+public sealed record EarthworkBulkImportReceipt(
+    string OperationId,
+    string ManifestId,
+    string SourceEvidenceId,
+    string SourceTerrainRevision,
+    EarthworkMaterialIdentity Material,
+    string ReceiverId,
+    string ReceivingFormationId,
+    string ResultTerrainRevision,
+    double Quantity,
+    string Unit,
+    bool IsReplay = false);
+
+/// <summary>
 /// Append-only, operation-ID guarded allocation of measured Physics cut quantities.
 /// It prevents over-allocation and preserves provenance without asserting that a
 /// geological material is reusable, suitable, or equivalent to an inventory resource.
@@ -57,6 +86,8 @@ public sealed class EarthworkMaterialDispositionLedger
     private readonly Dictionary<string, (string Fingerprint, EarthworkPlacementReceipt Receipt)> _placementOperations = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _placedByWithdrawal = new(StringComparer.Ordinal);
     private readonly List<EarthworkPlacementReceipt> _placements = new();
+    private readonly Dictionary<string, (string Fingerprint, EarthworkBulkImportReceipt Receipt)> _importOperations = new(StringComparer.Ordinal);
+    private readonly List<EarthworkBulkImportReceipt> _imports = new();
 
     public EarthworkMaterialDispositionLedger(
         string evidenceId,
@@ -92,6 +123,7 @@ public sealed class EarthworkMaterialDispositionLedger
     public string Unit { get; }
     public IReadOnlyList<EarthworkMaterialAllocation> Allocations => _allocations.AsReadOnly();
     public IReadOnlyList<EarthworkPlacementReceipt> Placements => _placements.AsReadOnly();
+    public IReadOnlyList<EarthworkBulkImportReceipt> Imports => _imports.AsReadOnly();
 
     public EarthworkMaterialAllocation Allocate(
         string operationId,
@@ -191,6 +223,43 @@ public sealed class EarthworkMaterialDispositionLedger
         _placements.Add(receipt);
         _placementOperations.Add(operationId, (fingerprint, receipt));
         _placedByWithdrawal[withdrawalOperationId] = alreadyPlaced + quantity;
+        return receipt;
+    }
+
+    /// <summary>
+    /// Records receiver-side imported material only from the simulation's physical
+    /// handoff boundary. A terrain diff or manifest declaration alone cannot call this.
+    /// </summary>
+    internal EarthworkBulkImportReceipt RecordPhysicalImport(EarthworkBulkPhysicalHandoff handoff)
+    {
+        ArgumentNullException.ThrowIfNull(handoff);
+        if (string.IsNullOrWhiteSpace(handoff.OperationId) || string.IsNullOrWhiteSpace(handoff.ManifestId)
+            || string.IsNullOrWhiteSpace(handoff.SourceEvidenceId) || string.IsNullOrWhiteSpace(handoff.SourceTerrainRevision)
+            || handoff.Material is null || handoff.Material.MaterialId < 0
+            || string.IsNullOrWhiteSpace(handoff.Material.LayerId) || string.IsNullOrWhiteSpace(handoff.Material.FormationEventId)
+            || string.IsNullOrWhiteSpace(handoff.ReceiverId) || string.IsNullOrWhiteSpace(handoff.ReceivingFormationId)
+            || string.IsNullOrWhiteSpace(handoff.ResultTerrainRevision))
+            throw new ArgumentException("A physical bulk handoff must preserve manifest, source, material, receiver, formation, and terrain provenance.", nameof(handoff));
+        if (!double.IsFinite(handoff.Quantity) || handoff.Quantity <= 0
+            || !StringComparer.Ordinal.Equals(handoff.Unit, "m^3"))
+            throw new InvalidOperationException("Imported bulk quantity must be positive, finite, and measured in m^3.");
+        var fingerprint = string.Join("|", handoff.ManifestId, handoff.SourceEvidenceId,
+            handoff.SourceTerrainRevision, handoff.Material.MaterialId, handoff.Material.LayerId,
+            handoff.Material.FormationEventId, handoff.ReceiverId, handoff.ReceivingFormationId,
+            handoff.ResultTerrainRevision, handoff.Quantity.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+            handoff.Unit);
+        if (_importOperations.TryGetValue(handoff.OperationId, out var prior))
+        {
+            if (!StringComparer.Ordinal.Equals(prior.Fingerprint, fingerprint))
+                throw new InvalidOperationException($"Bulk import operation {handoff.OperationId} was replayed with a different handoff.");
+            return prior.Receipt with { IsReplay = true };
+        }
+        var receipt = new EarthworkBulkImportReceipt(handoff.OperationId, handoff.ManifestId,
+            handoff.SourceEvidenceId, handoff.SourceTerrainRevision, handoff.Material,
+            handoff.ReceiverId, handoff.ReceivingFormationId, handoff.ResultTerrainRevision,
+            handoff.Quantity, handoff.Unit);
+        _imports.Add(receipt);
+        _importOperations.Add(handoff.OperationId, (fingerprint, receipt));
         return receipt;
     }
 
