@@ -205,7 +205,7 @@ public static class FabricationYardSceneComposer
         var view = new RenderView(
             observerPosition,
             Matrix4x4.CreateLookAt(observerPosition, observerPosition + forward, Vector3.UnitY),
-            Matrix4x4.CreatePerspectiveFieldOfView(65f * MathF.PI / 180f, 16f / 9f, 0.1f, 100f));
+            Matrix4x4.CreatePerspectiveFieldOfView(65f * MathF.PI / 180f, 16f / 9f, 0.1f, 400f));
 
         var rendererFrame = scene.CreateFrame(view, "constructorbots.worksite.visitor", observerRevision: 1);
         var adapted = new RendererFrameAdapter().AdaptWithProvenance(rendererFrame);
