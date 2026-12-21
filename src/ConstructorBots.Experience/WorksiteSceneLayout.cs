@@ -124,7 +124,7 @@ public static class WorksiteSceneLayout
             -42d, 6d, -24d, 13d, 0.8d, 3d, true),
         new(29, "campus-south-service-road", "worksite.campus.service-road.south", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
             24d, 0.008d, 42d, 120d, 1d, 4d, false),
-        new(30, "distant-assembly-hall", "worksite.campus.assembly-hall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+        new(31, "distant-assembly-hall", "worksite.campus.assembly-hall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
             112d, 8d, -42d, 24d, 16d, 18d, true)
     ];
 
