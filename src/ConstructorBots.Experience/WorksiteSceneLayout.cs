@@ -57,16 +57,16 @@ public sealed record WorksiteStation(string Id, string Name, double X, double Z)
 public static class WorksiteSceneLayout
 {
     public const string WorldSnapshotId = "constructorbots.fabrication-yard.static-world";
-    public const long WorldRevision = 2;
+    public const long WorldRevision = 3;
     public const string CoordinateFrameId = "constructorbots.fabrication-yard.presentation-y-up.v1";
     public const string LengthUnitId = "metre";
 
     private static readonly WorksiteSceneObject[] SceneObjects =
     [
         new(1, "ground", "worksite.ground", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Ground,
-            4d, 0d, 0d, 28d, 1d, 18d, false),
+            20d, 0d, 0d, 260d, 1d, 160d, false),
         new(2, "mine-road", "worksite.mine-road", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
-            4d, 0.005d, 0d, 10d, 1d, 1.55d, false),
+            24d, 0.005d, 8d, 150d, 1d, 4.5d, false),
         new(3, "yard-warehouse", "worksite.yard-warehouse", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
             0d, 0.85d, -4d, 2.2d, 1.7d, 2d, true),
         new(4, "fabrication-site", "worksite.fabrication-site", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
@@ -88,7 +88,44 @@ public static class WorksiteSceneLayout
         new(12, "construction-station-terminal", "worksite.station.construction", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Station,
             11d, 0.55d, -0.5d, 0.3d, 1.1d, 0.3d, false),
         new(13, "bot-workcell", "worksite.bot-workcell", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Station,
-            10.45d, 0.35d, -1.8d, 0.8d, 0.7d, 0.6d, true)
+            10.45d, 0.35d, -1.8d, 0.8d, 0.7d, 0.6d, true),
+
+        // The expanded campus is still an authored fixture, but now has distinct work fronts
+        // separated by walkable travel distances rather than a single compact diorama.
+        new(14, "campus-north-access-road", "worksite.campus.access.north", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
+            45d, 0.006d, -22d, 82d, 1d, 4.5d, false),
+        new(15, "industrial-frame-foundation", "worksite.project.industrial.foundation", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+            54d, 0.35d, -34d, 24d, 0.7d, 18d, true),
+        new(16, "industrial-frame-west-column", "worksite.project.industrial.column.west", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            44d, 6d, -40d, 0.7d, 12d, 0.7d, true),
+        new(17, "industrial-frame-east-column", "worksite.project.industrial.column.east", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            64d, 6d, -40d, 0.7d, 12d, 0.7d, true),
+        new(18, "industrial-frame-north-column", "worksite.project.industrial.column.north", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            44d, 6d, -28d, 0.7d, 12d, 0.7d, true),
+        new(19, "industrial-frame-south-column", "worksite.project.industrial.column.south", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            64d, 6d, -28d, 0.7d, 12d, 0.7d, true),
+        new(20, "industrial-frame-roof-beam", "worksite.project.industrial.roof-beam", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            54d, 12d, -34d, 21d, 0.8d, 0.8d, true),
+        new(21, "campus-tower-crane-mast", "worksite.campus.crane.mast", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Crane,
+            38d, 15d, -30d, 1.1d, 30d, 1.1d, true),
+        new(22, "campus-tower-crane-boom", "worksite.campus.crane.boom", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Crane,
+            50d, 30d, -30d, 25d, 0.7d, 0.8d, true),
+        new(23, "campus-east-haul-road", "worksite.campus.haul-road.east", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
+            82d, 0.007d, 12d, 82d, 1d, 5d, false),
+        new(24, "earthworks-stockpile", "worksite.project.earthworks.stockpile", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Mine,
+            92d, 2d, 25d, 18d, 4d, 12d, true),
+        new(25, "earthworks-cut-edge", "worksite.project.earthworks.cut-edge", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Dirt,
+            82d, 1.5d, 34d, 30d, 3d, 1.5d, true),
+        new(26, "tunnel-portal-left-wall", "worksite.project.tunnel.portal.left", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+            -48d, 3d, -24d, 1.2d, 6d, 3d, true),
+        new(27, "tunnel-portal-right-wall", "worksite.project.tunnel.portal.right", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+            -36d, 3d, -24d, 1.2d, 6d, 3d, true),
+        new(28, "tunnel-portal-lintel", "worksite.project.tunnel.portal.lintel", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            -42d, 6d, -24d, 13d, 0.8d, 3d, true),
+        new(29, "campus-south-service-road", "worksite.campus.service-road.south", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
+            24d, 0.008d, 42d, 120d, 1d, 4d, false),
+        new(30, "distant-assembly-hall", "worksite.campus.assembly-hall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+            112d, 8d, -42d, 24d, 16d, 18d, true)
     ];
 
     private static readonly WorksiteStation[] StationAnchors =
@@ -111,7 +148,7 @@ public static class WorksiteSceneLayout
         {
             new(
                 "worksite.floor",
-                new AxisAlignedBounds(-10d, -1d, -9d, 18d, 0d, 9d))
+                new AxisAlignedBounds(-110d, -1d, -80d, 150d, 0d, 80d))
         };
 
         foreach (var item in SceneObjects.Where(item => item.BlocksMovement))
