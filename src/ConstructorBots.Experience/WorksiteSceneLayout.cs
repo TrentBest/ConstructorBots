@@ -57,7 +57,7 @@ public sealed record WorksiteStation(string Id, string Name, double X, double Z)
 public static class WorksiteSceneLayout
 {
     public const string WorldSnapshotId = "constructorbots.fabrication-yard.static-world";
-    public const long WorldRevision = 4;
+    public const long WorldRevision = 5;
     public const string CoordinateFrameId = "constructorbots.fabrication-yard.presentation-y-up.v1";
     public const string LengthUnitId = "metre";
 
@@ -124,8 +124,38 @@ public static class WorksiteSceneLayout
             -42d, 6d, -24d, 13d, 0.8d, 3d, true),
         new(115, "campus-south-service-road", "worksite.campus.service-road.south", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
             24d, 0.008d, 42d, 120d, 1d, 4d, false),
-        new(116, "distant-assembly-hall", "worksite.campus.assembly-hall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
-            112d, 8d, -42d, 24d, 16d, 18d, true),
+        // The assembly hall is an open, traversable fixture: discrete Physics posts and
+        // render-only gable trusses replace the former monolithic blocking AABB.
+        new(121, "assembly-hall-frame-1-west-column", "worksite.campus.assembly-hall.frame.1.column.west", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            100d, 3.25d, -50.5d, 0.55d, 6.5d, 0.55d, true),
+        new(122, "assembly-hall-frame-1-east-column", "worksite.campus.assembly-hall.frame.1.column.east", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            100d, 3.25d, -33.5d, 0.55d, 6.5d, 0.55d, true),
+        new(123, "assembly-hall-frame-2-west-column", "worksite.campus.assembly-hall.frame.2.column.west", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            106d, 3.25d, -50.5d, 0.55d, 6.5d, 0.55d, true),
+        new(124, "assembly-hall-frame-2-east-column", "worksite.campus.assembly-hall.frame.2.column.east", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            106d, 3.25d, -33.5d, 0.55d, 6.5d, 0.55d, true),
+        new(125, "assembly-hall-frame-3-west-column", "worksite.campus.assembly-hall.frame.3.column.west", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 3.25d, -50.5d, 0.55d, 6.5d, 0.55d, true),
+        new(126, "assembly-hall-frame-3-east-column", "worksite.campus.assembly-hall.frame.3.column.east", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 3.25d, -33.5d, 0.55d, 6.5d, 0.55d, true),
+        new(127, "assembly-hall-frame-4-west-column", "worksite.campus.assembly-hall.frame.4.column.west", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            118d, 3.25d, -50.5d, 0.55d, 6.5d, 0.55d, true),
+        new(128, "assembly-hall-frame-4-east-column", "worksite.campus.assembly-hall.frame.4.column.east", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            118d, 3.25d, -33.5d, 0.55d, 6.5d, 0.55d, true),
+        new(129, "assembly-hall-frame-5-west-column", "worksite.campus.assembly-hall.frame.5.column.west", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            124d, 3.25d, -50.5d, 0.55d, 6.5d, 0.55d, true),
+        new(130, "assembly-hall-frame-5-east-column", "worksite.campus.assembly-hall.frame.5.column.east", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            124d, 3.25d, -33.5d, 0.55d, 6.5d, 0.55d, true),
+        new(131, "assembly-hall-frame-1-roof-truss", "worksite.campus.assembly-hall.frame.1.roof-truss", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            100d, 6.5d, -42d, 0.35d, 1.7d, 18d, false),
+        new(132, "assembly-hall-frame-2-roof-truss", "worksite.campus.assembly-hall.frame.2.roof-truss", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            106d, 6.5d, -42d, 0.35d, 1.7d, 18d, false),
+        new(133, "assembly-hall-frame-3-roof-truss", "worksite.campus.assembly-hall.frame.3.roof-truss", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 6.5d, -42d, 0.35d, 1.7d, 18d, false),
+        new(134, "assembly-hall-frame-4-roof-truss", "worksite.campus.assembly-hall.frame.4.roof-truss", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            118d, 6.5d, -42d, 0.35d, 1.7d, 18d, false),
+        new(135, "assembly-hall-frame-5-roof-truss", "worksite.campus.assembly-hall.frame.5.roof-truss", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            124d, 6.5d, -42d, 0.35d, 1.7d, 18d, false),
 
         // The portal opens toward negative Z. The interior is a real walk-through
         // corridor: sidewalls are Physics blockers, while the roof is render-only.
