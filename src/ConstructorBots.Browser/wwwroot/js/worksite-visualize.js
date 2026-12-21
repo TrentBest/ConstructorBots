@@ -150,7 +150,7 @@ function normalize(value) {
 
 function createProjectionMatrix(aspectRatio) {
     const near = 0.1;
-    const far = 100;
+    const far = 400;
     const yScale = 1 / Math.tan(65 * Math.PI / 360);
     const xScale = yScale / Math.max(0.1, aspectRatio);
     const depth = far / (near - far);
