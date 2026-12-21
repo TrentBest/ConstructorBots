@@ -77,7 +77,7 @@ public static class FirstPersonPhysicsAssertions
 
         var worksiteWorld = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(logicalTick: 1);
         Require(worksiteWorld.WorldSnapshotId == WorksiteSceneLayout.WorldSnapshotId
-            && worksiteWorld.WorldRevision == 2
+            && worksiteWorld.WorldRevision == 3
             && worksiteWorld.CoordinateFrameId == WorksiteSceneLayout.CoordinateFrameId
             && worksiteWorld.LengthUnitId == "metre",
             "the authored worksite layout must provide explicit revision, frame, and SI unit provenance");
