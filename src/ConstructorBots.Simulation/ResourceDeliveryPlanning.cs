@@ -108,114 +108,16 @@ public sealed partial class Simulation
         var sourceNodeId = sourceRegistration.NodeId;
         var destinationNodeId = destination.NodeId;
 
-        var outbound = Tracks.FindRoute(startNodeId, sourceNodeId);
-        var delivery = Tracks.FindRoute(sourceNodeId, destinationNodeId);
-        var returning = Tracks.FindRoute(destinationNodeId, startNodeId);
-
-        int EnergyFor(IReadOnlyList<string> segmentIds) =>
-            segmentIds.Sum(id => Tracks.Segments.Single(segment => segment.Id == id).EnergyCost);
-
-        var intersectionPassages = new List<ResourceDeliveryIntersectionPassage>();
-        var unstagedIntersectionNodes = new SortedSet<string>(StringComparer.Ordinal);
-
-        bool DescribePassages(ResourceDeliveryLeg leg, string fromNodeId, IReadOnlyList<string> segmentIds)
-        {
-            var cursor = fromNodeId;
-            var unstaged = false;
-            var startingIntersection = _intersections.Values.SingleOrDefault(item => item.NodeId == cursor);
-            if (startingIntersection is not null)
-            {
-                unstagedIntersectionNodes.Add(cursor);
-                unstaged = true;
-            }
-
-            for (var index = 0; index < segmentIds.Count; index++)
-            {
-                var segment = Tracks.Segments.Single(item => item.Id == segmentIds[index]);
-                var nextNode = segment.Other(cursor);
-                var intersection = _intersections.Values.SingleOrDefault(item => item.NodeId == nextNode);
-                if (intersection is not null)
-                {
-                    if (index + 1 < segmentIds.Count)
-                    {
-                        intersectionPassages.Add(new ResourceDeliveryIntersectionPassage(
-                            leg, intersection.Id, intersection.NodeId, segment.Id,
-                            segmentIds[index + 1], intersection.TraversalTicks));
-                    }
-                    else
-                    {
-                        // The existing reservation contract is a through-passage. A
-                        // route ending at the conflict node cannot be executed safely.
-                        unstagedIntersectionNodes.Add(nextNode);
-                        unstaged = true;
-                    }
-                }
-                cursor = nextNode;
-            }
-            return unstaged;
-        }
-
-        var outboundUnstaged = DescribePassages(ResourceDeliveryLeg.Outbound, startNodeId, outbound);
-        var deliveryUnstaged = DescribePassages(ResourceDeliveryLeg.Delivery, sourceNodeId, delivery);
-        var returnUnstaged = DescribePassages(ResourceDeliveryLeg.Return, destinationNodeId, returning);
-
-        var outboundEnergy = EnergyFor(outbound);
-        var deliveryEnergy = EnergyFor(delivery);
-        var returnEnergy = EnergyFor(returning);
-        var totalEnergy = checked(checked(outboundEnergy + deliveryEnergy) + returnEnergy);
-
-        int EnergyForRange(IReadOnlyList<string> segmentIds, int start, int count) =>
-            segmentIds.Skip(start).Take(count).Sum(id => Tracks.Segments.Single(segment => segment.Id == id).EnergyCost);
-
-        IReadOnlyList<ResourceDeliveryRouteAction> BuildRouteActions(
-            ResourceDeliveryLeg leg, IReadOnlyList<string> segmentIds, bool unstaged)
-        {
-            if (unstaged || segmentIds.Count == 0) return Array.Empty<ResourceDeliveryRouteAction>();
-            var actions = new List<ResourceDeliveryRouteAction>();
-            var cursor = 0;
-            foreach (var passage in intersectionPassages.Where(item => item.Leg == leg))
-            {
-                var incomingIndex = -1;
-                for (var index = cursor; index < segmentIds.Count - 1; index++)
-                    if (segmentIds[index] == passage.IncomingSegmentId
-                        && segmentIds[index + 1] == passage.OutgoingSegmentId)
-                    {
-                        incomingIndex = index;
-                        break;
-                    }
-                if (incomingIndex < 0)
-                    throw new InvalidOperationException($"Intersection passage {passage.IntersectionId} is not aligned with its route leg.");
-                if (incomingIndex > cursor)
-                {
-                    var moveSegments = Array.AsReadOnly(segmentIds.Skip(cursor).Take(incomingIndex - cursor).ToArray());
-                    actions.Add(new ResourceDeliveryRouteAction(
-                        leg, ResourceDeliveryRouteActionKind.Move, moveSegments,
-                        EnergyForRange(segmentIds, cursor, incomingIndex - cursor)));
-                }
-                var passageSegments = Array.AsReadOnly(segmentIds.Skip(incomingIndex).Take(2).ToArray());
-                actions.Add(new ResourceDeliveryRouteAction(
-                    leg, ResourceDeliveryRouteActionKind.IntersectionPassage, passageSegments,
-                    EnergyForRange(segmentIds, incomingIndex, 2),
-                    passage.IntersectionId, passage.NodeId, passage.TraversalTicks));
-                cursor = incomingIndex + 2;
-            }
-            if (cursor < segmentIds.Count)
-            {
-                var moveSegments = Array.AsReadOnly(segmentIds.Skip(cursor).ToArray());
-                actions.Add(new ResourceDeliveryRouteAction(
-                    leg, ResourceDeliveryRouteActionKind.Move, moveSegments,
-                    EnergyForRange(segmentIds, cursor, segmentIds.Count - cursor)));
-            }
-            return Array.AsReadOnly(actions.ToArray());
-        }
-
-        var routeActions = new[]
-        {
-            BuildRouteActions(ResourceDeliveryLeg.Outbound, outbound, outboundUnstaged),
-            BuildRouteActions(ResourceDeliveryLeg.Delivery, delivery, deliveryUnstaged),
-            BuildRouteActions(ResourceDeliveryLeg.Return, returning, returnUnstaged)
-        }.SelectMany(actions => actions).ToArray();
-
+        var circuit = PlanRouteCircuit(startNodeId, sourceNodeId, destinationNodeId);
+        var outbound = circuit.OutboundSegmentIds;
+        var delivery = circuit.DeliverySegmentIds;
+        var returning = circuit.ReturnSegmentIds;
+        var intersectionPassages = circuit.IntersectionPassages;
+        var unstagedIntersectionNodes = circuit.UnstagedIntersectionNodeIds;
+        var outboundEnergy = circuit.OutboundEnergyRequired;
+        var deliveryEnergy = circuit.DeliveryEnergyRequired;
+        var returnEnergy = circuit.ReturnEnergyRequired;
+        var totalEnergy = circuit.TotalEnergyRequired;
         var freeCargo = vehicle.CargoCapacity - vehicle.CargoCount;
         var sourceStock = sourceRegistration.Source.RemainingStock;
         var resource = sourceRegistration.Source.Profile.Resource;
@@ -241,7 +143,7 @@ public sealed partial class Simulation
             Array.AsReadOnly(intersectionPassages.ToArray()),
             Array.AsReadOnly(unstagedIntersectionNodes.ToArray()))
         {
-            RouteActions = Array.AsReadOnly(routeActions)
+            RouteActions = circuit.RouteActions
         };
     }
 }
@@ -256,4 +158,83 @@ internal sealed class ResourceDeliveryRouteExecutionState
     internal Dictionary<ResourceDeliveryLeg, int> RouteActionIndices { get; } = new();
     internal string? PendingIntersectionId { get; set; }
     internal string? PendingReservationId { get; set; }
-}
+}\n    /// <summary>Plans a reusable graph-based start/source/receiver/return circuit.</summary>
+    internal PlannedRouteCircuit PlanRouteCircuit(string startNodeId, string sourceNodeId, string destinationNodeId)
+    {
+        if (string.IsNullOrWhiteSpace(startNodeId) || string.IsNullOrWhiteSpace(sourceNodeId)
+            || string.IsNullOrWhiteSpace(destinationNodeId))
+            throw new ArgumentException("A route circuit requires start, source, and receiver nodes.");
+        var outbound = Tracks.FindRoute(startNodeId, sourceNodeId);
+        var delivery = Tracks.FindRoute(sourceNodeId, destinationNodeId);
+        var returning = Tracks.FindRoute(destinationNodeId, startNodeId);
+        int EnergyFor(IReadOnlyList<string> ids) =>
+            ids.Sum(id => Tracks.Segments.Single(segment => segment.Id == id).EnergyCost);
+        var passages = new List<ResourceDeliveryIntersectionPassage>();
+        var unstaged = new SortedSet<string>(StringComparer.Ordinal);
+        bool Describe(ResourceDeliveryLeg leg, string from, IReadOnlyList<string> ids)
+        {
+            var cursor = from;
+            var blocked = false;
+            if (_intersections.Values.Any(item => item.NodeId == cursor))
+            { unstaged.Add(cursor); blocked = true; }
+            for (var i = 0; i < ids.Count; i++)
+            {
+                var segment = Tracks.Segments.Single(item => item.Id == ids[i]);
+                var next = segment.Other(cursor);
+                var intersection = _intersections.Values.SingleOrDefault(item => item.NodeId == next);
+                if (intersection is not null)
+                {
+                    if (i + 1 < ids.Count)
+                        passages.Add(new ResourceDeliveryIntersectionPassage(leg, intersection.Id,
+                            intersection.NodeId, segment.Id, ids[i + 1], intersection.TraversalTicks));
+                    else { unstaged.Add(next); blocked = true; }
+                }
+                cursor = next;
+            }
+            return blocked;
+        }
+        var outBlocked = Describe(ResourceDeliveryLeg.Outbound, startNodeId, outbound);
+        var deliveryBlocked = Describe(ResourceDeliveryLeg.Delivery, sourceNodeId, delivery);
+        var returnBlocked = Describe(ResourceDeliveryLeg.Return, destinationNodeId, returning);
+        int RangeEnergy(IReadOnlyList<string> ids, int offset, int count) =>
+            ids.Skip(offset).Take(count).Sum(id => Tracks.Segments.Single(segment => segment.Id == id).EnergyCost);
+        IReadOnlyList<ResourceDeliveryRouteAction> Build(ResourceDeliveryLeg leg, IReadOnlyList<string> ids, bool blocked)
+        {
+            if (blocked || ids.Count == 0) return Array.Empty<ResourceDeliveryRouteAction>();
+            var actions = new List<ResourceDeliveryRouteAction>();
+            var cursor = 0;
+            foreach (var passage in passages.Where(item => item.Leg == leg))
+            {
+                var incoming = -1;
+                for (var i = cursor; i < ids.Count - 1; i++)
+                    if (ids[i] == passage.IncomingSegmentId && ids[i + 1] == passage.OutgoingSegmentId)
+                    { incoming = i; break; }
+                if (incoming < 0) throw new InvalidOperationException($"Intersection passage {passage.IntersectionId} is not aligned with its route leg.");
+                if (incoming > cursor)
+                    actions.Add(new ResourceDeliveryRouteAction(leg, ResourceDeliveryRouteActionKind.Move,
+                        Array.AsReadOnly(ids.Skip(cursor).Take(incoming - cursor).ToArray()),
+                        RangeEnergy(ids, cursor, incoming - cursor)));
+                actions.Add(new ResourceDeliveryRouteAction(leg, ResourceDeliveryRouteActionKind.IntersectionPassage,
+                    Array.AsReadOnly(ids.Skip(incoming).Take(2).ToArray()),
+                    RangeEnergy(ids, incoming, 2), passage.IntersectionId, passage.NodeId, passage.TraversalTicks));
+                cursor = incoming + 2;
+            }
+            if (cursor < ids.Count)
+                actions.Add(new ResourceDeliveryRouteAction(leg, ResourceDeliveryRouteActionKind.Move,
+                    Array.AsReadOnly(ids.Skip(cursor).ToArray()), RangeEnergy(ids, cursor, ids.Count - cursor)));
+            return Array.AsReadOnly(actions.ToArray());
+        }
+        var actions = new[] { Build(ResourceDeliveryLeg.Outbound, outbound, outBlocked),
+            Build(ResourceDeliveryLeg.Delivery, delivery, deliveryBlocked),
+            Build(ResourceDeliveryLeg.Return, returning, returnBlocked) }.SelectMany(item => item).ToArray();
+        var outEnergy = EnergyFor(outbound);
+        var deliveryEnergy = EnergyFor(delivery);
+        var returnEnergy = EnergyFor(returning);
+        return new PlannedRouteCircuit(Array.AsReadOnly(outbound.ToArray()),
+            Array.AsReadOnly(delivery.ToArray()), Array.AsReadOnly(returning.ToArray()),
+            outEnergy, deliveryEnergy, returnEnergy, checked(checked(outEnergy + deliveryEnergy) + returnEnergy),
+            Array.AsReadOnly(passages.ToArray()), Array.AsReadOnly(unstaged.ToArray()),
+            Array.AsReadOnly(actions));
+    }
+
+
