@@ -36,6 +36,18 @@ internal static class EarthworkMaterialDispositionAssertions
         var placementReplay = ledger.PlaceWithdrawnMaterial("place-01", "withdraw-01", "building.alpha", "formation.pad", "terrain-r3", 0.3d, "m^3");
         Check(!placement.IsReplay && placementReplay.IsReplay && ledger.Placements.Count == 1, "placement receipts are replay-safe");
         Throws<InvalidOperationException>(() => ledger.PlaceWithdrawnMaterial("place-overdraw", "withdraw-01", "building.alpha", "formation.pad", "terrain-r4", 0.3d, "m^3"), "placement cannot exceed a withdrawal's unplaced balance");
+        var handoff = new EarthworkBulkPhysicalHandoff(
+            "import-01", "bulk-manifest-01", evidence.EvidenceId, evidence.ResultTerrainRevision,
+            material, "receiver.building-alpha", "formation.imported", "terrain-r4", 0.5d, "m^3");
+        var imported = ledger.RecordPhysicalImport(handoff);
+        var importedReplay = ledger.RecordPhysicalImport(handoff);
+        Check(!imported.IsReplay && importedReplay.IsReplay && ledger.Imports.Count == 1,
+            "receiver import is recorded only from a physical-handoff proof and identical retries are idempotent");
+        Throws<InvalidOperationException>(() => ledger.RecordPhysicalImport(handoff with { Quantity = 0.6d }),
+            "a physical import operation ID cannot be replayed with a changed quantity");
+        Throws<InvalidOperationException>(() => ledger.RecordPhysicalImport(handoff with { Unit = "m" }),
+            "receiver import rejects non-volume units rather than guessing a conversion");
+
         Throws<InvalidOperationException>(() => ledger.WithdrawStockpile("withdraw-overdraw", "stockpile.north", material, "formation.pad", 0.2d, "m^3"), "stockpile cannot issue more than its available balance");
         var balance = ledger.GetBalances().Single();
         Check(Math.Abs(balance.MeasuredRemoved - 1d) < 1e-12
