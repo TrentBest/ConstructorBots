@@ -86,6 +86,14 @@ public static class FirstPersonPhysicsAssertions
             && worksiteWorld.Obstacles.Any(item => item.ObstacleId == "worksite.floor"),
             "the same authored worksite layout must supply static obstacles and a floor support surface");
 
+        var sceneEntityIds = WorksiteSceneLayout.Objects.Select(item => item.EntityId).ToArray();
+        var reservedProjectionEntityIds = new HashSet<ulong>(
+            [20UL, 21UL, 22UL, 23UL, 30UL, 40UL, 41UL, 42UL, 43UL, 44UL, 45UL, 46UL,
+             47UL, 48UL, 49UL, 50UL, 51UL, 52UL, 53UL, 54UL, 55UL, 56UL, 57UL, 58UL, 59UL]);
+        Require(sceneEntityIds.Distinct().Count() == sceneEntityIds.Length
+            && !sceneEntityIds.Any(reservedProjectionEntityIds.Contains),
+            "authored campus fixtures must have unique Renderer entity IDs outside the live vehicle, second-lane, bot, and output projection ranges");
+
         using var player = new FirstPersonPlayerSession("Physics acceptance visitor", movementSpeed: 5d);
         var movement = new SemanticInteraction(
             new SemanticIntent(FirstPersonPlayerSession.MoveIntent),
