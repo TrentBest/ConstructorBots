@@ -146,19 +146,8 @@ public sealed partial class Simulation
             RouteActions = circuit.RouteActions
         };
     }
-}
 
-/// <summary>
-/// Per-order cursor and pending reservation for the shared planned-route executor.
-/// It contains no cargo or delivery policy, so distinct typed shipment workflows can
-/// share movement and intersection scheduling without duplicating those authorities.
-/// </summary>
-internal sealed class ResourceDeliveryRouteExecutionState
-{
-    internal Dictionary<ResourceDeliveryLeg, int> RouteActionIndices { get; } = new();
-    internal string? PendingIntersectionId { get; set; }
-    internal string? PendingReservationId { get; set; }
-}\n    /// <summary>Plans a reusable graph-based start/source/receiver/return circuit.</summary>
+    /// <summary>Plans a reusable graph-based start/source/receiver/return circuit.</summary>
     internal PlannedRouteCircuit PlanRouteCircuit(string startNodeId, string sourceNodeId, string destinationNodeId)
     {
         if (string.IsNullOrWhiteSpace(startNodeId) || string.IsNullOrWhiteSpace(sourceNodeId)
@@ -238,3 +227,28 @@ internal sealed class ResourceDeliveryRouteExecutionState
     }
 
 
+}
+
+internal sealed record PlannedRouteCircuit(
+    IReadOnlyList<string> OutboundSegmentIds,
+    IReadOnlyList<string> DeliverySegmentIds,
+    IReadOnlyList<string> ReturnSegmentIds,
+    int OutboundEnergyRequired,
+    int DeliveryEnergyRequired,
+    int ReturnEnergyRequired,
+    int TotalEnergyRequired,
+    IReadOnlyList<ResourceDeliveryIntersectionPassage> IntersectionPassages,
+    IReadOnlyList<string> UnstagedIntersectionNodeIds,
+    IReadOnlyList<ResourceDeliveryRouteAction> RouteActions);
+
+/// <summary>
+/// Per-order cursor and pending reservation for the shared planned-route executor.
+/// It contains no cargo or delivery policy, so distinct typed shipment workflows can
+/// share movement and intersection scheduling without duplicating those authorities.
+/// </summary>
+internal sealed class ResourceDeliveryRouteExecutionState
+{
+    internal Dictionary<ResourceDeliveryLeg, int> RouteActionIndices { get; } = new();
+    internal string? PendingIntersectionId { get; set; }
+    internal string? PendingReservationId { get; set; }
+}
