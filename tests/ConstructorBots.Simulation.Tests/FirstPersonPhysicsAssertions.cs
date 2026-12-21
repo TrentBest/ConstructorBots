@@ -77,7 +77,7 @@ public static class FirstPersonPhysicsAssertions
 
         var worksiteWorld = WorksiteSceneLayout.CreatePhysicsWorldSnapshot(logicalTick: 1);
         Require(worksiteWorld.WorldSnapshotId == WorksiteSceneLayout.WorldSnapshotId
-            && worksiteWorld.WorldRevision == 4
+            && worksiteWorld.WorldRevision == 5
             && worksiteWorld.CoordinateFrameId == WorksiteSceneLayout.CoordinateFrameId
             && worksiteWorld.LengthUnitId == "metre",
             "the authored worksite layout must provide explicit revision, frame, and SI unit provenance");
@@ -85,6 +85,26 @@ public static class FirstPersonPhysicsAssertions
             && worksiteWorld.Obstacles.Any(item => item.ObstacleId == "bot-workcell")
             && worksiteWorld.Obstacles.Any(item => item.ObstacleId == "worksite.floor"),
             "the same authored worksite layout must supply static obstacles and a floor support surface");
+
+        var hallObjects = WorksiteSceneLayout.Objects
+            .Where(item => item.Id.StartsWith("assembly-hall-frame-", StringComparison.Ordinal))
+            .ToArray();
+        Require(!WorksiteSceneLayout.Objects.Any(item => item.Id == "distant-assembly-hall")
+            && hallObjects.Count(item => item.Id.EndsWith("-column", StringComparison.Ordinal)) == 10
+            && hallObjects.Count(item => item.Id.EndsWith("-roof-truss", StringComparison.Ordinal)) == 5
+            && hallObjects.Where(item => item.Id.EndsWith("-column", StringComparison.Ordinal)).All(item => item.BlocksMovement)
+            && hallObjects.Where(item => item.Id.EndsWith("-roof-truss", StringComparison.Ordinal)).All(item => !item.BlocksMovement),
+            "the assembly hall must use discrete Physics-blocking posts and render-only open roof trusses, never a monolithic invisible wall");
+        var hallVisitor = new AxisAlignedBounds(101.7d, 0d, -42.3d, 102.3d, 1.8d, -41.7d);
+        var hallWalk = FirstPersonPhysicsAdapter.Resolve(
+            hallVisitor,
+            new Vector3d(20d, 0d, 0d),
+            worksiteWorld.Obstacles,
+            maximumSupportSeparationMetres: 0.05d);
+        Require(hallWalk.Movement.Status == SweptAabbTangentialSlideStatus.Completed
+            && Near(hallWalk.Movement.AchievedDisplacement.X, 20d)
+            && hallWalk.IsMovementSupported,
+            "a visitor must traverse the assembly hall's central aisle without colliding with invisible structure");
 
         var sceneEntityIds = WorksiteSceneLayout.Objects.Select(item => item.EntityId).ToArray();
         var reservedProjectionEntityIds = new HashSet<ulong>(
