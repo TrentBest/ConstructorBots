@@ -114,7 +114,7 @@ public static class WorksiteSceneLayout
             82d, 0.007d, 12d, 82d, 1d, 5d, false),
         new(24, "earthworks-stockpile", "worksite.project.earthworks.stockpile", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Mine,
             92d, 2d, 25d, 18d, 4d, 12d, true),
-        new(25, "earthworks-cut-edge", "worksite.project.earthworks.cut-edge", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Dirt,
+        new(25, "earthworks-cut-edge", "worksite.project.earthworks.cut-edge", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Mine,
             82d, 1.5d, 34d, 30d, 3d, 1.5d, true),
         new(26, "tunnel-portal-left-wall", "worksite.project.tunnel.portal.left", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
             -48d, 3d, -24d, 1.2d, 6d, 3d, true),
