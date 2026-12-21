@@ -263,6 +263,17 @@ public sealed class EarthworkMaterialDispositionLedger
         return receipt;
     }
 
+    internal bool OwnsStockpileWithdrawalOperation(
+        string operationId, string stockpileId, EarthworkMaterialIdentity material,
+        double quantity, string unit)
+    {
+        return _stockpileOperations.TryGetValue(operationId, out var stored)
+            && StringComparer.Ordinal.Equals(stored.Receipt.StockpileId, stockpileId)
+            && stored.Receipt.Material == material
+            && stored.Receipt.Quantity.Equals(quantity)
+            && StringComparer.Ordinal.Equals(stored.Receipt.Unit, unit);
+    }
+
     internal bool OwnsStockpileWithdrawal(EarthworkStockpileTransfer transfer)
     {
         ArgumentNullException.ThrowIfNull(transfer);
