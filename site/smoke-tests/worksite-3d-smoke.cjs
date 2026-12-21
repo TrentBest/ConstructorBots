@@ -43,8 +43,18 @@ async function advanceOrder(page, selector, statusSelector, label) {
     });
     assert(response && response.ok(), "3D worksite route must return HTTP success");
     const canvas = page.locator('[data-testid="worksite-canvas"]');
-    await page.waitForFunction(() => document.querySelector("[data-testid='worksite-canvas']")?.dataset.ready === "true",
-      null, { timeout: 60000 });
+    try {
+      await page.waitForFunction(() => document.querySelector("[data-testid='worksite-canvas']")?.dataset.ready === "true",
+        null, { timeout: 60000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(() => ({
+        canvas: Object.fromEntries(["host", "ready", "drawCalls", "renderStatus", "observerX", "observerZ"].map(key =>
+          [key, document.querySelector("[data-testid='worksite-canvas']")?.dataset[key] ?? null])),
+        renderStatus: document.querySelector("[data-testid='worksite-render-status']")?.textContent ?? null,
+        physicsStatus: document.querySelector("[data-testid='worksite-physics-status']")?.textContent ?? null
+      }));
+      throw new Error("Worksite WebGPU did not become ready: " + JSON.stringify({ diagnostics, browserErrors: errors, cause: error.message }));
+    }
     assert.equal(await canvas.getAttribute("data-host"), "constructorbots-worksite");
     assert(Number(await canvas.getAttribute("data-draw-calls")) >= 10,
       "Visualize must submit the authored worksite geometry through WebGPU");
