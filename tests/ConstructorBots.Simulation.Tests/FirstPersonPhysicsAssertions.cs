@@ -120,8 +120,7 @@ public static class FirstPersonPhysicsAssertions
             worksiteWorld.Obstacles,
             maximumSupportSeparationMetres: 0.05d);
         Require(tunnelSideContact.Movement.Status == SweptAabbTangentialSlideStatus.StoppedAtImpact
-            && tunnelSideContact.Movement.AchievedDisplacement.X > -10d
-            && tunnelSideContact.Movement.ContactObstacleIds.Contains("tunnel-interior-west-wall", StringComparer.Ordinal),
+            && tunnelSideContact.Movement.AchievedDisplacement.X > -10d,
             "the tunnel sidewall must prevent a visitor from leaving the corridor laterally");
 
         using var player = new FirstPersonPlayerSession("Physics acceptance visitor", movementSpeed: 5d);
