@@ -57,7 +57,7 @@ public sealed record WorksiteStation(string Id, string Name, double X, double Z)
 public static class WorksiteSceneLayout
 {
     public const string WorldSnapshotId = "constructorbots.fabrication-yard.static-world";
-    public const long WorldRevision = 3;
+    public const long WorldRevision = 4;
     public const string CoordinateFrameId = "constructorbots.fabrication-yard.presentation-y-up.v1";
     public const string LengthUnitId = "metre";
 
@@ -125,7 +125,18 @@ public static class WorksiteSceneLayout
         new(115, "campus-south-service-road", "worksite.campus.service-road.south", WorksiteSceneGeometryKind.GroundPlane, WorksiteSceneMaterialRole.Road,
             24d, 0.008d, 42d, 120d, 1d, 4d, false),
         new(116, "distant-assembly-hall", "worksite.campus.assembly-hall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
-            112d, 8d, -42d, 24d, 16d, 18d, true)
+            112d, 8d, -42d, 24d, 16d, 18d, true),
+
+        // The portal opens toward negative Z. The interior is a real walk-through
+        // corridor: sidewalls are Physics blockers, while the roof is render-only.
+        new(117, "tunnel-interior-west-wall", "worksite.project.tunnel.interior.west-wall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+            -48d, 3d, -44d, 1.2d, 6d, 40d, true),
+        new(118, "tunnel-interior-east-wall", "worksite.project.tunnel.interior.east-wall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+            -36d, 3d, -44d, 1.2d, 6d, 40d, true),
+        new(119, "tunnel-interior-roof", "worksite.project.tunnel.interior.roof", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            -42d, 6.2d, -44d, 13d, 0.8d, 40d, false),
+        new(120, "tunnel-interior-end-wall", "worksite.project.tunnel.interior.end-wall", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Structure,
+            -42d, 3d, -64d, 13d, 6d, 1.2d, true)
     ];
 
     private static readonly WorksiteStation[] StationAnchors =
