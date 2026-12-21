@@ -63,7 +63,7 @@ async function advanceOrder(page, selector, statusSelector, label) {
     await page.waitForFunction(
       () => {
         const status = document.querySelector("[data-testid='worksite-physics-status']")?.textContent ?? "";
-        return status.includes("SUPPORT Supported") && status.includes("WORLD REV 3");
+        return status.includes("SUPPORT Supported") && status.includes("WORLD REV 4");
       },
       null,
       { timeout: 15000 }
