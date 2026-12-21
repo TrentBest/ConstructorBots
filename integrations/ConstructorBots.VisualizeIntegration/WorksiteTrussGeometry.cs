@@ -154,6 +154,56 @@ internal static class WorksiteTrussGeometry
         return Build(revision, beams);
     }
 
+    public static Mesh CreateAssemblyHallGableTruss(ulong revision)
+    {
+        var beams = new List<Beam>();
+        const float span = 18f;
+        const float halfDepth = 0.18f;
+        const float eave = 0f;
+        const float ridge = 1.7f;
+        const float chordRadius = 0.055f;
+        const float webRadius = 0.026f;
+
+        // Two roof slopes meet at a ridge; the truss remains open to the sky.
+        foreach (var z in new[] { -halfDepth, halfDepth })
+        {
+            beams.Add(new(new(0, eave, z), new(span / 2f, ridge, z), chordRadius));
+            beams.Add(new(new(span / 2f, ridge, z), new(span, eave, z), chordRadius));
+            beams.Add(new(new(0, eave, z), new(span, eave, z), chordRadius));
+        }
+
+        for (var x = 0f; x < span / 2f; x += 2f)
+        {
+            var next = Math.Min(span / 2f, x + 2f);
+            var y0 = ridge * (x / (span / 2f));
+            var y1 = ridge * (next / (span / 2f));
+            foreach (var z in new[] { -halfDepth, halfDepth })
+            {
+                beams.Add(new(new(x, y0, z), new(next, eave, z), webRadius));
+                beams.Add(new(new(x, eave, z), new(next, y1, z), webRadius));
+            }
+        }
+        for (var x = span / 2f; x < span; x += 2f)
+        {
+            var next = Math.Min(span, x + 2f);
+            var y0 = ridge * ((span - x) / (span / 2f));
+            var y1 = ridge * ((span - next) / (span / 2f));
+            foreach (var z in new[] { -halfDepth, halfDepth })
+            {
+                beams.Add(new(new(x, y0, z), new(next, eave, z), webRadius));
+                beams.Add(new(new(x, eave, z), new(next, y1, z), webRadius));
+            }
+        }
+        for (var x = 0f; x <= span; x += 2f)
+        {
+            var y = x <= span / 2f ? ridge * (x / (span / 2f)) : ridge * ((span - x) / (span / 2f));
+            beams.Add(new(new(x, y, -halfDepth), new(x, y, halfDepth), webRadius));
+            if (x < span)
+                beams.Add(new(new(x, 0, -halfDepth), new(x, y, halfDepth), webRadius));
+        }
+        return Build(revision, beams);
+    }
+
     private static Mesh Build(ulong revision, IReadOnlyList<Beam> beams)
     {
         const int radialSegments = 8;
