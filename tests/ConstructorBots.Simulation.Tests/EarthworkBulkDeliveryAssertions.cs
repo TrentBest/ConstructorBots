@@ -12,7 +12,6 @@ internal static class EarthworkBulkDeliveryAssertions
         simulation.Tracks.AddNode(new TrackNode("bulk-test-receiver", 2, 0));
         simulation.Tracks.Add(new TrackSegment("bulk-test-commission", "bulk-test-start", "bulk-test-stockpile", 1));
         simulation.Tracks.Add(new TrackSegment("bulk-test-delivery", "bulk-test-stockpile", "bulk-test-receiver", 2));
-        simulation.Tracks.Add(new TrackSegment("bulk-test-return", "bulk-test-receiver", "bulk-test-stockpile", 2));
 
         var vehicle = new Vehicle("bulk-test-hauler", VehicleRole.General,
             "bulk-test-start", 20, 10, VehicleTool.CargoHandling);
