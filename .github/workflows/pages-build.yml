@@ -9,6 +9,7 @@ on:
       - "tests/**"
       - "integrations/**"
       - ".github/workflows/pages-build.yml"
+      - ".github/workflows/ciai-repository-contract.yml"
   pull_request:
     branches: [development]
     paths:
@@ -17,6 +18,7 @@ on:
       - "tests/**"
       - "integrations/**"
       - ".github/workflows/pages-build.yml"
+      - ".github/workflows/ciai-repository-contract.yml"
   workflow_dispatch:
     inputs:
       deploy:
