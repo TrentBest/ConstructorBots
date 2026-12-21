@@ -86,6 +86,74 @@ internal static class WorksiteTrussGeometry
         return Build(revision, beams);
     }
 
+
+    public static Mesh CreateIndustrialFrameColumn(ulong revision)
+    {
+        var beams = new List<Beam>();
+        const float half = 0.35f;
+        const float height = 12f;
+        const float chordRadius = 0.045f;
+        const float webRadius = 0.022f;
+
+        foreach (var x in new[] { -half, half })
+        foreach (var z in new[] { -half, half })
+            beams.Add(new(new(x, 0, z), new(x, height, z), chordRadius));
+
+        for (var y = 0f; y < height; y += 2f)
+        {
+            var top = Math.Min(height, y + 2f);
+            foreach (var z in new[] { -half, half })
+            {
+                beams.Add(new(new(-half, y, z), new(half, y, z), webRadius));
+                beams.Add(new(new(-half, y, z), new(half, top, z), webRadius));
+                beams.Add(new(new(half, y, z), new(-half, top, z), webRadius));
+            }
+            foreach (var x in new[] { -half, half })
+            {
+                beams.Add(new(new(x, y, -half), new(x, y, half), webRadius));
+                beams.Add(new(new(x, y, -half), new(x, top, half), webRadius));
+                beams.Add(new(new(x, y, half), new(x, top, -half), webRadius));
+            }
+        }
+
+        return Build(revision, beams);
+    }
+
+    public static Mesh CreateIndustrialRoofTruss(ulong revision)
+    {
+        var beams = new List<Beam>();
+        const float span = 21f;
+        const float halfDepth = 0.55f;
+        const float rise = 1.25f;
+        const float chordRadius = 0.055f;
+        const float webRadius = 0.026f;
+
+        foreach (var z in new[] { -halfDepth, halfDepth })
+        {
+            beams.Add(new(new(0, 0, z), new(span, 0, z), chordRadius));
+            beams.Add(new(new(0, rise, z), new(span, rise, z), chordRadius));
+        }
+
+        for (var x = 0f; x < span; x += 2.1f)
+        {
+            var next = Math.Min(span, x + 2.1f);
+            foreach (var z in new[] { -halfDepth, halfDepth })
+            {
+                beams.Add(new(new(x, 0, z), new(next, rise, z), webRadius));
+                beams.Add(new(new(x, rise, z), new(next, 0, z), webRadius));
+            }
+
+            beams.Add(new(new(x, 0, -halfDepth), new(x, 0, halfDepth), webRadius));
+            beams.Add(new(new(x, rise, -halfDepth), new(x, rise, halfDepth), webRadius));
+            beams.Add(new(new(x, 0, -halfDepth), new(x, rise, halfDepth), webRadius));
+            beams.Add(new(new(x, rise, -halfDepth), new(x, 0, halfDepth), webRadius));
+        }
+
+        beams.Add(new(new(span, 0, -halfDepth), new(span, 0, halfDepth), webRadius));
+        beams.Add(new(new(span, rise, -halfDepth), new(span, rise, halfDepth), webRadius));
+        return Build(revision, beams);
+    }
+
     private static Mesh Build(ulong revision, IReadOnlyList<Beam> beams)
     {
         const int radialSegments = 8;
