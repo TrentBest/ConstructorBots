@@ -156,6 +156,16 @@ public static class WorksiteSceneLayout
             118d, 6.5d, -42d, 0.35d, 1.7d, 18d, false),
         new(135, "assembly-hall-frame-5-roof-truss", "worksite.campus.assembly-hall.frame.5.roof-truss", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
             124d, 6.5d, -42d, 0.35d, 1.7d, 18d, false),
+        new(136, "assembly-hall-purlin-west-eave", "worksite.campus.assembly-hall.purlin.west-eave", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 6.5d, -50.5d, 24d, 0.24d, 0.24d, false),
+        new(137, "assembly-hall-purlin-west-slope", "worksite.campus.assembly-hall.purlin.west-slope", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 7.35d, -46.25d, 24d, 0.24d, 0.24d, false),
+        new(138, "assembly-hall-purlin-ridge", "worksite.campus.assembly-hall.purlin.ridge", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 8.2d, -42d, 24d, 0.24d, 0.24d, false),
+        new(139, "assembly-hall-purlin-east-slope", "worksite.campus.assembly-hall.purlin.east-slope", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 7.35d, -37.75d, 24d, 0.24d, 0.24d, false),
+        new(140, "assembly-hall-purlin-east-eave", "worksite.campus.assembly-hall.purlin.east-eave", WorksiteSceneGeometryKind.Box, WorksiteSceneMaterialRole.Steel,
+            112d, 6.5d, -33.5d, 24d, 0.24d, 0.24d, false),
 
         // The portal opens toward negative Z. The interior is a real walk-through
         // corridor: sidewalls are Physics blockers, while the roof is render-only.
