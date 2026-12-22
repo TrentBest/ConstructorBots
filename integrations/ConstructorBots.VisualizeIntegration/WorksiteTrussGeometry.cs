@@ -204,6 +204,40 @@ internal static class WorksiteTrussGeometry
         return Build(revision, beams);
     }
 
+    public static Mesh CreateAssemblyHallPurlin(ulong revision)
+    {
+        var beams = new List<Beam>();
+        const float length = 24f;
+        const float half = 0.12f;
+        const float chordRadius = 0.032f;
+        const float webRadius = 0.018f;
+
+        // Four longitudinal chords form a light open lattice purlin; transverse
+        // ties and alternating diagonals keep the roof run visually legible.
+        foreach (var y in new[] { -half, half })
+        foreach (var z in new[] { -half, half })
+            beams.Add(new(new(0, y, z), new(length, y, z), chordRadius));
+
+        for (var x = 0f; x < length; x += 2f)
+        {
+            var next = Math.Min(length, x + 2f);
+            foreach (var z in new[] { -half, half })
+            {
+                beams.Add(new(new(x, -half, z), new(next, half, z), webRadius));
+                beams.Add(new(new(x, half, z), new(next, -half, z), webRadius));
+            }
+            foreach (var y in new[] { -half, half })
+            {
+                beams.Add(new(new(x, y, -half), new(x, y, half), webRadius));
+                beams.Add(new(new(x, y, -half), new(next, y, half), webRadius));
+            }
+        }
+
+        beams.Add(new(new(length, -half, -half), new(length, half, half), webRadius));
+        beams.Add(new(new(length, half, -half), new(length, -half, half), webRadius));
+        return Build(revision, beams);
+    }
+
     private static Mesh Build(ulong revision, IReadOnlyList<Beam> beams)
     {
         const int radialSegments = 8;
