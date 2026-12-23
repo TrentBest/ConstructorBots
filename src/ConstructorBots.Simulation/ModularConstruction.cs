@@ -66,8 +66,14 @@ public sealed record ConstructionEnvelopeCube
         Center = center;
         EdgeLength = edgeLength;
         var half = edgeLength / 2;
-        Minimum = new ConstructionPoint3(center.X - half, center.Y - half, center.Z - half);
-        Maximum = new ConstructionPoint3(center.X + half, center.Y + half, center.Z + half);
+        var minimum = new ConstructionPoint3(center.X - half, center.Y - half, center.Z - half);
+        var maximum = new ConstructionPoint3(center.X + half, center.Y + half, center.Z + half);
+        if (!minimum.IsFinite || !maximum.IsFinite
+            || minimum.X >= maximum.X || minimum.Y >= maximum.Y || minimum.Z >= maximum.Z)
+            throw new ArgumentOutOfRangeException(nameof(edgeLength),
+                "Envelope dimensions must remain finite and representable at the selected center.");
+        Minimum = minimum;
+        Maximum = maximum;
     }
 
     public ConstructionScale Scale { get; }
