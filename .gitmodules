@@ -17,3 +17,7 @@
 	path = dependencies/TheSingularityWorkshop.Physics
 	url = https://github.com/TrentBest/TheSingularityWorkshop.Physics.git
 	branch = development
+
+[submodule "dependencies/GrammarAi"]
+	path = dependencies/GrammarAi
+	url = https://github.com/TrentBest/TheSingularityWorkshop.GrammarAi.git
