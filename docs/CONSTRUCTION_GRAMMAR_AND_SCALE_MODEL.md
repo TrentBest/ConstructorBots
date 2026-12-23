@@ -221,3 +221,87 @@ A joint-fabrication building cannot produce every pattern merely because it exis
 Keep raw resources, processed feedstocks, material grades, manufactured parts, and installed tooling as distinct identities. For example, delivered ore is not already usable structural metal; processed metal feedstock is not yet a strut or joint; a manufactured joint is not the same thing as the tooling used to manufacture it.
 
 Economy / Inventory owns quantities, ownership, storage, allocation, pricing, and recurring costs. Fabrication owns conversion recipes, machine/tooling requirements, batch production, yield, and waste. Simulation owns deliveries, work orders, routing, and facility operation. Construction owns part definitions and assembly compatibility. Physics evaluates the resulting physical properties. This separation allows the same material economy to serve vehicles, trains, ships, aircraft, bridges, buildings, and later orbital construction.
+
+
+## Player-built facilities, storage, and production networks
+
+Facilities are constructions, not prefab buttons. The player can select a completed storage yard and physically extend it with the same Struts-and-Patterns grammar used everywhere else. A simple rectangular bin can be built by joining short and long struts into a perimeter, closing the remaining edges, and adding repeated courses upward. The bin's actual dimensions, enclosure, structural support, access, handling interfaces, and operating state determine its capacity and usefulness.
+
+Default industrial storage dimensions should be close to real-world shipping-container proportions. Treat these as explicit game standards with scale/profile variants, not an assumption that every container is identical or that the player is locked to one prefab. A player-created bin can be larger or smaller when its construction, site, and handling systems support it.
+
+### Three storage layers
+
+The initial storage taxonomy has three distinct layers:
+
+1. **Raw resource:** extracted or delivered source material.
+2. **Processed resource / feedstock:** material after separation, refining, mixing, or other processing and ready for a downstream manufacturing recipe.
+3. **Product:** a defined manufactured or assembled product identity, grade, and batch. A bin at this layer is configured for a particular product set; it is not a catch-all for arbitrary mixed goods.
+
+This three-layer model is an initial organizing principle for storage and production, not three arbitrary capacity upgrades. Inventories remain typed. Compatibility, contamination, grade, capacity, geometry, loading/unloading equipment, and handling limits are explicit. The same pattern can be reused for component stores, assemblies, fuel/energy products, and spare parts.
+
+Storage is physically connected to logistics. A road, rail siding, dock, or other transport interface delivers a typed product to a compatible receiving point. The vehicle arrives, positions, unloads within the facility's handling envelope, and leaves or returns to dispatch. No product teleports from producer to consumer.
+
+## Templates and multi-stage manufacturing
+
+Any completed valid construction can be designated as a reusable template. Templates are editable and versioned. Applying a template to a manufactury does not bypass construction or production: it specifies a repeatable design that the facility must be capable of producing.
+
+Keep these stages distinct:
+
+- **Fabrication** manufactures component parts from feedstocks using machines, tooling, recipes, and energy.
+- **Assembly** consumes manufactured parts and creates a repeatable finished assembly as a product.
+- **Storage / distribution** receives, stores, and transfers typed products.
+- **Deployment** transports the finished product to the site where it is installed or commissioned.
+
+A downstream manufactury may consume a product from an upstream manufactury's output warehouse as one of its declared inputs. Production chains therefore form a graph of facilities, inventories, and transport tasks. Components move through that graph as physical product flows. Vehicles load at a source, deliver and unload at a destination, then return to a dispatch/holding state for another assignment.
+
+Prefer specialized facilities connected by visible transport over monolithic factories. A single building that magically extracts, refines, fabricates, assembles, stores, and distributes everything would erase the logistics and spatial planning that make the world interesting. Integrated lines may be designed later as explicit advanced constructions with real internal equipment and interfaces.
+
+## Physics during construction: held versus released
+
+Hands-held assembly is an explicit authoring/kinematic state. While the player is actively holding and manipulating a connected rig, ordinary world gravity, settling, and collapse do not fight the interaction. This is not a claim that the design is structurally sound; it is a deliberate editing affordance.
+
+When the player releases or sets the assembly down, Physics evaluates it in the world. The assembly may settle, wobble, bend, tip, slide, or collapse before the player requests fabrication or construction. The player sees the physical consequence and can revise the design: add a centered support, shorten a cantilever, brace a frame, widen a base, choose a stronger member, or change material.
+
+The simulation should make the cause legible without requiring engineering terminology. A tall unbraced frame can visibly wobble; a long cantilever can rotate down; a poorly supported structure can tip; an overloaded member or joint can fail. The same tactile modular construction language should be felt at every scale, while actual failure behavior emerges from mass, geometry, material properties, connection behavior, supports, constraints, and load cases.
+
+Connectivity and envelope containment are necessary design checks, not structural certification. Physics owns physical evidence. A released design's failure should be a real simulation result, not a scripted "invalid design" animation or a UI-only penalty. Authoring holds, release transitions, and Physics evaluation must be explicit and deterministic enough to test.
+
+## Vehicle and rail repair facilities
+
+### Wheeled-vehicle repair bay
+
+A starter vehicle repair bay is itself a player-built assembly. Its conceptual starter floor is a four-short-square footprint, with long vertical struts supporting an overhead repair-bot/gantry system. Those dimensions are an initial design motif, not a universal fixed prefab.
+
+A vehicle drives into the bay under its own power. The overhead handling system engages declared structural lift points / an appropriate vehicle axis, lifts and rotates the vehicle for inspection, removes damaged components, installs serviceable replacements, lowers the vehicle, and releases it to drive out. Only after the bay resets can it accept the next vehicle.
+
+The facility's actual floor geometry, entry clearance, overhead reach, lift capacity, rotation envelope, structural capacity, tool compatibility, spare-parts inventory, energy, staffing, and cycle time determine what it can service. The first bay is deliberately limited to a declared wheeled-vehicle class. A vehicle that is too long, wide, tall, heavy, or otherwise incompatible cannot be serviced. That mismatch creates a visible reason to construct the next facility scale rather than silently stretching the existing one.
+
+### Rail repair and turntables
+
+Trains require rail-aligned repair infrastructure, not a stretched wheeled-vehicle garage. Service tracks, pits, gantries, lifting systems, clearances, power, spares, and rail interfaces must be constructed for rolling stock.
+
+A turntable can connect one approach track to N radial service tracks. Its actual dimensions and track layout determine the number of bays that can be reached, the spacing between them, and the maximum vehicle length/turning envelope. Turntable length/diameter constrains what can be rotated; service-track length and repair equipment constrain what can be serviced. The player can add bays, but must extend the physical facility, provide rail connections, and support it with energy, parts, staffing, and logistics.
+
+This establishes a reusable pattern for later shipyards and aircraft maintenance: a vehicle domain has distinct service geometry and equipment, while the same construction grammar and Physics-derived capacity rules remain underneath.
+
+## Population, households, and operational workforce
+
+The player builds the city, housing, workplaces, utilities, and civic services, but does not micromanage every resident or assign every family to a particular tower. Simulation populates the city according to housing capacity and quality, available jobs, wages, services, access, and broader world conditions. Workers have households and support needs; they are not an infinitely available abstract labour counter.
+
+Facilities require appropriate staffing, skills, shifts, maintenance, and support teams. Workforce availability depends on the population and the ecosystem that sustains it. A large military vessel does not become operational merely because its hull is complete: a carrier-scale force needs thousands of sailors and additional aviation, maintenance, medical, logistics, command, and shore-support personnel. The 5,000+ sailor example is a scale signal; exact staffing is class- and role-specific balance data, not a universal hard-coded constant.
+
+Housing, family growth, community services, and workforce development should emerge from a functioning city. If the player expands industry faster than housing, utilities, transport, and services can support it, labour shortages and operating constraints become visible. The player shapes the conditions; the simulation owns the residents' lives.
+
+## Fuel and energy as physical product flows
+
+Fuel and energy must become first-class operating dependencies. Generation, storage, distribution, conversion, and consumption are distinct facilities and product flows. Do not treat energy as a free global boolean or an inexhaustible number attached to the player.
+
+The initial energy model should eventually use three coherent tiers/levels of service or product, analogous to the three-grade material seed, but the exact taxonomy and recipes require a dedicated design pass. Facilities declare their energy/fuel demands, operating costs, and supported inputs. Fabrication, transport, repair, housing, and civic systems all depend on reliable supply.
+
+Production continuity therefore depends on resource inflow, typed inventory, storage capacity, energy, tooling, staffing, maintenance, and transport. If an upstream supplier stops, downstream production should slow or stop for an observable reason.
+
+## Cross-domain progression and deliberate capability mismatch
+
+A facility is not upgraded merely because the player has reached a new technology level. Its actual construction and equipment define its service envelope. A vehicle too large for the current repair bay, a locomotive too long for a turntable, or a load too heavy for a handling rig must be rejected by physical capability checks. The player then has a concrete motivation to design, build, and supply a larger facility.
+
+The same idea applies across the domain progression: roads and wheeled vehicles, rail and trains, ships and marine infrastructure, aircraft and airfields, and orbital structures each introduce different handling, environmental, structural, and logistical constraints. The grammar remains familiar; the challenge changes because the world and the equipment impose different physical demands.
