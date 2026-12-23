@@ -1,0 +1,79 @@
+using ConstructorBots.Simulation;
+
+namespace ConstructorBots.Simulation.Tests;
+
+internal static class ModularConstructionAssertions
+{
+    public static void Run()
+    {
+        var envelope = new ConstructionEnvelopeCube(ConstructionScale.Equipment,
+            new ConstructionPoint3(0, 0, 0), 20);
+        var assembly = new ModularConstructionAssembly("vehicle-scale-bridge-bay", envelope);
+        var strut = new ConstructionPartDefinition("vehicle-strut", ConstructionScale.Equipment,
+            ConstructionPartKind.Strut, 4,
+            [new("left", "blue-pattern-v1"), new("right", "blue-pattern-v1")], strutLength: 4);
+        var pattern = new ConstructionPartDefinition("blue-pattern", ConstructionScale.Equipment,
+            ConstructionPartKind.Pattern, 1,
+            [new("member-a", "blue-pattern-v1"), new("member-b", "blue-pattern-v1")]);
+        var a = new ConstructionPartInstance("strut-a", strut,
+            new ConstructionBounds3(new(-2, -1, -1), new(2, 1, 1)),
+            new Dictionary<string, ConstructionPoint3>
+            {
+                ["left"] = new(-2, 0, 0), ["right"] = new(2, 0, 0)
+            });
+        var b = new ConstructionPartInstance("pattern-a", pattern,
+            new ConstructionBounds3(new(1, -1, -1), new(3, 1, 1)),
+            new Dictionary<string, ConstructionPoint3>
+            {
+                ["member-a"] = new(2, 0, 0), ["member-b"] = new(3, 0, 0)
+            });
+        assembly.AddPart(a);
+        assembly.AddPart(b);
+        var joint = assembly.Connect("joint-a", "strut-a", "right", "pattern-a", "member-a");
+        if (assembly.Parts.Count != 2 || assembly.Joints.Count != 1
+            || joint.InterfaceId != "blue-pattern-v1")
+            throw new InvalidOperationException("FAIL: compatible scale-matched keypoints must create a real assembly joint.");
+
+        Throws<InvalidOperationException>(() => assembly.Connect("joint-b", "strut-a", "right", "pattern-a", "member-a"),
+            "a connected keypoint cannot be connected twice");
+
+        var incompatible = new ConstructionPartDefinition("incompatible-pattern", ConstructionScale.Equipment,
+            ConstructionPartKind.Pattern, 1, [new("socket", "different-interface")]);
+        var c = new ConstructionPartInstance("pattern-b", incompatible,
+            new ConstructionBounds3(new(3, -1, -1), new(4, 1, 1)),
+            new Dictionary<string, ConstructionPoint3> { ["socket"] = new(3, 0, 0) });
+        assembly.AddPart(c);
+        Throws<InvalidOperationException>(() => assembly.Connect("bad-interface", "strut-a", "left", "pattern-b", "socket"),
+            "different manufactured connection interfaces cannot connect");
+
+        var wrongScale = new ConstructionPartDefinition("building-strut", ConstructionScale.Building,
+            ConstructionPartKind.Strut, 10,
+            [new("left", "blue-pattern-v1"), new("right", "blue-pattern-v1")], strutLength: 8);
+        var wrongScaleInstance = new ConstructionPartInstance("wrong-scale", wrongScale,
+            new ConstructionBounds3(new(-1, -1, -1), new(1, 1, 1)),
+            new Dictionary<string, ConstructionPoint3> { ["left"] = new(-1, 0, 0), ["right"] = new(1, 0, 0) });
+        Throws<InvalidOperationException>(() => assembly.AddPart(wrongScaleInstance),
+            "assembly scale is explicit and rejects a different scale family");
+
+        var outsideEnvelope = new ConstructionPartInstance("outside-envelope", strut,
+            new ConstructionBounds3(new(9, -1, -1), new(11, 1, 1)),
+            new Dictionary<string, ConstructionPoint3> { ["left"] = new(9, 0, 0), ["right"] = new(11, 0, 0) });
+        Throws<InvalidOperationException>(() => assembly.AddPart(outsideEnvelope),
+            "parts cannot exceed the maximum construction envelope cube");
+
+        var bridgeEnvelope = new ConstructionEnvelopeCube(ConstructionScale.Equipment,
+            new ConstructionPoint3(0, 0, 0), 40);
+        var bridgeAssembly = new ModularConstructionAssembly("bridge-span", bridgeEnvelope);
+        bridgeAssembly.AddPart(a);
+        if (bridgeAssembly.Envelope.Scale != ConstructionScale.Equipment
+            || bridgeAssembly.Envelope.EdgeLength != 40)
+            throw new InvalidOperationException("FAIL: bridge assemblies use the same explicit vehicle/equipment-scale construction grammar.");
+
+        static void Throws<T>(Action action, string message) where T : Exception
+        {
+            try { action(); }
+            catch (T) { return; }
+            throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+        }
+    }
+}
