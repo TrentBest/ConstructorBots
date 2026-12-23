@@ -46,23 +46,23 @@ internal static class GrammarAiConstructionAssertions
 
         Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("", encoded, values),
             "snapshot identity is mandatory");
-        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("snapshot", encoded,
-            [new(999, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)]),
+        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("catalog-snapshot-42", encoded,
+            [new(999, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)], snapshot),
             "unknown node instance cannot receive a typed value");
-        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("snapshot", encoded,
-            [new(3, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.KilonewtonsPerMetre, ConstructionAuthoringProvenance.ModelProposed)]),
+        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("catalog-snapshot-42", encoded,
+            [new(3, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.KilonewtonsPerMetre, ConstructionAuthoringProvenance.ModelProposed)], snapshot),
             "dimensionally incorrect units are rejected");
-        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("snapshot", encoded,
+        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("catalog-snapshot-42", encoded,
             [
                 new(3, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed),
                 new(3, ConstructionAuthoringField.SpanLength, 25, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)
-            ]),
+            ], snapshot),
             "duplicate sidecar fields are rejected");
-        Throws<ArgumentOutOfRangeException>(() => ConstructionAuthoringProposal.Decode("snapshot", encoded,
-            [new(3, ConstructionAuthoringField.SpanLength, double.NaN, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)]),
+        Throws<ArgumentOutOfRangeException>(() => ConstructionAuthoringProposal.Decode("catalog-snapshot-42", encoded,
+            [new(3, ConstructionAuthoringField.SpanLength, double.NaN, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)], snapshot),
             "non-finite scalar values are rejected");
-        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("snapshot", encoded,
-            [new(2, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)]),
+        Throws<ArgumentException>(() => ConstructionAuthoringProposal.Decode("catalog-snapshot-42", encoded,
+            [new(2, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)], snapshot),
             "a field cannot be attached to the wrong grammar node kind");
         Throws<ArgumentException>(() => GrammarStructureProposalCodec.Deserialize(
             encoded.Replace("\"gv\":1", "\"gv\":2", StringComparison.Ordinal),
