@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/ConstructorBots.Simulation/ConstructorBots.Simulation.csproj" />
     <ProjectReference Include="../../dependencies/GrammarAi/TheSingularityWorkshop.GrammarAi.csproj" />
+    <ProjectReference Include="../../dependencies/ProtocolAi/TheSingularityWorkshop.ProtocolAi.csproj" />
   </ItemGroup>
 </Project>
