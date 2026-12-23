@@ -1,6 +1,6 @@
 # GrammarAi-backed construction authoring contract
 
-**Status:** consumer design contract; implementation is deliberately gated on source-pinned integration and a first executable test slice.
+**Status:** first source-pinned consumer slice implemented; CI validation pending. This is a deterministic proposal decoder and validation seam, not yet an LLM adapter or an executable construction workflow.
 
 ## Source pin and actual public surface
 
@@ -44,6 +44,21 @@ GrammarStructureProposalCodec.Deserialize(
 It rejects stale definition identity/version, unsupported wire version, malformed tuples, duplicate/unexpected properties, invalid graph relationships, cardinality violations, and unresolved/unexposed external references.
 
 **Important capability gap:** the current structural graph has no arbitrary scalar/property payload. It does not directly carry a span length, clearance, load, material quantity, or coordinate. Do not pretend that these values are part of the GrammarAi graph or encode arbitrary values as invented ProtocolAi symbols.
+
+## Implemented first consumer slice
+
+The repository now pins GrammarAi as a source submodule at `dependencies/GrammarAi`, exact commit `acb8d103dbd51217a7998353f6dfa0d05c028df6`. The pin is a Git submodule gitlink, not a floating branch and not a NuGet dependency.
+
+The new `integrations/ConstructorBots.GrammarAi` project references that pinned source and defines:
+
+- A versioned bridge graph schema with local GrammarAi node/slot identities for intent, bridge design, spans, supports, structural members, connections, material selections, and evaluation requests.
+- A deterministic `ConstructionAuthoringProposal.Decode` boundary that uses the real GrammarAi proposal codec.
+- A narrow typed sidecar for span length, deck width, member length, clearance, and uniform load, with explicit SI units, provenance, node-kind binding, finite positive ranges, and duplicate/unknown-field rejection.
+- A required request-scoped snapshot identity on every decoded proposal.
+
+The deterministic Simulation test harness now round-trips a bridge graph through GrammarAi and exercises stale schema, unknown node instance, duplicate field, wrong unit, non-finite value, and wrong node-kind rejection.
+
+**Deliberate limits of this first slice:** the fixture uses grammar-owned structural node/slot IDs and does not yet include external ProtocolAi references; therefore it does not claim a live ProtocolAi resolver integration. The snapshot identity is currently carried as an immutable proposal field, not cryptographically authenticated. There is no LLM provider invocation, preview UI, Simulation inventory/cost evaluation, Physics solver call, approval token, or execution path yet. The proposal decoder does not mutate world state.
 
 ## Proposed exchange envelope
 
