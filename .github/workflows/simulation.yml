@@ -8,6 +8,8 @@ on:
       - "integrations/**"
       - "tests/**"
       - ".gitmodules"
+      - "dependencies/GrammarAi"
+      - "dependencies/ProtocolAi"
       - "site/**"
       - ".github/workflows/pages-build.yml"
       - ".github/workflows/simulation.yml"
@@ -15,7 +17,11 @@ on:
     branches: [development]
     paths:
       - "src/**"
+      - "integrations/**"
       - "tests/**"
+      - ".gitmodules"
+      - "dependencies/GrammarAi"
+      - "dependencies/ProtocolAi"
       - "site/**"
       - ".github/workflows/pages-build.yml"
       - ".github/workflows/simulation.yml"
