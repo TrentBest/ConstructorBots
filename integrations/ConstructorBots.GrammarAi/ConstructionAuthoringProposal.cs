@@ -17,7 +17,6 @@ public static class ConstructionAuthoringGrammar
     public const ulong SupportNode = 4;
     public const ulong MemberNode = 5;
     public const ulong ConnectionNode = 6;
-    public const ulong MaterialSelectionNode = 7;
     public const ulong EvaluationRequestNode = 8;
 
     public const ulong IntentDesignSlot = 101;
@@ -38,7 +37,6 @@ public static class ConstructionAuthoringGrammar
             new(SupportNode, "Support"),
             new(MemberNode, "StructuralMember"),
             new(ConnectionNode, "Connection"),
-            new(MaterialSelectionNode, "MaterialSelection"),
             new(EvaluationRequestNode, "EvaluationRequest")
         ],
         [
@@ -47,7 +45,8 @@ public static class ConstructionAuthoringGrammar
             new(DesignSupportSlot, BridgeDesignNode, "supports", SupportNode, 2, 16),
             new(SpanMemberSlot, SpanNode, "members", MemberNode, 2, 64),
             new(MemberConnectionSlot, MemberNode, "connections", ConnectionNode, 2, 8),
-            new(MemberMaterialSlot, MemberNode, "material", MaterialSelectionNode),
+            new(MemberMaterialSlot, MemberNode, "material",
+                GrammarSlotTarget.ExternalProtocolCategory(ConstructionMaterialProtocolCatalog.ProtocolId), 1, 1),
             new(DesignEvaluationSlot, BridgeDesignNode, "evaluation", EvaluationRequestNode)
         ],
         DefinitionVersion);
