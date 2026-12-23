@@ -106,15 +106,19 @@ public sealed class ConstructionAuthoringProposal
     public static ConstructionAuthoringProposal Decode(
         string snapshotId,
         string grammarProposalJson,
-        IEnumerable<ConstructionAuthoringValue> values)
+        IEnumerable<ConstructionAuthoringValue> values,
+        ConstructionProtocolSnapshot? protocolSnapshot = null)
     {
         if (string.IsNullOrWhiteSpace(snapshotId))
             throw new ArgumentException("A request-scoped catalog/capability snapshot identity is required.", nameof(snapshotId));
         ArgumentNullException.ThrowIfNull(grammarProposalJson);
         ArgumentNullException.ThrowIfNull(values);
+        if (protocolSnapshot is not null &&
+            !string.Equals(snapshotId, protocolSnapshot.SnapshotId, StringComparison.Ordinal))
+            throw new ArgumentException("The proposal snapshot identity must match the supplied ProtocolAi resolver snapshot.", nameof(protocolSnapshot));
 
         var structure = GrammarStructureProposalCodec.Deserialize(
-            grammarProposalJson, ConstructionAuthoringGrammar.Definition);
+            grammarProposalJson, ConstructionAuthoringGrammar.Definition, protocolSnapshot);
         var nodeKinds = structure.Nodes.ToDictionary(node => node.Id, node => node.NodeDefinitionId);
         var entries = values.ToArray();
         if (entries.Length == 0)
