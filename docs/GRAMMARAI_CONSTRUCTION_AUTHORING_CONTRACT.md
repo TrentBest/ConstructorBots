@@ -1,6 +1,6 @@
 # GrammarAi-backed construction authoring contract
 
-**Status:** first source-pinned consumer slice implemented and validated on `development` at `df80c99b16fee537aded932d84940d1d69965562`. Simulation assertions passed on Windows, Ubuntu, and macOS; CiAi exact-source contract passed; Pages validation, Chromium browser acceptance, canonical-branch gate, and deployment all passed. This is a deterministic proposal decoder and validation seam, not yet an LLM adapter or an executable construction workflow.
+**Status:** GrammarAi consumer slice validated on `development` at `df80c99b16fee537aded932d84940d1d69965562`; the ProtocolAi snapshot resolver is now implemented on the current development line. Its exact-source CiAi build and tests have passed, and Linux Simulation assertions have passed. Windows/macOS Simulation and the refreshed Pages browser-acceptance pipeline are still running. This remains a deterministic proposal decoder and validation seam, not yet an LLM adapter or an executable construction workflow.
 
 ## Source pin and actual public surface
 
@@ -47,7 +47,7 @@ It rejects stale definition identity/version, unsupported wire version, malforme
 
 ## Implemented first consumer slice
 
-The repository now pins GrammarAi as a source submodule at `dependencies/GrammarAi`, exact commit `acb8d103dbd51217a7998353f6dfa0d05c028df6`. The pin is a Git submodule gitlink, not a floating branch and not a NuGet dependency.
+The repository now pins GrammarAi as a source submodule at `dependencies/GrammarAi`, exact commit `acb8d103dbd51217a7998353f6dfa0d05c028df6`, and ProtocolAi at `dependencies/ProtocolAi`, exact commit `ba3eeda371f43b272d470181ed7268dde749b34c`. Both pins are Git submodule gitlinks, not floating branches and not NuGet dependencies.
 
 The new `integrations/ConstructorBots.GrammarAi` project references that pinned source and defines:
 
@@ -55,10 +55,12 @@ The new `integrations/ConstructorBots.GrammarAi` project references that pinned 
 - A deterministic `ConstructionAuthoringProposal.Decode` boundary that uses the real GrammarAi proposal codec.
 - A narrow typed sidecar for span length, deck width, member length, clearance, and uniform load, with explicit SI units, provenance, node-kind binding, finite positive ranges, and duplicate/unknown-field rejection.
 - A required request-scoped snapshot identity on every decoded proposal.
+- An immutable `ConstructionProtocolSnapshot` adapter over host-supplied ProtocolAi `ProtocolDefinition` instances and an explicit exposed-reference allowlist. It implements GrammarAi's real `IGrammarExternalReferenceResolver` and distinguishes `ResolvedAndExposed`, `UnknownProtocol`, `UnknownSymbol`, and `NotExposed` without allocating vocabulary identities.
+- The proposal decoder accepts the request's ProtocolAi snapshot and rejects a snapshot-ID mismatch before decoding; the same resolver is passed into GrammarAi's codec for external-reference validation.
 
-The deterministic Simulation test harness now round-trips a bridge graph through GrammarAi and exercises stale schema, unknown node instance, duplicate field, wrong unit, non-finite value, and wrong node-kind rejection.
+The deterministic Simulation test harness round-trips a bridge graph through GrammarAi and exercises stale schema, unknown node instance, duplicate field, wrong unit, non-finite value, wrong node-kind rejection, plus all four ProtocolAi resolution outcomes and external-reference codec validation.
 
-**Deliberate limits of this first slice:** the fixture uses grammar-owned structural node/slot IDs and does not yet include external ProtocolAi references; therefore it does not claim a live ProtocolAi resolver integration. The snapshot identity is currently carried as an immutable proposal field, not cryptographically authenticated. There is no LLM provider invocation, preview UI, Simulation inventory/cost evaluation, Physics solver call, approval token, or execution path yet. The proposal decoder does not mutate world state.
+**Deliberate limits of this slice:** the bridge fixture's production schema still uses grammar-owned structural node/slot IDs and does not yet attach construction material/connection categories to external ProtocolAi slots; the resolver itself is implemented and tested against a separate external-reference fixture. The host must supply the real ProtocolAi definitions and exposed references for each request. The snapshot identity is currently carried as an immutable proposal field and compared to the resolver's ID, not cryptographically authenticated. There is no LLM provider invocation, preview UI, Simulation inventory/cost evaluation, Physics solver call, approval token, or execution path yet. The proposal decoder does not mutate world state.
 
 ## Proposed exchange envelope
 
