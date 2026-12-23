@@ -95,6 +95,23 @@ public static class FirstPersonPhysicsAssertions
             && hallObjects.Where(item => item.Id.EndsWith("-column", StringComparison.Ordinal)).All(item => item.BlocksMovement)
             && hallObjects.Where(item => item.Id.EndsWith("-roof-truss", StringComparison.Ordinal)).All(item => !item.BlocksMovement),
             "the assembly hall must use discrete Physics-blocking posts and render-only open roof trusses, never a monolithic invisible wall");
+        var purlins = WorksiteSceneLayout.Objects
+            .Where(item => item.Id.StartsWith("assembly-hall-purlin-", StringComparison.Ordinal))
+            .OrderBy(item => item.EntityId)
+            .ToArray();
+        Require(purlins.Length == 5
+            && purlins.Select(item => item.EntityId).SequenceEqual([136UL, 137UL, 138UL, 139UL, 140UL])
+            && purlins.All(item => item.MaterialRole == WorksiteSceneMaterialRole.Steel
+                && item.SizeX == 24d
+                && !item.BlocksMovement)
+            && purlins.Select(item => item.SemanticRole).SequenceEqual([
+                "worksite.campus.assembly-hall.purlin.west-eave",
+                "worksite.campus.assembly-hall.purlin.west-slope",
+                "worksite.campus.assembly-hall.purlin.ridge",
+                "worksite.campus.assembly-hall.purlin.east-slope",
+                "worksite.campus.assembly-hall.purlin.east-eave"
+            ]),
+            "the assembly hall must expose five stable, 24-metre steel purlin runs as render-only semantic members");
         var hallVisitor = new AxisAlignedBounds(101.7d, 0d, -42.3d, 102.3d, 1.8d, -41.7d);
         var hallWalk = FirstPersonPhysicsAdapter.Resolve(
             hallVisitor,
