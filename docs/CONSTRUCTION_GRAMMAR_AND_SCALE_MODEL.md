@@ -162,3 +162,62 @@ Reward participation, iteration, and discovery as well as winning. Failed experi
 ## Acceptance direction
 
 A player can assemble an object from available parts, connect compatible keypoints, manipulate the connected rig, and commit the design. The committed design is evaluated against inventory, tooling, scale, envelope, handling, costs, and physical requirements. The starter yard visibly produces and stores the parts it uses. The same construction grammar can ultimately produce a vehicle, a building, a city, a submarine, or an orbital structure without separate magical construction systems.
+
+
+## Civilization domains and construction progression
+
+The scale progression is grounded in the physical domains through which civilization expands, rather than arbitrary size labels:
+
+1. **Roads and wheels:** terrestrial equipment, wheeled vehicles, and road infrastructure.
+2. **Rails and trains:** guided transport, rolling stock, rail networks, yards, and high-capacity freight movement.
+3. **Water and ships:** marine vehicles, ports, docks, shipyards, and waterborne infrastructure.
+4. **Air and aircraft:** flight-capable vehicles, airfields, lightweight structures, and advanced propulsion.
+5. **Space:** spacecraft, orbital stations, orbital shipyards, and large space structures.
+6. **Beyond:** future domains and larger construction contexts may be added without replacing the universal construction grammar.
+
+These domains are progression milestones and operating environments, not a rule that every object must be physically larger than the previous one. Their construction demands differ in materials, loads, geometry, manufacturing, logistics, and environmental exposure. The same Struts-and-Patterns language remains recognizable throughout.
+
+## Foundational material families and grades
+
+The initial material economy is deliberately seeded with three families and three grades per family: nine foundational material definitions.
+
+| Family | Civilian grade | Military grade | Heavy-armour grade |
+|---|---|---|---|
+| Metal | General-purpose structural metal | Higher-performance structural alloy | High-strength, heavily protected structural metal |
+| Concrete | General construction mix | Reinforced / high-performance concrete | Specialized high-density / high-protection concrete |
+| Plastic | General-purpose polymer | Engineered high-performance polymer | Heavy-duty protective / composite polymer |
+
+These are fictional game material classes, not claims about real-world certified materials. Each grade must have a property profile, not merely a universal quality multiplier. Relevant properties include density, tensile/compressive strength, stiffness, toughness, fatigue, thermal and environmental resistance, corrosion/chemical resistance, manufacturability, cost, and availability. Which properties matter depends on the application.
+
+A higher grade is not automatically superior for every design. Cost, mass, processing requirements, supply scarcity, and the actual operating environment create tradeoffs. A part's capabilities derive from its material grade, profile/geometry, manufacturing process, and connection details. Upgrading a grade requires producing a different material and part; it is never a free UI-level stat promotion.
+
+Keep the nine definitions data-driven and extensible. They are the initial seed, not a hard-coded ceiling. Later material families, treatments, composites, and specialized products can be added through the same material/property/recipe model.
+
+## Starter inventory and structural-joint production
+
+The player lands with **100 starter structural joints**. This is a finite bootstrap reserve intended to let the player begin assembling useful equipment and facilities while learning the production system. It is not an infinite construction allowance and does not imply that the player already knows how to manufacture joints.
+
+Struts and structural joints are deliberately separate production paths:
+
+- **Strut extrusion:** accepted metal feedstock enters an extruder and becomes structural members. The player can select permitted member lengths within installed machine capacity.
+- **Structural-joint fabrication:** accepted metal feedstock and installed pattern tooling enter a dedicated joint-fabrication facility. The facility produces a defined batch/product set of compatible structural joints.
+
+The initial design favors a distinct joint-fabrication building rather than hiding this capability as an extruder upgrade. It creates a visible factory, a distinct production process, a meaningful yard-layout requirement, and an ongoing resource dependency. A later integrated or higher-throughput production line may be an alternative technology, but it must remain a real manufacturing capability with explicit inputs and outputs.
+
+The starter 100 joints let the player bootstrap the first yard and its production facilities. The initial progression should require the player to extrude struts, construct or commission the joint-fabrication building using available starter stock, and then secure the inputs needed to keep joint production running. The exact starter inventory of metal feedstock, tooling, and other resources must be balanced so the opening is possible without granting a self-sustaining factory for free.
+
+Every fabrication recipe declares:
+- Accepted input material/product identities and grade constraints.
+- Input quantities and any operating consumables.
+- Required installed tooling and machine capability.
+- Output product identity, grade, quantity, and batch size.
+- Processing time, energy demand, throughput, waste/by-products, and operating cost where applicable.
+- Scale and facility constraints.
+
+A joint-fabrication building cannot produce every pattern merely because it exists. Its installed pattern tooling determines which joint families it can manufacture. Tooling changes, maintenance, power, feedstock, and logistics are operational dependencies. The player must secure the resources to sustain production and can choose which joint families and batches to prioritize.
+
+## Material and product economy boundaries
+
+Keep raw resources, processed feedstocks, material grades, manufactured parts, and installed tooling as distinct identities. For example, delivered ore is not already usable structural metal; processed metal feedstock is not yet a strut or joint; a manufactured joint is not the same thing as the tooling used to manufacture it.
+
+Economy / Inventory owns quantities, ownership, storage, allocation, pricing, and recurring costs. Fabrication owns conversion recipes, machine/tooling requirements, batch production, yield, and waste. Simulation owns deliveries, work orders, routing, and facility operation. Construction owns part definitions and assembly compatibility. Physics evaluates the resulting physical properties. This separation allows the same material economy to serve vehicles, trains, ships, aircraft, bridges, buildings, and later orbital construction.
