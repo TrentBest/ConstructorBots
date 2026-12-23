@@ -125,7 +125,7 @@ public sealed record ConstructionPartInstance
         Id = id;
         Definition = definition;
         Bounds = bounds;
-        KeypointPositions = new SortedDictionary<string, ConstructionPoint3>(keypointPositions, StringComparer.Ordinal);
+        KeypointPositions = new SortedDictionary<string, ConstructionPoint3>(keypointPositions.ToDictionary(item => item.Key, item => item.Value), StringComparer.Ordinal);
     }
 
     public string Id { get; }
