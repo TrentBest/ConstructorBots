@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/ConstructorBots.Simulation/ConstructorBots.Simulation.csproj" />
+    <ProjectReference Include="../../integrations/ConstructorBots.GrammarAi/ConstructorBots.GrammarAi.csproj" />
     <ProjectReference Include="../../integrations/ConstructorBots.PhysicsIntegration/ConstructorBots.PhysicsIntegration.csproj" />
   </ItemGroup>
   <ItemGroup>
