@@ -8,6 +8,7 @@ on:
       - "src/**"
       - "tests/**"
       - "integrations/**"
+      - ".gitmodules"
       - ".github/workflows/pages-build.yml"
       - ".github/workflows/ciai-repository-contract.yml"
   pull_request:
