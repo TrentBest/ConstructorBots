@@ -65,7 +65,7 @@ internal static class GrammarAiConstructionAssertions
             [new(2, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed)]),
             "a field cannot be attached to the wrong grammar node kind");
         Throws<ArgumentException>(() => GrammarStructureProposalCodec.Deserialize(
-            encoded.Replace("\\"gv\\":1", "\\"gv\\":2", StringComparison.Ordinal),
+            encoded.Replace("\"gv\":1", "\"gv\":2", StringComparison.Ordinal),
             ConstructionAuthoringGrammar.Definition, snapshot),
             "stale GrammarAi schema versions are rejected");
 
