@@ -17,12 +17,12 @@ internal static class GrammarAiConstructionAssertions
         {
             new ConstructionAuthoringValue(3, ConstructionAuthoringField.SpanLength, 24, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed),
             new ConstructionAuthoringValue(2, ConstructionAuthoringField.DeckWidth, 6, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.PlayerEntered),
-            new ConstructionAuthoringValue(11, ConstructionAuthoringField.MemberLength, 4, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ObservedContext),
-            new ConstructionAuthoringValue(12, ConstructionAuthoringField.MemberLength, 4, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed),
-            new ConstructionAuthoringValue(13, ConstructionAuthoringField.UniformLoad, 12, ConstructionAuthoringUnit.KilonewtonsPerMetre, ConstructionAuthoringProvenance.ModelProposed)
+            new ConstructionAuthoringValue(6, ConstructionAuthoringField.MemberLength, 4, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ObservedContext),
+            new ConstructionAuthoringValue(7, ConstructionAuthoringField.MemberLength, 4, ConstructionAuthoringUnit.Metres, ConstructionAuthoringProvenance.ModelProposed),
+            new ConstructionAuthoringValue(12, ConstructionAuthoringField.UniformLoad, 12, ConstructionAuthoringUnit.KilonewtonsPerMetre, ConstructionAuthoringProvenance.ModelProposed)
         };
         var proposal = ConstructionAuthoringProposal.Decode("catalog-snapshot-42", encoded, values);
-        if (proposal.SnapshotId != "catalog-snapshot-42" || proposal.Structure.Nodes.Count != 13
+        if (proposal.SnapshotId != "catalog-snapshot-42" || proposal.Structure.Nodes.Count != 12
             || proposal.Values.Count != 5
             || proposal.Values.Single(value => value.Field == ConstructionAuthoringField.SpanLength).Value != 24)
             throw new InvalidOperationException("FAIL: proposal binds typed SI values to the GrammarAi graph and request snapshot.");
@@ -74,9 +74,8 @@ internal static class GrammarAiConstructionAssertions
             new GrammarNodeInstance(8, ConstructionAuthoringGrammar.ConnectionNode),
             new GrammarNodeInstance(9, ConstructionAuthoringGrammar.ConnectionNode),
             new GrammarNodeInstance(10, ConstructionAuthoringGrammar.MaterialSelectionNode),
-            new GrammarNodeInstance(11, ConstructionAuthoringGrammar.MemberNode),
-            new GrammarNodeInstance(12, ConstructionAuthoringGrammar.MemberNode),
-            new GrammarNodeInstance(13, ConstructionAuthoringGrammar.EvaluationRequestNode)
+            new GrammarNodeInstance(11, ConstructionAuthoringGrammar.MaterialSelectionNode),
+            new GrammarNodeInstance(12, ConstructionAuthoringGrammar.EvaluationRequestNode)
         };
         var relationships = new[]
         {
@@ -89,12 +88,10 @@ internal static class GrammarAiConstructionAssertions
             new GrammarRelationship(6, ConstructionAuthoringGrammar.MemberConnectionSlot, 8),
             new GrammarRelationship(6, ConstructionAuthoringGrammar.MemberConnectionSlot, 9),
             new GrammarRelationship(6, ConstructionAuthoringGrammar.MemberMaterialSlot, 10),
-            new GrammarRelationship(3, ConstructionAuthoringGrammar.SpanMemberSlot, 11),
-            new GrammarRelationship(3, ConstructionAuthoringGrammar.SpanMemberSlot, 12),
             new GrammarRelationship(7, ConstructionAuthoringGrammar.MemberConnectionSlot, 8),
             new GrammarRelationship(7, ConstructionAuthoringGrammar.MemberConnectionSlot, 9),
-            new GrammarRelationship(7, ConstructionAuthoringGrammar.MemberMaterialSlot, 10),
-            new GrammarRelationship(2, ConstructionAuthoringGrammar.DesignEvaluationSlot, 11)
+            new GrammarRelationship(7, ConstructionAuthoringGrammar.MemberMaterialSlot, 11),
+            new GrammarRelationship(2, ConstructionAuthoringGrammar.DesignEvaluationSlot, 12)
         };
         return new GrammarStructureInstance(ConstructionAuthoringGrammar.Definition, nodes, relationships);
     }
