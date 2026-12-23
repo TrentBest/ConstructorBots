@@ -91,10 +91,10 @@ internal static class GrammarAiConstructionAssertions
             new GrammarRelationship(6, ConstructionAuthoringGrammar.MemberMaterialSlot, 10),
             new GrammarRelationship(3, ConstructionAuthoringGrammar.SpanMemberSlot, 11),
             new GrammarRelationship(3, ConstructionAuthoringGrammar.SpanMemberSlot, 12),
-            new GrammarRelationship(11, ConstructionAuthoringGrammar.MemberConnectionSlot, 8),
-            new GrammarRelationship(11, ConstructionAuthoringGrammar.MemberConnectionSlot, 9),
-            new GrammarRelationship(11, ConstructionAuthoringGrammar.MemberMaterialSlot, 10),
-            new GrammarRelationship(2, ConstructionAuthoringGrammar.DesignEvaluationSlot, 13)
+            new GrammarRelationship(7, ConstructionAuthoringGrammar.MemberConnectionSlot, 8),
+            new GrammarRelationship(7, ConstructionAuthoringGrammar.MemberConnectionSlot, 9),
+            new GrammarRelationship(7, ConstructionAuthoringGrammar.MemberMaterialSlot, 10),
+            new GrammarRelationship(2, ConstructionAuthoringGrammar.DesignEvaluationSlot, 11)
         };
         return new GrammarStructureInstance(ConstructionAuthoringGrammar.Definition, nodes, relationships);
     }
