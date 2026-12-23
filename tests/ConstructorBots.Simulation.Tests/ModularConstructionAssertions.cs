@@ -61,6 +61,11 @@ internal static class ModularConstructionAssertions
         Throws<InvalidOperationException>(() => assembly.AddPart(outsideEnvelope),
             "parts cannot exceed the maximum construction envelope cube");
 
+        Throws<ArgumentException>(() => new ConstructionPartInstance("invalid-keypoint-bounds", strut,
+                new ConstructionBounds3(new(-1, -1, -1), new(1, 1, 1)),
+                new Dictionary<string, ConstructionPoint3> { ["left"] = new(-2, 0, 0), ["right"] = new(1, 0, 0) }),
+            "every connection keypoint must lie inside its owning part bounds");
+
         var bridgeEnvelope = new ConstructionEnvelopeCube(ConstructionScale.Equipment,
             new ConstructionPoint3(0, 0, 0), 40);
         var bridgeAssembly = new ModularConstructionAssembly("bridge-span", bridgeEnvelope);
