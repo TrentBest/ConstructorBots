@@ -1,6 +1,6 @@
 # GrammarAi-backed construction authoring contract
 
-**Status:** first source-pinned consumer slice implemented; CI validation pending. This is a deterministic proposal decoder and validation seam, not yet an LLM adapter or an executable construction workflow.
+**Status:** first source-pinned consumer slice implemented and validated on `development` at `df80c99b16fee537aded932d84940d1d69965562`. Simulation assertions passed on Windows, Ubuntu, and macOS; CiAi exact-source contract passed; Pages validation, Chromium browser acceptance, canonical-branch gate, and deployment all passed. This is a deterministic proposal decoder and validation seam, not yet an LLM adapter or an executable construction workflow.
 
 ## Source pin and actual public surface
 
