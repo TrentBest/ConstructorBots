@@ -200,6 +200,7 @@ ConstructorBots.Simulation.Tests.VehicleMobilityAssertions.Run();
 RoadSegmentInstructionExecutionAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleAssemblyAssertions.Run();
 ConstructorBots.Simulation.Tests.ModularConstructionAssertions.Run();
+ConstructorBots.Simulation.Tests.ConstructionMaterialAssertions.Run();
 ConstructorBots.Simulation.Tests.VehicleArchitectureAssertions.Run();
 ConstructorBots.Simulation.Tests.PrimaryLanderProgressionAssertions.Run();
 
