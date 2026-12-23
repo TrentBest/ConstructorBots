@@ -21,3 +21,7 @@
 [submodule "dependencies/GrammarAi"]
 	path = dependencies/GrammarAi
 	url = https://github.com/TrentBest/TheSingularityWorkshop.GrammarAi.git
+
+[submodule "dependencies/ProtocolAi"]
+	path = dependencies/ProtocolAi
+	url = https://github.com/TrentBest/TheSingularityWorkshop.ProtocolAi.git
