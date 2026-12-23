@@ -6,6 +6,13 @@ internal static class ModularConstructionAssertions
 {
     public static void Run()
     {
+        Throws<ArgumentOutOfRangeException>(() => new ConstructionEnvelopeCube(
+                ConstructionScale.Equipment, new ConstructionPoint3(double.MaxValue, 0, 0), 4),
+            "finite inputs that overflow the computed envelope are rejected");
+        Throws<ArgumentOutOfRangeException>(() => new ConstructionEnvelopeCube(
+                ConstructionScale.Equipment, new ConstructionPoint3(1e20, 0, 0), 1),
+            "envelopes too small to represent around their center are rejected");
+
         var envelope = new ConstructionEnvelopeCube(ConstructionScale.Equipment,
             new ConstructionPoint3(0, 0, 0), 20);
         var assembly = new ModularConstructionAssembly("vehicle-scale-bridge-bay", envelope);
