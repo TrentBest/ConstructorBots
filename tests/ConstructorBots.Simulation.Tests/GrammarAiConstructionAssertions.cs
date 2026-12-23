@@ -7,6 +7,7 @@ internal static class GrammarAiConstructionAssertions
 {
     public static void Run()
     {
+        GrammarAiProtocolSnapshotAssertions.Run();
         var graph = CreateBridgeGraph();
         var encoded = GrammarStructureProposalCodec.Serialize(graph);
         var decoded = GrammarStructureProposalCodec.Deserialize(encoded, ConstructionAuthoringGrammar.Definition);
