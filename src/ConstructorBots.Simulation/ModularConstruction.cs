@@ -37,6 +37,12 @@ public sealed record ConstructionBounds3(ConstructionPoint3 Minimum, Constructio
     public bool IsValid => Minimum.IsFinite && Maximum.IsFinite
         && Minimum.X <= Maximum.X && Minimum.Y <= Maximum.Y && Minimum.Z <= Maximum.Z;
 
+    public bool Contains(ConstructionPoint3 point) =>
+        IsValid && point.IsFinite
+        && point.X >= Minimum.X && point.X <= Maximum.X
+        && point.Y >= Minimum.Y && point.Y <= Maximum.Y
+        && point.Z >= Minimum.Z && point.Z <= Maximum.Z;
+
     public bool IsContainedBy(ConstructionEnvelopeCube cube) =>
         IsValid
         && Minimum.X >= cube.Minimum.X && Maximum.X <= cube.Maximum.X
@@ -70,8 +76,6 @@ public sealed record ConstructionEnvelopeCube
     public ConstructionPoint3 Minimum { get; }
     public ConstructionPoint3 Maximum { get; }
 }
-
-public sealed record ConstructionKeypointPort(string Id, string InterfaceId);
 
 /// <summary>Immutable manufactured part definition; instance placement is supplied separately.</summary>
 public sealed record ConstructionPartDefinition
@@ -109,6 +113,8 @@ public sealed record ConstructionPartDefinition
     public double? StrutLength { get; }
 }
 
+public sealed record ConstructionKeypointPort(string Id, string InterfaceId);
+
 public sealed record ConstructionPartInstance
 {
     public ConstructionPartInstance(string id, ConstructionPartDefinition definition, ConstructionBounds3 bounds,
@@ -122,6 +128,8 @@ public sealed record ConstructionPartInstance
         if (definition.Keypoints.Count != keypointPositions.Count
             || definition.Keypoints.Any(port => !keypointPositions.TryGetValue(port.Id, out var point) || !point.IsFinite))
             throw new ArgumentException("Instance keypoint positions must exactly match the definition's finite keypoints.", nameof(keypointPositions));
+        if (keypointPositions.Values.Any(point => !bounds.Contains(point)))
+            throw new ArgumentException("Every keypoint position must lie within its part instance bounds.", nameof(keypointPositions));
         Id = id;
         Definition = definition;
         Bounds = bounds;
