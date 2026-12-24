@@ -48,7 +48,7 @@
                 {
                     <button type="button"
                             class="@(StringComparer.Ordinal.Equals(segment.Id, _selectedRouteSegmentId) ? "is-selected" : string.Empty)"
-                            aria-pressed="@StringComparer.Ordinal.Equals(segment.Id, _selectedRouteSegmentId)"
+                            aria-pressed="@(StringComparer.Ordinal.Equals(segment.Id, _selectedRouteSegmentId) ? "true" : "false")"
                             @onclick="() => SelectRouteSegment(segment.Id)"
                             data-testid="route-segment-@segment.Ordinal">
                         SPAN @segment.Ordinal / @segment.Start.X,@segment.Start.Y → @segment.End.X,@segment.End.Y
