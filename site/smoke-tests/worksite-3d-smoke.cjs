@@ -72,6 +72,13 @@ async function advanceOrder(page, selector, statusSelector, label) {
     const construxEditor = page.locator('[data-testid="construx-editor"]');
     assert.equal(await construxEditor.isVisible(), true,
       "the first-person worksite must expose its in-world Construx editor");
+    const initialDesignCountText = await text(page, '[data-testid="construx-design-count"]');
+    const initialDesignCounts = initialDesignCountText.match(/^(\\d+) PIECES \/ (\\d+) LINKS/);
+    assert(initialDesignCounts, "the loaded Construx assembly must expose its piece and connection counts");
+    const initialPieceCount = Number(initialDesignCounts[1]);
+    const initialLinkCount = Number(initialDesignCounts[2]);
+    assert(initialPieceCount >= 40 && initialLinkCount >= 30,
+      "the worksite must begin with the full multi-part Starbase assembly, not an empty editor");
     await page.locator('[data-testid="construx-place"]').click();
     await page.waitForFunction(
       () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("PLACED piece-0001"),
@@ -100,6 +107,15 @@ async function advanceOrder(page, selector, statusSelector, label) {
     );
     assert((await text(page, '[data-testid="construx-design-status"]')).includes("SAVED IN THIS BROWSER PROFILE"),
       "Construx design must save to browser-local IndexedDB");
+    const savedDesignCountText = await text(page, '[data-testid="construx-design-count"]');
+    const savedDesignCounts = savedDesignCountText.match(/^(\\d+) PIECES \/ (\\d+) LINKS/);
+    assert(savedDesignCounts, "the edited Construx assembly must expose its persisted counts");
+    const savedPieceCount = Number(savedDesignCounts[1]);
+    const savedLinkCount = Number(savedDesignCounts[2]);
+    assert.equal(savedPieceCount, initialPieceCount + 2,
+      "adding two parts must preserve every original Starbase component");
+    assert.equal(savedLinkCount, initialLinkCount + 1,
+      "the new connection must be additive to the Starbase's original connection graph");
 
     const routeTerminal = page.locator('[data-testid="route-plan-terminal"]');
     assert.equal(await routeTerminal.locator('[data-testid^="route-segment-"]').count(), 3,
@@ -134,8 +150,15 @@ async function advanceOrder(page, selector, statusSelector, label) {
       () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("RESUMED REVISION"),
       null, { timeout: 10000 }
     );
-    assert((await text(page, '[data-testid="construx-design-count"]')).includes("2 PIECES / 1 LINKS"),
-      "browser reload must restore saved Construx pieces and connector links");
+    const resumedDesignCountText = await text(page, '[data-testid="construx-design-count"]');
+    const resumedDesignCounts = resumedDesignCountText.match(/^(\\d+) PIECES \/ (\\d+) LINKS/);
+    assert(resumedDesignCounts, "the resumed Construx assembly must expose its piece and connection counts");
+    assert.equal(Number(resumedDesignCounts[1]), savedPieceCount,
+      "browser reload must restore every saved Construx piece, including the original Starbase");
+    assert.equal(Number(resumedDesignCounts[2]), savedLinkCount,
+      "browser reload must restore the saved connector graph");
+    assert.equal(await page.locator('[data-testid="construx-piece"] option[value="spine-main"]').count(), 1,
+      "browser reload must retain a stable original Starbase component identity");
     await page.waitForFunction(
       () => document.querySelector('[data-testid="route-resume-plan"]')?.disabled === false,
       null, { timeout: 10000 }
