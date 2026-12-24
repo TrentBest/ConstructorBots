@@ -19,9 +19,16 @@ internal static class ModularConstructionAssertions
         var strut = new ConstructionPartDefinition("vehicle-strut", ConstructionScale.Equipment,
             ConstructionPartKind.Strut, 4,
             [new("left", "blue-pattern-v1"), new("right", "blue-pattern-v1")], strutLength: 4);
+        var patternDefinition = new ConstructionPatternDefinition("blue-pattern.v1", "blue-node",
+            ConstructionScale.Equipment,
+            [
+                new("member-a", "blue-pattern-v1", new(0, 0, 0), new(-1, 0, 0)),
+                new("member-b", "blue-pattern-v1", new(1, 0, 0), new(1, 0, 0))
+            ]);
         var pattern = new ConstructionPartDefinition("blue-pattern", ConstructionScale.Equipment,
             ConstructionPartKind.Pattern, 1,
-            [new("member-a", "blue-pattern-v1"), new("member-b", "blue-pattern-v1")]);
+            [new("member-a", "blue-pattern-v1"), new("member-b", "blue-pattern-v1")],
+            patternDefinition: patternDefinition);
         var a = new ConstructionPartInstance("strut-a", strut,
             new ConstructionBounds3(new(-2, -1, -1), new(2, 1, 1)),
             new Dictionary<string, ConstructionPoint3>
@@ -36,6 +43,24 @@ internal static class ModularConstructionAssertions
             });
         assembly.AddPart(a);
         assembly.AddPart(b);
+        if (pattern.PatternDefinition?.Id != "blue-pattern.v1"
+            || pattern.PatternDefinition.Ports.Count != 2
+            || pattern.PatternDefinition.HasResolvedMechanicalProfile)
+            throw new InvalidOperationException("FAIL: a starter pattern preserves its explicit two-port geometry and reports unresolved Physics mechanics honestly.");
+
+        Throws<ArgumentException>(() => new ConstructionPartDefinition("missing-pattern", ConstructionScale.Equipment,
+                ConstructionPartKind.Pattern, 1, [new("a", "blue-pattern-v1"), new("b", "blue-pattern-v1")]),
+            "a pattern part cannot exist without a pattern definition");
+        Throws<ArgumentException>(() => new ConstructionPatternPortDefinition("bad-axis", "blue-pattern-v1",
+                new(0, 0, 0), new(2, 0, 0)),
+            "pattern port orientation must be a unit direction");
+        Throws<ArgumentException>(() => new ConstructionPatternDefinition("bad-profile", "blue-node",
+                ConstructionScale.Equipment,
+                [new("a", "blue-pattern-v1", new(0, 0, 0), new(-1, 0, 0)),
+                 new("b", "blue-pattern-v1", new(1, 0, 0), new(1, 0, 0))],
+                mechanicalProfileId: "physics.profile", mechanicalProfileVersion: null),
+            "Physics profile identity and version cannot be partially specified");
+
         var joint = assembly.Connect("joint-a", "strut-a", "right", "pattern-a", "member-a");
         if (assembly.Parts.Count != 2 || assembly.Joints.Count != 1
             || joint.InterfaceId != "blue-pattern-v1")
@@ -44,11 +69,19 @@ internal static class ModularConstructionAssertions
         Throws<InvalidOperationException>(() => assembly.Connect("joint-b", "strut-a", "right", "pattern-a", "member-a"),
             "a connected keypoint cannot be connected twice");
 
+        var incompatibleDefinition = new ConstructionPatternDefinition("incompatible-pattern.v1", "incompatible-node",
+            ConstructionScale.Equipment,
+            [
+                new("socket", "different-interface", new(0, 0, 0), new(-1, 0, 0)),
+                new("spare", "different-interface", new(1, 0, 0), new(1, 0, 0))
+            ]);
         var incompatible = new ConstructionPartDefinition("incompatible-pattern", ConstructionScale.Equipment,
-            ConstructionPartKind.Pattern, 1, [new("socket", "different-interface")]);
+            ConstructionPartKind.Pattern, 1,
+            [new("socket", "different-interface"), new("spare", "different-interface")],
+            patternDefinition: incompatibleDefinition);
         var c = new ConstructionPartInstance("pattern-b", incompatible,
             new ConstructionBounds3(new(3, -1, -1), new(4, 1, 1)),
-            new Dictionary<string, ConstructionPoint3> { ["socket"] = new(3, 0, 0) });
+            new Dictionary<string, ConstructionPoint3> { ["socket"] = new(3, 0, 0), ["spare"] = new(4, 0, 0) });
         assembly.AddPart(c);
         Throws<InvalidOperationException>(() => assembly.Connect("bad-interface", "strut-a", "left", "pattern-b", "socket"),
             "different manufactured connection interfaces cannot connect");
