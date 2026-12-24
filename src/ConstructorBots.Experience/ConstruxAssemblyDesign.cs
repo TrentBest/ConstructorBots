@@ -39,6 +39,13 @@ public sealed record ConstruxAssemblyDesign(
         if (piece.RotationDegrees % 45 != 0)
             throw new ArgumentOutOfRangeException(nameof(piece), "Construx rotations must use 45-degree increments.");
 
+        var shape = ConstruxShapeCatalog.Get(piece.ShapeId);
+        if (piece.ConnectorIds is null
+            || piece.ConnectorIds.Distinct(StringComparer.Ordinal).Count() != piece.ConnectorIds.Count
+            || piece.ConnectorIds.Any(connectorId => !shape.Connectors.Any(connector =>
+                StringComparer.Ordinal.Equals(connector.Id, connectorId))))
+            throw new InvalidOperationException("A Construx piece may declare only unique connectors provided by its catalogued shape.");
+
         return this with { Revision = checked(Revision + 1), Pieces = Pieces.Append(piece).ToArray() };
     }
 
@@ -95,6 +102,10 @@ public sealed record ConstruxAssemblyDesign(
         if (!fromPiece.ConnectorIds.Contains(connection.FromConnectorId, StringComparer.Ordinal)
             || !toPiece.ConnectorIds.Contains(connection.ToConnectorId, StringComparer.Ordinal))
             throw new InvalidOperationException("Both connector IDs must be declared by their referenced pieces.");
+        var fromConnector = ConstruxShapeCatalog.Get(fromPiece.ShapeId).GetConnector(connection.FromConnectorId);
+        var toConnector = ConstruxShapeCatalog.Get(toPiece.ShapeId).GetConnector(connection.ToConnectorId);
+        if (!ConstruxShapeCatalog.AreCompatible(fromConnector, toConnector))
+            throw new InvalidOperationException("The selected Construx connector types are not compatible.");
         if (Connections.Any(existing => existing.Id == connection.Id))
             throw new InvalidOperationException($"Connection '{connection.Id}' already exists.");
         return this with { Revision = checked(Revision + 1), Connections = Connections.Append(connection).ToArray() };
