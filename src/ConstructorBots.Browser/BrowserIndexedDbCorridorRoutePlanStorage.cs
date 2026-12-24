@@ -170,7 +170,7 @@ public sealed class BrowserIndexedDbCorridorRoutePlanStorage(
         }
     }
 
-    private sealed record StoredPlan(
+    public sealed record StoredPlan(
         [property: JsonPropertyName("identitySchemaVersion")] int IdentitySchemaVersion,
         [property: JsonPropertyName("planId")] string PlanId,
         [property: JsonPropertyName("displayName")] string DisplayName,
@@ -178,7 +178,7 @@ public sealed class BrowserIndexedDbCorridorRoutePlanStorage(
         [property: JsonPropertyName("ledgerJson")] string LedgerJson,
         [property: JsonPropertyName("digest")] string Digest);
 
-    private sealed record StoredPlanIdentity(
+    public sealed record StoredPlanIdentity(
         [property: JsonPropertyName("planId")] string PlanId,
         [property: JsonPropertyName("displayName")] string DisplayName,
         [property: JsonPropertyName("identitySchemaVersion")] int IdentitySchemaVersion,
