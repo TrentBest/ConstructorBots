@@ -94,7 +94,9 @@
                 }
             </select>
             <div class="worksite-construx-actions">
-                <button type="button" @onclick="RotateSelectedConstrux" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-rotate">ROTATE +45°</button>
+                <button type="button" @onclick="RotateSelectedConstrux" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-rotate">ROTATE Y +45°</button>
+                <button type="button" @onclick="RotateSelectedConstruxX" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-rotate-x">ROTATE X +45°</button>
+                <button type="button" @onclick="RotateSelectedConstruxZ" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-rotate-z">ROTATE Z +45°</button>
                 <button type="button" @onclick="MoveSelectedConstrux" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-move">MOVE +0.5M X</button>
                 <button type="button" @onclick="LinkSelectedConstrux" disabled="@(_construxDesign.Pieces.Count < 2 || !HasSelectedConstruxPiece)" data-testid="construx-connect">LINK COMPATIBLE</button>
                 <button type="button" @onclick="RemoveSelectedConstrux" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-remove">REMOVE</button>
@@ -577,6 +579,19 @@
         if (!HasSelectedConstruxPiece) return;
         _construxDesign = _construxDesign.Rotate(_selectedConstruxPieceId!, 45);
         _construxMessage = "ROTATED " + _selectedConstruxPieceId + " / 45° INCREMENT.";
+        await RefreshSceneAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task RotateSelectedConstruxX() => RotateSelectedConstrux(ConstruxRotationAxis.X);
+
+    private Task RotateSelectedConstruxZ() => RotateSelectedConstrux(ConstruxRotationAxis.Z);
+
+    private async Task RotateSelectedConstrux(ConstruxRotationAxis axis)
+    {
+        if (!HasSelectedConstruxPiece) return;
+        _construxDesign = _construxDesign.Rotate(_selectedConstruxPieceId!, axis, 45);
+        _construxMessage = "ROTATED " + _selectedConstruxPieceId + " / " + axis + " AXIS / 45° INCREMENT.";
         await RefreshSceneAsync();
         await InvokeAsync(StateHasChanged);
     }
