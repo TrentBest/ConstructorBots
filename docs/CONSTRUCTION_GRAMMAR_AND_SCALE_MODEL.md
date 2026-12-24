@@ -305,3 +305,26 @@ Production continuity therefore depends on resource inflow, typed inventory, sto
 A facility is not upgraded merely because the player has reached a new technology level. Its actual construction and equipment define its service envelope. A vehicle too large for the current repair bay, a locomotive too long for a turntable, or a load too heavy for a handling rig must be rejected by physical capability checks. The player then has a concrete motivation to design, build, and supply a larger facility.
 
 The same idea applies across the domain progression: roads and wheeled vehicles, rail and trains, ships and marine infrastructure, aircraft and airfields, and orbital structures each introduce different handling, environmental, structural, and logistical constraints. The grammar remains familiar; the challenge changes because the world and the equipment impose different physical demands.
+
+
+## Opening scenario: land, deploy, survey, plan
+
+The initial world is dormant: a quiet, undeveloped frontier with no pre-existing operating campus, busy workers, or running production lines. The player arrives by heavy-lift shuttle. The first processing facility is transported as a payload sized to fit the shuttle's declared heavy-lift envelope, then landed and physically deployed. The facility is the bootstrap foothold; it is not a magically pre-existing industrial city.
+
+Once deployed, the player receives an overview perspective that reveals the nearest raw-resource deposit required by the initial processing chain. The first tutorial teaches infrastructure planning rather than immediate production: select an empty connection cell on the edge of the processing facility and drag toward a compatible receiving edge on the resource.
+
+### Ghosted road route
+
+The default route generator creates a deterministic orthogonal proposal. Starting at the selected facility cell, it extends straight along that cell's axis as far as useful, until it reaches the resource's line on that axis; it then turns 90 degrees onto the perpendicular axis and continues to the selected or first compatible resource edge. The route retains explicit start and receiver cell identities, direction, and geometry. It is a ghost proposal, not constructed road.
+
+The player can select and adjust the ghost route before committing. The route preview should make its geometry and operational tradeoffs legible, including length, turns, speed implications, and required connection/adaptor cells.
+
+Diagonal routing is permitted but is not an unconstrained line-drawing shortcut. A diagonal requires a diagonal adaptor and a receiver, coordinated with the three neighbouring/adjacent cells required by the diagonal connection topology. The implementation must encode and validate that 3-cell-to-1 arrangement and its interfaces. A diagonal is preferred to a zig-zag when the topology is valid because repeated turns prevent vehicles from reaching full speed; route scoring must make that reason visible rather than treating all equal-length paths as equivalent.
+
+The player has two distinct outcomes:
+- **Build now:** validate the route against cell topology, terrain/physical constraints, inventory, and construction capability, then create the actual road and consume required resources.
+- **Keep as plan:** persist the editable route intent without building road or consuming materials. The player can plan far beyond the currently developed area, return later, adjust the route, and commit it when ready.
+
+Planning ahead is a central strategic skill. The strongest player anticipates future resource chains, reserves useful facility interfaces, and builds adaptable infrastructure. Creative construction and logistics design—not simply reaction speed—should decide who succeeds.
+
+The first vertical slice should remain deliberately bounded: one landed starter facility, one nearest required resource deposit, one road connection, and one persistent unbuilt plan. ConstructorBots owns route intent, cell compatibility, ghost preview, player edits, and plan/build transitions; Simulation owns resource and logistics truth, route operational costs, and inventory consumption; Physics owns physical constraints/evidence; Renderer/Visualize manifest the shuttle, deployment, overview, cells, and ghost route; FSM_UserIO carries semantic interactions; StoryBuilder owns the canonical opening/tutorial beats. Coordinate with ConstructorBots #29 (bootstrap lander), #25 (transport/production/distribution), #45 (construction grammar), #47 (operational facilities), #49 (opening and route planning), and StoryBuilder #47 (visitor journey).
