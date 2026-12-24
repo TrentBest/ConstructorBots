@@ -680,7 +680,7 @@ jobs:
       - name: Publish the player-operated Fabrication Yard WebAssembly app
         run: |
           set -euxo pipefail
-          dotnet publish src/ConstructorBots.Browser/ConstructorBots.Browser.csproj --configuration Release --output /tmp/constructorbots-browser-publish
+          dotnet publish src/ConstructorBots.Browser/ConstructorBots.Browser.csproj --configuration Release --output /tmp/constructorbots-browser-publish --maxcpucount:1
           publish_root=/tmp/constructorbots-browser-publish
           if [ -d "$publish_root/wwwroot" ]; then publish_root="$publish_root/wwwroot"; fi
           echo "Blazor publish root: $publish_root"
