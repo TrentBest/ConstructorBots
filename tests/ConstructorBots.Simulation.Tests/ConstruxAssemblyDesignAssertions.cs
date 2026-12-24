@@ -55,6 +55,8 @@ public static class ConstruxAssemblyDesignAssertions
         Check(starbase.Pieces.Any(piece => piece.ShapeId == "construx.plate.8x4m")
             && starbase.Pieces.Any(piece => piece.ShapeId == "construx.plate.2x2m"),
             "Starbase uses multiple physical plate sizes to fill structural openings");
+        Check(starbase.Pieces.Single(piece => piece.Id == "spine-main").Transform is { X: 0, Z: -30 },
+            "Starbase is placed directly ahead of the initial first-person worksite spawn");
         Throws<KeyNotFoundException>(
             () => design.Place(new ConstruxPiece(
                 "unknown-shape", "construx.unknown",
