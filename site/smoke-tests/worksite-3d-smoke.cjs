@@ -91,8 +91,8 @@ async function advanceOrder(page, selector, statusSelector, label) {
     );
     await page.locator('[data-testid="construx-rotate"]').click();
     await page.locator('[data-testid="construx-move"]').click();
-    assert((await text(page, '[data-testid="construx-design-status"]')).includes("SNAPPED") === false,
-      "the editor must retain its last explicit operation status");
+    assert((await text(page, '[data-testid="construx-design-status"]')).includes("SNAPPED TO 0.5M GRID"),
+      "the editor must report the grid-snapped placement transform");
     await page.locator('[data-testid="construx-save"]').click();
     await page.waitForFunction(
       () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("SAVED IN THIS BROWSER PROFILE"),
@@ -131,16 +131,7 @@ async function advanceOrder(page, selector, statusSelector, label) {
     await page.waitForFunction(() => document.querySelector("[data-testid='worksite-canvas']")?.dataset.ready === "true",
       null, { timeout: 60000 });
     await page.waitForFunction(
-      () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("BROWSER DESIGN STORAGE UNAVAILABLE") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("PLACE A CATALOG SHAPE") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("SAVED") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("PLACED") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("LINK") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("RESUMED") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("ROTATED") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("MOVED") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("REMOVED") === false
-        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("FAILED") === false,
+      () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("RESUMED REVISION"),
       null, { timeout: 10000 }
     );
     assert((await text(page, '[data-testid="construx-design-count"]')).includes("2 PIECES / 1 LINKS"),
