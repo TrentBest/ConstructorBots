@@ -244,6 +244,11 @@ jobs:
           grep -q 'aria-pressed' _site/index.html
           grep -qi 'conceptual' _site/index.html
           node --check _site/app.js
+          grep -q 'ICorridorRoutePlanStorage' src/ConstructorBots.Experience/CorridorRoutePlanStorage.cs
+          grep -q 'BrowserIndexedDbCorridorRoutePlanStorage' src/ConstructorBots.Browser/BrowserIndexedDbCorridorRoutePlanStorage.cs
+          grep -q 'indexedDB.open' src/ConstructorBots.Browser/wwwroot/js/corridor-route-plans.js
+          grep -q 'expectedDigest' src/ConstructorBots.Browser/wwwroot/js/corridor-route-plans.js
+          node --input-type=module --check < src/ConstructorBots.Browser/wwwroot/js/corridor-route-plans.js
           touch _site/.nojekyll
           echo "Execution artifact, StoryBuilder handshake, accessibility markers, and exact provenance validated."
 
