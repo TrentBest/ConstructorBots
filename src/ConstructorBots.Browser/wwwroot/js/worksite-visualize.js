@@ -161,3 +161,57 @@ function createProjectionMatrix(aspectRatio) {
         0, 0, near * depth, 0
     ];
 }
+
+
+const CONSTRUX_DATABASE = "constructorbots-construx-designs";
+const CONSTRUX_STORE = "designs";
+
+function openConstruxDatabase() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(CONSTRUX_DATABASE, 1);
+        request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains(CONSTRUX_STORE))
+                database.createObjectStore(CONSTRUX_STORE, { keyPath: "designId" });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Construx design database could not be opened."));
+    });
+}
+
+export async function saveConstruxDesign(designJson) {
+    const design = JSON.parse(designJson);
+    if (!design || typeof design.designId !== "string" || !design.designId.trim())
+        throw new TypeError("A stable Construx design ID is required for browser-local persistence.");
+    const database = await openConstruxDatabase();
+    try {
+        await new Promise((resolve, reject) => {
+            const transaction = database.transaction(CONSTRUX_STORE, "readwrite");
+            transaction.objectStore(CONSTRUX_STORE).put({
+                designId: design.designId,
+                json: designJson,
+                savedAt: new Date().toISOString()
+            });
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error || new Error("Construx design save failed."));
+            transaction.onabort = () => reject(transaction.error || new Error("Construx design save was aborted."));
+        });
+        return true;
+    } finally {
+        database.close();
+    }
+}
+
+export async function loadConstruxDesign(designId) {
+    const database = await openConstruxDatabase();
+    try {
+        return await new Promise((resolve, reject) => {
+            const transaction = database.transaction(CONSTRUX_STORE, "readonly");
+            const request = transaction.objectStore(CONSTRUX_STORE).get(designId);
+            request.onsuccess = () => resolve(request.result?.json ?? null);
+            request.onerror = () => reject(request.error || new Error("Construx design could not be resumed."));
+        });
+    } finally {
+        database.close();
+    }
+}
