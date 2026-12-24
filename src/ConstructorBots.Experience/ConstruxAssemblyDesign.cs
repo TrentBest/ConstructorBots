@@ -49,15 +49,22 @@ public sealed record ConstruxAssemblyDesign(
         return this with { Revision = checked(Revision + 1), Pieces = Pieces.Append(piece).ToArray() };
     }
 
-    public ConstruxAssemblyDesign Rotate(string pieceId, int deltaDegrees)
+    public ConstruxAssemblyDesign Rotate(string pieceId, int deltaDegrees) =>
+        Rotate(pieceId, ConstruxRotationAxis.Y, deltaDegrees);
+
+    public ConstruxAssemblyDesign Rotate(string pieceId, ConstruxRotationAxis axis, int deltaDegrees)
     {
         if (deltaDegrees % 45 != 0)
             throw new ArgumentOutOfRangeException(nameof(deltaDegrees), "Rotation increments must be multiples of 45 degrees.");
         var index = FindPieceIndex(pieceId);
+        var piece = Pieces[index];
         var updated = Pieces.ToArray();
-        updated[index] = updated[index] with
+        updated[index] = axis switch
         {
-            RotationDegrees = NormalizeRotation(updated[index].RotationDegrees + deltaDegrees)
+            ConstruxRotationAxis.X => piece with { RotationXDegrees = NormalizeRotation(piece.RotationXDegrees + deltaDegrees) },
+            ConstruxRotationAxis.Y => piece with { RotationDegrees = NormalizeRotation(piece.RotationDegrees + deltaDegrees) },
+            ConstruxRotationAxis.Z => piece with { RotationZDegrees = NormalizeRotation(piece.RotationZDegrees + deltaDegrees) },
+            _ => throw new ArgumentOutOfRangeException(nameof(axis))
         };
         return this with { Revision = checked(Revision + 1), Pieces = updated };
     }
@@ -131,7 +138,9 @@ public sealed record ConstruxAssemblyDesign(
             throw new InvalidOperationException("Construx piece IDs must be unique.");
         if (Pieces.Any(piece => string.IsNullOrWhiteSpace(piece.Id)
             || string.IsNullOrWhiteSpace(piece.ShapeId)
-            || piece.RotationDegrees % 45 != 0))
+            || piece.RotationDegrees % 45 != 0
+            || piece.RotationXDegrees % 45 != 0
+            || piece.RotationZDegrees % 45 != 0))
             throw new InvalidOperationException("Every Construx piece requires an ID, shape, and 45-degree rotation.");
         if (Connections.Select(connection => connection.Id).Distinct(StringComparer.Ordinal).Count() != Connections.Count)
             throw new InvalidOperationException("Construx connection IDs must be unique.");
@@ -201,7 +210,14 @@ public sealed record ConstruxPiece(
     string ShapeId,
     ConstruxTransform Transform,
     int RotationDegrees,
-    IReadOnlyList<string> ConnectorIds);
+    IReadOnlyList<string> ConnectorIds)
+{
+    // Additive defaults keep previously saved one-axis designs readable.
+    public int RotationXDegrees { get; init; }
+    public int RotationZDegrees { get; init; }
+}
+
+public enum ConstruxRotationAxis { X, Y, Z }
 
 public sealed record ConstruxTransform(double X, double Y, double Z);
 
