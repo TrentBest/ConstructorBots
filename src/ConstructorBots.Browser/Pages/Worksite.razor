@@ -102,7 +102,7 @@
                 <button type="button" @onclick="ResumeConstruxDesign" data-testid="construx-resume">RESUME DESIGN</button>
             </div>
             <p data-testid="construx-design-status">@_construxMessage</p>
-            <p class="worksite-construx-count">@_construxDesign.Pieces.Count PIECES / @_construxDesign.Connections.Count LINKS / REV @_construxDesign.Revision</p>
+            <p class="worksite-construx-count" data-testid="construx-design-count">@_construxDesign.Pieces.Count PIECES / @_construxDesign.Connections.Count LINKS / REV @_construxDesign.Revision</p>
         </section>
         <div class="worksite-touch" aria-label="Touch movement">
             <button type="button" data-nav-key="w" aria-label="Move forward">▲</button>
@@ -308,7 +308,10 @@
             {
                 var savedDesign = await _module.InvokeAsync<string?>("loadConstruxDesign", _construxDesign.DesignId);
                 if (!string.IsNullOrWhiteSpace(savedDesign))
+                {
                     _construxDesign = ConstruxAssemblyDesign.Deserialize(savedDesign);
+                    _construxMessage = "RESUMED REVISION " + _construxDesign.Revision + " / " + _construxDesign.Pieces.Count + " PIECES.";
+                }
             }
             catch (Exception storageException)
             {
