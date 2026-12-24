@@ -10,9 +10,9 @@ public static class ConstruxAssemblyTemplates
     {
         var design = ConstruxAssemblyDesign.CreateStarter("rawwar-starbase-01");
         var pieces = new Dictionary<string, ConstruxPiece>(StringComparer.Ordinal);
-        var centerX = 20d;
+        var centerX = 0d;
         var centerY = 12d;
-        var centerZ = -10d;
+        var centerZ = -30d;
 
         ConstruxPiece Add(
             string id, string shapeId, double x, double y, double z,
