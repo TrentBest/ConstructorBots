@@ -121,8 +121,8 @@ public sealed record ConstruxAssemblyDesign(
             if (string.IsNullOrWhiteSpace(connection.Id)
                 || !Pieces.Any(piece => piece.Id == connection.FromPieceId)
                 || !Pieces.Any(piece => piece.Id == connection.ToPieceId)
-                || string.IsNullOrWhiteSpace(connection.FromConnectorId)
-                || string.IsNullOrWhiteSpace(connection.ToConnectorId))
+                || !Pieces.Single(piece => piece.Id == connection.FromPieceId).ConnectorIds.Contains(connection.FromConnectorId, StringComparer.Ordinal)
+                || !Pieces.Single(piece => piece.Id == connection.ToPieceId).ConnectorIds.Contains(connection.ToConnectorId, StringComparer.Ordinal))
                 throw new InvalidOperationException("Every connection must reference existing pieces and named connectors.");
         }
     }
