@@ -22,6 +22,18 @@ public static class ConstruxAssemblyDesignAssertions
         var second = new ConstruxPiece(
             "piece-b", "construx.joint.corner",
             new ConstruxTransform(2, 0, 0), 90, ["north", "east"]);
+        Check(ConstruxShapeCatalog.Get("construx.beam.2m").WidthMetres == 2.0,
+            "canonical beam exposes metre-scale geometry dimensions");
+        Throws<KeyNotFoundException>(
+            () => design.Place(new ConstruxPiece(
+                "unknown-shape", "construx.unknown",
+                new ConstruxTransform(0, 0, 0), 0, [])),
+            "unknown Construx shape is rejected");
+        Throws<InvalidOperationException>(
+            () => design.Place(new ConstruxPiece(
+                "bad-connector", "construx.beam.2m",
+                new ConstruxTransform(0, 0, 0), 0, ["left", "imaginary"])),
+            "piece cannot declare connectors absent from its shape");
         design = design.Place(first).Place(second);
         design = design.Connect(new ConstruxConnection(
             "connection-a-b", "piece-a", "right", "piece-b", "north"));
