@@ -1,48 +1,19 @@
 namespace ConstructorBots.Experience;
 
 /// <summary>
-/// Canonical metre-scale Construx primitives and their local connector frames.
-/// The catalog is design metadata; renderers remain responsible for projecting the
-/// primitive geometry into their native scene representation.
+/// The shared digital-toy vocabulary. Every entry is a real, dimensioned part with
+/// explicit connector frames; assemblies are built from these parts at any scale.
 /// </summary>
 public static class ConstruxShapeCatalog
 {
-    private static readonly IReadOnlyDictionary<string, ConstruxShapeDefinition> Shapes =
-        new Dictionary<string, ConstruxShapeDefinition>(StringComparer.Ordinal)
-        {
-            ["construx.beam.2m"] = new(
-                "construx.beam.2m", 2.0, 0.12, 0.12,
-                [
-                    new("left", -1.0, 0, 0, "axial"),
-                    new("right", 1.0, 0, 0, "axial")
-                ]),
-            ["construx.joint.corner"] = new(
-                "construx.joint.corner", 0.24, 0.24, 0.24,
-                [
-                    new("west", -0.12, 0, 0, "socket"),
-                    new("east", 0.12, 0, 0, "socket"),
-                    new("north", 0, 0, -0.12, "socket"),
-                    new("south", 0, 0, 0.12, "socket"),
-                    new("top", 0, 0.12, 0, "socket"),
-                    new("bottom", 0, -0.12, 0, "socket")
-                ]),
-            ["construx.post.2m"] = new(
-                "construx.post.2m", 0.12, 2.0, 0.12,
-                [
-                    new("bottom", 0, -1.0, 0, "axial"),
-                    new("top", 0, 1.0, 0, "axial")
-                ]),
-            ["construx.panel.2x1"] = new(
-                "construx.panel.2x1", 2.0, 0.08, 1.0,
-                [
-                    new("north-west", -1.0, 0, -0.5, "panel"),
-                    new("north-east", 1.0, 0, -0.5, "panel"),
-                    new("south-west", -1.0, 0, 0.5, "panel"),
-                    new("south-east", 1.0, 0, 0.5, "panel")
-                ])
-        };
+    private static readonly IReadOnlyDictionary<string, ConstruxShapeDefinition> Shapes = Build();
 
-    public static IReadOnlyCollection<ConstruxShapeDefinition> All => Shapes.Values.ToArray();
+    public static IReadOnlyCollection<ConstruxShapeDefinition> All =>
+        Shapes.Values.OrderBy(shape => shape.Family, StringComparer.Ordinal)
+            .ThenBy(shape => shape.WidthMetres)
+            .ThenBy(shape => shape.HeightMetres)
+            .ThenBy(shape => shape.DepthMetres)
+            .ToArray();
 
     public static ConstruxShapeDefinition Get(string shapeId) =>
         Shapes.TryGetValue(shapeId, out var shape)
@@ -52,20 +23,112 @@ public static class ConstruxShapeCatalog
     public static bool TryGet(string shapeId, out ConstruxShapeDefinition shape) =>
         Shapes.TryGetValue(shapeId, out shape!);
 
-    public static bool AreCompatible(
-        ConstruxConnectorDefinition first,
-        ConstruxConnectorDefinition second)
+    public static bool AreCompatible(ConstruxConnectorDefinition first, ConstruxConnectorDefinition second)
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
         return StringComparer.Ordinal.Equals(first.Kind, second.Kind)
             || (first.Kind == "axial" && second.Kind == "socket")
-            || (first.Kind == "socket" && second.Kind == "axial");
+            || (first.Kind == "socket" && second.Kind == "axial")
+            || (first.Kind == "panel" && second.Kind == "socket")
+            || (first.Kind == "socket" && second.Kind == "panel");
+    }
+
+    private static IReadOnlyDictionary<string, ConstruxShapeDefinition> Build()
+    {
+        var shapes = new Dictionary<string, ConstruxShapeDefinition>(StringComparer.Ordinal);
+        AddMember(shapes, "beam", "Beam", [0.5, 1, 2, 4, 8], 0.12, 0.12);
+        AddMember(shapes, "post", "Post", [0.5, 1, 2, 4], 0.12, 0.12, vertical: true);
+        AddJoint(shapes, "joint.corner", "Corner joint", 0.24);
+        AddJoint(shapes, "joint.hub", "Six-way hub", 0.32);
+
+        // These are actual infill plates, not decorative textures. Their dimensions let
+        // a player close the openings between a chosen frame's members.
+        AddPlate(shapes, 0.5, 0.5);
+        AddPlate(shapes, 1, 1);
+        AddPlate(shapes, 2, 1);
+        AddPlate(shapes, 2, 2);
+        AddPlate(shapes, 4, 2);
+        AddPlate(shapes, 4, 4);
+        AddPlate(shapes, 8, 4);
+        return shapes;
+    }
+
+    private static void AddMember(
+        IDictionary<string, ConstruxShapeDefinition> shapes,
+        string family,
+        string label,
+        IReadOnlyList<double> lengths,
+        double width,
+        double depth,
+        bool vertical = false)
+    {
+        foreach (var length in lengths)
+        {
+            var id = $"construx.{family}.{length:0.##}m";
+            var connectors = vertical
+                ? new[] {
+                    new ConstruxConnectorDefinition("bottom", 0, -length / 2, 0, "axial"),
+                    new ConstruxConnectorDefinition("top", 0, length / 2, 0, "axial")
+                }
+                : new[] {
+                    new ConstruxConnectorDefinition("left", -length / 2, 0, 0, "axial"),
+                    new ConstruxConnectorDefinition("right", length / 2, 0, 0, "axial")
+                };
+            shapes.Add(id, new ConstruxShapeDefinition(
+                id, label, family,
+                vertical ? width : length,
+                vertical ? length : width,
+                depth,
+                connectors));
+        }
+    }
+
+    private static void AddJoint(
+        IDictionary<string, ConstruxShapeDefinition> shapes,
+        string suffix,
+        string label,
+        double size)
+    {
+        var half = size / 2;
+        var connectors = new[]
+        {
+            new ConstruxConnectorDefinition("west", -half, 0, 0, "socket"),
+            new ConstruxConnectorDefinition("east", half, 0, 0, "socket"),
+            new ConstruxConnectorDefinition("north", 0, 0, -half, "socket"),
+            new ConstruxConnectorDefinition("south", 0, 0, half, "socket"),
+            new ConstruxConnectorDefinition("top", 0, half, 0, "socket"),
+            new ConstruxConnectorDefinition("bottom", 0, -half, 0, "socket")
+        };
+        var id = $"construx.{suffix}";
+        shapes.Add(id, new ConstruxShapeDefinition(id, label, "Joint", size, size, size, connectors));
+    }
+
+    private static void AddPlate(IDictionary<string, ConstruxShapeDefinition> shapes, double width, double height)
+    {
+        const double thickness = 0.08;
+        var halfWidth = width / 2;
+        var halfHeight = height / 2;
+        var id = $"construx.plate.{width:0.##}x{height:0.##}m";
+        var connectors = new[]
+        {
+            new ConstruxConnectorDefinition("north-west", -halfWidth, 0, -halfHeight, "panel"),
+            new ConstruxConnectorDefinition("north-east", halfWidth, 0, -halfHeight, "panel"),
+            new ConstruxConnectorDefinition("south-west", -halfWidth, 0, halfHeight, "panel"),
+            new ConstruxConnectorDefinition("south-east", halfWidth, 0, halfHeight, "panel"),
+            new ConstruxConnectorDefinition("north", 0, 0, -halfHeight, "panel"),
+            new ConstruxConnectorDefinition("east", halfWidth, 0, 0, "panel"),
+            new ConstruxConnectorDefinition("south", 0, 0, halfHeight, "panel"),
+            new ConstruxConnectorDefinition("west", -halfWidth, 0, 0, "panel")
+        };
+        shapes.Add(id, new ConstruxShapeDefinition(id, "Infill plate", "Plate", width, thickness, height, connectors));
     }
 }
 
 public sealed record ConstruxShapeDefinition(
     string Id,
+    string DisplayName,
+    string Family,
     double WidthMetres,
     double HeightMetres,
     double DepthMetres,
