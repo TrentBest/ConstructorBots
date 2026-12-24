@@ -268,7 +268,8 @@ public static class FabricationYardSceneComposer
             GroundMaterialId, DirtMaterialId, PavementMaterialId, StructureMaterialId,
             SteelMaterialId, CraneMaterialId, MineMaterialId, HaulerMaterialId, OreMaterialId, StationMaterialId,
             BotIdleMaterialId, BotWorkingMaterialId, BotCompleteMaterialId, BotFailedMaterialId,
-            BotAccentMaterialId, BotVisorMaterialId
+            BotAccentMaterialId, BotVisorMaterialId,
+            RouteMaterialId, SelectedRouteMaterialId, RouteEndpointMaterialId
         })
         {
             renderResources.Add(new RenderSceneResource(
