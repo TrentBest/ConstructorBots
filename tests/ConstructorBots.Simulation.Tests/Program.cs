@@ -178,6 +178,7 @@ static object CreateAtGradeTrafficProjection()
     };
 }
 
+ConstruxAssemblyDesignAssertions.Run();
 ResourceDeliveryPlanningAssertions.Run();
 ConstructionArchetypeAssertions.Run();
 SitePreparationAssertions.Run();
