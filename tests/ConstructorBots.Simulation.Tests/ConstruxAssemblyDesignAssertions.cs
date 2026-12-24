@@ -1,3 +1,5 @@
+using ConstructorBots.Experience;
+
 namespace ConstructorBots.Simulation.Tests;
 
 public static class ConstruxAssemblyDesignAssertions
