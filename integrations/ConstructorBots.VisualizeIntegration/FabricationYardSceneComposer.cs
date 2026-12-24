@@ -99,6 +99,11 @@ public static class FabricationYardSceneComposer
         var entities = new List<RenderSceneEntity>();
         foreach (var item in WorksiteSceneLayout.Objects)
         {
+            // These two legacy stockpile props were fixed-size scenery. Their replacements
+            // below are projected from the live Simulation inventory snapshot.
+            if (item.Id is "bridgekit-stock" or "rawore-stock")
+                continue;
+
             // The mast and jib retain their authored scene identities and Physics AABB
             // proxies, but their visual manifestation is an open truss mesh rather than a
             // solid rectangular block.
@@ -158,6 +163,24 @@ public static class FabricationYardSceneComposer
             };
             AddEntity(entities, item.EntityId, item.SemanticRole, geometryId, materialId, transform, indexCount);
         }
+
+        // Inventory is world geometry, not a dashboard-only statistic. Every pile is
+        // driven by the authoritative Simulation snapshot and carries its exact quantity
+        // in the semantic role; dimensions change as stock is delivered or consumed.
+        AddInventoryPile(entities, 60, "yard.bridgekit", yard.BridgeKitAtSite,
+            SteelMaterialId, -1.45f, -2.8f);
+        AddInventoryPile(entities, 61, "site.rawore", yard.RawOreAtSite,
+            OreMaterialId, 8.5f, -2.8f);
+        AddInventoryPile(entities, 62, "yard.rawore", yard.YardRawOre,
+            OreMaterialId, -1.6f, -4.0f);
+        AddInventoryPile(entities, 63, "bot-workcell.rawore", yard.BotWorkcellRawOre,
+            OreMaterialId, 10.45f, -3.0f);
+        AddInventoryPile(entities, 64, "mine.rawore", yard.MineStock,
+            OreMaterialId, 4.0f, 1.8f);
+        AddInventoryPile(entities, 65, "deposit.bridgekit", yard.BridgeKitSourceRemaining,
+            SteelMaterialId, 2.9f, -0.6f);
+        AddInventoryPile(entities, 66, "deposit.rawore", yard.RawOreSourceRemaining,
+            OreMaterialId, 3.8f, -0.6f);
 
         // Simulation node IDs are mapped to stable presentation anchors in metres; these
         // positions are deliberately independent of Simulation grid coordinates.
@@ -270,6 +293,29 @@ public static class FabricationYardSceneComposer
             adapted.Frame,
             resources,
             new VisualizerFrameProvenance(adapted.SourceId, adapted.SourceRevision, adapted.SourceRevisionId));
+    }
+
+    private static void AddInventoryPile(
+        ICollection<RenderSceneEntity> entities,
+        ulong entityId,
+        string inventoryId,
+        int quantity,
+        ulong materialId,
+        float x,
+        float z)
+    {
+        if (quantity < 0)
+            throw new InvalidOperationException($"Simulation inventory '{inventoryId}' reported a negative quantity.");
+
+        // A single instanced cube keeps the scene bounded while encoding quantity in
+        // its footprint and height. The exact count remains attached to the entity role
+        // for inspection/accessibility and is never inferred from the rendered scale.
+        var units = (float)quantity;
+        var footprint = 0.34f + MathF.Sqrt(units) * 0.13f;
+        var height = MathF.Min(2.5f, 0.08f + units * 0.025f);
+        AddEntity(entities, entityId, $"inventory.{inventoryId}.quantity-{quantity}",
+            CubeGeometryId, materialId,
+            ScaleTranslate(footprint, height, footprint, x, height / 2f, z), 36);
     }
 
     private static void AddConstructorBotEntities(
