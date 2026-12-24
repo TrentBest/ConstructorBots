@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using ConstructorBots.Experience;
 using ConstructorBots.Simulation;
@@ -17,11 +16,6 @@ public sealed class BrowserIndexedDbCorridorRoutePlanStorage(
     IJSRuntime javascript) : ICorridorRoutePlanStorage, IAsyncDisposable
 {
     public const int CurrentIdentitySchemaVersion = 1;
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = false
-    };
 
     private readonly IJSRuntime _javascript = javascript
         ?? throw new ArgumentNullException(nameof(javascript));
