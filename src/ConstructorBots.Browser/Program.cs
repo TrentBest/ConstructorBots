@@ -12,4 +12,5 @@ builder.Services.AddScoped<PlayerGarageSession>(services =>
 builder.Services.AddScoped<PlayerMineDutySession>(services =>
     new PlayerMineDutySession(services.GetRequiredService<FabricationYardSession>()));
 builder.Services.AddScoped<LiftBridgeExperienceSession>();
+builder.Services.AddScoped<ICorridorRoutePlanStorage, BrowserIndexedDbCorridorRoutePlanStorage>();
 await builder.Build().RunAsync();
