@@ -1,0 +1,194 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ConstructorBots.Experience;
+
+/// <summary>
+/// Serializable Construx assembly authoring model. It records design intent only;
+/// it is not a construction permit, material reservation, or as-built record.
+/// </summary>
+public sealed record ConstruxAssemblyDesign(
+    string DesignId,
+    int Revision,
+    ConstruxFootprint Footprint,
+    IReadOnlyList<ConstruxPiece> Pieces,
+    IReadOnlyList<ConstruxConnection> Connections)
+{
+    public const string Schema = "constructorbots.construx-assembly.v1";
+
+    public static ConstruxAssemblyDesign CreateStarter(string designId = "fabrication-yard-starter")
+    {
+        if (string.IsNullOrWhiteSpace(designId))
+            throw new ArgumentException("A stable design ID is required.", nameof(designId));
+
+        return new ConstruxAssemblyDesign(
+            designId,
+            1,
+            ConstruxFootprint.CreateStarter(),
+            Array.Empty<ConstruxPiece>(),
+            Array.Empty<ConstruxConnection>());
+    }
+
+    public ConstruxAssemblyDesign Place(ConstruxPiece piece)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        if (string.IsNullOrWhiteSpace(piece.Id))
+            throw new ArgumentException("A stable piece ID is required.", nameof(piece));
+        if (Pieces.Any(existing => StringComparer.Ordinal.Equals(existing.Id, piece.Id)))
+            throw new InvalidOperationException($"Construx piece '{piece.Id}' already exists.");
+        if (piece.RotationDegrees % 45 != 0)
+            throw new ArgumentOutOfRangeException(nameof(piece), "Construx rotations must use 45-degree increments.");
+
+        return this with { Revision = checked(Revision + 1), Pieces = Pieces.Append(piece).ToArray() };
+    }
+
+    public ConstruxAssemblyDesign Rotate(string pieceId, int deltaDegrees)
+    {
+        if (deltaDegrees % 45 != 0)
+            throw new ArgumentOutOfRangeException(nameof(deltaDegrees), "Rotation increments must be multiples of 45 degrees.");
+        var index = FindPieceIndex(pieceId);
+        var updated = Pieces.ToArray();
+        updated[index] = updated[index] with
+        {
+            RotationDegrees = NormalizeRotation(updated[index].RotationDegrees + deltaDegrees)
+        };
+        return this with { Revision = checked(Revision + 1), Pieces = updated };
+    }
+
+    public ConstruxAssemblyDesign Move(string pieceId, ConstruxTransform transform)
+    {
+        var index = FindPieceIndex(pieceId);
+        var updated = Pieces.ToArray();
+        updated[index] = updated[index] with { Transform = transform };
+        return this with { Revision = checked(Revision + 1), Pieces = updated };
+    }
+
+    public ConstruxAssemblyDesign Remove(string pieceId)
+    {
+        var index = FindPieceIndex(pieceId);
+        var piece = Pieces[index];
+        var updatedPieces = Pieces.Where((_, i) => i != index).ToArray();
+        var updatedConnections = Connections.Where(connection =>
+            !StringComparer.Ordinal.Equals(connection.FromPieceId, piece.Id)
+            && !StringComparer.Ordinal.Equals(connection.ToPieceId, piece.Id)).ToArray();
+        return this with
+        {
+            Revision = checked(Revision + 1),
+            Pieces = updatedPieces,
+            Connections = updatedConnections
+        };
+    }
+
+    public ConstruxAssemblyDesign Connect(ConstruxConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        if (StringComparer.Ordinal.Equals(connection.FromPieceId, connection.ToPieceId))
+            throw new InvalidOperationException("A piece cannot connect to itself.");
+        if (!Pieces.Any(piece => piece.Id == connection.FromPieceId)
+            || !Pieces.Any(piece => piece.Id == connection.ToPieceId))
+            throw new InvalidOperationException("Both connected pieces must exist in this design.");
+        if (Connections.Any(existing => existing.Id == connection.Id))
+            throw new InvalidOperationException($"Connection '{connection.Id}' already exists.");
+        return this with { Revision = checked(Revision + 1), Connections = Connections.Append(connection).ToArray() };
+    }
+
+    public string Serialize() => JsonSerializer.Serialize(this, JsonOptions);
+
+    public static ConstruxAssemblyDesign Deserialize(string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(json);
+        var design = JsonSerializer.Deserialize<ConstruxAssemblyDesign>(json, JsonOptions)
+            ?? throw new InvalidOperationException("Construx design payload was empty.");
+        design.Validate();
+        return design;
+    }
+
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(DesignId) || Revision < 1)
+            throw new InvalidOperationException("Construx design identity and revision are required.");
+        Footprint.Validate();
+        if (Pieces.Select(piece => piece.Id).Distinct(StringComparer.Ordinal).Count() != Pieces.Count)
+            throw new InvalidOperationException("Construx piece IDs must be unique.");
+        if (Pieces.Any(piece => string.IsNullOrWhiteSpace(piece.Id)
+            || string.IsNullOrWhiteSpace(piece.ShapeId)
+            || piece.RotationDegrees % 45 != 0))
+            throw new InvalidOperationException("Every Construx piece requires an ID, shape, and 45-degree rotation.");
+        if (Connections.Select(connection => connection.Id).Distinct(StringComparer.Ordinal).Count() != Connections.Count)
+            throw new InvalidOperationException("Construx connection IDs must be unique.");
+        foreach (var connection in Connections)
+        {
+            if (string.IsNullOrWhiteSpace(connection.Id)
+                || !Pieces.Any(piece => piece.Id == connection.FromPieceId)
+                || !Pieces.Any(piece => piece.Id == connection.ToPieceId)
+                || string.IsNullOrWhiteSpace(connection.FromConnectorId)
+                || string.IsNullOrWhiteSpace(connection.ToConnectorId))
+                throw new InvalidOperationException("Every connection must reference existing pieces and named connectors.");
+        }
+    }
+
+    private int FindPieceIndex(string pieceId)
+    {
+        var index = Pieces.ToList().FindIndex(piece => StringComparer.Ordinal.Equals(piece.Id, pieceId));
+        return index >= 0 ? index : throw new KeyNotFoundException($"Construx piece '{pieceId}' was not found.");
+    }
+
+    private static int NormalizeRotation(int degrees) => (degrees % 360 + 360) % 360;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+    };
+}
+
+public sealed record ConstruxFootprint(
+    int BaysAcross,
+    int BaysLong,
+    IReadOnlyList<ConstruxSideBay> SideBays)
+{
+    public static ConstruxFootprint CreateStarter()
+    {
+        var bays = new List<ConstruxSideBay>();
+        for (var bay = 0; bay < 6; bay++)
+        {
+            bays.Add(new ConstruxSideBay($"north-{bay + 1}", ConstruxBuildingSide.North, bay));
+            bays.Add(new ConstruxSideBay($"south-{bay + 1}", ConstruxBuildingSide.South, bay));
+        }
+        return new ConstruxFootprint(4, 6, bays);
+    }
+
+    public void Validate()
+    {
+        if (BaysAcross != 4 || BaysLong != 6)
+            throw new InvalidOperationException("The starter footprint is four bays across by six bays long.");
+        if (SideBays.Any(bay => bay.Side is ConstruxBuildingSide.East or ConstruxBuildingSide.West))
+            throw new InvalidOperationException("The two short ends must remain closed: no ports or bays are permitted.");
+        if (SideBays.Count(bay => bay.Side == ConstruxBuildingSide.North) != 6
+            || SideBays.Count(bay => bay.Side == ConstruxBuildingSide.South) != 6)
+            throw new InvalidOperationException("Each long side must expose exactly six bays.");
+        if (SideBays.Select(bay => bay.Id).Distinct(StringComparer.Ordinal).Count() != SideBays.Count)
+            throw new InvalidOperationException("Footprint bay IDs must be unique.");
+    }
+}
+
+public enum ConstruxBuildingSide { North, South, East, West }
+
+public sealed record ConstruxSideBay(string Id, ConstruxBuildingSide Side, int Index);
+
+public sealed record ConstruxPiece(
+    string Id,
+    string ShapeId,
+    ConstruxTransform Transform,
+    int RotationDegrees,
+    IReadOnlyList<string> ConnectorIds);
+
+public sealed record ConstruxTransform(double X, double Y, double Z);
+
+public sealed record ConstruxConnection(
+    string Id,
+    string FromPieceId,
+    string FromConnectorId,
+    string ToPieceId,
+    string ToConnectorId);
