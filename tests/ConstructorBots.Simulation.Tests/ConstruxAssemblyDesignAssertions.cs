@@ -1,0 +1,68 @@
+namespace ConstructorBots.Simulation.Tests;
+
+public static class ConstruxAssemblyDesignAssertions
+{
+    public static void Run()
+    {
+        var design = ConstruxAssemblyDesign.CreateStarter();
+        design.Validate();
+        Check(design.Footprint.BaysAcross == 4 && design.Footprint.BaysLong == 6,
+            "starter footprint is four bays across by six bays long");
+        Check(design.Footprint.SideBays.Count == 12,
+            "starter exposes six bays on each long side");
+        Check(design.Footprint.SideBays.All(bay =>
+                bay.Side is ConstruxBuildingSide.North or ConstruxBuildingSide.South),
+            "starter short ends remain closed");
+
+        var first = new ConstruxPiece(
+            "piece-a", "construx.beam.2m",
+            new ConstruxTransform(0, 0, 0), 0, ["left", "right"]);
+        var second = new ConstruxPiece(
+            "piece-b", "construx.joint.corner",
+            new ConstruxTransform(2, 0, 0), 90, ["north", "east"]);
+        design = design.Place(first).Place(second);
+        design = design.Connect(new ConstruxConnection(
+            "connection-a-b", "piece-a", "right", "piece-b", "west"));
+        design = design.Rotate("piece-a", 45);
+        Check(design.Pieces.Single(piece => piece.Id == "piece-a").RotationDegrees == 45,
+            "piece rotates in 45-degree increments");
+        design = design.Rotate("piece-a", 45);
+        Check(design.Pieces.Single(piece => piece.Id == "piece-a").RotationDegrees == 90,
+            "two 45-degree increments produce a 90-degree placement");
+        design = design.Move("piece-a", new ConstruxTransform(1, 0, 1));
+        Check(design.Pieces.Single(piece => piece.Id == "piece-a").Transform.X == 1,
+            "piece transform can be moved");
+
+        var resumed = ConstruxAssemblyDesign.Deserialize(design.Serialize());
+        Check(resumed.Revision == design.Revision
+            && resumed.Pieces.Count == 2
+            && resumed.Connections.Count == 1,
+            "design serializes and resumes with stable pieces and connections");
+
+        resumed = resumed.Remove("piece-a");
+        Check(resumed.Pieces.Count == 1 && resumed.Connections.Count == 0,
+            "removing a piece also removes its dependent connections");
+
+        Throws<ArgumentOutOfRangeException>(
+            () => design.Place(new ConstruxPiece(
+                "bad-rotation", "construx.beam.2m",
+                new ConstruxTransform(0, 0, 0), 30, [])),
+            "unsupported rotation is rejected");
+        Throws<InvalidOperationException>(
+            () => new ConstruxFootprint(4, 6,
+                [new ConstruxSideBay("east-1", ConstruxBuildingSide.East, 0)]).Validate(),
+            "short-end bay is rejected");
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"FAIL: {message}");
+    }
+
+    private static void Throws<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"FAIL: expected {typeof(T).Name}: {message}");
+    }
+}
