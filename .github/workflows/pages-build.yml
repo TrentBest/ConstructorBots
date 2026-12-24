@@ -753,6 +753,7 @@ jobs:
           done
           PLAYWRIGHT_PACKAGE=/tmp/yard-smoke/node_modules/playwright node site/smoke-tests/fabrication-yard-smoke.cjs
           PLAYWRIGHT_PACKAGE=/tmp/yard-smoke/node_modules/playwright node site/smoke-tests/worksite-3d-smoke.cjs
+          PLAYWRIGHT_PACKAGE=/tmp/yard-smoke/node_modules/playwright node site/smoke-tests/corridor-route-plans-smoke.cjs
 
       - name: Upload the validated Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned action commit
