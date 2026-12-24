@@ -824,3 +824,14 @@ Implemented the host-side named-plan slice in `src/ConstructorBots.Persistence/C
 - **Not yet verified:** exact-source .NET build, IndexedDB Chromium acceptance (create/list/load/reload/CAS/stale writer/corruption), or Pages deployment. The provider is registered but no player-facing route-plan UI consumes it yet. Keep the lifecycle acceptance unchecked until those proofs exist.
 
 See [route-plan lifecycle](CORRIDOR_ROUTE_PLAN_LIFECYCLE.md) and [issue #49](https://github.com/TrentBest/ConstructorBots/issues/49).
+
+
+## Named route plans in the 3D Fabrication Yard — implementation added; exact-source verification pending
+
+The first-person worksite now projects a named route ghost as world geometry through the existing Renderer → Visualize path. Its supporting terminal selects revision-scoped interior spans, applies an explicit perpendicular edit with identity lineage, and exposes Keep as Plan, digest-checked Save Revision, and Resume through the Browser's origin-local IndexedDB adapter. The route-to-scene adapter rejects mismatched world/snapshot/frame/unit/elevation provenance and maps the route domain's X/Y-horizontal, Z-elevation coordinates to the worksite's X/Z-horizontal, Y-up presentation.
+
+Implementation: `src/ConstructorBots.Experience/CorridorRoutePlanPresentation.cs`, `integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs`, and `src/ConstructorBots.Browser/Pages/Worksite.razor`. Assertions: `tests/ConstructorBots.Simulation.Tests/CorridorRoutePlanPresentationAssertions.cs`, registered in the ordinary Simulation assertion harness. See [Named route plans in the 3D Fabrication Yard](CORRIDOR_ROUTE_PLAN_PRESENTATION.md).
+
+**Limits:** the authored Yard route is a deterministic presentation fixture, not surveyed terrain. The terminal selects spans; renderer-level pointer ray picking is not yet implemented. The route does not imply Physics feasibility, occupancy, inventory reservation, construction approval, or road creation. Browser persistence is origin-local and not cross-device sync. Build Now remains separately gated on fresh Physics and Simulation evidence.
+
+Exact-source Simulation, CiAi, and Pages verification is pending for the implementation tip.
