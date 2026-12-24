@@ -894,6 +894,7 @@ PlayerGarageSessionAssertions.Run();
 PlayerMineDutySessionAssertions.Run();
 VehicleManufacturingAssertions.Run();
 LiftBridgeExperienceAssertions.Run();
+CorridorRoutePlanPresentationAssertions.Run();
 FirstPersonNavigationAssertions.Run();
 FirstPersonPhysicsAssertions.Run();
 ConstructionBotWorkAgentAssertions.Run();
