@@ -54,6 +54,24 @@ internal static class ModularConstructionAssertions
         Throws<ArgumentException>(() => new ConstructionPatternPortDefinition("bad-axis", "blue-pattern-v1",
                 new(0, 0, 0), new(2, 0, 0)),
             "pattern port orientation must be a unit direction");
+        Throws<ArgumentException>(() => new ConstructionPatternDefinition("null-port", "blue-node",
+                ConstructionScale.Equipment,
+                new ConstructionPatternPortDefinition[]
+                {
+                    new("a", "blue-pattern-v1", new(0, 0, 0), new(-1, 0, 0)),
+                    null!
+                }),
+            "pattern definitions reject null port entries");
+        Throws<ArgumentException>(() => new ConstructionPartDefinition("wrong-pattern-scale", ConstructionScale.Building,
+                ConstructionPartKind.Pattern, 1,
+                [new("member-a", "blue-pattern-v1"), new("member-b", "blue-pattern-v1")],
+                patternDefinition: patternDefinition),
+            "pattern definition scale must match its manufactured part");
+        Throws<ArgumentException>(() => new ConstructionPartDefinition("wrong-pattern-interfaces", ConstructionScale.Equipment,
+                ConstructionPartKind.Pattern, 1,
+                [new("member-a", "blue-pattern-v1"), new("member-b", "other-interface")],
+                patternDefinition: patternDefinition),
+            "pattern definition interfaces must exactly match manufactured keypoints");
         Throws<ArgumentException>(() => new ConstructionPatternDefinition("bad-profile", "blue-node",
                 ConstructionScale.Equipment,
                 [new("a", "blue-pattern-v1", new(0, 0, 0), new(-1, 0, 0)),
