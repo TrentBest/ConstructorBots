@@ -25,6 +25,14 @@ public static class ConstruxAssemblyDesignAssertions
         design = design.Place(first).Place(second);
         design = design.Connect(new ConstruxConnection(
             "connection-a-b", "piece-a", "right", "piece-b", "north"));
+        Throws<InvalidOperationException>(
+            () => design.Connect(new ConstruxConnection(
+                "connection-invalid", "piece-a", "undeclared", "piece-b", "north")),
+            "connection rejects a connector not declared by its source piece");
+        Throws<InvalidOperationException>(
+            () => design.Connect(new ConstruxConnection(
+                "connection-invalid-target", "piece-a", "right", "piece-b", "south")),
+            "connection rejects a connector not declared by its target piece");
         design = design.Rotate("piece-a", 45);
         Check(design.Pieces.Single(piece => piece.Id == "piece-a").RotationDegrees == 45,
             "piece rotates in 45-degree increments");
