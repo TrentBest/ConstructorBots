@@ -10,6 +10,7 @@ internal static class CorridorRoutePlanStoreAssertions
         {
             var store = new CorridorRoutePlanStore(root);
             var ledger = CorridorRouteGhostLedgerCodecAssertions.CreateTwoRevisionLedger();
+            Check(!store.Load("not-created").Exists, "an unknown plan ID is reported as missing without creating an empty ledger");
             var created = store.Create("north-basin-expansion", "North Basin Expansion", ledger);
             Check(created.PlanId == "north-basin-expansion"
                 && created.DisplayName == "North Basin Expansion"
@@ -33,6 +34,10 @@ internal static class CorridorRoutePlanStoreAssertions
             Throws<IOException>(
                 () => store.Create("north-basin-expansion", "Replacement Name", ledger),
                 "a stable plan identity cannot be overwritten by another create");
+
+            Throws<ArgumentException>(
+                () => store.Create("invalid-name", " ", ledger),
+                "blank display names are rejected before persistence");
 
             Throws<ArgumentException>(
                 () => store.Create("../escape", "Invalid", ledger),
