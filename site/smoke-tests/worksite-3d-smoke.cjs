@@ -69,6 +69,38 @@ async function advanceOrder(page, selector, statusSelector, label) {
       { timeout: 15000 }
     );
 
+    const construxEditor = page.locator('[data-testid="construx-editor"]');
+    assert.equal(await construxEditor.isVisible(), true,
+      "the first-person worksite must expose its in-world Construx editor");
+    await page.locator('[data-testid="construx-place"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("PLACED piece-0001"),
+      null, { timeout: 10000 }
+    );
+    await page.locator('[data-testid="construx-shape"]').selectOption("construx.joint.corner");
+    await page.locator('[data-testid="construx-place"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("PLACED piece-0002"),
+      null, { timeout: 10000 }
+    );
+    await page.locator('[data-testid="construx-piece"]').selectOption("piece-0001");
+    await page.locator('[data-testid="construx-connect"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("DESIGN LINK RECORDED"),
+      null, { timeout: 10000 }
+    );
+    await page.locator('[data-testid="construx-rotate"]').click();
+    await page.locator('[data-testid="construx-move"]').click();
+    assert((await text(page, '[data-testid="construx-design-status"]')).includes("SNAPPED") === false,
+      "the editor must retain its last explicit operation status");
+    await page.locator('[data-testid="construx-save"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("SAVED IN THIS BROWSER PROFILE"),
+      null, { timeout: 10000 }
+    );
+    assert((await text(page, '[data-testid="construx-design-status"]')).includes("SAVED IN THIS BROWSER PROFILE"),
+      "Construx design must save to browser-local IndexedDB");
+
     const routeTerminal = page.locator('[data-testid="route-plan-terminal"]');
     assert.equal(await routeTerminal.locator('[data-testid^="route-segment-"]').count(), 3,
       "the worksite must render a named route as three individually selectable 3D spans");
@@ -98,6 +130,21 @@ async function advanceOrder(page, selector, statusSelector, label) {
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForFunction(() => document.querySelector("[data-testid='worksite-canvas']")?.dataset.ready === "true",
       null, { timeout: 60000 });
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("BROWSER DESIGN STORAGE UNAVAILABLE") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("PLACE A CATALOG SHAPE") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("SAVED") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("PLACED") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("LINK") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("RESUMED") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("ROTATED") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("MOVED") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("REMOVED") === false
+        && document.querySelector('[data-testid="construx-design-status"]')?.textContent?.includes("FAILED") === false,
+      null, { timeout: 10000 }
+    );
+    assert((await text(page, '[data-testid="construx-design-count"]')).includes("2 PIECES / 1 LINKS"),
+      "browser reload must restore saved Construx pieces and connector links");
     await page.waitForFunction(
       () => document.querySelector('[data-testid="route-resume-plan"]')?.disabled === false,
       null, { timeout: 10000 }
