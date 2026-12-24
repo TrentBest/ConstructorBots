@@ -27,7 +27,7 @@ public static class CorridorRoutePlanPresentation
             WorksiteSceneLayout.LengthUnitId,
             ElevationDatumId,
             positiveVerticalAxis: 1,
-            WorksiteSceneLayout.WorldRevision);
+            revision: WorksiteSceneLayout.WorldRevision);
         var start = new CorridorEndpointSlot(
             "yard-east-entrance", "yard", CorridorEndpointKind.HeadquartersEntrance,
             new CorridorWaypoint(0, 0, 0), CorridorEdgeDirection.East, isAvailable: true);
