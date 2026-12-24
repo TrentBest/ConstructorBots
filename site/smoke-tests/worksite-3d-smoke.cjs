@@ -69,6 +69,40 @@ async function advanceOrder(page, selector, statusSelector, label) {
       { timeout: 15000 }
     );
 
+    const routeTerminal = page.locator('[data-testid="route-plan-terminal"]');
+    assert.equal(await routeTerminal.locator('[data-testid^="route-segment-"]').count(), 3,
+      "the worksite must render a named route as three individually selectable 3D spans");
+    assert.equal(await page.locator('[data-testid="route-segment-2"]').getAttribute("aria-pressed"), "true",
+      "the interior route span must be selected by its exact revision-scoped identity");
+    await page.locator('[data-testid="route-offset-selected"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="route-plan-status"]')?.textContent?.includes("DESIGN REVISION 2"),
+      null, { timeout: 10000 }
+    );
+    assert.equal(await routeTerminal.locator('[data-testid^="route-segment-"]').count(), 5,
+      "editing one interior span must project its three-span dogleg into the 3D route plan");
+    await page.locator('[data-testid="route-keep-plan"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="route-plan-status"]')?.textContent?.includes("PLAN KEPT"),
+      null, { timeout: 10000 }
+    );
+    await page.locator('[data-testid="route-save-plan"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="route-plan-status"]')?.textContent?.includes("SAVED REVISION 2"),
+      null, { timeout: 10000 }
+    );
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(() => document.querySelector("[data-testid='worksite-canvas']")?.dataset.ready === "true",
+      null, { timeout: 60000 });
+    await page.locator('[data-testid="route-resume-plan"]').click();
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="route-plan-status"]')?.textContent?.includes("RESUMED")
+        && document.querySelector('[data-testid="route-plan-status"]')?.textContent?.includes("REVISION 2"),
+      null, { timeout: 10000 }
+    );
+    assert.equal(await page.locator('[data-testid="route-plan-terminal"] [data-testid^="route-segment-"]').count(), 5,
+      "Resume must restore the persisted route geometry and complete revision chain after browser reload");
+
     const initialZ = Number(await canvas.getAttribute("data-observer-z"));
     await page.keyboard.down("w");
     await page.waitForTimeout(400);
