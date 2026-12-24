@@ -40,6 +40,9 @@ public static class FabricationYardSceneComposer
     private const ulong BotFailedMaterialId = 24;
     private const ulong BotAccentMaterialId = 25;
     private const ulong BotVisorMaterialId = 26;
+    private const ulong RouteMaterialId = 27;
+    private const ulong SelectedRouteMaterialId = 28;
+    private const ulong RouteEndpointMaterialId = 29;
 
     /// <summary>Exports one immutable simulation-derived worksite frame as Visualize browser-submission v1 JSON.</summary>
     /// <param name="yard">The current authoritative Fabrication Yard simulation projection.</param>
@@ -48,7 +51,9 @@ public static class FabricationYardSceneComposer
     public static string Export(
         FabricationYardSnapshot yard,
         long sceneRevision,
-        PlayerNavigationSnapshot player)
+        PlayerNavigationSnapshot player,
+        CorridorRouteGhost? routeGhost = null,
+        string? selectedRouteSegmentId = null)
     {
         ArgumentNullException.ThrowIfNull(yard);
         ArgumentNullException.ThrowIfNull(player);
@@ -88,6 +93,9 @@ public static class FabricationYardSceneComposer
         AddMaterial(resources, BotFailedMaterialId, resourceRevision, new Vector4(0.82f, 0.20f, 0.18f, 1f));
         AddMaterial(resources, BotAccentMaterialId, resourceRevision, new Vector4(0.92f, 0.66f, 0.18f, 1f));
         AddMaterial(resources, BotVisorMaterialId, resourceRevision, new Vector4(0.08f, 0.17f, 0.22f, 1f));
+        AddMaterial(resources, RouteMaterialId, resourceRevision, new Vector4(0.10f, 0.78f, 0.68f, 1f));
+        AddMaterial(resources, SelectedRouteMaterialId, resourceRevision, new Vector4(1f, 0.66f, 0.18f, 1f));
+        AddMaterial(resources, RouteEndpointMaterialId, resourceRevision, new Vector4(0.94f, 0.88f, 0.58f, 1f));
 
         var materialForRoad = string.Equals(yard.LaneSurface, "Pavement", StringComparison.Ordinal)
             ? PavementMaterialId
@@ -181,6 +189,9 @@ public static class FabricationYardSceneComposer
             SteelMaterialId, 2.9f, -0.6f);
         AddInventoryPile(entities, 66, "deposit.rawore", yard.RawOreSourceRemaining,
             OreMaterialId, 3.8f, -0.6f);
+
+        if (routeGhost is not null)
+            AddRouteGhostEntities(entities, routeGhost, selectedRouteSegmentId);
 
         // Simulation node IDs are mapped to stable presentation anchors in metres; these
         // positions are deliberately independent of Simulation grid coordinates.
@@ -293,6 +304,52 @@ public static class FabricationYardSceneComposer
             adapted.Frame,
             resources,
             new VisualizerFrameProvenance(adapted.SourceId, adapted.SourceRevision, adapted.SourceRevisionId));
+    }
+
+    private static void AddRouteGhostEntities(
+        ICollection<RenderSceneEntity> entities,
+        CorridorRouteGhost route,
+        string? selectedSegmentId)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        if (route.Segments.Count > 64)
+            throw new InvalidOperationException("The worksite route preview is bounded to 64 visible segments.");
+
+        const float routeLift = 0.16f;
+        foreach (var segment in route.Segments)
+        {
+            var start = CorridorRoutePlanPresentation.ToPresentationPosition(segment.Start, route.World);
+            var end = CorridorRoutePlanPresentation.ToPresentationPosition(segment.End, route.World);
+            var delta = end - start;
+            var length = delta.Length();
+            if (!float.IsFinite(length) || length <= 0f)
+                throw new InvalidOperationException("A route segment must map to a finite, nonzero presentation span.");
+
+            var scale = MathF.Abs(delta.X) > 0f
+                ? new Vector3(length, 0.12f, 0.12f)
+                : MathF.Abs(delta.Z) > 0f
+                    ? new Vector3(0.12f, 0.12f, length)
+                    : new Vector3(0.12f, length, 0.12f);
+            var center = (start + end) * 0.5f;
+            center.Y += routeLift;
+            var selected = StringComparer.Ordinal.Equals(segment.Id, selectedSegmentId);
+            var materialId = selected ? SelectedRouteMaterialId : RouteMaterialId;
+            AddEntity(entities, checked(70UL + (ulong)segment.Ordinal),
+                $"route.{route.Id}.revision-{route.Revision}.segment-{segment.Ordinal}.{segment.Id}",
+                CubeGeometryId, materialId,
+                ScaleTranslate(scale.X, scale.Y, scale.Z, center.X, center.Y, center.Z), 36);
+        }
+
+        var startPosition = CorridorRoutePlanPresentation.ToPresentationPosition(route.StartSlot.Position, route.World);
+        var targetPosition = CorridorRoutePlanPresentation.ToPresentationPosition(route.TargetSlot.Position, route.World);
+        startPosition.Y += 0.32f;
+        targetPosition.Y += 0.32f;
+        AddEntity(entities, 140, $"route.{route.Id}.revision-{route.Revision}.endpoint.start.{route.StartSlot.Id}",
+            CubeGeometryId, RouteEndpointMaterialId,
+            ScaleTranslate(0.34f, 0.34f, 0.34f, startPosition.X, startPosition.Y, startPosition.Z), 36);
+        AddEntity(entities, 141, $"route.{route.Id}.revision-{route.Revision}.endpoint.target.{route.TargetSlot.Id}",
+            CubeGeometryId, RouteEndpointMaterialId,
+            ScaleTranslate(0.34f, 0.34f, 0.34f, targetPosition.X, targetPosition.Y, targetPosition.Z), 36);
     }
 
     private static void AddInventoryPile(
