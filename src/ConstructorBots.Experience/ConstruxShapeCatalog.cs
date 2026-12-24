@@ -51,6 +51,17 @@ public static class ConstruxShapeCatalog
 
     public static bool TryGet(string shapeId, out ConstruxShapeDefinition shape) =>
         Shapes.TryGetValue(shapeId, out shape!);
+
+    public static bool AreCompatible(
+        ConstruxConnectorDefinition first,
+        ConstruxConnectorDefinition second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        return StringComparer.Ordinal.Equals(first.Kind, second.Kind)
+            || (first.Kind == "axial" && second.Kind == "socket")
+            || (first.Kind == "socket" && second.Kind == "axial");
+    }
 }
 
 public sealed record ConstruxShapeDefinition(
