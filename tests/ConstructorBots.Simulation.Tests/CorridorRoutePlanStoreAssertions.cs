@@ -24,7 +24,13 @@ internal static class CorridorRoutePlanStoreAssertions
                 && resumed.Snapshot.DocumentDigest == created.DocumentDigest,
                 "Resume restores the named plan and the full authoritative route revision chain");
 
-            Throws<InvalidOperationException>(
+            var saved = store.Save(resumed.Snapshot!);
+            var afterSave = store.Load("north-basin-expansion");
+            Check(saved.DocumentDigest == afterSave.Snapshot?.DocumentDigest
+                && afterSave.Snapshot?.Ledger.RevisionHistory.Count == 2,
+                "Save persists the existing ledger through its digest-checked host store without dropping history");
+
+            Throws<IOException>(
                 () => store.Create("north-basin-expansion", "Replacement Name", ledger),
                 "a stable plan identity cannot be overwritten by another create");
 
