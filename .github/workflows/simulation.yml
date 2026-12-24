@@ -11,6 +11,7 @@ on:
       - "dependencies/GrammarAi"
       - "dependencies/ProtocolAi"
       - "site/**"
+      - "docs/**"
       - ".github/workflows/pages-build.yml"
       - ".github/workflows/simulation.yml"
   pull_request:
@@ -23,6 +24,7 @@ on:
       - "dependencies/GrammarAi"
       - "dependencies/ProtocolAi"
       - "site/**"
+      - "docs/**"
       - ".github/workflows/pages-build.yml"
       - ".github/workflows/simulation.yml"
   workflow_dispatch:
