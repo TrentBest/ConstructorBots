@@ -207,6 +207,7 @@
     private int _frameCount;
     private bool _disposed;
     private CorridorRouteGhostCommitLedger _routeLedger = CorridorRoutePlanPresentation.CreateStarterLedger();
+    private ConstruxAssemblyDesign _construxDesign = ConstruxAssemblyDesign.CreateStarter();
     private string? _selectedRouteSegmentId;
     private string? _selectedSavedPlanId;
     private CorridorRoutePlanStorageDocument? _routePlanDocument;
@@ -255,7 +256,7 @@
         {
             _snapshot = _player.Snapshot();
             _selectedRouteSegmentId ??= _routeLedger.Current.Segments[1].Id;
-            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId);
+            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId, _construxDesign);
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/worksite-visualize.js");
             _self = DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("start", _surface, submission, _self);
@@ -629,7 +630,7 @@
 #if WORKSHOP_VISUALIZE_SOURCE
         if (_module is not null)
         {
-            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId);
+            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId, _construxDesign);
             await _module.InvokeVoidAsync("updateSubmission", submission);
         }
 #endif
