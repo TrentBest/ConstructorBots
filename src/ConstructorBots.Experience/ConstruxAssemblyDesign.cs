@@ -84,9 +84,17 @@ public sealed record ConstruxAssemblyDesign(
         ArgumentNullException.ThrowIfNull(connection);
         if (StringComparer.Ordinal.Equals(connection.FromPieceId, connection.ToPieceId))
             throw new InvalidOperationException("A piece cannot connect to itself.");
-        if (!Pieces.Any(piece => piece.Id == connection.FromPieceId)
-            || !Pieces.Any(piece => piece.Id == connection.ToPieceId))
+        var fromPiece = Pieces.SingleOrDefault(piece => piece.Id == connection.FromPieceId);
+        var toPiece = Pieces.SingleOrDefault(piece => piece.Id == connection.ToPieceId);
+        if (fromPiece is null || toPiece is null)
             throw new InvalidOperationException("Both connected pieces must exist in this design.");
+        if (string.IsNullOrWhiteSpace(connection.Id)
+            || string.IsNullOrWhiteSpace(connection.FromConnectorId)
+            || string.IsNullOrWhiteSpace(connection.ToConnectorId))
+            throw new InvalidOperationException("A connection and both connector IDs are required.");
+        if (!fromPiece.ConnectorIds.Contains(connection.FromConnectorId, StringComparer.Ordinal)
+            || !toPiece.ConnectorIds.Contains(connection.ToConnectorId, StringComparer.Ordinal))
+            throw new InvalidOperationException("Both connector IDs must be declared by their referenced pieces.");
         if (Connections.Any(existing => existing.Id == connection.Id))
             throw new InvalidOperationException($"Connection '{connection.Id}' already exists.");
         return this with { Revision = checked(Revision + 1), Connections = Connections.Append(connection).ToArray() };
