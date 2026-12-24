@@ -51,6 +51,9 @@ public static class ConstruxShapeCatalog
         AddPlate(shapes, 4, 2);
         AddPlate(shapes, 4, 4);
         AddPlate(shapes, 8, 4);
+        // Preserve the first editor prototype ID so existing local designs still resume.
+        var originalPanel = shapes["construx.plate.2x1m"];
+        shapes.Add("construx.panel.2x1", originalPanel with { Id = "construx.panel.2x1" });
         return shapes;
     }
 
