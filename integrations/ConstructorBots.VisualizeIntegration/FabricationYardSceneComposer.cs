@@ -334,7 +334,7 @@ public static class FabricationYardSceneComposer
             center.Y += routeLift;
             var selected = StringComparer.Ordinal.Equals(segment.Id, selectedSegmentId);
             var materialId = selected ? SelectedRouteMaterialId : RouteMaterialId;
-            AddEntity(entities, checked(70UL + (ulong)segment.Ordinal),
+            AddEntity(entities, checked(1000UL + (ulong)segment.Ordinal),
                 $"route.{route.Id}.revision-{route.Revision}.segment-{segment.Ordinal}.{segment.Id}",
                 CubeGeometryId, materialId,
                 ScaleTranslate(scale.X, scale.Y, scale.Z, center.X, center.Y, center.Z), 36);
@@ -344,10 +344,10 @@ public static class FabricationYardSceneComposer
         var targetPosition = CorridorRoutePlanPresentation.ToPresentationPosition(route.TargetSlot.Position, route.World);
         startPosition.Y += 0.32f;
         targetPosition.Y += 0.32f;
-        AddEntity(entities, 140, $"route.{route.Id}.revision-{route.Revision}.endpoint.start.{route.StartSlot.Id}",
+        AddEntity(entities, 1100, $"route.{route.Id}.revision-{route.Revision}.endpoint.start.{route.StartSlot.Id}",
             CubeGeometryId, RouteEndpointMaterialId,
             ScaleTranslate(0.34f, 0.34f, 0.34f, startPosition.X, startPosition.Y, startPosition.Z), 36);
-        AddEntity(entities, 141, $"route.{route.Id}.revision-{route.Revision}.endpoint.target.{route.TargetSlot.Id}",
+        AddEntity(entities, 1101, $"route.{route.Id}.revision-{route.Revision}.endpoint.target.{route.TargetSlot.Id}",
             CubeGeometryId, RouteEndpointMaterialId,
             ScaleTranslate(0.34f, 0.34f, 0.34f, targetPosition.X, targetPosition.Y, targetPosition.Z), 36);
     }
