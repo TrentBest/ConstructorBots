@@ -13,6 +13,7 @@ on:
       - "site/**"
       - "docs/**"
       - ".github/workflows/pages-build.yml"
+      - ".github/workflows/ciai-repository-contract.yml"
       - ".github/workflows/simulation.yml"
   pull_request:
     branches: [development]
@@ -26,6 +27,7 @@ on:
       - "site/**"
       - "docs/**"
       - ".github/workflows/pages-build.yml"
+      - ".github/workflows/ciai-repository-contract.yml"
       - ".github/workflows/simulation.yml"
   workflow_dispatch:
 
