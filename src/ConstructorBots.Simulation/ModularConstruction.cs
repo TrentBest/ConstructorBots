@@ -83,11 +83,78 @@ public sealed record ConstructionEnvelopeCube
     public ConstructionPoint3 Maximum { get; }
 }
 
+/// <summary>
+/// A manufactured connector port in pattern-local coordinates. Orientation is a unit
+/// direction pointing outward from the connector; the interface identity is checked
+/// against the mating part's keypoint interface.
+/// </summary>
+public sealed record ConstructionPatternPortDefinition
+{
+    public ConstructionPatternPortDefinition(string id, string interfaceId,
+        ConstructionPoint3 localPosition, ConstructionPoint3 outwardOrientation)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Pattern port ID is required.", nameof(id));
+        if (string.IsNullOrWhiteSpace(interfaceId)) throw new ArgumentException("Pattern port interface identity is required.", nameof(interfaceId));
+        if (!localPosition.IsFinite) throw new ArgumentException("Pattern port position must be finite.", nameof(localPosition));
+        if (!outwardOrientation.IsFinite) throw new ArgumentException("Pattern port orientation must be finite.", nameof(outwardOrientation));
+        var magnitude = Math.Sqrt(outwardOrientation.X * outwardOrientation.X
+            + outwardOrientation.Y * outwardOrientation.Y + outwardOrientation.Z * outwardOrientation.Z);
+        if (!double.IsFinite(magnitude) || Math.Abs(magnitude - 1d) > 1e-9)
+            throw new ArgumentException("Pattern port orientation must be a unit direction vector.", nameof(outwardOrientation));
+        Id = id;
+        InterfaceId = interfaceId;
+        LocalPosition = localPosition;
+        OutwardOrientation = outwardOrientation;
+    }
+
+    public string Id { get; }
+    public string InterfaceId { get; }
+    public ConstructionPoint3 LocalPosition { get; }
+    public ConstructionPoint3 OutwardOrientation { get; }
+}
+
+/// <summary>
+/// Explicit manufactured connection-pattern geometry. Mechanical response is referenced
+/// by a versioned Physics profile identity; this definition does not solve joint behavior.
+/// </summary>
+public sealed record ConstructionPatternDefinition
+{
+    public ConstructionPatternDefinition(string id, string familyId, ConstructionScale scale,
+        string mechanicalProfileId, string mechanicalProfileVersion,
+        IEnumerable<ConstructionPatternPortDefinition> ports)
+    {
+        if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Pattern definition ID is required.", nameof(id));
+        if (string.IsNullOrWhiteSpace(familyId)) throw new ArgumentException("Pattern family identity is required.", nameof(familyId));
+        if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
+        if (string.IsNullOrWhiteSpace(mechanicalProfileId)) throw new ArgumentException("A Physics mechanical profile identity is required.", nameof(mechanicalProfileId));
+        if (string.IsNullOrWhiteSpace(mechanicalProfileVersion)) throw new ArgumentException("A Physics mechanical profile version is required.", nameof(mechanicalProfileVersion));
+        ArgumentNullException.ThrowIfNull(ports);
+        var portArray = ports.OrderBy(port => port.Id, StringComparer.Ordinal).ToArray();
+        if (portArray.Length < 2
+            || portArray.Select(port => port.Id).Distinct(StringComparer.Ordinal).Count() != portArray.Length)
+            throw new ArgumentException("A connection pattern needs at least two uniquely named ports.", nameof(ports));
+        Id = id;
+        FamilyId = familyId;
+        Scale = scale;
+        MechanicalProfileId = mechanicalProfileId;
+        MechanicalProfileVersion = mechanicalProfileVersion;
+        Ports = Array.AsReadOnly(portArray);
+    }
+
+    public string Id { get; }
+    public string FamilyId { get; }
+    public ConstructionScale Scale { get; }
+    public string MechanicalProfileId { get; }
+    public string MechanicalProfileVersion { get; }
+    public IReadOnlyList<ConstructionPatternPortDefinition> Ports { get; }
+}
+
 /// <summary>Immutable manufactured part definition; instance placement is supplied separately.</summary>
 public sealed record ConstructionPartDefinition
 {
     public ConstructionPartDefinition(string id, ConstructionScale scale, ConstructionPartKind kind,
-        double mass, IEnumerable<ConstructionKeypointPort> keypoints, double? strutLength = null)
+        double mass, IEnumerable<ConstructionKeypointPort> keypoints, double? strutLength = null,
+        ConstructionPatternDefinition? patternDefinition = null)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Part definition ID is required.", nameof(id));
         if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
@@ -103,12 +170,26 @@ public sealed record ConstructionPartDefinition
             throw new ArgumentException("A strut needs a positive length and at least two connection keypoints.", nameof(strutLength));
         if (kind != ConstructionPartKind.Strut && strutLength.HasValue)
             throw new ArgumentException("Only strut definitions may declare strut length.", nameof(strutLength));
+        if (kind == ConstructionPartKind.Pattern)
+        {
+            if (patternDefinition is null)
+                throw new ArgumentException("A manufactured pattern part requires an explicit pattern definition.", nameof(patternDefinition));
+            if (patternDefinition.Scale != scale)
+                throw new ArgumentException("Pattern definition scale must match its manufactured part scale.", nameof(patternDefinition));
+            if (patternDefinition.Ports.Count != ports.Length
+                || patternDefinition.Ports.Any(patternPort =>
+                    !ports.Any(port => port.Id == patternPort.Id && port.InterfaceId == patternPort.InterfaceId)))
+                throw new ArgumentException("Pattern definition ports must exactly match the manufactured part keypoint interfaces.", nameof(patternDefinition));
+        }
+        else if (patternDefinition is not null)
+            throw new ArgumentException("Only pattern parts may carry a pattern definition.", nameof(patternDefinition));
         Id = id;
         Scale = scale;
         Kind = kind;
         Mass = mass;
         Keypoints = Array.AsReadOnly(ports);
         StrutLength = strutLength;
+        PatternDefinition = patternDefinition;
     }
 
     public string Id { get; }
@@ -117,6 +198,7 @@ public sealed record ConstructionPartDefinition
     public double Mass { get; }
     public IReadOnlyList<ConstructionKeypointPort> Keypoints { get; }
     public double? StrutLength { get; }
+    public ConstructionPatternDefinition? PatternDefinition { get; }
 }
 
 public sealed record ConstructionKeypointPort(string Id, string InterfaceId);
