@@ -72,6 +72,10 @@ async function advanceOrder(page, selector, statusSelector, label) {
     const routeTerminal = page.locator('[data-testid="route-plan-terminal"]');
     assert.equal(await routeTerminal.locator('[data-testid^="route-segment-"]').count(), 3,
       "the worksite must render a named route as three individually selectable 3D spans");
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="route-segment-2"]')?.getAttribute("aria-pressed") === "true",
+      null, { timeout: 10000 }
+    );
     assert.equal(await page.locator('[data-testid="route-segment-2"]').getAttribute("aria-pressed"), "true",
       "the interior route span must be selected by its exact revision-scoped identity");
     await page.locator('[data-testid="route-offset-selected"]').click();
@@ -94,6 +98,10 @@ async function advanceOrder(page, selector, statusSelector, label) {
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForFunction(() => document.querySelector("[data-testid='worksite-canvas']")?.dataset.ready === "true",
       null, { timeout: 60000 });
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="route-resume-plan"]')?.disabled === false,
+      null, { timeout: 10000 }
+    );
     await page.locator('[data-testid="route-resume-plan"]').click();
     await page.waitForFunction(
       () => document.querySelector('[data-testid="route-plan-status"]')?.textContent?.includes("RESUMED")
