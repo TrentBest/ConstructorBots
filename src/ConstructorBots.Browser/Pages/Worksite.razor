@@ -10,6 +10,7 @@
 @using TheSingularityWorkshop.FSM_UserIO
 @inject IJSRuntime JS
 @inject FabricationYardSession Session
+@inject ICorridorRoutePlanStorage RoutePlanStorage
 
 <PageTitle>First-person Worksite | ConstructorBots</PageTitle>
 
@@ -39,6 +40,38 @@
             <p class="worksite-hud-readout">SCENE REVISION / @_sceneRevision</p>
             <p class="worksite-hud-readout" data-testid="worksite-physics-status">@PhysicsStatus</p>
         </div>
+        <section class="worksite-route-terminal" aria-label="In-world route plan terminal" data-testid="route-plan-terminal">
+            <p class="worksite-eyebrow">ROUTE CONTROL / DESIGN INTENT ONLY</p>
+            <strong>@CorridorRoutePlanPresentation.DisplayName · REV @_routeLedger.Current.Revision</strong>
+            <div class="worksite-route-segments">
+                @foreach (var segment in _routeLedger.Current.Segments)
+                {
+                    <button type="button"
+                            class="@(StringComparer.Ordinal.Equals(segment.Id, _selectedRouteSegmentId) ? "is-selected" : string.Empty)"
+                            aria-pressed="@StringComparer.Ordinal.Equals(segment.Id, _selectedRouteSegmentId)"
+                            @onclick="() => SelectRouteSegment(segment.Id)"
+                            data-testid="route-segment-@segment.Ordinal">
+                        SPAN @segment.Ordinal / @segment.Start.X,@segment.Start.Y → @segment.End.X,@segment.End.Y
+                    </button>
+                }
+            </div>
+            <div class="worksite-route-actions">
+                <button type="button" @onclick="OffsetSelectedRouteSegment" disabled="@(!CanOffsetSelectedRouteSegment)" data-testid="route-offset-selected">OFFSET SELECTED +1M</button>
+                <button type="button" @onclick="KeepRoutePlan" data-testid="route-keep-plan">KEEP AS PLAN</button>
+                <button type="button" @onclick="SaveRoutePlan" disabled="@(_routePlanDocument is null)" data-testid="route-save-plan">SAVE REVISION</button>
+            </div>
+            <div class="worksite-route-resume">
+                <select @bind="_selectedSavedPlanId" aria-label="Saved route plans">
+                    <option value="">SELECT SAVED PLAN</option>
+                    @foreach (var plan in _savedRoutePlans)
+                    {
+                        <option value="@plan.PlanId">@plan.DisplayName</option>
+                    }
+                </select>
+                <button type="button" @onclick="ResumeRoutePlan" disabled="@string.IsNullOrWhiteSpace(_selectedSavedPlanId)" data-testid="route-resume-plan">RESUME</button>
+            </div>
+            <p data-testid="route-plan-status">@_routePlanMessage</p>
+        </section>
         <div class="worksite-touch" aria-label="Touch movement">
             <button type="button" data-nav-key="w" aria-label="Move forward">▲</button>
             <div>
@@ -127,6 +160,16 @@
     .worksite-hud button:disabled,.worksite-action-grid button:disabled{opacity:.42;cursor:not-allowed}
     .worksite-hud p{margin:.2rem 0}
     .worksite-hud-readout{font-size:.7rem;color:#b4c5cc;font-variant-numeric:tabular-nums}
+    .worksite-route-terminal{position:absolute;left:1rem;bottom:1rem;width:min(390px,calc(100% - 2rem));max-height:45%;overflow:auto;padding:.8rem 1rem;background:#081820ed;border:1px solid #4e827b;border-radius:10px;box-shadow:0 8px 28px #0009;display:grid;gap:.5rem;font-size:.76rem}
+    .worksite-route-terminal strong{font-size:.82rem;color:#f4e5bd}
+    .worksite-route-segments{display:grid;grid-template-columns:1fr;gap:.25rem}
+    .worksite-route-segments button,.worksite-route-actions button,.worksite-route-resume button,.worksite-route-resume select{min-height:36px;border:1px solid #54736f;border-radius:5px;background:#142c34;color:#edf8f5;padding:.35rem .5rem;font:inherit;text-align:left}
+    .worksite-route-segments button.is-selected{border-color:#ffb74d;background:#4a351b;color:#fff2d8}
+    .worksite-route-actions,.worksite-route-resume{display:flex;gap:.35rem;flex-wrap:wrap}
+    .worksite-route-actions button,.worksite-route-resume button{font-size:.68rem;font-weight:850;letter-spacing:.04em}
+    .worksite-route-terminal button:disabled{opacity:.4;cursor:not-allowed}
+    .worksite-route-resume select{flex:1;min-width:0}
+    .worksite-route-terminal p:last-child{margin:.1rem 0;color:#c7d8d4;line-height:1.35}
     .worksite-touch{position:absolute;right:1rem;bottom:1rem;display:grid;justify-items:center;gap:.35rem}
     .worksite-touch>button,.worksite-touch div button{width:48px;height:44px;border:1px solid #8299a5;border-radius:8px;background:#102632dd;color:#fff;font-size:1.1rem;touch-action:none}
     .worksite-touch div{display:flex;gap:.35rem}
@@ -140,7 +183,7 @@
     .worksite-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-top:1rem}
     .worksite-action-grid button{font-size:.72rem;min-height:48px}
     .worksite-feedback{border-top:1px solid #344957;padding-top:.7rem}
-    @@media(max-width:800px){.worksite-shell{padding:.75rem}.worksite-header{align-items:flex-start;flex-wrap:wrap}.worksite-runtime{display:none}.worksite-stage canvas{max-height:none}.worksite-console{grid-template-columns:1fr}.worksite-hud{font-size:.7rem}.worksite-action-grid{grid-template-columns:1fr}}
+    @@media(max-width:800px){.worksite-route-terminal{max-height:48%;font-size:.68rem}.worksite-route-actions button{font-size:.62rem}.worksite-shell{padding:.75rem}.worksite-header{align-items:flex-start;flex-wrap:wrap}.worksite-runtime{display:none}.worksite-stage canvas{max-height:none}.worksite-console{grid-template-columns:1fr}.worksite-hud{font-size:.7rem}.worksite-action-grid{grid-template-columns:1fr}}
 </style>
 
 @code {
@@ -163,6 +206,15 @@
     private int _lastBotWorkCompleted = -1;
     private int _frameCount;
     private bool _disposed;
+    private CorridorRouteGhostCommitLedger _routeLedger = CorridorRoutePlanPresentation.CreateStarterLedger();
+    private string? _selectedRouteSegmentId;
+    private string? _selectedSavedPlanId;
+    private CorridorRoutePlanStorageDocument? _routePlanDocument;
+    private IReadOnlyList<CorridorRoutePlanStorageIdentity> _savedRoutePlans = Array.Empty<CorridorRoutePlanStorageIdentity>();
+    private string _routePlanMessage = "UNSAVED ROUTE / SELECT AN INTERIOR SPAN TO EDIT.";
+    private bool CanOffsetSelectedRouteSegment => _routeLedger.Current.Segments.Any(segment =>
+        segment.Ordinal > 1 && segment.Ordinal < _routeLedger.Current.Segments.Count
+        && StringComparer.Ordinal.Equals(segment.Id, _selectedRouteSegmentId));
 
     private FabricationYardSnapshot Current => Session.Snapshot();
     private string InspectedStationTitle => WorksiteSceneLayout.Stations.FirstOrDefault(item => item.Id == _inspectedStationId)?.Name ?? "No station inspected";
@@ -202,10 +254,12 @@
         try
         {
             _snapshot = _player.Snapshot();
-            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot);
+            _selectedRouteSegmentId ??= _routeLedger.Current.Segments[1].Id;
+            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId);
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/worksite-visualize.js");
             _self = DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("start", _surface, submission, _self);
+            await RefreshRoutePlanListAsync();
             _renderStatus = "VISUALIZE WEBGPU / READY";
         }
         catch (Exception exception)
@@ -287,6 +341,125 @@
 
         if (++_frameCount % 12 == 0) await InvokeAsync(StateHasChanged);
         return _snapshot;
+    }
+
+    private async Task RefreshRoutePlanListAsync()
+    {
+        _savedRoutePlans = await RoutePlanStorage.ListAsync();
+        if (_selectedSavedPlanId is null && _savedRoutePlans.Count > 0)
+            _selectedSavedPlanId = _savedRoutePlans[0].PlanId;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SelectRouteSegment(string segmentId)
+    {
+        if (!_routeLedger.Current.Segments.Any(segment => StringComparer.Ordinal.Equals(segment.Id, segmentId)))
+            return;
+        _selectedRouteSegmentId = segmentId;
+        await RefreshSceneAsync();
+    }
+
+    private async Task OffsetSelectedRouteSegment()
+    {
+        if (!CanOffsetSelectedRouteSegment || _selectedRouteSegmentId is null)
+        {
+            _routePlanMessage = "SELECT AN INTERIOR SPAN. ENDPOINT SPANS ARE LOCKED TO THEIR OWNER DIRECTIONS.";
+            return;
+        }
+
+        try
+        {
+            var segment = _routeLedger.Current.Segments.Single(item =>
+                StringComparer.Ordinal.Equals(item.Id, _selectedRouteSegmentId));
+            var perpendicularAxis = segment.Start.X != segment.End.X
+                ? CorridorCoordinateAxis.Y
+                : CorridorCoordinateAxis.X;
+            var receipt = CorridorRoutePlanPresentation.OffsetSegment(
+                _routeLedger, segment.Id, perpendicularAxis, 1);
+            _selectedRouteSegmentId = _routeLedger.Current.Segments[
+                Math.Min(segment.Ordinal, _routeLedger.Current.Segments.Count - 2)].Id;
+            _routePlanMessage = $"DESIGN REVISION {receipt.CommittedRevision} / {receipt.SegmentCount} SPANS / SAVE TO PERSIST.";
+            await RefreshSceneAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception exception)
+        {
+            _routePlanMessage = "ROUTE EDIT REJECTED / " + exception.Message;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task KeepRoutePlan()
+    {
+        try
+        {
+            var existing = await RoutePlanStorage.LoadAsync(CorridorRoutePlanPresentation.PlanId);
+            if (existing is not null)
+            {
+                _routePlanDocument = existing;
+                _routePlanMessage = "PLAN ALREADY EXISTS / RESUME IT OR SAVE ITS LOADED REVISION.";
+            }
+            else
+            {
+                _routePlanDocument = await RoutePlanStorage.CreateAsync(
+                    CorridorRoutePlanPresentation.PlanId,
+                    CorridorRoutePlanPresentation.DisplayName,
+                    _routeLedger);
+                _routePlanMessage = "PLAN KEPT IN THIS BROWSER PROFILE / ORIGIN-LOCAL INDEXEDDB.";
+            }
+            await RefreshRoutePlanListAsync();
+        }
+        catch (Exception exception)
+        {
+            _routePlanMessage = "KEEP FAILED / " + exception.Message;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task SaveRoutePlan()
+    {
+        if (_routePlanDocument is null)
+            return;
+        try
+        {
+            _routePlanDocument = await RoutePlanStorage.CompareAndSaveAsync(
+                _routePlanDocument, _routeLedger);
+            _routePlanMessage = $"SAVED REVISION {_routeLedger.Current.Revision} / DIGEST-CHECKED.";
+            await RefreshRoutePlanListAsync();
+        }
+        catch (Exception exception)
+        {
+            _routePlanMessage = "SAVE REJECTED / RELOAD BEFORE RETRYING / " + exception.Message;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task ResumeRoutePlan()
+    {
+        if (string.IsNullOrWhiteSpace(_selectedSavedPlanId))
+            return;
+        try
+        {
+            var document = await RoutePlanStorage.LoadAsync(_selectedSavedPlanId);
+            if (document is null)
+            {
+                _routePlanMessage = "THE SELECTED PLAN NO LONGER EXISTS.";
+                return;
+            }
+            _routePlanDocument = document;
+            _routeLedger = document.Ledger;
+            _selectedRouteSegmentId = _routeLedger.Current.Segments
+                .FirstOrDefault(segment => segment.Ordinal > 1 && segment.Ordinal < _routeLedger.Current.Segments.Count)?.Id
+                ?? _routeLedger.Current.Segments[0].Id;
+            _routePlanMessage = $"RESUMED {document.DisplayName} / REVISION {_routeLedger.Current.Revision} / {document.Ledger.RevisionHistory.Count} SAVED TRANSITIONS.";
+            await RefreshSceneAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception exception)
+        {
+            _routePlanMessage = "RESUME FAILED / " + exception.Message;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private bool IsWithinStationRange(string stationId)
@@ -451,7 +624,7 @@
 #if WORKSHOP_VISUALIZE_SOURCE
         if (_module is not null)
         {
-            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot);
+            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId);
             await _module.InvokeVoidAsync("updateSubmission", submission);
         }
 #endif
