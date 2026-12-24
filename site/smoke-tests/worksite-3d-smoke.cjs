@@ -73,7 +73,7 @@ async function advanceOrder(page, selector, statusSelector, label) {
     assert.equal(await construxEditor.isVisible(), true,
       "the first-person worksite must expose its in-world Construx editor");
     const initialDesignCountText = await text(page, '[data-testid="construx-design-count"]');
-    const initialDesignCounts = initialDesignCountText.match(/^(\\d+) PIECES \/ (\\d+) LINKS/);
+    const initialDesignCounts = initialDesignCountText.match(/^(\d+) PIECES \/ (\d+) LINKS/);
     assert(initialDesignCounts, "the loaded Construx assembly must expose its piece and connection counts");
     const initialPieceCount = Number(initialDesignCounts[1]);
     const initialLinkCount = Number(initialDesignCounts[2]);
@@ -108,7 +108,7 @@ async function advanceOrder(page, selector, statusSelector, label) {
     assert((await text(page, '[data-testid="construx-design-status"]')).includes("SAVED IN THIS BROWSER PROFILE"),
       "Construx design must save to browser-local IndexedDB");
     const savedDesignCountText = await text(page, '[data-testid="construx-design-count"]');
-    const savedDesignCounts = savedDesignCountText.match(/^(\\d+) PIECES \/ (\\d+) LINKS/);
+    const savedDesignCounts = savedDesignCountText.match(/^(\d+) PIECES \/ (\d+) LINKS/);
     assert(savedDesignCounts, "the edited Construx assembly must expose its persisted counts");
     const savedPieceCount = Number(savedDesignCounts[1]);
     const savedLinkCount = Number(savedDesignCounts[2]);
@@ -151,7 +151,7 @@ async function advanceOrder(page, selector, statusSelector, label) {
       null, { timeout: 10000 }
     );
     const resumedDesignCountText = await text(page, '[data-testid="construx-design-count"]');
-    const resumedDesignCounts = resumedDesignCountText.match(/^(\\d+) PIECES \/ (\\d+) LINKS/);
+    const resumedDesignCounts = resumedDesignCountText.match(/^(\d+) PIECES \/ (\d+) LINKS/);
     assert(resumedDesignCounts, "the resumed Construx assembly must expose its piece and connection counts");
     assert.equal(Number(resumedDesignCounts[1]), savedPieceCount,
       "browser reload must restore every saved Construx piece, including the original Starbase");
