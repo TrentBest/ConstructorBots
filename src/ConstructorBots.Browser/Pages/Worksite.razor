@@ -72,6 +72,38 @@
             </div>
             <p data-testid="route-plan-status">@_routePlanMessage</p>
         </section>
+        <section class="worksite-construx-terminal" aria-label="Construx assembly editor" data-testid="construx-editor">
+            <p class="worksite-eyebrow">CONSTRUX / LIVE ASSEMBLY EDITOR</p>
+            <strong>STARTER FRAME · 4 × 6 BAYS</strong>
+            <label for="construx-shape">SHAPE CATALOG</label>
+            <select id="construx-shape" @bind="_selectedConstruxShapeId" data-testid="construx-shape">
+                @foreach (var shape in ConstruxShapeCatalog.All)
+                {
+                    <option value="@shape.Id">@shape.Id</option>
+                }
+            </select>
+            <button type="button" @onclick="PlaceConstruxPiece" data-testid="construx-place">PLACE SHAPE IN WORLD</button>
+            <label for="construx-piece">SELECTED PIECE</label>
+            <select id="construx-piece" @bind="_selectedConstruxPieceId" data-testid="construx-piece">
+                <option value="">SELECT PIECE</option>
+                @foreach (var piece in _construxDesign.Pieces)
+                {
+                    <option value="@piece.Id">@piece.Id / @piece.ShapeId</option>
+                }
+            </select>
+            <div class="worksite-construx-actions">
+                <button type="button" @onclick="RotateSelectedConstrux" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-rotate">ROTATE +45°</button>
+                <button type="button" @onclick="MoveSelectedConstrux" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-move">MOVE +0.5M X</button>
+                <button type="button" @onclick="LinkSelectedConstrux" disabled="@(_construxDesign.Pieces.Count < 2 || !HasSelectedConstruxPiece)" data-testid="construx-connect">LINK COMPATIBLE</button>
+                <button type="button" @onclick="RemoveSelectedConstrux" disabled="@(!HasSelectedConstruxPiece)" data-testid="construx-remove">REMOVE</button>
+            </div>
+            <div class="worksite-construx-actions">
+                <button type="button" @onclick="SaveConstruxDesign" data-testid="construx-save">SAVE DESIGN</button>
+                <button type="button" @onclick="ResumeConstruxDesign" data-testid="construx-resume">RESUME DESIGN</button>
+            </div>
+            <p data-testid="construx-design-status">@_construxMessage</p>
+            <p class="worksite-construx-count">@_construxDesign.Pieces.Count PIECES / @_construxDesign.Connections.Count LINKS / REV @_construxDesign.Revision</p>
+        </section>
         <div class="worksite-touch" aria-label="Touch movement">
             <button type="button" data-nav-key="w" aria-label="Move forward">▲</button>
             <div>
@@ -170,6 +202,15 @@
     .worksite-route-terminal button:disabled{opacity:.4;cursor:not-allowed}
     .worksite-route-resume select{flex:1;min-width:0}
     .worksite-route-terminal p:last-child{margin:.1rem 0;color:#c7d8d4;line-height:1.35}
+    .worksite-construx-terminal{position:absolute;right:1rem;top:4rem;width:min(340px,calc(100% - 2rem));max-height:52%;overflow:auto;padding:.8rem 1rem;background:#101d2aee;border:1px solid #6d8064;border-radius:10px;box-shadow:0 8px 28px #0009;display:grid;gap:.45rem;font-size:.78rem}
+    .worksite-construx-terminal strong{color:#e7d6a9;font-size:.82rem}
+    .worksite-construx-terminal label{color:#a8c5ba;font-size:.66rem;font-weight:850;letter-spacing:.1em}
+    .worksite-construx-terminal select,.worksite-construx-actions button,.worksite-construx-terminal>button{min-height:38px;border:1px solid #54736f;border-radius:5px;background:#142c34;color:#edf8f5;padding:.35rem .5rem;font:inherit}
+    .worksite-construx-actions{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+    .worksite-construx-actions button,.worksite-construx-terminal>button{font-size:.66rem;font-weight:850;letter-spacing:.035em}
+    .worksite-construx-terminal button:disabled{opacity:.4;cursor:not-allowed}
+    .worksite-construx-terminal p{margin:.1rem 0;color:#c7d8d4;line-height:1.35}
+    .worksite-construx-count{font-size:.66rem;font-variant-numeric:tabular-nums}
     .worksite-touch{position:absolute;right:1rem;bottom:1rem;display:grid;justify-items:center;gap:.35rem}
     .worksite-touch>button,.worksite-touch div button{width:48px;height:44px;border:1px solid #8299a5;border-radius:8px;background:#102632dd;color:#fff;font-size:1.1rem;touch-action:none}
     .worksite-touch div{display:flex;gap:.35rem}
@@ -208,6 +249,12 @@
     private bool _disposed;
     private CorridorRouteGhostCommitLedger _routeLedger = CorridorRoutePlanPresentation.CreateStarterLedger();
     private ConstruxAssemblyDesign _construxDesign = ConstruxAssemblyDesign.CreateStarter();
+    private string _selectedConstruxShapeId = "construx.beam.2m";
+    private string? _selectedConstruxPieceId;
+    private int _construxPieceSequence;
+    private string _construxMessage = "PLACE A CATALOG SHAPE TO BEGIN EDITING.";
+    private bool HasSelectedConstruxPiece => _construxDesign.Pieces.Any(piece =>
+        StringComparer.Ordinal.Equals(piece.Id, _selectedConstruxPieceId));
     private string? _selectedRouteSegmentId;
     private string? _selectedSavedPlanId;
     private CorridorRoutePlanStorageDocument? _routePlanDocument;
@@ -256,8 +303,19 @@
         {
             _snapshot = _player.Snapshot();
             _selectedRouteSegmentId ??= _routeLedger.Current.Segments[1].Id;
-            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId, _construxDesign);
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/worksite-visualize.js");
+            try
+            {
+                var savedDesign = await _module.InvokeAsync<string?>("loadConstruxDesign", _construxDesign.DesignId);
+                if (!string.IsNullOrWhiteSpace(savedDesign))
+                    _construxDesign = ConstruxAssemblyDesign.Deserialize(savedDesign);
+            }
+            catch (Exception storageException)
+            {
+                _construxMessage = "BROWSER DESIGN STORAGE UNAVAILABLE / " + storageException.Message;
+            }
+            _selectedConstruxPieceId = _construxDesign.Pieces.FirstOrDefault()?.Id;
+            var submission = FabricationYardSceneComposer.Export(Current, _sceneRevision, _snapshot, _routeLedger.Current, _selectedRouteSegmentId, _construxDesign);
             _self = DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("start", _surface, submission, _self);
             await RefreshRoutePlanListAsync();
@@ -467,6 +525,133 @@
             await InvokeAsync(StateHasChanged);
         }
     }
+
+    private async Task PlaceConstruxPiece()
+    {
+        try
+        {
+            if (_construxDesign.Pieces.Count >= 128)
+                throw new InvalidOperationException("The editor is bounded to 128 pieces.");
+            var shape = ConstruxShapeCatalog.Get(_selectedConstruxShapeId);
+            string pieceId;
+            do { pieceId = "piece-" + (++_construxPieceSequence).ToString("D4"); }
+            while (_construxDesign.Pieces.Any(piece => piece.Id == pieceId));
+            var x = SnapConstruxCoordinate(_snapshot.X + (_construxDesign.Pieces.Count % 4) * 0.5d);
+            var z = SnapConstruxCoordinate(_snapshot.Z - 3d + (_construxDesign.Pieces.Count / 4) * 0.5d);
+            var piece = new ConstruxPiece(
+                pieceId,
+                shape.Id,
+                new ConstruxTransform(x, shape.HeightMetres / 2d, z),
+                0,
+                shape.Connectors.Select(connector => connector.Id).ToArray());
+            _construxDesign = _construxDesign.Place(piece);
+            _selectedConstruxPieceId = pieceId;
+            _construxMessage = "PLACED " + pieceId + " / " + shape.Id + " / 0.5M GRID.";
+            await RefreshSceneAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception exception)
+        {
+            _construxMessage = "PLACE REJECTED / " + exception.Message;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task RotateSelectedConstrux()
+    {
+        if (!HasSelectedConstruxPiece) return;
+        _construxDesign = _construxDesign.Rotate(_selectedConstruxPieceId!, 45);
+        _construxMessage = "ROTATED " + _selectedConstruxPieceId + " / 45° INCREMENT.";
+        await RefreshSceneAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task MoveSelectedConstrux()
+    {
+        if (!HasSelectedConstruxPiece) return;
+        var piece = _construxDesign.Pieces.Single(item => item.Id == _selectedConstruxPieceId);
+        _construxDesign = _construxDesign.Move(piece.Id,
+            piece.Transform with { X = SnapConstruxCoordinate(piece.Transform.X + 0.5d) });
+        _construxMessage = "MOVED " + piece.Id + " / SNAPPED TO 0.5M GRID.";
+        await RefreshSceneAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LinkSelectedConstrux()
+    {
+        if (!HasSelectedConstruxPiece) return;
+        var from = _construxDesign.Pieces.Single(item => item.Id == _selectedConstruxPieceId);
+        var to = _construxDesign.Pieces.FirstOrDefault(item => item.Id != from.Id);
+        if (to is null) return;
+        var fromShape = ConstruxShapeCatalog.Get(from.ShapeId);
+        var toShape = ConstruxShapeCatalog.Get(to.ShapeId);
+        var pair = from.ConnectorIds
+            .Select(fromId => (From: fromShape.GetConnector(fromId), FromId: fromId))
+            .SelectMany(candidate => to.ConnectorIds.Select(toId =>
+                (candidate.From, candidate.FromId, To: toShape.GetConnector(toId), ToId: toId)))
+            .FirstOrDefault(candidate => ConstruxShapeCatalog.AreCompatible(candidate.From, candidate.To));
+        if (pair.From is null)
+        {
+            _construxMessage = "NO COMPATIBLE CONNECTOR PAIR FOUND.";
+            return;
+        }
+        var connectionId = "link-" + from.Id + "-" + to.Id + "-" + (_construxDesign.Connections.Count + 1).ToString("D3");
+        _construxDesign = _construxDesign.Connect(new ConstruxConnection(
+            connectionId, from.Id, pair.FromId, to.Id, pair.ToId));
+        _construxMessage = "DESIGN LINK RECORDED. SPATIAL SNAP/ALIGNMENT VALIDATION IS STILL PENDING.";
+        await RefreshSceneAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RemoveSelectedConstrux()
+    {
+        if (!HasSelectedConstruxPiece) return;
+        _construxDesign = _construxDesign.Remove(_selectedConstruxPieceId!);
+        _selectedConstruxPieceId = _construxDesign.Pieces.FirstOrDefault()?.Id;
+        _construxMessage = "PIECE REMOVED / DEPENDENT LINKS CLEARED.";
+        await RefreshSceneAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SaveConstruxDesign()
+    {
+        try
+        {
+            if (_module is null) throw new InvalidOperationException("The browser host is not ready.");
+            await _module.InvokeAsync<bool>("saveConstruxDesign", _construxDesign.Serialize());
+            _construxMessage = "SAVED IN THIS BROWSER PROFILE / ORIGIN-LOCAL INDEXEDDB.";
+        }
+        catch (Exception exception)
+        {
+            _construxMessage = "SAVE FAILED / " + exception.Message;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ResumeConstruxDesign()
+    {
+        try
+        {
+            if (_module is null) throw new InvalidOperationException("The browser host is not ready.");
+            var saved = await _module.InvokeAsync<string?>("loadConstruxDesign", _construxDesign.DesignId);
+            if (string.IsNullOrWhiteSpace(saved))
+            {
+                _construxMessage = "NO SAVED DESIGN EXISTS IN THIS BROWSER PROFILE.";
+                return;
+            }
+            _construxDesign = ConstruxAssemblyDesign.Deserialize(saved);
+            _selectedConstruxPieceId = _construxDesign.Pieces.FirstOrDefault()?.Id;
+            _construxMessage = "RESUMED REVISION " + _construxDesign.Revision + " / " + _construxDesign.Pieces.Count + " PIECES.";
+            await RefreshSceneAsync();
+        }
+        catch (Exception exception)
+        {
+            _construxMessage = "RESUME FAILED / " + exception.Message;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static double SnapConstruxCoordinate(double value) => Math.Round(value * 2d) / 2d;
 
     private bool IsWithinStationRange(string stationId)
     {
