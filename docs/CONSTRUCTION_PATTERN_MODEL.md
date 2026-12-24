@@ -27,7 +27,7 @@ The existing blue starter pattern fixture now declares two ports in local coordi
 
 The Simulation assertion suite covers:
 
-- pattern definitions require at least two uniquely identified ports;
+- pattern definitions require at least two uniquely identified, non-null ports;
 - port positions and orientations are finite;
 - port orientations are unit direction vectors;
 - pattern part scale and declared port/interface set must match its pattern definition;
