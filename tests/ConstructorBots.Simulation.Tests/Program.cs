@@ -1261,6 +1261,7 @@ if (args.Length > 0)
         "a replacement reservation remains eligible after stale queue entries are skipped");
 
     CorridorRouteGhostPlannerAssertions.Run();
+    CorridorRouteGhostEvaluatorAssertions.Run();
 
     ResourceAcquisitionAssertions.Run();
 
