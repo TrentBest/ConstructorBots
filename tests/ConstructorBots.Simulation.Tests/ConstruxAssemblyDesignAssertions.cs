@@ -22,7 +22,7 @@ public static class ConstruxAssemblyDesignAssertions
             new ConstruxTransform(2, 0, 0), 90, ["north", "east"]);
         design = design.Place(first).Place(second);
         design = design.Connect(new ConstruxConnection(
-            "connection-a-b", "piece-a", "right", "piece-b", "west"));
+            "connection-a-b", "piece-a", "right", "piece-b", "north"));
         design = design.Rotate("piece-a", 45);
         Check(design.Pieces.Single(piece => piece.Id == "piece-a").RotationDegrees == 45,
             "piece rotates in 45-degree increments");
