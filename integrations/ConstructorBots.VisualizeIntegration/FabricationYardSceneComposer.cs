@@ -323,7 +323,9 @@ public static class FabricationYardSceneComposer
         {
             var shape = ConstruxShapeCatalog.Get(piece.ShapeId);
             var radians = piece.RotationDegrees * MathF.PI / 180f;
-            var rotation = Matrix4x4.CreateRotationY(radians);
+            var rotation = Matrix4x4.CreateRotationX(piece.RotationXDegrees * MathF.PI / 180f)
+                * Matrix4x4.CreateRotationY(radians)
+                * Matrix4x4.CreateRotationZ(piece.RotationZDegrees * MathF.PI / 180f);
             var transform = Matrix4x4.CreateScale(
                     (float)shape.WidthMetres,
                     (float)shape.HeightMetres,
