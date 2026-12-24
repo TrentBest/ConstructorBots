@@ -73,13 +73,14 @@
             <p data-testid="route-plan-status">@_routePlanMessage</p>
         </section>
         <section class="worksite-construx-terminal" aria-label="Construx assembly editor" data-testid="construx-editor">
-            <p class="worksite-eyebrow">CONSTRUX / LIVE ASSEMBLY EDITOR</p>
+            <p class="worksite-eyebrow">CONSTRUX / MODULAR DIGITAL TOY</p>
+            <p>BEAMS · POSTS · JOINTS · SIZED INFILL PLATES · BUILD AT ANY SCALE</p>
             <strong>STARTER FRAME · 4 × 6 BAYS</strong>
             <label for="construx-shape">SHAPE CATALOG</label>
             <select id="construx-shape" @bind="_selectedConstruxShapeId" data-testid="construx-shape">
                 @foreach (var shape in ConstruxShapeCatalog.All)
                 {
-                    <option value="@shape.Id">@shape.Id</option>
+                    <option value="@shape.Id">@shape.DisplayName / @shape.WidthMetres.ToString("0.##") × @shape.HeightMetres.ToString("0.##") × @shape.DepthMetres.ToString("0.##") m</option>
                 }
             </select>
             <button type="button" @onclick="PlaceConstruxPiece" data-testid="construx-place">PLACE SHAPE IN WORLD</button>
