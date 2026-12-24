@@ -835,3 +835,11 @@ Implementation: `src/ConstructorBots.Experience/CorridorRoutePlanPresentation.cs
 **Limits:** the authored Yard route is a deterministic presentation fixture, not surveyed terrain. The terminal selects spans; renderer-level pointer ray picking is not yet implemented. The route does not imply Physics feasibility, occupancy, inventory reservation, construction approval, or road creation. Browser persistence is origin-local and not cross-device sync. Build Now remains separately gated on fresh Physics and Simulation evidence.
 
 Exact-source Simulation, CiAi, and Pages verification is pending for the implementation tip.
+
+## RawWar Starbase 01 Construx assembly — source fixture implemented (2026-12-24)
+
+The canonical Construx catalog now includes metre-sized beams and posts, corner and six-way joints, and infill plates from 0.5×0.5m through 8×4m with corner/edge connector frames. The editable RawWar Starbase 01 fixture is assembled from individual catalog parts: habitat ring and hull plates, radial spokes, service spine, four docking berths, twin solar wings, hangar floor/roof/bulkheads, and communications mast/dish. The Browser Worksite loads this fixture by default and exposes a reload action. Renderer/Visualize receives each piece independently with its actual dimensions and X/Y/Z rotation.
+
+Implementation: `src/ConstructorBots.Experience/ConstruxShapeCatalog.cs`, `src/ConstructorBots.Experience/ConstruxAssemblyTemplates.cs`, `src/ConstructorBots.Browser/Pages/Worksite.razor`, and `integrations/ConstructorBots.VisualizeIntegration/FabricationYardSceneComposer.cs`. Assertions: `tests/ConstructorBots.Simulation.Tests/ConstruxAssemblyDesignAssertions.cs`. See [RawWar Starbase 01 — Construx Assembly](RAWWAR_STARBASE_01_CONSTRUX_ASSEMBLY.md).
+
+**Evidence boundary:** this is an editable, source-authored fixture and a design-graph connection record. The graph currently checks connector-type compatibility, not world-space connector coincidence or structural strength. Browser editor selection still uses the terminal; direct left-hand grab, right-hand spatial snap, connected-rig ownership, and release-to-Workshop-Physics remain open under [issue #52](https://github.com/TrentBest/ConstructorBots/issues/52). Exact-source .NET 10, Chromium, and Pages workflow evidence for this revision is pending; public Pages deployment is not claimed.
