@@ -37,6 +37,24 @@ public static class ConstruxAssemblyDesignAssertions
                 ConstruxShapeCatalog.Get("construx.plate.2x1m").GetConnector("north-west"),
                 ConstruxShapeCatalog.Get("construx.joint.corner").GetConnector("west")),
             "infill panel mounting connectors mate with structural sockets");
+        Check(ConstruxShapeCatalog.AreCompatible(
+                ConstruxShapeCatalog.Get("construx.beam.2m").GetConnector("left"),
+                ConstruxShapeCatalog.Get("construx.plate.2x1m").GetConnector("west")),
+            "infill plates can use rail-clamp connections to structural members");
+
+        var starbase = ConstruxAssemblyTemplates.CreateRawWarStarbase01();
+        starbase.Validate();
+        Check(starbase.DesignId == "rawwar-starbase-01" && starbase.Pieces.Count >= 40,
+            "RawWar Starbase 01 is a real multi-part Construx assembly");
+        Check(starbase.Pieces.Any(piece => piece.Id == "habitat-hull-plate-01")
+            && starbase.Pieces.Any(piece => piece.Id == "port-solar-wing-infill-01")
+            && starbase.Pieces.Any(piece => piece.Id == "docking-berth-04-deck"),
+            "Starbase includes individually addressable hull infill, solar, and docking parts");
+        Check(starbase.Connections.Count >= 30,
+            "Starbase assembly records a connected structural graph");
+        Check(starbase.Pieces.Any(piece => piece.ShapeId == "construx.plate.8x4m")
+            && starbase.Pieces.Any(piece => piece.ShapeId == "construx.plate.2x2m"),
+            "Starbase uses multiple physical plate sizes to fill structural openings");
         Throws<KeyNotFoundException>(
             () => design.Place(new ConstruxPiece(
                 "unknown-shape", "construx.unknown",
