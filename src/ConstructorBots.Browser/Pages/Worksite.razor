@@ -83,6 +83,7 @@
                     <option value="@shape.Id">@shape.DisplayName / @shape.WidthMetres.ToString("0.##") × @shape.HeightMetres.ToString("0.##") × @shape.DepthMetres.ToString("0.##") m</option>
                 }
             </select>
+            <button type="button" @onclick="LoadRawWarStarbase01" data-testid="construx-load-starbase">LOAD RAWWAR STARBASE 01</button>
             <button type="button" @onclick="PlaceConstruxPiece" data-testid="construx-place">PLACE SHAPE IN WORLD</button>
             <label for="construx-piece">SELECTED PIECE</label>
             <select id="construx-piece" @bind="_selectedConstruxPieceId" data-testid="construx-piece">
@@ -249,11 +250,11 @@
     private int _frameCount;
     private bool _disposed;
     private CorridorRouteGhostCommitLedger _routeLedger = CorridorRoutePlanPresentation.CreateStarterLedger();
-    private ConstruxAssemblyDesign _construxDesign = ConstruxAssemblyDesign.CreateStarter();
+    private ConstruxAssemblyDesign _construxDesign = ConstruxAssemblyTemplates.CreateRawWarStarbase01();
     private string _selectedConstruxShapeId = "construx.beam.2m";
     private string? _selectedConstruxPieceId;
     private int _construxPieceSequence;
-    private string _construxMessage = "PLACE A CATALOG SHAPE TO BEGIN EDITING.";
+    private string _construxMessage = "RAWWAR STARBASE 01 / INDIVIDUAL PARTS LOADED / SELECT ANY COMPONENT TO INSPECT OR MODIFY.";
     private bool HasSelectedConstruxPiece => _construxDesign.Pieces.Any(piece =>
         StringComparer.Ordinal.Equals(piece.Id, _selectedConstruxPieceId));
     private string? _selectedRouteSegmentId;
@@ -528,6 +529,16 @@
             _routePlanMessage = "RESUME FAILED / " + exception.Message;
             await InvokeAsync(StateHasChanged);
         }
+    }
+
+    private async Task LoadRawWarStarbase01()
+    {
+        _construxDesign = ConstruxAssemblyTemplates.CreateRawWarStarbase01();
+        _selectedConstruxPieceId = _construxDesign.Pieces.FirstOrDefault()?.Id;
+        _construxMessage = "RAWWAR STARBASE 01 LOADED / " + _construxDesign.Pieces.Count
+            + " INDIVIDUAL PARTS / " + _construxDesign.Connections.Count + " STRUCTURAL LINKS.";
+        await RefreshSceneAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task PlaceConstruxPiece()
