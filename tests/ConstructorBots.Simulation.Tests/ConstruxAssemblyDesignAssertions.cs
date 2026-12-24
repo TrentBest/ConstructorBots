@@ -64,6 +64,12 @@ public static class ConstruxAssemblyDesignAssertions
         design = design.Rotate("piece-a", 45);
         Check(design.Pieces.Single(piece => piece.Id == "piece-a").RotationDegrees == 90,
             "two 45-degree increments produce a 90-degree placement");
+        design = design.Rotate("piece-a", ConstruxRotationAxis.X, 90)
+            .Rotate("piece-a", ConstruxRotationAxis.Z, 45);
+        var fullyOriented = design.Pieces.Single(piece => piece.Id == "piece-a");
+        Check(fullyOriented.RotationXDegrees == 90 && fullyOriented.RotationDegrees == 90
+            && fullyOriented.RotationZDegrees == 45,
+            "a Construx part can orient on all three spatial axes for walls, decks, and hull plates");
         design = design.Move("piece-a", new ConstruxTransform(1, 0, 1));
         Check(design.Pieces.Single(piece => piece.Id == "piece-a").Transform.X == 1,
             "piece transform can be moved");
