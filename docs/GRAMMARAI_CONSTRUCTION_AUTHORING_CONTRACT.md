@@ -1,6 +1,6 @@
 # GrammarAi-backed construction authoring contract
 
-**Status:** GrammarAi consumer slice validated on `development` at `df80c99b16fee537aded932d84940d1d69965562`; the ProtocolAi snapshot resolver is now implemented on the current development line. Its exact-source CiAi build and tests have passed, and Linux Simulation assertions have passed. Windows/macOS Simulation and the refreshed Pages browser-acceptance pipeline are still running. This remains a deterministic proposal decoder and validation seam, not yet an LLM adapter or an executable construction workflow.
+**Status:** the GrammarAi + ProtocolAi material-reference consumer slice is implemented and validated on `development` at `8e8314340d35adbebab25cad5c375a4fdec873fe`. Exact-source CiAi passed; Simulation passed on Ubuntu, Windows, and macOS; Pages scenario projection, WebAssembly publish, Chromium acceptance, artifact upload, and deployment all passed. The deployed change is backend authoring infrastructure; it does not yet add a visible yard feature. This remains a deterministic proposal decoder and validation seam, not yet an LLM adapter or executable construction workflow.
 
 ## Source pin and actual public surface
 
@@ -51,16 +51,17 @@ The repository now pins GrammarAi as a source submodule at `dependencies/Grammar
 
 The new `integrations/ConstructorBots.GrammarAi` project references that pinned source and defines:
 
-- A versioned bridge graph schema with local GrammarAi node/slot identities for intent, bridge design, spans, supports, structural members, connections, material selections, and evaluation requests.
+- A versioned bridge graph schema with local GrammarAi node/slot identities for intent, bridge design, spans, supports, structural members, connections, and evaluation requests. Member material selection is an external ProtocolAi category reference, not a grammar-owned placeholder node.
 - A deterministic `ConstructionAuthoringProposal.Decode` boundary that uses the real GrammarAi proposal codec.
 - A narrow typed sidecar for span length, deck width, member length, clearance, and uniform load, with explicit SI units, provenance, node-kind binding, finite positive ranges, and duplicate/unknown-field rejection.
 - A required request-scoped snapshot identity on every decoded proposal.
 - An immutable `ConstructionProtocolSnapshot` adapter over host-supplied ProtocolAi `ProtocolDefinition` instances and an explicit exposed-reference allowlist. It implements GrammarAi's real `IGrammarExternalReferenceResolver` and distinguishes `ResolvedAndExposed`, `UnknownProtocol`, `UnknownSymbol`, and `NotExposed` without allocating vocabulary identities.
-- The proposal decoder accepts the request's ProtocolAi snapshot and rejects a snapshot-ID mismatch before decoding; the same resolver is passed into GrammarAi's codec for external-reference validation.
+- `ConstructionMaterialProtocolCatalog` maps the nine existing ConstructionBots material IDs to stable, qualified ProtocolAi identities under category `ConstructorBots.ConstructionMaterials` (`0x43424F54534D4154`). Its mapping is deterministic and tested; existing symbol IDs must not be renumbered or have their meanings changed.
+- The bridge schema's member-material slot targets that external ProtocolAi category. Graph construction and decoding use the same request-scoped resolver; hidden or unknown material references fail closed, and a snapshot-ID mismatch is rejected.
 
 The deterministic Simulation test harness round-trips a bridge graph through GrammarAi and exercises stale schema, unknown node instance, duplicate field, wrong unit, non-finite value, wrong node-kind rejection, plus all four ProtocolAi resolution outcomes and external-reference codec validation.
 
-**Deliberate limits of this slice:** the bridge fixture's production schema still uses grammar-owned structural node/slot IDs and does not yet attach construction material/connection categories to external ProtocolAi slots; the resolver itself is implemented and tested against a separate external-reference fixture. The host must supply the real ProtocolAi definitions and exposed references for each request. The snapshot identity is currently carried as an immutable proposal field and compared to the resolver's ID, not cryptographically authenticated. There is no LLM provider invocation, preview UI, Simulation inventory/cost evaluation, Physics solver call, approval token, or execution path yet. The proposal decoder does not mutate world state.
+**Deliberate limits of this slice:** only the material category is currently attached to an external ProtocolAi slot. Connection-pattern and structural-member vocabularies are not yet modeled as stable ProtocolAi categories. The current Simulation assembly model has interface-string compatibility and keypoint positions, but does not yet represent a complete manufactured pattern definition with oriented ports and mechanical joint properties; do not claim that work is complete. The host must supply the ProtocolAi definitions and exposed references for each request. The snapshot identity is currently carried as an immutable proposal field and compared to the resolver's ID, not cryptographically authenticated. There is no LLM provider invocation, preview UI, Simulation inventory/cost evaluation, Physics solver call, approval token, or execution path yet. The proposal decoder does not mutate world state.
 
 ## Proposed exchange envelope
 
@@ -82,7 +83,7 @@ The sidecar is not a second grammar or an alternate structural graph. It is a na
 
 If a future GrammarAi revision adds a typed scalar-value contract, evaluate replacing the sidecar only after a source/API review and compatibility decision. Do not fork or locally extend GrammarAi.
 
-## Initial bridge-authoring schema (proposal)
+## Bridge-authoring schema and remaining vocabulary work
 
 Use grammar-owned nodes for structural roles, for example:
 
@@ -105,7 +106,7 @@ Use contextual slots for relationships, for example:
 - member -> material selection (exactly one)
 - design -> evaluation request (exactly one)
 
-The actual stable IDs must be allocated and reviewed in the ConstructorBots-owned schema definition. External category IDs and member IDs must come from ProtocolAi's actual catalog; never mint or guess them in this consumer. This schema is a candidate, not yet an approved ID registry.
+The grammar-owned node/slot IDs are allocated in the ConstructorBots-owned schema. The material ProtocolAi category and nine material symbol IDs are now allocated in `ConstructionMaterialProtocolCatalog`; they are stable source identities, not inferred values. Connection-pattern and structural-member ProtocolAi categories remain future work and must be based on complete domain definitions rather than guessed labels.
 
 Typed sidecar fields may initially include span length, deck width, clearance, member length, and requested load case. Each field has an explicit numeric type, SI unit, finite range, and provenance (player-entered, observed context, or model-proposed). A model-proposed value remains untrusted until domain validation and player review.
 
