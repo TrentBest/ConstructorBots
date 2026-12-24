@@ -328,3 +328,25 @@ The player has two distinct outcomes:
 Planning ahead is a central strategic skill. The strongest player anticipates future resource chains, reserves useful facility interfaces, and builds adaptable infrastructure. Creative construction and logistics design—not simply reaction speed—should decide who succeeds.
 
 The first vertical slice should remain deliberately bounded: one landed starter facility, one nearest required resource deposit, one road connection, and one persistent unbuilt plan. ConstructorBots owns route intent, cell compatibility, ghost preview, player edits, and plan/build transitions; Simulation owns resource and logistics truth, route operational costs, and inventory consumption; Physics owns physical constraints/evidence; Renderer/Visualize manifest the shuttle, deployment, overview, cells, and ghost route; FSM_UserIO carries semantic interactions; StoryBuilder owns the canonical opening/tutorial beats. Coordinate with ConstructorBots #29 (bootstrap lander), #25 (transport/production/distribution), #45 (construction grammar), #47 (operational facilities), #49 (opening and route planning), and StoryBuilder #47 (visitor journey).
+
+## Implemented first orthogonal route-ghost proposal
+
+The initial deterministic route proposal now has a small Simulation-owned implementation in
+`CorridorRouteGhostPlanner.CreateOrthogonal`. It consumes the exact world snapshot and
+two owner-declared endpoint slots; it does not discover or reserve endpoints itself.
+
+- The start must be an available headquarters entrance slot and the target an available
+  resource edge slot.
+- The proposal extends from the start along its declared cardinal outward axis to the
+  target's coordinate on that axis, then makes at most one perpendicular turn to the
+  exact target slot. Aligned endpoints produce one straight span without a zero-length bend.
+- The existing `CorridorRouteGhost` validates endpoint orientation and axis-aligned,
+  nonzero spans. Its segment identities remain scoped to the supplied ghost revision.
+- Repeating the same inputs produces the same waypoint geometry and segment identities.
+
+This is a bounded design-intent increment, not the complete opening scenario. It does not
+discover the nearest resource, select a first compatible receiving slot, inspect occupied
+cells, generate or validate diagonal adaptor topology, calculate distance or speed tradeoffs,
+persist a plan, consume inventory, build a road, or establish Physics feasibility. Those
+responsibilities remain separate follow-on work under ConstructorBots #49 and the existing
+Simulation / Physics ownership boundaries.
