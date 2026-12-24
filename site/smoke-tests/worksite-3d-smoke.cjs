@@ -102,6 +102,13 @@ async function advanceOrder(page, selector, statusSelector, label) {
     await page.waitForTimeout(350);
     await page.keyboard.up("s");
     await page.waitForTimeout(150);
+    // The first retreat clears the fabrication wall but leaves the visitor aligned
+    // with the resource-deposit AABB. Continue around the deposit's south side
+    // before moving east toward the construction workcell.
+    await page.keyboard.down("s");
+    await page.waitForTimeout(300);
+    await page.keyboard.up("s");
+    await page.waitForTimeout(150);
     await page.keyboard.down("d");
     await page.waitForTimeout(1100);
     await page.keyboard.up("d");
