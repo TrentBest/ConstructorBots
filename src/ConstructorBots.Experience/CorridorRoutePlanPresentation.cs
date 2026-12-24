@@ -33,13 +33,20 @@ public static class CorridorRoutePlanPresentation
             new CorridorWaypoint(0, 0, 0), CorridorEdgeDirection.East, isAvailable: true);
         var target = new CorridorEndpointSlot(
             "resource-south-edge", "resource-deposit", CorridorEndpointKind.ResourceEdge,
-            new CorridorWaypoint(4, 2, 0), CorridorEdgeDirection.South, isAvailable: true);
-        var route = CorridorRouteGhostPlanner.CreateOrthogonal(
-            PlanId, 1, world, start, target);
+            new CorridorWaypoint(4, 2, 0), CorridorEdgeDirection.West, isAvailable: true);
+        var route = new CorridorRouteGhost(
+            PlanId, 1, world, start, target,
+            [
+                new CorridorWaypoint(0, 0, 0),
+                new CorridorWaypoint(2, 0, 0),
+                new CorridorWaypoint(2, 2, 0),
+                new CorridorWaypoint(4, 2, 0)
+            ]);
         var identities = new CorridorSegmentIdentitySet(route,
         [
             new CorridorSegmentIdentity(route.Segments[0].Id, "yard-main"),
-            new CorridorSegmentIdentity(route.Segments[1].Id, "resource-approach")
+            new CorridorSegmentIdentity(route.Segments[1].Id, "resource-approach"),
+            new CorridorSegmentIdentity(route.Segments[2].Id, "resource-main")
         ]);
         return new CorridorRouteGhostCommitLedger(route, identities);
     }
@@ -94,7 +101,7 @@ public static class CorridorRoutePlanPresentation
             }
             else if (candidateIndex <= selectedIndex + 2)
             {
-                var suffix = candidateIndex - selectedIndex switch
+                var suffix = (candidateIndex - selectedIndex) switch
                 {
                     0 => "entry",
                     1 => "offset",
