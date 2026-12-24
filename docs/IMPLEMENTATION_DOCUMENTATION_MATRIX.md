@@ -807,3 +807,8 @@ At exact development source `00d9db8c53a42e7b880ca7e34931d3bbeee7b06e`, Pages [r
 - Simulation assertions and Chromium acceptance verify the empty initial stock, project-bound delivery, dispatch gating, material consumption, completion, and explicit output realization.
 
 **Boundary:** this reuses the existing Simulation resource-delivery order and hauler; it does not add a generalized logistics planner, multiple bot supply routes, a full articulated rig, or dynamic bot Physics collision. The Experience remains source-composed and not yet manifest-loaded. NuGet remains frozen; `master` remains immutable.
+
+
+### Corridor route plan lifecycle boundary — 2026-12-24
+
+Added [CORRIDOR_ROUTE_PLAN_LIFECYCLE.md](CORRIDOR_ROUTE_PLAN_LIFECYCLE.md) to define the next player-facing plan lifecycle over the existing route ledger and host store. This is a **design contract**, not an implementation claim. It specifies Keep as Plan, Resume, revision-preserving Edit, and a distinct fail-closed Build Now request. Planning must not reserve cells or inventory, consume materials, or create roads. A route-ledger receipt is not build authorization. The named plan identity, browser interaction, fresh Simulation/Physics validation, and opening tutorial remain unimplemented. See [ConstructorBots issue #49](https://github.com/TrentBest/ConstructorBots/issues/49) and diagonal topology prerequisite [#50](https://github.com/TrentBest/ConstructorBots/issues/50).
