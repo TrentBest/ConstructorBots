@@ -306,12 +306,13 @@ public static class FabricationYardSceneComposer
     {
         if (quantity < 0)
             throw new InvalidOperationException($"Simulation inventory '{inventoryId}' reported a negative quantity.");
+        if (quantity == 0)
+            return;
 
-        // A single instanced cube keeps the scene bounded while encoding quantity in
-        // its footprint and height. The exact count remains attached to the entity role
-        // for inspection/accessibility and is never inferred from the rendered scale.
+        // A single cube keeps geometry bounded while making stock changes visible.
+        // The semantic role carries the exact quantity; scale is only a visual cue.
         var units = (float)quantity;
-        var footprint = 0.34f + MathF.Sqrt(units) * 0.13f;
+        var footprint = MathF.Min(3.5f, 0.34f + MathF.Sqrt(units) * 0.13f);
         var height = MathF.Min(2.5f, 0.08f + units * 0.025f);
         AddEntity(entities, entityId, $"inventory.{inventoryId}.quantity-{quantity}",
             CubeGeometryId, materialId,
