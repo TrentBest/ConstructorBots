@@ -24,6 +24,19 @@ public static class ConstruxAssemblyDesignAssertions
             new ConstruxTransform(2, 0, 0), 90, ["north", "east"]);
         Check(ConstruxShapeCatalog.Get("construx.beam.2m").WidthMetres == 2.0,
             "canonical beam exposes metre-scale geometry dimensions");
+        Check(ConstruxShapeCatalog.Get("construx.beam.0.5m").WidthMetres == 0.5
+            && ConstruxShapeCatalog.Get("construx.beam.8m").WidthMetres == 8.0,
+            "structural members are available in multiple physical scales");
+        Check(ConstruxShapeCatalog.Get("construx.plate.4x2m") is { WidthMetres: 4.0, HeightMetres: 0.08, DepthMetres: 2.0 },
+            "four-by-two metre infill plate has a thin physical panel section");
+        Check(ConstruxShapeCatalog.Get("construx.plate.8x4m").Connectors.Count == 8,
+            "large infill plates expose corner and edge mounting connectors");
+        Check(ConstruxShapeCatalog.Get("construx.panel.2x1").WidthMetres == 2.0,
+            "original panel identity remains compatible with saved local designs");
+        Check(ConstruxShapeCatalog.AreCompatible(
+                ConstruxShapeCatalog.Get("construx.plate.2x1m").GetConnector("north-west"),
+                ConstruxShapeCatalog.Get("construx.joint.corner").GetConnector("west")),
+            "infill panel mounting connectors mate with structural sockets");
         Throws<KeyNotFoundException>(
             () => design.Place(new ConstruxPiece(
                 "unknown-shape", "construx.unknown",
