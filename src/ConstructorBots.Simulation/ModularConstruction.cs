@@ -120,14 +120,15 @@ public sealed record ConstructionPatternPortDefinition
 public sealed record ConstructionPatternDefinition
 {
     public ConstructionPatternDefinition(string id, string familyId, ConstructionScale scale,
-        string mechanicalProfileId, string mechanicalProfileVersion,
-        IEnumerable<ConstructionPatternPortDefinition> ports)
+        IEnumerable<ConstructionPatternPortDefinition> ports,
+        string? mechanicalProfileId = null, string? mechanicalProfileVersion = null)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Pattern definition ID is required.", nameof(id));
         if (string.IsNullOrWhiteSpace(familyId)) throw new ArgumentException("Pattern family identity is required.", nameof(familyId));
         if (!Enum.IsDefined(scale)) throw new ArgumentOutOfRangeException(nameof(scale));
-        if (string.IsNullOrWhiteSpace(mechanicalProfileId)) throw new ArgumentException("A Physics mechanical profile identity is required.", nameof(mechanicalProfileId));
-        if (string.IsNullOrWhiteSpace(mechanicalProfileVersion)) throw new ArgumentException("A Physics mechanical profile version is required.", nameof(mechanicalProfileVersion));
+        if ((mechanicalProfileId is null) != (mechanicalProfileVersion is null)
+            || (mechanicalProfileId is not null && (string.IsNullOrWhiteSpace(mechanicalProfileId) || string.IsNullOrWhiteSpace(mechanicalProfileVersion))))
+            throw new ArgumentException("A Physics mechanical profile identity and version must either both be supplied or both remain unresolved.", nameof(mechanicalProfileId));
         ArgumentNullException.ThrowIfNull(ports);
         var portArray = ports.OrderBy(port => port.Id, StringComparer.Ordinal).ToArray();
         if (portArray.Length < 2
@@ -144,8 +145,9 @@ public sealed record ConstructionPatternDefinition
     public string Id { get; }
     public string FamilyId { get; }
     public ConstructionScale Scale { get; }
-    public string MechanicalProfileId { get; }
-    public string MechanicalProfileVersion { get; }
+    public string? MechanicalProfileId { get; }
+    public string? MechanicalProfileVersion { get; }
+    public bool HasResolvedMechanicalProfile => MechanicalProfileId is not null && MechanicalProfileVersion is not null;
     public IReadOnlyList<ConstructionPatternPortDefinition> Ports { get; }
 }
 
