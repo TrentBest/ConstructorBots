@@ -1,3 +1,15 @@
+## Orthogonal corridor route evaluation — exact-source verified 2026-12-24
+
+`CorridorRouteGhostEvaluator.Evaluate` measures the existing immutable orthogonal route ghost without changing its geometry or design-only authority. The result reports total distance in the exact `WorldSnapshotReference.LengthUnitId`, ordered signed-axis straight-run lengths, direction-change count, and route/world/snapshot/frame/revision provenance. Length accumulation uses `BigInteger` so the full signed 64-bit coordinate span is measured without overflow. The evaluator does not infer metres, movement speed, ETA, route cost, occupancy, Physics feasibility, inventory reservation, construction authorization, or road creation.
+
+Implementation: `src/ConstructorBots.Simulation/CorridorRouteGhostEvaluator.cs`; assertions: `tests/ConstructorBots.Simulation.Tests/CorridorRouteGhostEvaluatorAssertions.cs`, registered in `Program.cs`. See [Orthogonal corridor route evaluation](CORRIDOR_ROUTE_GHOST_EVALUATION.md) for What / Why / How / See it / Next and explicit limits.
+
+At exact source `8b8d2c13e088c62cc378e756c739161c90b6bfd0`, Simulation [#1058](https://github.com/TrentBest/ConstructorBots/actions/runs/51486492323) passed on Ubuntu 24.04, Windows 2025, and macOS 15; CiAi repository contract [#420](https://github.com/TrentBest/ConstructorBots/actions/runs/51486492651) passed. Pages [#1387](https://github.com/TrentBest/ConstructorBots/actions/runs/51486492636) is the separate exact-source browser/package acceptance gate and is not represented as passed here.
+
+**Next boundary:** diagonal route topology remains blocked on an authoritative versioned world-cell identity, occupancy, and neighbour-orientation contract. Do not treat generic waypoint coordinates as cell addresses or relax axis-aligned route validation without a typed topology proof. [Issue #50](https://github.com/TrentBest/ConstructorBots/issues/50) owns that prerequisite; [issue #49](https://github.com/TrentBest/ConstructorBots/issues/49) remains the end-to-end opening/tutorial target.
+
+---
+
 ## First playable cross-host experience — navigation foundation implemented; rendered experience planned (2026-12-19)
 
 **Ecosystem reuse audit:** [ECOSYSTEM_CAPABILITY_REUSE_AUDIT.md](ECOSYSTEM_CAPABILITY_REUSE_AUDIT.md) records the source-verified Physics, Singularity City, Renderer, Visualize, FSM_UserIO, AnyApp, WebApp, MyVR, and Bunnies boundaries. It explicitly separates implemented terrain/voxel/query primitives from the still-missing 3D terrain traversal, character collision, live scene manifestation, and independently accepted host adapters. No ConstructorBots replacement terrain or renderer is authorized by this integration plan.
