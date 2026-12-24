@@ -51,7 +51,7 @@ internal static class CorridorRouteGhostPlannerAssertions
             new(2, 1, 0), CorridorEdgeDirection.North, true);
         var eastTarget = new CorridorEndpointSlot(
             "ore-east", "north-ore", CorridorEndpointKind.ResourceEdge,
-            new(6, 7, 0), CorridorEdgeDirection.East, true);
+            new(6, 7, 0), CorridorEdgeDirection.West, true);
         var northRoute = CorridorRouteGhostPlanner.CreateOrthogonal(
             "north-route", 1, world, northStart, eastTarget);
         if (!northRoute.Waypoints.SequenceEqual(new[]
