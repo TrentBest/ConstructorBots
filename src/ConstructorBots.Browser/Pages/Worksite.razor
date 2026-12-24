@@ -397,7 +397,12 @@
             if (existing is not null)
             {
                 _routePlanDocument = existing;
-                _routePlanMessage = "PLAN ALREADY EXISTS / RESUME IT OR SAVE ITS LOADED REVISION.";
+                _routeLedger = existing.Ledger;
+                _selectedRouteSegmentId = _routeLedger.Current.Segments
+                    .FirstOrDefault(segment => segment.Ordinal > 1 && segment.Ordinal < _routeLedger.Current.Segments.Count)?.Id
+                    ?? _routeLedger.Current.Segments[0].Id;
+                _routePlanMessage = "EXISTING PLAN RESUMED / REVISION " + _routeLedger.Current.Revision + ".";
+                await RefreshSceneAsync();
             }
             else
             {
