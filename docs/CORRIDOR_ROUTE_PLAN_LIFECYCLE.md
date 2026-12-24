@@ -10,7 +10,7 @@ Players need to plan ahead, leave a route unfinished, return later, and revise i
 
 ## How
 
-**Implemented host lifecycle — source checked; execution awaits exact-head CI:**
+**Implemented host lifecycle — exact-source verified and Pages deployed:**
 
 - CorridorRoutePlanStore.Create(planId, displayName, ledger) creates stable identity metadata and persists the supplied complete ledger through FileCorridorRouteGhostLedgerStore.Create.
 - Load(planId) validates the identity schema and exact ID, then reconstructs the ledger through the existing codec/store. An identity with a missing ledger, or a corrupt ledger with no valid backup, fails closed.
@@ -40,6 +40,7 @@ A route-ghost commit receipt proves only that a design revision was accepted by 
 - [x] Host save uses the existing digest compare-and-save boundary.
 - [x] Invalid IDs, duplicate creation, incomplete plans, and corrupt ledgers fail closed.
 - [x] Named identity metadata does not duplicate route geometry or revision history.
+- [ ] Browser-compatible durable storage contract for named plans (the file adapter is host-only).
 - [ ] Browser interaction for Keep as Plan / Resume / Edit.
 - [ ] Build Now revalidates against current world and authoritative Simulation / Physics evidence before side effects.
 - [ ] Tests prove no inventory/cell reservation or world mutation from player-facing keep-plan actions.
@@ -47,11 +48,13 @@ A route-ghost commit receipt proves only that a design revision was accepted by 
 
 ## Current verified boundary
 
-**Source-checked:** route-plan identity metadata and host adapter now layer over the existing ledger codec/store; the new assertion suite is registered in the .NET 10 simulation test harness. The exact development head still requires CI execution before this is marked Verified.
+**Verified at exact development source `03bd45f9bca3b2b1113c05636145a65f71b1ff4c`:** Simulation run [#1064](https://github.com/TrentBest/ConstructorBots/actions/runs/51489191245) passed on Ubuntu 24.04, Windows 2025, and macOS 15; CiAi repository contract [#426](https://github.com/TrentBest/ConstructorBots/actions/runs/51489191564) passed; Pages [#1395](https://github.com/TrentBest/ConstructorBots/actions/runs/51489191627) passed experience assembly, deterministic scenario projection, .NET 10 WebAssembly publish, live Chromium Fabrication Yard acceptance, canonical branch-pair gate, artifact upload, and public deployment. The current public build is [ConstructorBots Pages](https://trentbest.github.io/ConstructorBots/).
+
+**Browser boundary:** the Pages host remains a Blazor WebAssembly app and intentionally does not reference `ConstructorBots.Persistence`; the host-file adapter is not available inside the browser. The player-facing Keep as Plan / Resume / Edit flow therefore still needs an explicitly designed browser-compatible persistence boundary before it can claim leave-and-return durability. Do not silently add filesystem APIs or a second ledger format.
 
 **Verified in source:** route-ghost revision ledger, deterministic preview digest, exact segment identity sets, lineage, immutable commit receipts, complete revision chain, versioned JSON codec, validated load, create-only persistence, digest compare-and-save, backup recovery, exclusive host writer coordination, and atomic same-directory file replacement.
 
-**Not implemented:** player-facing browser controls, a distinct Build Now authorization path backed by fresh Simulation and Physics evidence, and the opening tutorial. Diagonal topology remains separately gated by issue [#50](https://github.com/TrentBest/ConstructorBots/issues/50).
+**Not implemented:** browser-compatible durable named-plan storage, player-facing Keep as Plan / Resume / Edit controls, a distinct Build Now authorization path backed by fresh Simulation and Physics evidence, and the opening tutorial. Diagonal topology remains separately gated by issue [#50](https://github.com/TrentBest/ConstructorBots/issues/50).
 
 ## See it / Next
 
