@@ -53,7 +53,8 @@ public static class FabricationYardSceneComposer
         long sceneRevision,
         PlayerNavigationSnapshot player,
         CorridorRouteGhost? routeGhost = null,
-        string? selectedRouteSegmentId = null)
+        string? selectedRouteSegmentId = null,
+        ConstruxAssemblyDesign? construxDesign = null)
     {
         ArgumentNullException.ThrowIfNull(yard);
         ArgumentNullException.ThrowIfNull(player);
@@ -192,6 +193,8 @@ public static class FabricationYardSceneComposer
 
         if (routeGhost is not null)
             AddRouteGhostEntities(entities, routeGhost, selectedRouteSegmentId);
+        if (construxDesign is not null)
+            AddConstruxEntities(entities, construxDesign);
 
         // Simulation node IDs are mapped to stable presentation anchors in metres; these
         // positions are deliberately independent of Simulation grid coordinates.
@@ -305,6 +308,63 @@ public static class FabricationYardSceneComposer
             adapted.Frame,
             resources,
             new VisualizerFrameProvenance(adapted.SourceId, adapted.SourceRevision, adapted.SourceRevisionId));
+    }
+
+    private static void AddConstruxEntities(
+        ICollection<RenderSceneEntity> entities,
+        ConstruxAssemblyDesign design)
+    {
+        ArgumentNullException.ThrowIfNull(design);
+        design.Validate();
+        if (design.Pieces.Count > 128)
+            throw new InvalidOperationException("The Fabrication Yard editor is bounded to 128 visible Construx pieces.");
+
+        foreach (var piece in design.Pieces.OrderBy(piece => piece.Id, StringComparer.Ordinal))
+        {
+            var shape = ConstruxShapeCatalog.Get(piece.ShapeId);
+            var radians = piece.RotationDegrees * MathF.PI / 180f;
+            var rotation = Matrix4x4.CreateRotationY(radians);
+            var transform = Matrix4x4.CreateScale(
+                    (float)shape.WidthMetres,
+                    (float)shape.HeightMetres,
+                    (float)shape.DepthMetres)
+                * rotation
+                * Matrix4x4.CreateTranslation(
+                    (float)piece.Transform.X,
+                    (float)piece.Transform.Y,
+                    (float)piece.Transform.Z);
+            AddEntity(entities, StableConstruxEntityId("piece:" + piece.Id),
+                "construx.design." + design.DesignId + ".piece." + piece.Id,
+                CubeGeometryId, SteelMaterialId, transform, 36);
+
+            foreach (var connectorId in piece.ConnectorIds.OrderBy(id => id, StringComparer.Ordinal))
+            {
+                var connector = shape.GetConnector(connectorId);
+                var local = Vector3.Transform(
+                    new Vector3((float)connector.X, (float)connector.Y, (float)connector.Z),
+                    rotation);
+                var x = (float)piece.Transform.X + local.X;
+                var y = (float)piece.Transform.Y + local.Y;
+                var z = (float)piece.Transform.Z + local.Z;
+                AddEntity(entities, StableConstruxEntityId("connector:" + piece.Id + ":" + connectorId),
+                    "construx.design." + design.DesignId + ".connector." + piece.Id + "." + connectorId,
+                    CubeGeometryId, BotAccentMaterialId,
+                    ScaleTranslate(0.14f, 0.14f, 0.14f, x, y, z), 36);
+            }
+        }
+    }
+
+    private static ulong StableConstruxEntityId(string identity)
+    {
+        const ulong offset = 14695981039346656037UL;
+        const ulong prime = 1099511628211UL;
+        var hash = offset;
+        foreach (var character in identity)
+        {
+            hash ^= character;
+            hash *= prime;
+        }
+        return 2_000UL + (hash % 1_000_000_000UL);
     }
 
     private static void AddRouteGhostEntities(
