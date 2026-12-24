@@ -31,7 +31,10 @@ public static class ConstruxShapeCatalog
             || (first.Kind == "axial" && second.Kind == "socket")
             || (first.Kind == "socket" && second.Kind == "axial")
             || (first.Kind == "panel" && second.Kind == "socket")
-            || (first.Kind == "socket" && second.Kind == "panel");
+            || (first.Kind == "socket" && second.Kind == "panel")
+            // Rail-clamp interfaces let an infill plate mount directly to a structural member.
+            || (first.Kind == "axial" && second.Kind == "panel")
+            || (first.Kind == "panel" && second.Kind == "axial");
     }
 
     private static IReadOnlyDictionary<string, ConstruxShapeDefinition> Build()
