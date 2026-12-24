@@ -130,7 +130,10 @@ public sealed record ConstructionPatternDefinition
             || (mechanicalProfileId is not null && (string.IsNullOrWhiteSpace(mechanicalProfileId) || string.IsNullOrWhiteSpace(mechanicalProfileVersion))))
             throw new ArgumentException("A Physics mechanical profile identity and version must either both be supplied or both remain unresolved.", nameof(mechanicalProfileId));
         ArgumentNullException.ThrowIfNull(ports);
-        var portArray = ports.OrderBy(port => port.Id, StringComparer.Ordinal).ToArray();
+        var suppliedPorts = ports.ToArray();
+        if (suppliedPorts.Any(port => port is null))
+            throw new ArgumentException("Pattern ports cannot contain null entries.", nameof(ports));
+        var portArray = suppliedPorts.OrderBy(port => port.Id, StringComparer.Ordinal).ToArray();
         if (portArray.Length < 2
             || portArray.Select(port => port.Id).Distinct(StringComparer.Ordinal).Count() != portArray.Length)
             throw new ArgumentException("A connection pattern needs at least two uniquely named ports.", nameof(ports));
