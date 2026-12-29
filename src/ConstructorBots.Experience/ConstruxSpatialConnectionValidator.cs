@@ -76,7 +76,6 @@ public static class ConstruxSpatialConnectionValidator
         if (separation > positionTolerance)
             return new(false, separation, normalDot,
                 $"Connector origins are {separation:0.####} units apart; tolerance is {positionTolerance:0.####}.");
-        var fixedWorldNormal = TransformDirection(fixedNormal, fixedPose);
         var opposingLimit = -MathF.Cos(angularToleranceDegrees * MathF.PI / 180f);
         if (normalDot > opposingLimit)
             return new(false, separation, normalDot,
@@ -113,6 +112,7 @@ public static class ConstruxSpatialConnectionValidator
             return false;
 
         var fixedWorldPosition = TransformPoint(fixedConnector.LocalPosition, fixedPose);
+        var fixedWorldNormal = TransformDirection(fixedNormal, fixedPose);
         var opposingLimit = -MathF.Cos(angularToleranceDegrees * MathF.PI / 180f);
         for (var x = 0; x < 360; x += 45)
         for (var y = 0; y < 360; y += 45)
