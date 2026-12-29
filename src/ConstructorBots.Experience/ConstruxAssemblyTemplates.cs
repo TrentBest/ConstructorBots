@@ -97,7 +97,7 @@ public static class ConstruxAssemblyTemplates
         // The central service spine and its primary structural hub.
         Add("spine-main", "construx.beam.8m", 0, 0, 0);
         Add("spine-extension", "construx.beam.4m", 6, 0, 0);
-        Add("core-hub", "construx.joint.hub", -5, 0, 0);
+        Add("core-hub", "construx.joint.hub", -4.16, 0, 0);
         Link("spine-main", "spine-extension");
         Link("spine-main", "core-hub");
 
