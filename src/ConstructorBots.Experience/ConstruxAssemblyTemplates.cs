@@ -37,13 +37,59 @@ public static class ConstruxAssemblyTemplates
             var second = pieces[secondId];
             var firstShape = ConstruxShapeCatalog.Get(first.ShapeId);
             var secondShape = ConstruxShapeCatalog.Get(second.ShapeId);
-            var pair = first.ConnectorIds
+            var candidates = first.ConnectorIds
                 .Select(id => (Id: id, Connector: firstShape.GetConnector(id)))
                 .SelectMany(a => second.ConnectorIds.Select(id =>
                     (FirstId: a.Id, First: a.Connector, SecondId: id, Second: secondShape.GetConnector(id))))
-                .FirstOrDefault(candidate => ConstruxShapeCatalog.AreCompatible(candidate.First, candidate.Second));
+                .Where(candidate => ConstruxShapeCatalog.AreCompatible(candidate.First, candidate.Second))
+                .ToArray();
+
+            var firstPose = new ConstruxPartPose(
+                new System.Numerics.Vector3((float)first.Transform.X, (float)first.Transform.Y, (float)first.Transform.Z),
+                new System.Numerics.Vector3(first.RotationXDegrees, first.RotationDegrees, first.RotationZDegrees));
+            var secondPose = new ConstruxPartPose(
+                new System.Numerics.Vector3((float)second.Transform.X, (float)second.Transform.Y, (float)second.Transform.Z),
+                new System.Numerics.Vector3(second.RotationXDegrees, second.RotationDegrees, second.RotationZDegrees));
+
+            var pair = candidates.FirstOrDefault(candidate =>
+                ConstruxSpatialConnectionValidator.Validate(
+                    new ConstruxConnectorFrame(
+                        new System.Numerics.Vector3((float)candidate.First.X, (float)candidate.First.Y, (float)candidate.First.Z),
+                        candidate.First.LocalOutwardNormal,
+                        candidate.First.Kind),
+                    firstPose,
+                    new ConstruxConnectorFrame(
+                        new System.Numerics.Vector3((float)candidate.Second.X, (float)candidate.Second.Y, (float)candidate.Second.Z),
+                        candidate.Second.LocalOutwardNormal,
+                        candidate.Second.Kind),
+                    secondPose,
+                    connectorKindsCompatible: true).IsValid);
+
             if (pair.First is null)
-                throw new InvalidOperationException($"Template parts '{firstId}' and '{secondId}' have no compatible connector types.");
+            {
+                var nearest = candidates
+                    .Select(candidate => new
+                    {
+                        Candidate = candidate,
+                        Result = ConstruxSpatialConnectionValidator.Validate(
+                            new ConstruxConnectorFrame(
+                                new System.Numerics.Vector3((float)candidate.First.X, (float)candidate.First.Y, (float)candidate.First.Z),
+                                candidate.First.LocalOutwardNormal,
+                                candidate.First.Kind),
+                            firstPose,
+                            new ConstruxConnectorFrame(
+                                new System.Numerics.Vector3((float)candidate.Second.X, (float)candidate.Second.Y, (float)candidate.Second.Z),
+                                candidate.Second.LocalOutwardNormal,
+                                candidate.Second.Kind),
+                            secondPose,
+                            connectorKindsCompatible: true))
+                    .OrderBy(item => item.Result.Separation)
+                    .FirstOrDefault();
+                var reason = nearest?.Result.Reason ?? "No compatible connector types exist.";
+                throw new InvalidOperationException(
+                    $"Template parts '{firstId}' and '{secondId}' have no spatially compatible connector pair: {reason}");
+            }
+
             design = design.Connect(new ConstruxConnection(
                 $"link-{firstId}-{secondId}", firstId, pair.FirstId, secondId, pair.SecondId));
         }
