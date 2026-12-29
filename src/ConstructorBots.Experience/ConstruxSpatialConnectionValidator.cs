@@ -83,6 +83,64 @@ public static class ConstruxSpatialConnectionValidator
         return new(true, separation, normalDot, "Connector frames are spatially aligned.");
     }
 
+    /// <summary>
+    /// Finds a deterministic 45-degree-grid pose for a candidate connector against a
+    /// fixed connector. The candidate origin is solved from the two connector frames;
+    /// callers must still validate every other edge in a multi-connection assembly.
+    /// </summary>
+    public static bool TrySolvePlacement(
+        ConstruxConnectorFrame fixedConnector,
+        ConstruxPartPose fixedPose,
+        ConstruxConnectorFrame candidateConnector,
+        float candidateUniformScale,
+        out ConstruxPartPose? candidatePose,
+        float angularToleranceDegrees = DefaultAngularToleranceDegrees)
+    {
+        ArgumentNullException.ThrowIfNull(fixedConnector);
+        ArgumentNullException.ThrowIfNull(fixedPose);
+        ArgumentNullException.ThrowIfNull(candidateConnector);
+        candidatePose = null;
+
+        if (!IsFinite(fixedPose.Position) || !IsFinite(fixedPose.RotationDegrees)
+            || !float.IsFinite(fixedPose.UniformScale) || fixedPose.UniformScale <= 0
+            || !float.IsFinite(candidateUniformScale) || candidateUniformScale <= 0
+            || !IsFinite(fixedConnector.LocalPosition) || !IsFinite(candidateConnector.LocalPosition)
+            || !TryNormalize(fixedConnector.LocalOutwardNormal, out var fixedNormal)
+            || !TryNormalize(candidateConnector.LocalOutwardNormal, out var candidateNormal)
+            || !float.IsFinite(angularToleranceDegrees)
+            || angularToleranceDegrees < 0 || angularToleranceDegrees > 90)
+            return false;
+
+        var fixedWorldPosition = TransformPoint(fixedConnector.LocalPosition, fixedPose);
+        var opposingLimit = -MathF.Cos(angularToleranceDegrees * MathF.PI / 180f);
+        for (var x = 0; x < 360; x += 45)
+        for (var y = 0; y < 360; y += 45)
+        for (var z = 0; z < 360; z += 45)
+        {
+            var rotation = new Vector3(x, y, z);
+            var orientation = CreateRotation(rotation);
+            var worldNormal = Vector3.Normalize(Vector3.Transform(candidateNormal, orientation));
+            if (Vector3.Dot(fixedNormal, worldNormal) > opposingLimit)
+                continue;
+
+            var candidateOffset = Vector3.Transform(
+                candidateConnector.LocalPosition * candidateUniformScale, orientation);
+            var origin = fixedWorldPosition - candidateOffset;
+            var solved = new ConstruxPartPose(origin, rotation, candidateUniformScale);
+            var check = Validate(
+                fixedConnector, fixedPose, candidateConnector, solved,
+                connectorKindsCompatible: true,
+                angularToleranceDegrees: angularToleranceDegrees);
+            if (!check.IsValid)
+                continue;
+
+            candidatePose = solved;
+            return true;
+        }
+
+        return false;
+    }
+
     private static Vector3 TransformPoint(Vector3 point, ConstruxPartPose pose) =>
         Vector3.Transform(point * pose.UniformScale, CreateRotation(pose.RotationDegrees)) + pose.Position;
 
