@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace ConstructorBots.Experience;
 
 /// <summary>
@@ -74,12 +76,12 @@ public static class ConstruxShapeCatalog
             var id = $"construx.{family}.{length:0.##}m";
             var connectors = vertical
                 ? new[] {
-                    new ConstruxConnectorDefinition("bottom", 0, -length / 2, 0, "axial"),
-                    new ConstruxConnectorDefinition("top", 0, length / 2, 0, "axial")
+                    new ConstruxConnectorDefinition("bottom", 0, -length / 2, 0, "axial", -Vector3.UnitY),
+                    new ConstruxConnectorDefinition("top", 0, length / 2, 0, "axial", Vector3.UnitY)
                 }
                 : new[] {
-                    new ConstruxConnectorDefinition("left", -length / 2, 0, 0, "axial"),
-                    new ConstruxConnectorDefinition("right", length / 2, 0, 0, "axial")
+                    new ConstruxConnectorDefinition("left", -length / 2, 0, 0, "axial", -Vector3.UnitX),
+                    new ConstruxConnectorDefinition("right", length / 2, 0, 0, "axial", Vector3.UnitX)
                 };
             shapes.Add(id, new ConstruxShapeDefinition(
                 id, label, family,
@@ -99,12 +101,12 @@ public static class ConstruxShapeCatalog
         var half = size / 2;
         var connectors = new[]
         {
-            new ConstruxConnectorDefinition("west", -half, 0, 0, "socket"),
-            new ConstruxConnectorDefinition("east", half, 0, 0, "socket"),
-            new ConstruxConnectorDefinition("north", 0, 0, -half, "socket"),
-            new ConstruxConnectorDefinition("south", 0, 0, half, "socket"),
-            new ConstruxConnectorDefinition("top", 0, half, 0, "socket"),
-            new ConstruxConnectorDefinition("bottom", 0, -half, 0, "socket")
+            new ConstruxConnectorDefinition("west", -half, 0, 0, "socket", -Vector3.UnitX),
+            new ConstruxConnectorDefinition("east", half, 0, 0, "socket", Vector3.UnitX),
+            new ConstruxConnectorDefinition("north", 0, 0, -half, "socket", -Vector3.UnitZ),
+            new ConstruxConnectorDefinition("south", 0, 0, half, "socket", Vector3.UnitZ),
+            new ConstruxConnectorDefinition("top", 0, half, 0, "socket", Vector3.UnitY),
+            new ConstruxConnectorDefinition("bottom", 0, -half, 0, "socket", -Vector3.UnitY)
         };
         var id = $"construx.{suffix}";
         shapes.Add(id, new ConstruxShapeDefinition(id, label, "Joint", size, size, size, connectors));
@@ -118,14 +120,14 @@ public static class ConstruxShapeCatalog
         var id = $"construx.plate.{width:0.##}x{height:0.##}m";
         var connectors = new[]
         {
-            new ConstruxConnectorDefinition("north-west", -halfWidth, 0, -halfHeight, "panel"),
-            new ConstruxConnectorDefinition("north-east", halfWidth, 0, -halfHeight, "panel"),
-            new ConstruxConnectorDefinition("south-west", -halfWidth, 0, halfHeight, "panel"),
-            new ConstruxConnectorDefinition("south-east", halfWidth, 0, halfHeight, "panel"),
-            new ConstruxConnectorDefinition("north", 0, 0, -halfHeight, "panel"),
-            new ConstruxConnectorDefinition("east", halfWidth, 0, 0, "panel"),
-            new ConstruxConnectorDefinition("south", 0, 0, halfHeight, "panel"),
-            new ConstruxConnectorDefinition("west", -halfWidth, 0, 0, "panel")
+            new ConstruxConnectorDefinition("north-west", -halfWidth, 0, -halfHeight, "panel", Vector3.Normalize(new Vector3(-1, 0, -1))),
+            new ConstruxConnectorDefinition("north-east", halfWidth, 0, -halfHeight, "panel", Vector3.Normalize(new Vector3(1, 0, -1))),
+            new ConstruxConnectorDefinition("south-west", -halfWidth, 0, halfHeight, "panel", Vector3.Normalize(new Vector3(-1, 0, 1))),
+            new ConstruxConnectorDefinition("south-east", halfWidth, 0, halfHeight, "panel", Vector3.Normalize(new Vector3(1, 0, 1))),
+            new ConstruxConnectorDefinition("north", 0, 0, -halfHeight, "panel", -Vector3.UnitZ),
+            new ConstruxConnectorDefinition("east", halfWidth, 0, 0, "panel", Vector3.UnitX),
+            new ConstruxConnectorDefinition("south", 0, 0, halfHeight, "panel", Vector3.UnitZ),
+            new ConstruxConnectorDefinition("west", -halfWidth, 0, 0, "panel", -Vector3.UnitX)
         };
         shapes.Add(id, new ConstruxShapeDefinition(id, "Infill plate", "Plate", width, thickness, height, connectors));
     }
@@ -150,4 +152,5 @@ public sealed record ConstruxConnectorDefinition(
     double X,
     double Y,
     double Z,
-    string Kind);
+    string Kind,
+    Vector3 LocalOutwardNormal = default);
