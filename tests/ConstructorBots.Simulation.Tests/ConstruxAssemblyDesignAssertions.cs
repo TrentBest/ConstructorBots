@@ -37,6 +37,28 @@ public static class ConstruxAssemblyDesignAssertions
                 ConstruxShapeCatalog.Get("construx.plate.2x1m").GetConnector("north-west"),
                 ConstruxShapeCatalog.Get("construx.joint.corner").GetConnector("west")),
             "infill panel mounting connectors mate with structural sockets");
+        var fixedFrame = new ConstruxConnectorFrame(
+            new System.Numerics.Vector3(1, 0, 0), System.Numerics.Vector3.UnitX, "axial");
+        var fixedPose = new ConstruxPartPose(
+            new System.Numerics.Vector3(3, 2, -1),
+            new System.Numerics.Vector3(0, 90, 0));
+        var candidateFrame = new ConstruxConnectorFrame(
+            new System.Numerics.Vector3(-0.12f, 0, 0), -System.Numerics.Vector3.UnitX, "socket");
+        Check(ConstruxSpatialConnectionValidator.TrySolvePlacement(
+                fixedFrame, fixedPose, candidateFrame, 1f, out var solvedPose)
+            && solvedPose is not null
+            && ConstruxSpatialConnectionValidator.Validate(
+                fixedFrame, fixedPose, candidateFrame, solvedPose, true).IsValid,
+            "connector placement solver derives a candidate pose from a rotated fixed mating frame");
+        Check(!ConstruxSpatialConnectionValidator.TrySolvePlacement(
+                fixedFrame, fixedPose,
+                new ConstruxConnectorFrame(
+                    System.Numerics.Vector3.Zero,
+                    System.Numerics.Vector3.Normalize(new System.Numerics.Vector3(1, 1, 1)),
+                    "socket"),
+                1f, out _),
+            "connector placement solver rejects normals outside its supported 45-degree orientation grid");
+
         Check(ConstruxShapeCatalog.AreCompatible(
                 ConstruxShapeCatalog.Get("construx.beam.2m").GetConnector("left"),
                 ConstruxShapeCatalog.Get("construx.plate.2x1m").GetConnector("west")),
