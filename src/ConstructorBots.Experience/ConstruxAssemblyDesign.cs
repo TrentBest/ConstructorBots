@@ -111,8 +111,25 @@ public sealed record ConstruxAssemblyDesign(
             throw new InvalidOperationException("Both connector IDs must be declared by their referenced pieces.");
         var fromConnector = ConstruxShapeCatalog.Get(fromPiece.ShapeId).GetConnector(connection.FromConnectorId);
         var toConnector = ConstruxShapeCatalog.Get(toPiece.ShapeId).GetConnector(connection.ToConnectorId);
-        if (!ConstruxShapeCatalog.AreCompatible(fromConnector, toConnector))
-            throw new InvalidOperationException("The selected Construx connector types are not compatible.");
+        var compatible = ConstruxShapeCatalog.AreCompatible(fromConnector, toConnector);
+        var spatial = ConstruxSpatialConnectionValidator.Validate(
+            new ConstruxConnectorFrame(
+                new System.Numerics.Vector3((float)fromConnector.X, (float)fromConnector.Y, (float)fromConnector.Z),
+                fromConnector.LocalOutwardNormal,
+                fromConnector.Kind),
+            new ConstruxPartPose(
+                new System.Numerics.Vector3((float)fromPiece.Transform.X, (float)fromPiece.Transform.Y, (float)fromPiece.Transform.Z),
+                new System.Numerics.Vector3(fromPiece.RotationXDegrees, fromPiece.RotationDegrees, fromPiece.RotationZDegrees)),
+            new ConstruxConnectorFrame(
+                new System.Numerics.Vector3((float)toConnector.X, (float)toConnector.Y, (float)toConnector.Z),
+                toConnector.LocalOutwardNormal,
+                toConnector.Kind),
+            new ConstruxPartPose(
+                new System.Numerics.Vector3((float)toPiece.Transform.X, (float)toPiece.Transform.Y, (float)toPiece.Transform.Z),
+                new System.Numerics.Vector3(toPiece.RotationXDegrees, toPiece.RotationDegrees, toPiece.RotationZDegrees)),
+            compatible);
+        if (!spatial.IsValid)
+            throw new InvalidOperationException($"The selected Construx connectors cannot mate: {spatial.Reason}");
         if (Connections.Any(existing => existing.Id == connection.Id))
             throw new InvalidOperationException($"Connection '{connection.Id}' already exists.");
         return this with { Revision = checked(Revision + 1), Connections = Connections.Append(connection).ToArray() };
