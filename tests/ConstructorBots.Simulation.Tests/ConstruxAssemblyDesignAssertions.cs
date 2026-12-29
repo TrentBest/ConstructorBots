@@ -21,7 +21,7 @@ public static class ConstruxAssemblyDesignAssertions
             new ConstruxTransform(0, 0, 0), 0, ["left", "right"]);
         var second = new ConstruxPiece(
             "piece-b", "construx.joint.corner",
-            new ConstruxTransform(2, 0, 0), 90, ["north", "east"]);
+            new ConstruxTransform(1.12, 0, 0), 0, ["west", "east"]);
         Check(ConstruxShapeCatalog.Get("construx.beam.2m").WidthMetres == 2.0,
             "canonical beam exposes metre-scale geometry dimensions");
         Check(ConstruxShapeCatalog.Get("construx.beam.0.5m").WidthMetres == 0.5
@@ -69,7 +69,7 @@ public static class ConstruxAssemblyDesignAssertions
             "piece cannot declare connectors absent from its shape");
         design = design.Place(first).Place(second);
         design = design.Connect(new ConstruxConnection(
-            "connection-a-b", "piece-a", "right", "piece-b", "north"));
+            "connection-a-b", "piece-a", "right", "piece-b", "west"));
         Throws<InvalidOperationException>(
             () => design.Connect(new ConstruxConnection(
                 "connection-invalid", "piece-a", "undeclared", "piece-b", "north")),
@@ -78,6 +78,10 @@ public static class ConstruxAssemblyDesignAssertions
             () => design.Connect(new ConstruxConnection(
                 "connection-invalid-target", "piece-a", "right", "piece-b", "south")),
             "connection rejects a connector not declared by its target piece");
+        Throws<InvalidOperationException>(
+            () => design.Connect(new ConstruxConnection(
+                "connection-spatially-invalid", "piece-a", "right", "piece-b", "east")),
+            "connection rejects compatible connector kinds when their world-space mating frames do not align");
         design = design.Rotate("piece-a", 45);
         Check(design.Pieces.Single(piece => piece.Id == "piece-a").RotationDegrees == 45,
             "piece rotates in 45-degree increments");
