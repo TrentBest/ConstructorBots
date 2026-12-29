@@ -82,7 +82,7 @@ public static class ConstruxAssemblyTemplates
                                 candidate.Second.LocalOutwardNormal,
                                 candidate.Second.Kind),
                             secondPose,
-                            connectorKindsCompatible: true))
+                            connectorKindsCompatible: true)})
                     .OrderBy(item => item.Result.Separation)
                     .FirstOrDefault();
                 var reason = nearest?.Result.Reason ?? "No compatible connector types exist.";
