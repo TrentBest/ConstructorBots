@@ -123,4 +123,6 @@ jobs:
         working-directory: ConstructorBots
         env:
           WORKSHOP_SOURCE_ROOT: ${{ github.workspace }}/ConstructorBots
-        run: dotnet run --project tests/ConstructorBots.VisualizeIntegration.Tests/ConstructorBots.VisualizeIntegration.Tests.csproj --configuration Release -p:WorkshopSourceRoot="$WORKSHOP_SOURCE_ROOT"
+        run: |
+          dotnet build tests/ConstructorBots.VisualizeIntegration.Tests/ConstructorBots.VisualizeIntegration.Tests.csproj --configuration Release -p:WorkshopSourceRoot="$WORKSHOP_SOURCE_ROOT"
+          dotnet run --project tests/ConstructorBots.VisualizeIntegration.Tests/ConstructorBots.VisualizeIntegration.Tests.csproj --configuration Release --no-build
