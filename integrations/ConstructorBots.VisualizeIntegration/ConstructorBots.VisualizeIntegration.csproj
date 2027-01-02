@@ -5,11 +5,19 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
+    <WorkshopUseRepositorySources Condition="'$(WorkshopUseRepositorySources)' == ''">true</WorkshopUseRepositorySources>
+    <WorkshopSourceRoot Condition="'$(WorkshopSourceRoot)' == ''">$(MSBuildThisFileDirectory)../../</WorkshopSourceRoot>
+    <WorkshopRendererProjectPath Condition="Exists('$(WorkshopSourceRoot)/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj')">$(WorkshopSourceRoot)/TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj</WorkshopRendererProjectPath>
+    <WorkshopVisualizeRoot Condition="Exists('$(WorkshopSourceRoot)/TheSingularityWorkshop.Visualize/TheSingularityWorkshop.Visualize.csproj')">$(WorkshopSourceRoot)/TheSingularityWorkshop.Visualize</WorkshopVisualizeRoot>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/ConstructorBots.Experience/ConstructorBots.Experience.csproj" />
-    <ProjectReference Include="../../TheSingularityWorkshop.Renderer/TheSingularityWorkshop.Renderer.csproj" />
-    <ProjectReference Include="../../TheSingularityWorkshop.Visualize/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" />
-    <ProjectReference Include="../../TheSingularityWorkshop.Visualize/src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" />
+    <ProjectReference Include="$(WorkshopRendererProjectPath)" AdditionalProperties="WorkshopUseRepositorySources=true;WorkshopSourceRoot=$(WorkshopSourceRoot)" />
+    <ProjectReference Include="$(WorkshopVisualizeRoot)/integrations/RendererAdapter/TheSingularityWorkshop.Renderer.VisualizeAdapter.csproj" AdditionalProperties="WorkshopUseRepositorySources=true;WorkshopSourceRoot=$(WorkshopSourceRoot)" />
+    <ProjectReference Include="$(WorkshopVisualizeRoot)/src/GPU/TheSingularityWorkshop.Visualize.GPU.csproj" AdditionalProperties="WorkshopUseRepositorySources=true;WorkshopSourceRoot=$(WorkshopSourceRoot)" />
   </ItemGroup>
+  <Target Name="ValidateWorkshopVisualizeSources" BeforeTargets="ResolveReferences"
+          Condition="'$(WorkshopRendererProjectPath)' == '' or '$(WorkshopVisualizeRoot)' == ''">
+    <Error Text="The Worksite Visualize integration requires Renderer and Visualize source repositories under '$(WorkshopSourceRoot)'." />
+  </Target>
 </Project>
