@@ -8,6 +8,11 @@ using TheSingularityWorkshop.Visualize.GPU;
 
 namespace ConstructorBots.VisualizeIntegration;
 
+/// <summary>A reusable Worksite render scene and the backend-neutral resources it references.</summary>
+public sealed record FabricationYardVisualScene(
+    RenderSceneSnapshot SceneSnapshot,
+    IVisualizerResourceProvider Resources);
+
 /// <summary>
 /// Projects the live Fabrication Yard simulation snapshot into the shared Renderer frame
 /// contract, then uses the existing Renderer → Visualize adapter and Visualize browser exporter.
@@ -44,9 +49,9 @@ public static class FabricationYardSceneComposer
     private const ulong SelectedRouteMaterialId = 28;
     private const ulong RouteEndpointMaterialId = 29;
 
-    /// <summary>Exports one immutable simulation-derived worksite frame as Visualize browser-submission v1 JSON.</summary>
+    /// <summary>Exports the simulation-derived Worksite through the existing browser submission contract.</summary>
     /// <param name="yard">The current authoritative Fabrication Yard simulation projection.</param>
-    /// <param name="sceneRevision">Monotonic revision owned by this consumer projection for the current browser session.</param>
+    /// <param name="sceneRevision">Monotonic revision owned by this consumer projection for the current session.</param>
     /// <param name="player">The host-neutral player pose used for the initial observer view.</param>
     public static string Export(
         FabricationYardSnapshot yard,
@@ -56,8 +61,41 @@ public static class FabricationYardSceneComposer
         string? selectedRouteSegmentId = null,
         ConstruxAssemblyDesign? construxDesign = null)
     {
-        ArgumentNullException.ThrowIfNull(yard);
         ArgumentNullException.ThrowIfNull(player);
+        var visualScene = CreateRenderScene(yard, sceneRevision, routeGhost, selectedRouteSegmentId, construxDesign);
+        var observerPosition = new Vector3((float)player.X, 1.65f, (float)player.Z);
+        var yaw = (float)(player.YawDegrees * Math.PI / 180d);
+        var pitch = (float)(player.PitchDegrees * Math.PI / 180d);
+        var forward = new Vector3(
+            MathF.Sin(yaw) * MathF.Cos(pitch),
+            MathF.Sin(pitch),
+            -MathF.Cos(yaw) * MathF.Cos(pitch));
+        var view = new RenderView(
+            observerPosition,
+            Matrix4x4.CreateLookAt(observerPosition, observerPosition + forward, Vector3.UnitY),
+            Matrix4x4.CreatePerspectiveFieldOfView(65f * MathF.PI / 180f, 16f / 9f, 0.1f, 400f));
+
+        var rendererFrame = visualScene.SceneSnapshot.CreateFrame(view, "constructorbots.worksite.visitor", observerRevision: 1);
+        var adapted = new RendererFrameAdapter().AdaptWithProvenance(rendererFrame);
+        return VisualizerFrameSubmissionExporter.Export(
+            adapted.Frame,
+            visualScene.Resources,
+            new VisualizerFrameProvenance(adapted.SourceId, adapted.SourceRevision, adapted.SourceRevisionId));
+    }
+
+    /// <summary>
+    /// Creates the reusable simulation-derived RenderSceneSnapshot and its backend-neutral
+    /// resource provider. A host may adapt the same scene snapshot to multiple observer views
+    /// (for example, the left and right OpenXR eyes) without rebuilding or duplicating resources.
+    /// </summary>
+    public static FabricationYardVisualScene CreateRenderScene(
+        FabricationYardSnapshot yard,
+        long sceneRevision,
+        CorridorRouteGhost? routeGhost = null,
+        string? selectedRouteSegmentId = null,
+        ConstruxAssemblyDesign? construxDesign = null)
+    {
+        ArgumentNullException.ThrowIfNull(yard);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sceneRevision);
 
         var resourceRevision = checked((ulong)sceneRevision);
@@ -290,26 +328,8 @@ public static class FabricationYardSceneComposer
             renderResources,
             sourceRevisionId);
 
-        var observerPosition = new Vector3((float)player.X, 1.65f, (float)player.Z);
-        var yaw = (float)(player.YawDegrees * Math.PI / 180d);
-        var pitch = (float)(player.PitchDegrees * Math.PI / 180d);
-        var forward = new Vector3(
-            MathF.Sin(yaw) * MathF.Cos(pitch),
-            MathF.Sin(pitch),
-            -MathF.Cos(yaw) * MathF.Cos(pitch));
-        var view = new RenderView(
-            observerPosition,
-            Matrix4x4.CreateLookAt(observerPosition, observerPosition + forward, Vector3.UnitY),
-            Matrix4x4.CreatePerspectiveFieldOfView(65f * MathF.PI / 180f, 16f / 9f, 0.1f, 400f));
-
-        var rendererFrame = scene.CreateFrame(view, "constructorbots.worksite.visitor", observerRevision: 1);
-        var adapted = new RendererFrameAdapter().AdaptWithProvenance(rendererFrame);
-        return VisualizerFrameSubmissionExporter.Export(
-            adapted.Frame,
-            resources,
-            new VisualizerFrameProvenance(adapted.SourceId, adapted.SourceRevision, adapted.SourceRevisionId));
+        return new FabricationYardVisualScene(scene, resources);
     }
-
     private static void AddConstruxEntities(
         ICollection<RenderSceneEntity> entities,
         ConstruxAssemblyDesign design)
