@@ -68,3 +68,59 @@ jobs:
 
       - name: Run domain assertions
         run: dotnet run --project tests/ConstructorBots.Simulation.Tests/ConstructorBots.Simulation.Tests.csproj --configuration Release
+
+  build-visualize-integration:
+    name: Build and verify Renderer to Visualize Worksite frames
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out ConstructorBots and its simulation dependencies
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          path: ConstructorBots
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Check out Renderer source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Renderer
+          ref: development
+          path: ConstructorBots/TheSingularityWorkshop.Renderer
+          persist-credentials: false
+
+      - name: Check out Visualize source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Visualize
+          ref: development
+          path: ConstructorBots/TheSingularityWorkshop.Visualize
+          persist-credentials: false
+
+      - name: Check out FSM_API source for Visualize
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          repository: TrentBest/FSM_API
+          ref: development
+          path: ConstructorBots/FSM_API
+          persist-credentials: false
+
+      - name: Check out MicroBundleDomain source for Visualize
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+        with:
+          repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
+          ref: development
+          path: ConstructorBots/TheSingularityWorkshop.MicroBundleDomain
+          persist-credentials: false
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and verify per-eye Worksite Visualize workloads
+        working-directory: ConstructorBots
+        env:
+          WORKSHOP_SOURCE_ROOT: ${{ github.workspace }}/ConstructorBots
+        run: dotnet run --project tests/ConstructorBots.VisualizeIntegration.Tests/ConstructorBots.VisualizeIntegration.Tests.csproj --configuration Release -p:WorkshopSourceRoot="$WORKSHOP_SOURCE_ROOT"
