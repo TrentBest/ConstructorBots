@@ -88,6 +88,11 @@ public static class FabricationYardSceneComposer
     /// resource provider. A host may adapt the same scene snapshot to multiple observer views
     /// (for example, the left and right OpenXR eyes) without rebuilding or duplicating resources.
     /// </summary>
+    /// <param name="yard">The authoritative Simulation projection used to author this scene revision.</param>
+    /// <param name="sceneRevision">Monotonic revision for the consumer-owned scene projection.</param>
+    /// <param name="routeGhost">Optional design-only route visualization.</param>
+    /// <param name="selectedRouteSegmentId">Optional route segment selected for emphasis.</param>
+    /// <param name="construxDesign">Optional authored assembly overlay.</param>
     public static FabricationYardVisualScene CreateRenderScene(
         FabricationYardSnapshot yard,
         long sceneRevision,
@@ -330,6 +335,7 @@ public static class FabricationYardSceneComposer
 
         return new FabricationYardVisualScene(scene, resources);
     }
+
     private static void AddConstruxEntities(
         ICollection<RenderSceneEntity> entities,
         ConstruxAssemblyDesign design)
